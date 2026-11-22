@@ -234,6 +234,7 @@ def home():
             'badges': badges,
             'college_name': college_name,
             'college_id': profile_data.get('college_id') or '',
+            'college_abbreviation': profile_data.get('college_abbreviation') or '',
             'college_slug': profile_data.get('college_slug') or (profile_data.get('college_abbreviation') or '').lower() or re.sub(r'[^a-z0-9]+', '-', college_name.lower()).strip('-'),
             'branch_name': profile_data.get('branch_name') or '',
             'branch_id': profile_data.get('branch_id') or '',
@@ -657,7 +658,8 @@ def api_onboarding_step():
         if client:
             client.table('search_analytics').insert({
                 'query': f"onboarding_step_{step}",
-                'results_count': step
+                'results_count': step,
+                'user_id': user_id
             }).execute()
     except Exception:
         pass
@@ -1261,7 +1263,7 @@ def upload():
         user_info = session.get('user', {})
         user_id = user_info.get('uid')
         prof_data = None
-        recent_exams = []
+        completed_exams = []
         if user_id:
             try:
                 from methods.supabase_helper import get_student_profile
@@ -1271,9 +1273,8 @@ def upload():
             except Exception:
                 pass
             try:
-                from services.recommendation_service import get_exam_based_recommendations
-                rec_res = get_exam_based_recommendations(user_id=user_id)
-                recent_exams = (rec_res.get('completed_exams_today') or []) + (rec_res.get('upcoming_exams') or [])
+                from services.recommendation_service import get_completed_exam_subjects_for_user
+                completed_exams = get_completed_exam_subjects_for_user(user_id=user_id, prof_data=prof_data)
             except Exception:
                 pass
         try:
@@ -1281,7 +1282,7 @@ def upload():
             log_feature_event(user_id, 'upload_intent', 'page_visit', path='/upload', req=request)
         except Exception:
             pass
-        return render_template('app/upload.html', profile_data=prof_data, recent_exams=recent_exams)
+        return render_template('app/upload.html', profile_data=prof_data, completed_exams=completed_exams, recent_exams=completed_exams)
 
     import app
     if 'upload_document' not in request.files:
@@ -1763,9 +1764,12 @@ def save_search():
         from methods.supabase_helper import init_supabase
         client = init_supabase()
         if client:
+            user = session.get('user', {})
+            user_id = user.get('uid') or session.get('user_id')
             client.table('search_analytics').insert({
                 'query': search_query,
-                'results_count': search_data.get('results_count', 0)
+                'results_count': search_data.get('results_count', 0),
+                'user_id': user_id
             }).execute()
         return jsonify({'status': 'success'}), 200
     except Exception as e:
@@ -2331,7 +2335,19 @@ def student_timetables_page():
     client = init_supabase_admin() or init_supabase()
 
     user_info = session.get('user', {})
-    college_id = request.args.get('college_id') or user_info.get('college_id') or DEFAULT_GHRCE_ID
+    is_admin = session.get('is_admin', False) or user_info.get('role') == 'admin'
+    uid = user_info.get('uid') or user_info.get('id')
+    from methods.supabase_helper import get_student_profile
+    prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+
+    if not is_admin and prof.get('college_id'):
+        college_id = prof.get('college_id')
+        user_branch_id = prof.get('branch_id') or prof.get('department_id')
+        user_sem = prof.get('semester')
+    else:
+        college_id = request.args.get('college_id') or prof.get('college_id') or DEFAULT_GHRCE_ID
+        user_branch_id = None
+        user_sem = None
 
     colleges = []
     departments = []
@@ -2357,6 +2373,10 @@ def student_timetables_page():
         colleges=colleges,
         departments=departments,
         selected_college_id=college_id,
+        user_branch_id=user_branch_id,
+        user_sem=user_sem,
+        is_locked_to_student=(not is_admin and bool(prof.get('college_id'))),
+        student_profile=prof,
         academic_schedule=schedule,
         current_user=user_info
     )
@@ -2409,6 +2429,35 @@ def api_college_subjects(college_id):
     search = request.args.get('q')
     res = get_college_subjects(college_id=college_id, department_id=dept_id, semester=sem, search=search)
     return jsonify(res)
+
+
+@app_pages_bp.route('/api/timetables', methods=['GET'])
+def api_get_student_timetables():
+    """Fetch timetable filtered strictly to student's college, department, and semester."""
+    from services.timetable_service import get_timetables
+    user_info = session.get('user', {})
+    is_admin = session.get('is_admin', False) or user_info.get('role') == 'admin'
+    uid = user_info.get('uid') or user_info.get('id')
+
+    from methods.supabase_helper import get_student_profile
+    prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+
+    filters = {
+        'academic_term': request.args.get('academic_term') or 'Winter 2026',
+        'exam_type': request.args.get('exam_type')
+    }
+
+    if is_admin:
+        filters['college_id'] = request.args.get('college_id') or prof.get('college_id')
+        filters['department_id'] = request.args.get('department_id') or prof.get('branch_id')
+        filters['semester'] = request.args.get('semester') or prof.get('semester')
+    else:
+        # Regular user: STRICTLY locked to their own college, department, and semester
+        filters['college_id'] = prof.get('college_id')
+        filters['department_id'] = prof.get('branch_id') or prof.get('department_id')
+        filters['semester'] = prof.get('semester')
+
+    return jsonify(get_timetables(filters))
 
 
 @app_pages_bp.route('/api/timetables/submit', methods=['POST'])

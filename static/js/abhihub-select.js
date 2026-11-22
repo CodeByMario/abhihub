@@ -31,7 +31,13 @@ const AbhiHubSelect = {
                 },
                 load: isSubject ? function(query, callback) {
                     if (!query || !query.trim().length) return callback();
-                    const url = `/api/subjects?q=${encodeURIComponent(query.trim())}`;
+                    const deptVal = document.getElementById('branchSelect')?.value || (window.SERVER_PROFILE_DATA && (window.SERVER_PROFILE_DATA.branch_id || window.SERVER_PROFILE_DATA.department_id)) || '';
+                    const colVal = document.getElementById('collegeSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.college_id) || '';
+                    const semVal = document.getElementById('semesterSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.semester) || '';
+                    let url = `/api/subjects?q=${encodeURIComponent(query.trim())}`;
+                    if (deptVal) url += `&department_id=${encodeURIComponent(deptVal)}`;
+                    if (colVal) url += `&college_id=${encodeURIComponent(colVal)}`;
+                    if (semVal) url += `&semester=${encodeURIComponent(semVal)}`;
                     fetch(url)
                         .then(r => r.json())
                         .then(json => {
@@ -217,27 +223,34 @@ const AbhiHubSelect = {
         const ts = this.instances[selectId];
         const el = document.getElementById(selectId);
         if (!ts) return;
-        ts.settings.placeholder = 'Search all subjects...';
-        if (ts.control_input) ts.control_input.placeholder = 'Search all subjects...';
+
+        const deptVal = document.getElementById('branchSelect')?.value || (window.SERVER_PROFILE_DATA && (window.SERVER_PROFILE_DATA.branch_id || window.SERVER_PROFILE_DATA.department_id)) || '';
+        const colVal = document.getElementById('collegeSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.college_id) || '';
+        const semVal = document.getElementById('semesterSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.semester) || '';
+
+        const deptCacheKey = `/api/subjects:${colVal}:${deptVal}:${semVal}`;
+        ts.settings.placeholder = deptVal || colVal ? 'Loading department subjects...' : 'Search all subjects...';
+        if (ts.control_input) ts.control_input.placeholder = ts.settings.placeholder;
         try {
             let json;
-            if (this.apiCache['/api/subjects:all'] && (this.apiCache['/api/subjects:all'].subjects || []).length > 0) {
-                json = this.apiCache['/api/subjects:all'];
-            } else if (window.AbhiHubIDB) {
-                const cached = await window.AbhiHubIDB.getSubjects();
-                if (cached && cached.length > 0) {
-                    json = { success: true, subjects: cached };
-                    this.apiCache['/api/subjects:all'] = json;
-                }
+            if (this.apiCache[deptCacheKey] && (this.apiCache[deptCacheKey].subjects || []).length > 0) {
+                json = this.apiCache[deptCacheKey];
             }
             if (!json) {
-                const res = await fetch('/api/subjects');
+                let url = '/api/subjects?';
+                const p = new URLSearchParams();
+                if (deptVal) p.append('department_id', deptVal);
+                if (colVal) p.append('college_id', colVal);
+                if (semVal) p.append('semester', semVal);
+                url += p.toString();
+                const res = await fetch(url);
                 json = await res.json();
                 if (json && (json.subjects || []).length > 0) {
-                    this.apiCache['/api/subjects:all'] = json;
+                    this.apiCache[deptCacheKey] = json;
                 }
             }
             const items = json.subjects || json.data || [];
+            ts.clearOptions();
             items.forEach(s => {
                 const text = s.subject_code ? `${s.name} (${s.subject_code})` : s.name;
                 ts.addOption({ value: String(s.id), text: text });
@@ -248,6 +261,8 @@ const AbhiHubSelect = {
                     el.appendChild(opt);
                 }
             });
+            ts.settings.placeholder = items.length > 0 ? (deptVal || colVal ? `Select from ${items.length} department subjects...` : 'Select subject...') : 'Search or add subject...';
+            if (ts.control_input) ts.control_input.placeholder = ts.settings.placeholder;
             ts.enable();
             ts.refreshOptions(false);
         } catch (e) {

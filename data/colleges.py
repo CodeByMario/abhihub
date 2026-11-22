@@ -3,7 +3,7 @@ Models for the academic hierarchy: College → Department → Subject.
 Maps to abhihub.colleges, abhihub.departments, abhihub.subjects.
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from data.db import get_client, validate_uuid
 
 
@@ -223,7 +223,7 @@ class Subject:
             return None
 
     @staticmethod
-    def create(department_id: str, name: str, subject_code: str) -> Dict:
+    def create(department_id: str, name: str, subject_code: str, semester: Optional[Any] = None) -> Dict:
         client = get_client()
         if not client:
             return {"success": False, "message": "No client"}
@@ -233,6 +233,8 @@ class Subject:
                 "name": name,
                 "subject_code": subject_code,
             }
+            if semester is not None:
+                data["semester"] = semester if isinstance(semester, list) else [semester]
             res = client.table(Subject.TABLE).insert(data).execute()
             return {"success": True, "data": res.data[0]} if res.data else {"success": False}
         except Exception as e:

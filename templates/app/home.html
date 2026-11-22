@@ -1373,45 +1373,183 @@
 
   <div class="apple-container">
 
-    <!-- 1a. Post-Exam Today/Past 7 Days Completion & Feedback Prompt -->
+    <!-- 1a. Post-Exam Completed Paper Console Deck (Apple Design System) -->
     {% if completed_exams_today and completed_exams_today|length > 0 %}
-    <section class="apple-section" id="section-completed-exam-prompt" style="margin-bottom: 1.5rem; margin-top: 1rem;">
-      {% for cex in completed_exams_today %}
-      <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(99, 102, 241, 0.08) 100%); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 1.25rem; padding: 1.5rem; margin-bottom: 1rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.06);">
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
-          <div>
-            <div style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.72rem; font-weight: 800; background: #10b981; color: #fff; text-transform: uppercase; letter-spacing: 0.04em;">
-              <i class="fas fa-circle-check"></i> {{ cex.countdown_label }}
-            </div>
-            <h2 style="font-size: 1.35rem; font-weight: 800; margin: 0.4rem 0 0.2rem 0; color: var(--apple-text, #111);">
-              How was your {{ cex.subjects.name if cex.subjects else 'exam' }} paper?
-            </h2>
-            <p style="font-size: 0.82rem; color: var(--apple-text-secondary, #666); margin: 0;">
-              Share the question paper with your juniors! It takes only <strong>2 to 3 minutes</strong> to snap and upload, and you'll earn <strong>10 Credits</strong>!
-            </p>
-            <!-- Quick Paper Difficulty Reaction -->
-            <div style="display: flex; gap: 0.5rem; margin-top: 0.85rem; align-items: center; flex-wrap: wrap;" id="feedback-group-{{ cex.id }}">
-              <span style="font-size: 0.75rem; font-weight: 700; color: var(--apple-text-secondary, #666);">Paper was:</span>
-              <button type="button" class="apple-qs-btn secondary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="submitExamFeedback('{{ cex.id }}', 'easy', this)">
-                😊 Easy
-              </button>
-              <button type="button" class="apple-qs-btn secondary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="submitExamFeedback('{{ cex.id }}', 'moderate', this)">
-                😐 Moderate
-              </button>
-              <button type="button" class="apple-qs-btn secondary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="submitExamFeedback('{{ cex.id }}', 'tough', this)">
-                😰 Tough
-              </button>
-            </div>
+    <style>
+      @media (max-width: 639px) {
+        .exam-console-wrapper { padding: 16px 20px !important; border-radius: 16px !important; }
+        .exam-console-cta { width: 100% !important; justify-content: center !important; }
+        .exam-console-dots { display: none !important; }
+        .exam-console-chips { flex-wrap: wrap !important; gap: 8px !important; }
+      }
+      @media (min-width: 640px) {
+        .exam-console-wrapper { padding: 24px 28px !important; border-radius: 20px !important; }
+        .exam-console-chips { flex-wrap: nowrap !important; gap: 10px !important; }
+      }
+      .exam-diff-chip {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 980px;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        background: rgba(0, 0, 0, 0.03);
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--apple-text, #1d1d1f);
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .exam-diff-chip:hover {
+        background: rgba(0, 0, 0, 0.06);
+      }
+      .exam-diff-chip.selected {
+        background: rgba(16, 185, 129, 0.12) !important;
+        border-color: rgba(16, 185, 129, 0.4) !important;
+        color: #065f46 !important;
+        font-weight: 700 !important;
+      }
+    </style>
+    <section class="apple-section" id="section-completed-exam-prompt" style="margin-bottom: 2rem; margin-top: 1rem;">
+      <div class="exam-console-wrapper" style="position: relative; background: var(--apple-surface, #ffffff); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 20px; padding: 24px 28px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;">
+        
+        <!-- Console Header: Muted Eyebrow + Counter + 44px Nav Stepper -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(0, 0, 0, 0.06); padding-bottom: 0.85rem; flex-wrap: wrap; gap: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.65rem;">
+            <span style="font-size: 0.7rem; font-weight: 600; color: #6B7280; text-transform: uppercase; letter-spacing: 0.08em; display: inline-flex; align-items: center; gap: 0.35rem;">
+              <i class="fas fa-layer-group"></i> Exam Paper Console
+            </span>
+            <span style="font-size: 0.8rem; color: var(--apple-text-secondary, #6e6e73); font-weight: 500;">
+              &bull; {{ completed_exams_today|length }} Recent Completed Exam{{ 's' if completed_exams_today|length > 1 else '' }}
+            </span>
           </div>
 
-          <div>
-            <a href="{{ cex.post_exam_prompt.upload_prefill_url if cex.post_exam_prompt else '/upload' }}" class="apple-qs-btn primary" style="padding: 0.85rem 1.35rem; font-size: 0.88rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; background: #10b981; border-color: #10b981; box-shadow: 0 8px 16px rgba(16,185,129,0.25);">
-              <i class="fas fa-file-arrow-up"></i> Quick Upload Paper (Takes 2-3 min) &rarr;
-            </a>
+          <!-- Console Navigation Stepper -->
+          {% if completed_exams_today|length > 1 %}
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <span id="examConsoleCounter" style="font-size: 0.76rem; font-weight: 600; color: var(--apple-text, #1d1d1f); background: rgba(0, 0, 0, 0.04); border: 1px solid rgba(0, 0, 0, 0.06); padding: 0.25rem 0.65rem; border-radius: 980px;">
+              1 of {{ completed_exams_today|length }}
+            </span>
+            <button type="button" onclick="navExamConsole(-1)" aria-label="Previous Exam" style="min-width: 44px; min-height: 44px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.08); background: rgba(0, 0, 0, 0.03); color: var(--apple-text, #1d1d1f); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" onclick="navExamConsole(1)" aria-label="Next Exam" style="min-width: 44px; min-height: 44px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.08); background: rgba(0, 0, 0, 0.03); color: var(--apple-text, #1d1d1f); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- The Console Card Stack Deck -->
+        <div class="exam-console-deck" style="position: relative; min-height: 130px;">
+          {% for cex in completed_exams_today %}
+          <div class="exam-console-card exam-console-card-{{ loop.index0 }}" style="display: {% if loop.first %}block{% else %}none{% endif %}; transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+            
+            {% if cex.get('already_uploaded') %}
+            <!-- State 1: Paper already shared by peer or user -->
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.25rem;">
+              <div style="flex: 1; min-width: 260px;">
+                <div style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.22rem 0.65rem; border-radius: 980px; font-size: 0.68rem; font-weight: 600; background: rgba(0, 113, 227, 0.08); color: #0071e3; border: 1px solid rgba(0, 113, 227, 0.16); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.45rem;">
+                  <i class="fas fa-check-double"></i> {{ cex.countdown_label|upper }} &bull; PAPER SHARED
+                </div>
+                <h2 style="font-size: 1.4rem; font-weight: 700; margin: 0 0 0.35rem 0; color: var(--apple-text, #1d1d1f); letter-spacing: -0.02em; line-height: 1.25;">
+                  {% if cex.get('is_uploaded_by_current_user') %}
+                    You have shared the {{ cex.subjects.name if cex.subjects else 'exam' }} question paper!
+                  {% else %}
+                    {{ cex.existing_paper.uploader_name }} has shared the {{ cex.subjects.name if cex.subjects else 'exam' }} question paper!
+                  {% endif %}
+                </h2>
+                <p style="font-size: 0.85rem; color: var(--apple-text-secondary, #6e6e73); margin: 0 0 0.9rem 0; line-height: 1.45;">
+                  {% if cex.get('is_uploaded_by_current_user') %}
+                    Your paper is active in the campus vault! Classmates can now view and verify it.
+                  {% else %}
+                    Did you write this exam? Please verify if the uploaded paper is clear &amp; accurate for your batch.
+                  {% endif %}
+                </p>
+                <!-- Quick Paper Difficulty Reaction -->
+                <div id="feedback-group-{{ cex.id }}">
+                  <p style="font-size: 0.75rem; font-weight: 600; color: #6B7280; margin: 0 0 8px 0;">How was the difficulty?</p>
+                  <div class="exam-console-chips" style="display: flex; gap: 8px;">
+                    <button type="button" class="exam-diff-chip" onclick="submitExamFeedback('{{ cex.id }}', 'easy', this)">
+                      😊 Easy
+                    </button>
+                    <button type="button" class="exam-diff-chip" onclick="submitExamFeedback('{{ cex.id }}', 'moderate', this)">
+                      😬 Moderate
+                    </button>
+                    <button type="button" class="exam-diff-chip" onclick="submitExamFeedback('{{ cex.id }}', 'tough', this)">
+                      😱 Tough
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                <a href="/resources/{{ cex.existing_paper.id }}" target="_blank" class="exam-console-cta" style="min-height: 44px; padding: 0.75rem 1.35rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; background: #0071e3; border: none; border-radius: 980px; color: #fff; box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25);">
+                  <i class="fas fa-eye"></i> View &amp; Verify Paper &rarr;
+                </a>
+                {% if not cex.get('is_uploaded_by_current_user') %}
+                <button type="button" onclick="verifyExamPaper('{{ cex.existing_paper.id }}', '{{ cex.id }}', this)" style="min-height: 44px; padding: 0.75rem 1.15rem; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 980px; border: 1px solid rgba(0, 0, 0, 0.08); background: rgba(0, 0, 0, 0.03); cursor: pointer;">
+                  <i class="fas fa-check-circle" style="color: #059669;"></i> Looks Accurate
+                </button>
+                {% endif %}
+              </div>
+            </div>
+
+            {% else %}
+            <!-- State 2: No paper uploaded yet -> Prompt to snap & upload -->
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.25rem;">
+              <div style="flex: 1; min-width: 260px;">
+                <div style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.22rem 0.65rem; border-radius: 980px; font-size: 0.68rem; font-weight: 600; background: rgba(52, 199, 89, 0.1); color: #166534; border: 1px solid rgba(52, 199, 89, 0.2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.45rem;">
+                  <i class="fas fa-circle-check"></i> {{ cex.countdown_label|upper }}
+                </div>
+                <h2 style="font-size: 1.4rem; font-weight: 700; margin: 0 0 0.35rem 0; color: var(--apple-text, #1d1d1f); letter-spacing: -0.02em; line-height: 1.25;">
+                  How was your {{ cex.subjects.name if cex.subjects else 'exam' }} paper?
+                </h2>
+                <p style="font-size: 0.85rem; color: var(--apple-text-secondary, #6e6e73); margin: 0 0 0.9rem 0; line-height: 1.45;">
+                  Share this paper with juniors in 1–2 min and earn <strong style="color: #059669;">10 Credits</strong>.
+                </p>
+                <!-- Quick Paper Difficulty Reaction -->
+                <div id="feedback-group-{{ cex.id }}">
+                  <p style="font-size: 0.75rem; font-weight: 600; color: #6B7280; margin: 0 0 8px 0;">How was the difficulty?</p>
+                  <div class="exam-console-chips" style="display: flex; gap: 8px;">
+                    <button type="button" class="exam-diff-chip" onclick="submitExamFeedback('{{ cex.id }}', 'easy', this)">
+                      😊 Easy
+                    </button>
+                    <button type="button" class="exam-diff-chip" onclick="submitExamFeedback('{{ cex.id }}', 'moderate', this)">
+                      😬 Moderate
+                    </button>
+                    <button type="button" class="exam-diff-chip" onclick="submitExamFeedback('{{ cex.id }}', 'tough', this)">
+                      😱 Tough
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <button type="button" class="exam-console-cta" onclick="openExamPaperUploadModal('{{ cex.id }}')" style="min-height: 44px; padding: 0.8rem 1.45rem; font-size: 0.88rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; background: #059669; border: none; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.28); cursor: pointer; border-radius: 980px; color: #fff; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
+                  <i class="fas fa-camera"></i> Upload Paper &rarr;
+                </button>
+              </div>
+            </div>
+            {% endif %}
+
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination Dots Track (Synchronized strictly with completed_exams_today) -->
+        {% if completed_exams_today|length > 1 %}
+        <div class="exam-console-dots" style="display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 1.25rem; padding-top: 0.85rem; border-top: 1px solid rgba(0, 0, 0, 0.05);">
+          <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 0, 0, 0.03); padding: 4px 10px; border-radius: 980px;">
+            {% for cex in completed_exams_today %}
+            <span class="exam-console-dot exam-console-dot-{{ loop.index0 }}" onclick="setExamConsoleIndex({{ loop.index0 }})" style="display: inline-block; width: {% if loop.first %}20px{% else %}6px{% endif %}; height: 6px; border-radius: 980px; background: {% if loop.first %}#059669{% else %}rgba(0, 0, 0, 0.18){% endif %}; cursor: pointer; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);"></span>
+            {% endfor %}
           </div>
         </div>
+        {% endif %}
+
       </div>
-      {% endfor %}
     </section>
     {% endif %}
 
@@ -1478,8 +1616,8 @@
 
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; font-size: 0.75rem; color: var(--apple-text-secondary, #666);">
             <span><i class="fas fa-layer-group" style="color:#4f46e5;"></i> <strong>Exam Vault:</strong> Previous Year Papers (PYQs) first, then Notes (recent first)</span>
-            <a href="/upload?subject_id={{ ex.subject_id }}&subject_name={{ ex.subjects.name if ex.subjects else '' }}&category=papers" style="color:#4f46e5; text-decoration:none; font-weight:600;">
-              + Upload Paper/Notes for this Exam &rarr;
+            <a href="/upload?subject_id={{ ex.subject_id }}&subject_name={{ ex.subjects.name if ex.subjects else '' }}&category=papers" onclick="openExamPaperUploadModal('{{ ex.id }}'); return false;" style="color:#4f46e5; text-decoration:none; font-weight:600;">
+              + Snap &amp; Upload Paper for this Exam &rarr;
             </a>
           </div>
 
@@ -1495,9 +1633,9 @@
             {% else %}
               <div style="grid-column: 1 / -1; padding: 1.75rem; text-align: center; background: var(--apple-surface, #fff); border-radius: 0.75rem; border: 1px dashed var(--apple-border, rgba(0,0,0,0.15)); font-size: 0.82rem; color: var(--apple-text-secondary, #666);">
                 <p style="margin: 0 0 0.5rem 0;">No prep files uploaded yet for <strong>{{ ex.subjects.name if ex.subjects else 'this subject' }}</strong>.</p>
-                <a href="/upload?subject_id={{ ex.subject_id }}&subject_name={{ ex.subjects.name if ex.subjects else '' }}&category=papers&title={{ ex.subjects.name if ex.subjects else '' }}+-+Winter+2026+ESE+Question+Paper" class="apple-qs-btn primary" style="font-size: 0.75rem; display: inline-flex; text-decoration: none;">
-                  <i class="fas fa-upload mr-1"></i> Upload First Question Paper &amp; Earn 10 Credits
-                </a>
+                <button type="button" onclick="openExamPaperUploadModal('{{ ex.id }}')" class="apple-qs-btn primary" style="font-size: 0.75rem; display: inline-flex; text-decoration: none; border: none; cursor: pointer;">
+                  <i class="fas fa-camera mr-1"></i> Snap &amp; Upload Question Paper &amp; Earn 10 Credits
+                </button>
               </div>
             {% endif %}
           </div>
@@ -1880,7 +2018,7 @@
             <div style="margin-bottom:0.75rem;">
               <div style="font-size:0.65rem; font-weight:700; text-transform:uppercase; color:var(--apple-text-muted, #999); margin-bottom:0.35rem;">Top Prep Material</div>
               {% for tf in ex.top_files[:2] %}
-              <a href="/document/{{ tf.id }}" style="display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0.6rem; border-radius:0.5rem; background:rgba(0,0,0,0.03); text-decoration:none; color:inherit; font-size:0.75rem; margin-bottom:0.3rem;">
+              <a href="/resources/{{ tf.id }}" style="display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0.6rem; border-radius:0.5rem; background:rgba(0,0,0,0.03); text-decoration:none; color:inherit; font-size:0.75rem; margin-bottom:0.3rem;">
                 <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:0.5rem; font-weight:600;">{{ tf.subject or tf.subject_name or (ex.subjects.name if ex.subjects else 'Subject') }}{% if tf.subject_code or (ex.subjects and ex.subjects.subject_code) %} ({{ tf.subject_code or ex.subjects.subject_code }}){% endif %}</span>
                 <span style="color:#4f46e5; font-weight:700; font-size:0.7rem;">Open →</span>
               </a>
@@ -2137,7 +2275,8 @@
   async function submitExamFeedback(scheduleId, reaction, btn) {
     const parent = btn.parentElement;
     if (parent) {
-      parent.innerHTML = `<span style="font-size:0.75rem; color:#10b981; font-weight:700;"><i class="fas fa-check-circle"></i> Thanks! Feedback recorded (${reaction}).</span>`;
+      parent.querySelectorAll('.exam-diff-chip').forEach(c => c.classList.remove('selected'));
+      btn.classList.add('selected');
     }
     try {
       await fetch('/api/exam-feedback', {
@@ -2225,5 +2364,1000 @@
       window.location.reload();
     }
   }
+
+  /* ── Completed Exam Console Deck Navigation ── */
+  let _currentExamConsoleIdx = 0;
+  const _totalExamConsoleCards = {{ (completed_exams_today or [])|length }};
+
+  function setExamConsoleIndex(newIdx) {
+    if (_totalExamConsoleCards <= 1) return;
+    if (newIdx < 0) newIdx = _totalExamConsoleCards - 1;
+    if (newIdx >= _totalExamConsoleCards) newIdx = 0;
+
+    const oldCard = document.querySelector(`.exam-console-card-${_currentExamConsoleIdx}`);
+    const newCard = document.querySelector(`.exam-console-card-${newIdx}`);
+
+    if (oldCard && newCard && oldCard !== newCard) {
+      oldCard.style.opacity = '0';
+      oldCard.style.transform = 'translateY(6px)';
+      setTimeout(() => {
+        oldCard.style.display = 'none';
+        newCard.style.display = 'block';
+        newCard.style.opacity = '0';
+        newCard.style.transform = 'translateY(-6px)';
+        requestAnimationFrame(() => {
+          newCard.style.opacity = '1';
+          newCard.style.transform = 'translateY(0)';
+        });
+      }, 140);
+    }
+
+    // Update dots
+    document.querySelectorAll('.exam-console-dot').forEach((dot, idx) => {
+      if (idx === newIdx) {
+        dot.style.width = '20px';
+        dot.style.background = '#059669';
+      } else {
+        dot.style.width = '6px';
+        dot.style.background = 'rgba(0, 0, 0, 0.18)';
+      }
+    });
+
+    // Update counter
+    const counter = document.getElementById('examConsoleCounter');
+    if (counter) counter.textContent = `${newIdx + 1} of ${_totalExamConsoleCards}`;
+
+    _currentExamConsoleIdx = newIdx;
+  }
+
+  function navExamConsole(delta) {
+    setExamConsoleIndex(_currentExamConsoleIdx + delta);
+  }
+
+  /* ── Beta Timetable: Instant Exam Paper Upload, Crop, Filter & Peer Verification ── */
+  window._userProfileCache = {
+    college_id: {{ (user_data.get('college_id') or '')|tojson }},
+    college_name: {{ (user_data.get('college_name') or '')|tojson }},
+    college_abbr: {{ (user_data.get('college_abbreviation') or default_college_abbr or 'GHRCE')|tojson }},
+    branch_id: {{ (user_data.get('branch_id') or '')|tojson }},
+    branch_name: {{ (user_data.get('branch_name') or '')|tojson }},
+    semester: {{ (user_data.get('semester') or '')|tojson }},
+    program: {{ (user_data.get('program') or 'b.tech')|tojson }}
+  };
+
+  window._timetableExams = [
+    {% for cex in (completed_exams_today or []) %}
+    {
+      id: {{ cex.id|tojson }},
+      subject_id: {{ (cex.subject_id or (cex.subjects.id if cex.subjects else ''))|tojson }},
+      subject_name: {{ (cex.subjects.name if cex.subjects else 'Course Exam')|tojson }},
+      subject_code: {{ (cex.subjects.subject_code if cex.subjects and cex.subjects.subject_code else '')|tojson }},
+      exam_type: {{ (cex.exam_type or 'THEORY')|tojson }},
+      semester: {{ (cex.semester or user_data.get('semester') or '1')|tojson }},
+      is_completed: true,
+      already_uploaded: {{ ('true' if cex.get('already_uploaded') else 'false') }},
+      uploader_name: {{ (cex.get('existing_paper', {}).get('uploader_name') or '')|tojson }},
+      existing_paper_id: {{ (cex.get('existing_paper', {}).get('id') or '')|tojson }},
+      label: {{ ((cex.subjects.name if cex.subjects else 'Exam') ~ ((' (' ~ cex.subjects.subject_code ~ ')') if cex.subjects and cex.subjects.subject_code else '') ~ ' • Completed ' ~ (cex.countdown_label or 'Recently'))|tojson }}
+    }{% if not loop.last or (upcoming_exams and upcoming_exams|length > 0) %},{% endif %}
+    {% endfor %}
+    {% for ex in (upcoming_exams or []) %}
+    {
+      id: {{ ex.id|tojson }},
+      subject_id: {{ (ex.subject_id or (ex.subjects.id if ex.subjects else ''))|tojson }},
+      subject_name: {{ (ex.subjects.name if ex.subjects else 'Course Exam')|tojson }},
+      subject_code: {{ (ex.subjects.subject_code if ex.subjects and ex.subjects.subject_code else '')|tojson }},
+      exam_type: {{ (ex.exam_type or 'THEORY')|tojson }},
+      semester: {{ (ex.semester or user_data.get('semester') or '1')|tojson }},
+      is_completed: false,
+      already_uploaded: {{ ('true' if ex.get('already_uploaded') else 'false') }},
+      uploader_name: {{ (ex.get('existing_paper', {}).get('uploader_name') or '')|tojson }},
+      existing_paper_id: {{ (ex.get('existing_paper', {}).get('id') or '')|tojson }},
+      label: {{ ((ex.subjects.name if ex.subjects else 'Exam') ~ ((' (' ~ ex.subjects.subject_code ~ ')') if ex.subjects and ex.subjects.subject_code else '') ~ ' • ' ~ (ex.countdown_label or ex.exam_date or 'Scheduled'))|tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  window._examPaperState = {
+    selectedExamId: null,
+    frontImg: null,
+    backImg: null,
+    rawCanvas: null,     // Unmodified base (single or joint)
+    croppedCanvas: null, // Cropped canvas
+    filteredCanvas: null,// Post-filter canvas
+    filterBrightness: 0,
+    filterContrast: 0,
+    filterDocScan: false,
+    isCropping: false,
+    cropRect: null
+  };
+
+  async function verifyExamPaper(docId, scheduleId, btn) {
+    if (!btn) return;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-check" style="color:#10b981;"></i> Verified Accurate';
+    btn.style.borderColor = '#10b981';
+    btn.style.color = '#10b981';
+    try {
+      await fetch('/api/exam-feedback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({schedule_id: scheduleId, feedback: 'verified_accurate', document_id: docId})
+      });
+    } catch(e) {}
+  }
+
+  function parseSemInteger(val) {
+    if (!val) return 1;
+    const str = String(val).trim().toUpperCase();
+    const roman = { 'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8, 'FIRST': 1, 'SECOND': 2, 'THIRD': 3 };
+    if (roman[str]) return roman[str];
+    const n = parseInt(str.replace(/[^0-9]/g, ''), 10);
+    return (n >= 1 && n <= 8) ? n : 1;
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 KB';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  function populateExamSubjectDropdowns(preferredId) {
+    const selA = document.getElementById('examPaperSelectA');
+    const selB = document.getElementById('examPaperSelectB');
+    if (!selA || !selB) return;
+
+    selA.innerHTML = '';
+    selB.innerHTML = '';
+
+    const exams = window._timetableExams || [];
+    if (!exams.length) {
+      const opt = new Option('Current Semester Exam Paper', 'default');
+      selA.add(opt);
+      selB.add(opt.cloneNode(true));
+      return;
+    }
+
+    exams.forEach(ex => {
+      const suffix = ex.already_uploaded ? ' (Shared by ' + (ex.uploader_name || 'Peer') + ')' : '';
+      const optA = new Option(ex.label + suffix, ex.id);
+      const optB = new Option(ex.label + suffix, ex.id);
+      selA.add(optA);
+      selB.add(optB);
+    });
+
+    const targetId = preferredId || (exams.find(e => e.is_completed) || exams[0]).id;
+    window._examPaperState.selectedExamId = targetId;
+    selA.value = targetId;
+    selB.value = targetId;
+    updateExamPaperMetaCard();
+  }
+
+  function getSelectedExamData() {
+    const exams = window._timetableExams || [];
+    return exams.find(e => e.id === window._examPaperState.selectedExamId) || exams[0] || {
+      id: 'default',
+      subject_id: '',
+      subject_name: 'Engineering Course',
+      subject_code: '',
+      exam_type: 'THEORY',
+      semester: window._userProfileCache.semester || '1',
+      already_uploaded: false
+    };
+  }
+
+  function updateExamPaperMetaCard() {
+    const ex = getSelectedExamData();
+    const prof = window._userProfileCache || {};
+
+    const colEl = document.getElementById('examPaperCollegeVal');
+    const branchEl = document.getElementById('examPaperBranchVal');
+    const semEl = document.getElementById('examPaperSemVal');
+    const codeEl = document.getElementById('examPaperCodeVal');
+    const titleEl = document.getElementById('examPaperTitleVal');
+    const dupAlert = document.getElementById('examPaperDuplicateNotice');
+    const dupText = document.getElementById('examPaperDuplicateNoticeText');
+    const dupLink = document.getElementById('examPaperDuplicateLink');
+    const confirmBtn = document.getElementById('examPaperConfirmBtn');
+    const confirmText = document.getElementById('examPaperConfirmText');
+
+    const colDisplay = prof.college_abbr || prof.college_name || 'Autonomous College';
+    const branchDisplay = prof.branch_name || 'Engineering';
+    const semDisplay = 'Sem ' + (ex.semester || prof.semester || 'V') + ' • 2026';
+    const codeDisplay = ex.subject_code ? ex.subject_code : (ex.exam_type || 'THEORY');
+
+    if (colEl) colEl.textContent = colDisplay;
+    if (branchEl) branchEl.textContent = branchDisplay;
+    if (semEl) semEl.textContent = semDisplay;
+    if (codeEl) codeEl.textContent = codeDisplay;
+
+    const autoTitle = `${prof.college_abbr || 'CAMPUS'} - ${ex.subject_name}${ex.subject_code ? ' (' + ex.subject_code + ')' : ''} - 2026 ${ex.exam_type || 'ESE'} Question Paper`;
+    if (titleEl) titleEl.value = autoTitle;
+
+    // Duplicate Prevention Check
+    if (ex.already_uploaded) {
+      if (dupAlert) dupAlert.style.display = 'flex';
+      if (dupText) {
+        dupText.innerHTML = `This question paper was already uploaded by <strong>${ex.uploader_name || 'a peer'}</strong>! Please view and verify their paper instead of creating a duplicate.`;
+      }
+      if (dupLink && ex.existing_paper_id) {
+        dupLink.href = `/resources/${ex.existing_paper_id}`;
+        dupLink.style.display = 'inline-flex';
+      }
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.style.opacity = '0.5';
+        confirmBtn.style.cursor = 'not-allowed';
+      }
+      if (confirmText) confirmText.textContent = 'Paper Already Uploaded';
+    } else {
+      if (dupAlert) dupAlert.style.display = 'none';
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.style.opacity = '1';
+        confirmBtn.style.cursor = 'pointer';
+      }
+      if (confirmText) confirmText.textContent = 'Confirm & Upload Paper';
+    }
+  }
+
+  function syncExamSubjectSelection(val) {
+    window._examPaperState.selectedExamId = val;
+    const selA = document.getElementById('examPaperSelectA');
+    const selB = document.getElementById('examPaperSelectB');
+    if (selA && selA.value !== val) selA.value = val;
+    if (selB && selB.value !== val) selB.value = val;
+    updateExamPaperMetaCard();
+  }
+
+  function openExamPaperUploadModal(examId) {
+    const modal = document.getElementById('examPaperUploadModal');
+    if (!modal) return;
+    populateExamSubjectDropdowns(examId);
+
+    // Reset wizard view & state
+    window._examPaperState.frontImg = null;
+    window._examPaperState.backImg = null;
+    window._examPaperState.rawCanvas = null;
+    window._examPaperState.croppedCanvas = null;
+    window._examPaperState.filteredCanvas = null;
+    window._examPaperState.filterBrightness = 0;
+    window._examPaperState.filterContrast = 0;
+    window._examPaperState.filterDocScan = false;
+    window._examPaperState.isCropping = false;
+
+    document.getElementById('examPaperStepA').style.display = 'block';
+    document.getElementById('examPaperStepB').style.display = 'none';
+    document.getElementById('examPaperStepC').style.display = 'none';
+    document.getElementById('examPaperStepD').style.display = 'none';
+    document.getElementById('examPaperCropSection').style.display = 'none';
+    document.getElementById('examPaperThumbWrap').style.display = 'block';
+
+    modal.style.display = 'flex';
+  }
+
+  function closeExamPaperUploadModal() {
+    const modal = document.getElementById('examPaperUploadModal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  // Preprocessing: Canvas Max 1920px & Scale
+  function canvasFromImage(img, maxWidth = 1920) {
+    let w = img.width;
+    let h = img.height;
+    if (w > maxWidth || h > maxWidth) {
+      if (w > h) {
+        h = Math.round((h * maxWidth) / w);
+        w = maxWidth;
+      } else {
+        w = Math.round((w * maxWidth) / h);
+        h = maxWidth;
+      }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas;
+  }
+
+  // Joint Image: Join front and back images side-by-side (or stacked if wide)
+  function joinFrontAndBackCanvases(c1, c2) {
+    const targetH = Math.max(c1.height, c2.height);
+    const scale1 = targetH / c1.height;
+    const scale2 = targetH / c2.height;
+    const w1 = Math.round(c1.width * scale1);
+    const w2 = Math.round(c2.width * scale2);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w1 + w2 + 16;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(c1, 0, 0, w1, targetH);
+    ctx.drawImage(c2, w1 + 16, 0, w2, targetH);
+
+    // Scale to max 2400 if too wide
+    if (canvas.width > 2400) {
+      const s = 2400 / canvas.width;
+      const scaled = document.createElement('canvas');
+      scaled.width = 2400;
+      scaled.height = Math.round(canvas.height * s);
+      const sctx = scaled.getContext('2d');
+      sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+      return scaled;
+    }
+    return canvas;
+  }
+
+  // Filter Algorithm: Brightness, Contrast & Clean Paper (B&W Doc Scan)
+  function renderFilteredWorkingCanvas() {
+    const s = window._examPaperState;
+    const srcCanvas = s.croppedCanvas || s.rawCanvas;
+    if (!srcCanvas) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = srcCanvas.width;
+    canvas.height = srcCanvas.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(srcCanvas, 0, 0);
+
+    const b = s.filterBrightness;
+    const c = s.filterContrast;
+    const isDoc = s.filterDocScan;
+
+    if (b !== 0 || c !== 0 || isDoc) {
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imgData.data;
+      const len = data.length;
+      const cFactor = (259 * (c + 255)) / (255 * (259 - c));
+      const bOffset = b * 1.3;
+
+      for (let i = 0; i < len; i += 4) {
+        let r = data[i], g = data[i + 1], bl = data[i + 2];
+        if (isDoc) {
+          let gray = 0.299 * r + 0.587 * g + 0.114 * bl;
+          gray = cFactor * (gray + bOffset - 128) + 128;
+          if (gray > 175) {
+            gray = Math.min(255, gray + (255 - gray) * 0.85); // Whitens background
+          } else {
+            gray = Math.max(0, gray * 0.75); // Deepens ink
+          }
+          data[i] = gray;
+          data[i + 1] = gray;
+          data[i + 2] = gray;
+        } else {
+          if (b !== 0 || c !== 0) {
+            data[i] = Math.min(255, Math.max(0, cFactor * (r + bOffset - 128) + 128));
+            data[i + 1] = Math.min(255, Math.max(0, cFactor * (g + bOffset - 128) + 128));
+            data[i + 2] = Math.min(255, Math.max(0, cFactor * (bl + bOffset - 128) + 128));
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    s.filteredCanvas = canvas;
+    const thumbImg = document.getElementById('examPaperThumb');
+    if (thumbImg) thumbImg.src = canvas.toDataURL('image/jpeg', 0.82);
+
+    // Estimate file size
+    canvas.toBlob(blob => {
+      if (blob) {
+        const sizeEl = document.getElementById('examPaperFileSize');
+        if (sizeEl) sizeEl.textContent = formatBytes(blob.size);
+      }
+    }, 'image/jpeg', 0.82);
+  }
+
+  function setExamFilter(type) {
+    const s = window._examPaperState;
+    if (type === 'clean') {
+      s.filterDocScan = true;
+      s.filterBrightness = 15;
+      s.filterContrast = 30;
+    } else if (type === 'contrast') {
+      s.filterDocScan = false;
+      s.filterBrightness = 5;
+      s.filterContrast = 35;
+    } else {
+      s.filterDocScan = false;
+      s.filterBrightness = 0;
+      s.filterContrast = 0;
+    }
+    const bSlider = document.getElementById('examBrightnessSlider');
+    const cSlider = document.getElementById('examContrastSlider');
+    if (bSlider) bSlider.value = s.filterBrightness;
+    if (cSlider) cSlider.value = s.filterContrast;
+    renderFilteredWorkingCanvas();
+  }
+
+  function onFilterSliderChange() {
+    const s = window._examPaperState;
+    const bSlider = document.getElementById('examBrightnessSlider');
+    const cSlider = document.getElementById('examContrastSlider');
+    if (bSlider) s.filterBrightness = parseInt(bSlider.value, 10);
+    if (cSlider) s.filterContrast = parseInt(cSlider.value, 10);
+    renderFilteredWorkingCanvas();
+  }
+
+  // Handle Capture - ONLY IMAGES ACCEPTED
+  async function handleExamPaperCapture(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    if (!file.type || !file.type.startsWith('image/')) {
+      alert('Only images (JPG, PNG, WEBP) are accepted for question paper capture.');
+      input.value = '';
+      return;
+    }
+
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      img.onload = function() {
+        window._examPaperState.frontImg = img;
+        const c1 = canvasFromImage(img);
+        window._examPaperState.rawCanvas = c1;
+        window._examPaperState.croppedCanvas = null;
+        renderFilteredWorkingCanvas();
+
+        const badge = document.getElementById('examPaperThumbBadge');
+        if (badge) badge.textContent = 'Page 1 (Front)';
+
+        document.getElementById('examPaperStepA').style.display = 'none';
+        document.getElementById('examPaperStepB').style.display = 'block';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Handle Back Capture - JOINS IMAGES IMMEDIATELY
+  async function handleExamPaperBackCapture(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    if (!file.type || !file.type.startsWith('image/')) {
+      alert('Only images (JPG, PNG, WEBP) are accepted for question paper capture.');
+      input.value = '';
+      return;
+    }
+
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      img.onload = function() {
+        window._examPaperState.backImg = img;
+        const c1 = canvasFromImage(window._examPaperState.frontImg);
+        const c2 = canvasFromImage(img);
+        
+        // Build Joint Image
+        const joint = joinFrontAndBackCanvases(c1, c2);
+        window._examPaperState.rawCanvas = joint;
+        window._examPaperState.croppedCanvas = null;
+        renderFilteredWorkingCanvas();
+
+        const backStatus = document.getElementById('examPaperBackStatus');
+        if (backStatus) {
+          backStatus.style.display = 'block';
+          backStatus.innerHTML = '<i class="fas fa-check-circle"></i> Page 2 (Back) Added &bull; Joint Image Created!';
+        }
+        const badge = document.getElementById('examPaperThumbBadge');
+        if (badge) badge.innerHTML = '<i class="fas fa-layer-group"></i> Joint Image (Front + Back)';
+
+        const addBtn = document.getElementById('examPaperAddBackBtn');
+        if (addBtn) addBtn.textContent = 'Change Page 2';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ── Interactive Free Crop ── */
+  let _activeCropDrag = null;
+
+  function toggleCropTool() {
+    const s = window._examPaperState;
+    const cropSec = document.getElementById('examPaperCropSection');
+    const thumbWrap = document.getElementById('examPaperThumbWrap');
+    const cropCanvas = document.getElementById('examCropCanvas');
+    if (!cropSec || !thumbWrap || !cropCanvas) return;
+
+    s.isCropping = !s.isCropping;
+    if (s.isCropping) {
+      const srcCanvas = s.croppedCanvas || s.rawCanvas;
+      if (!srcCanvas) return;
+
+      cropSec.style.display = 'block';
+      thumbWrap.style.display = 'none';
+
+      // Draw onto crop canvas scaled to container width
+      const maxWidth = 480;
+      const scale = Math.min(1, maxWidth / srcCanvas.width);
+      cropCanvas.width = Math.round(srcCanvas.width * scale);
+      cropCanvas.height = Math.round(srcCanvas.height * scale);
+      const ctx = cropCanvas.getContext('2d');
+      ctx.drawImage(srcCanvas, 0, 0, cropCanvas.width, cropCanvas.height);
+
+      // Default crop box with 8% margin
+      const marginX = Math.round(cropCanvas.width * 0.08);
+      const marginY = Math.round(cropCanvas.height * 0.08);
+      s.cropRect = {
+        x: marginX,
+        y: marginY,
+        w: cropCanvas.width - (marginX * 2),
+        h: cropCanvas.height - (marginY * 2),
+        scale: scale
+      };
+      updateCropBoxUI();
+      initCropInteractions();
+    } else {
+      cropSec.style.display = 'none';
+      thumbWrap.style.display = 'block';
+    }
+  }
+
+  function updateCropBoxUI() {
+    const s = window._examPaperState;
+    const box = document.getElementById('examCropBox');
+    if (!box || !s.cropRect) return;
+    box.style.left = s.cropRect.x + 'px';
+    box.style.top = s.cropRect.y + 'px';
+    box.style.width = s.cropRect.w + 'px';
+    box.style.height = s.cropRect.h + 'px';
+  }
+
+  function initCropInteractions() {
+    const box = document.getElementById('examCropBox');
+    const canvas = document.getElementById('examCropCanvas');
+    if (!box || !canvas || box._hasListeners) return;
+    box._hasListeners = true;
+
+    box.addEventListener('pointerdown', function(e) {
+      const handle = e.target.dataset.handle;
+      const s = window._examPaperState;
+      if (!s.cropRect) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      _activeCropDrag = {
+        type: handle ? 'handle' : 'move',
+        handle: handle || null,
+        startX: e.clientX,
+        startY: e.clientY,
+        startRect: { ...s.cropRect }
+      };
+      try { (handle ? e.target : box).setPointerCapture(e.pointerId); } catch(err) {}
+    });
+
+    document.addEventListener('pointermove', function(e) {
+      if (!_activeCropDrag) return;
+      const s = window._examPaperState;
+      const canvas = document.getElementById('examCropCanvas');
+      if (!s.cropRect || !canvas) return;
+
+      const dx = e.clientX - _activeCropDrag.startX;
+      const dy = e.clientY - _activeCropDrag.startY;
+      const sr = _activeCropDrag.startRect;
+
+      if (_activeCropDrag.type === 'move') {
+        const nx = Math.max(0, Math.min(canvas.width - sr.w, sr.x + dx));
+        const ny = Math.max(0, Math.min(canvas.height - sr.h, sr.y + dy));
+        s.cropRect.x = Math.round(nx);
+        s.cropRect.y = Math.round(ny);
+      } else if (_activeCropDrag.type === 'handle') {
+        const h = _activeCropDrag.handle;
+        let x = sr.x, y = sr.y, w = sr.w, hgt = sr.h;
+        if (h.indexOf('w') !== -1) {
+          const actualDx = Math.min(sr.w - 40, Math.max(-sr.x, dx));
+          x = sr.x + actualDx;
+          w = sr.w - actualDx;
+        }
+        if (h.indexOf('e') !== -1) {
+          w = Math.max(40, Math.min(canvas.width - sr.x, sr.w + dx));
+        }
+        if (h.indexOf('n') !== -1) {
+          const actualDy = Math.min(sr.h - 40, Math.max(-sr.y, dy));
+          y = sr.y + actualDy;
+          hgt = sr.h - actualDy;
+        }
+        if (h.indexOf('s') !== -1) {
+          hgt = Math.max(40, Math.min(canvas.height - sr.y, sr.h + dy));
+        }
+        s.cropRect.x = Math.round(x);
+        s.cropRect.y = Math.round(y);
+        s.cropRect.w = Math.round(w);
+        s.cropRect.h = Math.round(hgt);
+      }
+      updateCropBoxUI();
+    });
+
+    function endCropDrag() {
+      if (_activeCropDrag) _activeCropDrag = null;
+    }
+    document.addEventListener('pointerup', endCropDrag);
+    document.addEventListener('pointercancel', endCropDrag);
+  }
+
+  function applyExamCrop() {
+    const s = window._examPaperState;
+    if (!s.cropRect || !s.cropRect.scale) return;
+    const srcCanvas = s.croppedCanvas || s.rawCanvas;
+    if (!srcCanvas) return;
+
+    const scale = s.cropRect.scale;
+    const realX = Math.round(s.cropRect.x / scale);
+    const realY = Math.round(s.cropRect.y / scale);
+    const realW = Math.round(s.cropRect.w / scale);
+    const realH = Math.round(s.cropRect.h / scale);
+
+    const destCanvas = document.createElement('canvas');
+    destCanvas.width = realW;
+    destCanvas.height = realH;
+    const ctx = destCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, realW, realH);
+    ctx.drawImage(srcCanvas, realX, realY, realW, realH, 0, 0, realW, realH);
+
+    s.croppedCanvas = destCanvas;
+    toggleCropTool();
+    renderFilteredWorkingCanvas();
+  }
+
+  function resetExamCrop() {
+    const s = window._examPaperState;
+    s.croppedCanvas = null;
+    toggleCropTool();
+    renderFilteredWorkingCanvas();
+  }
+
+  // Upload Submission
+  async function submitExamPaperUpload() {
+    const s = window._examPaperState;
+    const working = s.filteredCanvas || s.croppedCanvas || s.rawCanvas;
+    if (!working) {
+      alert('Please snap or choose an exam question paper photo first.');
+      return;
+    }
+
+    const ex = getSelectedExamData();
+    if (ex.already_uploaded) {
+      alert('This exam paper has already been shared! Please verify the existing paper instead of uploading a duplicate.');
+      return;
+    }
+
+    const prof = window._userProfileCache || {};
+    const titleVal = document.getElementById('examPaperTitleVal')?.value.trim() || 
+      `${prof.college_abbr || 'CAMPUS'} - ${ex.subject_name} - 2026 Question Paper`;
+
+    // Step C: Progress
+    document.getElementById('examPaperStepB').style.display = 'none';
+    document.getElementById('examPaperStepC').style.display = 'block';
+
+    try {
+      working.toBlob(async (blob) => {
+        if (!blob) {
+          alert('Error preparing image for upload.');
+          document.getElementById('examPaperStepC').style.display = 'none';
+          document.getElementById('examPaperStepB').style.display = 'block';
+          return;
+        }
+
+        const fileName = (ex.subject_code ? ex.subject_code.toLowerCase() : 'paper') + '_question_paper.jpg';
+        const fd = new FormData();
+        fd.append('upload_document', blob, fileName);
+        fd.append('subject', ex.subject_name || 'Engineering Subject');
+        fd.append('subject_id', ex.subject_id || '');
+        fd.append('subject_code', ex.subject_code || '');
+        fd.append('college_id', prof.college_id || '');
+        fd.append('branch_id', prof.branch_id || '');
+        fd.append('semester', parseSemInteger(ex.semester || prof.semester));
+        fd.append('Year', '2026');
+        fd.append('year', '2026');
+        fd.append('type', 'papers');
+        fd.append('document_type', 'papers');
+        fd.append('exam_type', ex.exam_type || 'THEORY');
+        fd.append('title', titleVal);
+        fd.append('description', 'Exam Question Paper uploaded via Beta Timetable Exam Sync');
+        fd.append('program', prof.program || 'b.tech');
+        fd.append('csrf_token', {{ (csrf_token() if csrf_token is defined and csrf_token else '')|tojson }});
+
+        const res = await fetch('/upload', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: fd
+        });
+
+        const data = await res.json();
+        if (data && data.success) {
+          if (ex.id) {
+            sessionStorage.setItem('paper_uploaded_' + ex.id, '1');
+            ex.already_uploaded = true;
+            ex.uploader_name = 'You';
+          }
+          document.getElementById('examPaperStepC').style.display = 'none';
+          document.getElementById('examPaperStepD').style.display = 'block';
+        } else {
+          alert(data.message || 'Upload failed. Please try again.');
+          document.getElementById('examPaperStepC').style.display = 'none';
+          document.getElementById('examPaperStepB').style.display = 'block';
+        }
+      }, 'image/jpeg', 0.82);
+    } catch(err) {
+      console.error(err);
+      alert('Network or server error during upload.');
+      document.getElementById('examPaperStepC').style.display = 'none';
+      document.getElementById('examPaperStepB').style.display = 'block';
+    }
+  }
+
+  // Auto-prompt user once per session if they have a recently completed exam without an existing upload
+  document.addEventListener('DOMContentLoaded', function() {
+    try {
+      const exams = window._timetableExams || [];
+      const firstCompleted = exams.find(e => e.is_completed && !e.already_uploaded);
+      if (firstCompleted) {
+        const seenKey = 'completed_exam_prompt_seen_' + firstCompleted.id;
+        const uploadedKey = 'paper_uploaded_' + firstCompleted.id;
+        if (!sessionStorage.getItem(seenKey) && !sessionStorage.getItem(uploadedKey)) {
+          setTimeout(() => {
+            openExamPaperUploadModal(firstCompleted.id);
+            sessionStorage.setItem(seenKey, '1');
+          }, 1000);
+        }
+      }
+    } catch(e) {}
+  });
+</script>
+
+<!-- ── Instant Exam Paper Camera & Upload Modal (Beta Timetable Feature) ── -->
+<div id="examPaperUploadModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.65); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:1rem; box-sizing:border-box;">
+  <div style="background:var(--apple-surface, #fff); color:var(--apple-text, #111); border-radius:1.5rem; max-width:540px; width:100%; max-height:92vh; overflow-y:auto; border:1px solid var(--apple-border, rgba(0,0,0,0.12)); box-shadow:0 24px 60px rgba(0,0,0,0.3); padding:1.75rem; position:relative; box-sizing:border-box; font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;">
+    
+    <!-- Close Button -->
+    <button type="button" onclick="closeExamPaperUploadModal()" style="position:absolute; top:1.25rem; right:1.25rem; background:rgba(0,0,0,0.06); border:none; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1.1rem; color:var(--apple-text-secondary, #666); transition:background 0.2s;" aria-label="Close">
+      &times;
+    </button>
+
+    <!-- Header Badge & Title -->
+    <div style="margin-bottom:1.25rem;">
+      <div style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.2rem 0.65rem; border-radius:999px; font-size:0.7rem; font-weight:800; background:#4f46e5; color:#fff; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.5rem;">
+        <i class="fas fa-camera"></i> Quick Exam Paper Sync
+      </div>
+      <h2 style="font-size:1.4rem; font-weight:800; margin:0 0 0.35rem 0; line-height:1.25;">Snap Completed Exam Paper</h2>
+      <p style="font-size:0.84rem; color:var(--apple-text-secondary, #666); margin:0;">
+        Did you finish your exam? Take a quick photo of the question paper to earn <strong style="color:#10b981;">+10 Credits</strong> and help your batch!
+      </p>
+    </div>
+
+    <!-- Hidden native file inputs (ONLY IMAGES ACCEPTED) -->
+    <input type="file" id="examPaperCameraInput" accept="image/jpeg,image/png,image/webp,image/jpg" capture="environment" style="display:none;" onchange="handleExamPaperCapture(this)">
+    <input type="file" id="examPaperBrowseInput" accept="image/jpeg,image/png,image/webp,image/jpg" style="display:none;" onchange="handleExamPaperCapture(this)">
+    <input type="file" id="examPaperBackInput" accept="image/jpeg,image/png,image/webp,image/jpg" capture="environment" style="display:none;" onchange="handleExamPaperBackCapture(this)">
+
+    <!-- STEP A: Photo / Camera Selection State -->
+    <div id="examPaperStepA">
+      <div style="background:rgba(0,0,0,0.02); border:1px solid var(--apple-border, rgba(0,0,0,0.08)); border-radius:1rem; padding:1rem; margin-bottom:1.25rem;">
+        <label for="examPaperSelectA" style="display:block; font-size:0.75rem; font-weight:700; color:var(--apple-text-secondary, #666); text-transform:uppercase; letter-spacing:0.03em; margin-bottom:0.4rem;">
+          Select Exam Subject:
+        </label>
+        <select id="examPaperSelectA" onchange="syncExamSubjectSelection(this.value)" style="width:100%; padding:0.65rem 0.85rem; border-radius:0.75rem; border:1px solid var(--apple-border, #ddd); background:var(--apple-surface, #fff); color:var(--apple-text, #111); font-size:0.88rem; font-weight:600; outline:none; box-sizing:border-box;">
+        </select>
+      </div>
+
+      <!-- Action Choice: Snap Camera vs Choose Image -->
+      <div style="display:grid; grid-template-columns:1fr; gap:0.75rem; margin-bottom:1.25rem;">
+        <button type="button" onclick="document.getElementById('examPaperCameraInput').click()" style="display:flex; align-items:center; justify-content:center; gap:0.75rem; padding:1.1rem; border-radius:1rem; background:linear-gradient(135deg, #4f46e5, #6366f1); color:#fff; border:none; font-size:1rem; font-weight:700; cursor:pointer; box-shadow:0 8px 20px rgba(99,102,241,0.3); transition:transform 0.15s ease;">
+          <i class="fas fa-camera" style="font-size:1.25rem;"></i>
+          <span>Take Photo with Camera</span>
+        </button>
+
+        <button type="button" onclick="document.getElementById('examPaperBrowseInput').click()" style="display:flex; align-items:center; justify-content:center; gap:0.75rem; padding:0.85rem; border-radius:1rem; background:rgba(0,0,0,0.03); color:var(--apple-text, #111); border:1px solid var(--apple-border, rgba(0,0,0,0.1)); font-size:0.88rem; font-weight:600; cursor:pointer; transition:background 0.15s ease;">
+          <i class="fas fa-images" style="font-size:1.1rem; color:var(--apple-text-secondary, #666);"></i>
+          <span>Choose Image from Gallery (JPG, PNG)</span>
+        </button>
+      </div>
+
+      <div style="font-size:0.75rem; color:var(--apple-text-secondary, #888); text-align:center; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
+        <i class="fas fa-image" style="color:#10b981;"></i> Only images accepted &bull; Auto-optimized client side
+      </div>
+    </div>
+
+    <!-- STEP B: Preview, Crop, Filters & Auto-filled Details -->
+    <div id="examPaperStepB" style="display:none;">
+
+      <!-- Duplicate Prevention Warning Banner -->
+      <div id="examPaperDuplicateNotice" style="display:none; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:0.75rem; padding:0.85rem 1rem; margin-bottom:1rem; gap:0.75rem; align-items:center; font-size:0.82rem; color:#92400e;">
+        <i class="fas fa-exclamation-triangle" style="font-size:1.3rem; color:#d97706; flex-shrink:0;"></i>
+        <div style="flex:1;">
+          <div id="examPaperDuplicateNoticeText">This question paper was already shared!</div>
+          <div style="margin-top:0.4rem;">
+            <a id="examPaperDuplicateLink" href="#" target="_blank" class="apple-qs-btn primary" style="font-size:0.75rem; padding:0.35rem 0.75rem; background:#2563eb; color:#fff; text-decoration:none; display:none;">
+              View &amp; Verify Shared Paper &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Preview & Controls row -->
+      <div style="display:flex; gap:1rem; align-items:flex-start; margin-bottom:1rem; flex-wrap:wrap;">
+        <div id="examPaperThumbWrap" style="position:relative; width:140px; height:180px; border-radius:0.75rem; overflow:hidden; border:1.5px solid var(--apple-border, #ddd); background:#0f172a; flex-shrink:0;">
+          <img id="examPaperThumb" src="" alt="Captured Paper" style="width:100%; height:100%; object-fit:contain; display:block; background:#0f172a;">
+          <span id="examPaperThumbBadge" style="position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,0.75); color:#fff; font-size:0.62rem; font-weight:700; padding:2px 6px; border-radius:4px;">Page 1 (Front)</span>
+        </div>
+
+        <div style="flex:1; min-width:200px;">
+          <!-- Retake & Page 2 Buttons -->
+          <div style="display:flex; gap:0.5rem; margin-bottom:0.6rem; flex-wrap:wrap;">
+            <button type="button" onclick="document.getElementById('examPaperCameraInput').click()" style="padding:0.35rem 0.65rem; border-radius:0.5rem; background:rgba(0,0,0,0.05); border:1px solid var(--apple-border, #ddd); font-size:0.72rem; font-weight:600; cursor:pointer; color:var(--apple-text, #111);">
+              <i class="fas fa-rotate"></i> Retake
+            </button>
+            <button type="button" id="examPaperAddBackBtn" onclick="document.getElementById('examPaperBackInput').click()" style="padding:0.35rem 0.65rem; border-radius:0.5rem; background:#eff6ff; border:1px solid #bfdbfe; color:#2563eb; font-size:0.72rem; font-weight:600; cursor:pointer;">
+              <i class="fas fa-plus"></i> Add Page 2 (Back)
+            </button>
+            <button type="button" onclick="toggleCropTool()" style="padding:0.35rem 0.65rem; border-radius:0.5rem; background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.25); color:#4f46e5; font-size:0.72rem; font-weight:700; cursor:pointer;">
+              <i class="fas fa-crop-simple"></i> Free Crop
+            </button>
+          </div>
+
+          <div id="examPaperBackStatus" style="display:none; font-size:0.75rem; color:#10b981; font-weight:700; margin-bottom:0.4rem;">
+            <i class="fas fa-check-circle"></i> Page 2 Added &bull; Joint Image Created!
+          </div>
+
+          <!-- Filter Toolbar Presets -->
+          <div style="margin-bottom:0.6rem;">
+            <span style="font-size:0.68rem; font-weight:700; color:var(--apple-text-secondary, #777); text-transform:uppercase; display:block; margin-bottom:0.25rem;">Image Filters:</span>
+            <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+              <button type="button" onclick="setExamFilter('clean')" style="padding:0.25rem 0.55rem; border-radius:0.375rem; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; font-size:0.7rem; font-weight:700; cursor:pointer;">
+                📄 Clean Doc Scan
+              </button>
+              <button type="button" onclick="setExamFilter('contrast')" style="padding:0.25rem 0.55rem; border-radius:0.375rem; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; font-size:0.7rem; font-weight:700; cursor:pointer;">
+                ⚡ Contrast
+              </button>
+              <button type="button" onclick="setExamFilter('normal')" style="padding:0.25rem 0.55rem; border-radius:0.375rem; background:rgba(0,0,0,0.04); border:1px solid var(--apple-border, #ddd); color:var(--apple-text, #111); font-size:0.7rem; font-weight:600; cursor:pointer;">
+                ↩️ Normal
+              </button>
+            </div>
+          </div>
+
+          <!-- Brightness & Contrast Sliders -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.68rem; margin-bottom:0.4rem;">
+            <div>
+              <label style="display:block; color:var(--apple-text-secondary, #777); font-weight:600;">Brightness</label>
+              <input type="range" id="examBrightnessSlider" min="-50" max="50" value="0" oninput="onFilterSliderChange()" style="width:100%;">
+            </div>
+            <div>
+              <label style="display:block; color:var(--apple-text-secondary, #777); font-weight:600;">Contrast</label>
+              <input type="range" id="examContrastSlider" min="-50" max="50" value="0" oninput="onFilterSliderChange()" style="width:100%;">
+            </div>
+          </div>
+
+          <div style="font-size:0.72rem; color:var(--apple-text-secondary, #777);">
+            Size: <span id="examPaperFileSize" style="font-weight:700;">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FREE CROP INTERFACE (Collapsible) -->
+      <div id="examPaperCropSection" style="display:none; background:#0f172a; border-radius:0.75rem; padding:0.75rem; margin-bottom:1rem; position:relative;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; color:#fff; font-size:0.75rem; font-weight:700;">
+          <span><i class="fas fa-crop-simple"></i> Drag edges or corners to freely crop:</span>
+          <div style="display:flex; gap:0.4rem;">
+            <button type="button" onclick="applyExamCrop()" style="padding:0.25rem 0.6rem; border-radius:0.375rem; background:#10b981; color:#fff; border:none; font-size:0.72rem; font-weight:700; cursor:pointer;">
+              ✓ Apply Crop
+            </button>
+            <button type="button" onclick="resetExamCrop()" style="padding:0.25rem 0.6rem; border-radius:0.375rem; background:rgba(255,255,255,0.2); color:#fff; border:none; font-size:0.72rem; font-weight:600; cursor:pointer;">
+              ↺ Reset
+            </button>
+            <button type="button" onclick="toggleCropTool()" style="padding:0.25rem 0.6rem; border-radius:0.375rem; background:rgba(255,255,255,0.1); color:#fff; border:none; font-size:0.72rem; cursor:pointer;">
+              ✕ Close
+            </button>
+          </div>
+        </div>
+        <div style="position:relative; display:inline-block; max-width:100%; overflow:hidden; user-select:none;">
+          <canvas id="examCropCanvas" style="display:block; max-width:100%; height:auto;"></canvas>
+          <div id="examCropBox" style="position:absolute; border:2px dashed #38bdf8; box-shadow:0 0 0 9999px rgba(0,0,0,0.55); cursor:move; touch-action:none;">
+            <div data-handle="nw" style="position:absolute; top:-6px; left:-6px; width:14px; height:14px; background:#38bdf8; border-radius:50%; cursor:nwse-resize;"></div>
+            <div data-handle="ne" style="position:absolute; top:-6px; right:-6px; width:14px; height:14px; background:#38bdf8; border-radius:50%; cursor:nesw-resize;"></div>
+            <div data-handle="sw" style="position:absolute; bottom:-6px; left:-6px; width:14px; height:14px; background:#38bdf8; border-radius:50%; cursor:nesw-resize;"></div>
+            <div data-handle="se" style="position:absolute; bottom:-6px; right:-6px; width:14px; height:14px; background:#38bdf8; border-radius:50%; cursor:nwse-resize;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Automatically Filled Information Card -->
+      <div style="background:rgba(0,0,0,0.02); border:1.5px solid var(--apple-border, rgba(0,0,0,0.08)); border-radius:1rem; padding:1.2rem; margin-bottom:1.25rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; border-bottom:1px solid var(--apple-border, rgba(0,0,0,0.08)); padding-bottom:0.6rem;">
+          <span style="font-size:0.8rem; font-weight:800; color:var(--apple-text, #111); text-transform:uppercase; letter-spacing:0.04em;">
+            <i class="fas fa-circle-check" style="color:#10b981;"></i> Auto-Filled Details
+          </span>
+          <span style="font-size:0.72rem; background:rgba(99,102,241,0.12); color:#4f46e5; padding:0.15rem 0.5rem; border-radius:999px; font-weight:700;">
+            From Profile &amp; Timetable
+          </span>
+        </div>
+
+        <!-- Subject Selector Dropdown -->
+        <div style="margin-bottom:0.85rem;">
+          <label for="examPaperSelectB" style="display:block; font-size:0.75rem; font-weight:700; margin-bottom:0.3rem; color:var(--apple-text, #111);">
+            Subject (Select from Timetable):
+          </label>
+          <select id="examPaperSelectB" onchange="syncExamSubjectSelection(this.value)" style="width:100%; padding:0.6rem 0.8rem; border-radius:0.75rem; border:1px solid var(--apple-border, #ddd); background:var(--apple-surface, #fff); color:var(--apple-text, #111); font-size:0.85rem; font-weight:700; outline:none; box-sizing:border-box;">
+          </select>
+        </div>
+
+        <!-- Details Grid -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem; font-size:0.78rem;">
+          <div style="background:var(--apple-surface, #fff); padding:0.5rem 0.75rem; border-radius:0.5rem; border:1px solid var(--apple-border, rgba(0,0,0,0.06));">
+            <span style="display:block; font-size:0.68rem; color:var(--apple-text-secondary, #777); text-transform:uppercase; font-weight:700;">College</span>
+            <strong id="examPaperCollegeVal" style="color:var(--apple-text, #111); word-break:break-word;">-</strong>
+          </div>
+          <div style="background:var(--apple-surface, #fff); padding:0.5rem 0.75rem; border-radius:0.5rem; border:1px solid var(--apple-border, rgba(0,0,0,0.06));">
+            <span style="display:block; font-size:0.68rem; color:var(--apple-text-secondary, #777); text-transform:uppercase; font-weight:700;">Branch / Dept</span>
+            <strong id="examPaperBranchVal" style="color:var(--apple-text, #111); word-break:break-word;">-</strong>
+          </div>
+          <div style="background:var(--apple-surface, #fff); padding:0.5rem 0.75rem; border-radius:0.5rem; border:1px solid var(--apple-border, rgba(0,0,0,0.06));">
+            <span style="display:block; font-size:0.68rem; color:var(--apple-text-secondary, #777); text-transform:uppercase; font-weight:700;">Semester &amp; Year</span>
+            <strong id="examPaperSemVal" style="color:var(--apple-text, #111);">-</strong>
+          </div>
+          <div style="background:var(--apple-surface, #fff); padding:0.5rem 0.75rem; border-radius:0.5rem; border:1px solid var(--apple-border, rgba(0,0,0,0.06));">
+            <span style="display:block; font-size:0.68rem; color:var(--apple-text-secondary, #777); text-transform:uppercase; font-weight:700;">Subject Code</span>
+            <strong id="examPaperCodeVal" style="color:#4f46e5;">-</strong>
+          </div>
+        </div>
+
+        <!-- Generated Title -->
+        <div style="margin-top:0.75rem;">
+          <label for="examPaperTitleVal" style="display:block; font-size:0.72rem; color:var(--apple-text-secondary, #777); text-transform:uppercase; font-weight:700; margin-bottom:0.25rem;">Generated Document Title</label>
+          <input type="text" id="examPaperTitleVal" style="width:100%; padding:0.5rem 0.75rem; border-radius:0.5rem; border:1px solid var(--apple-border, #ddd); background:var(--apple-surface, #fff); color:var(--apple-text, #111); font-size:0.8rem; box-sizing:border-box;">
+        </div>
+      </div>
+
+      <!-- Action Confirmation Buttons -->
+      <div style="display:flex; justify-content:flex-end; gap:0.75rem; align-items:center;">
+        <button type="button" onclick="closeExamPaperUploadModal()" class="apple-qs-btn secondary" style="padding:0.65rem 1rem; font-size:0.85rem;">
+          Cancel
+        </button>
+        <button type="button" id="examPaperConfirmBtn" onclick="submitExamPaperUpload()" class="apple-qs-btn primary" style="background:#10b981; border-color:#10b981; padding:0.75rem 1.4rem; font-size:0.9rem; font-weight:700; box-shadow:0 6px 16px rgba(16,185,129,0.3); display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; border-radius:999px; color:#fff; border:none;">
+          <i class="fas fa-cloud-arrow-up"></i>
+          <span id="examPaperConfirmText">Confirm &amp; Upload Paper</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP C: Uploading Progress -->
+    <div id="examPaperStepC" style="display:none; text-align:center; padding:2rem 1rem;">
+      <div style="width:44px; height:44px; border:3px solid rgba(79,70,229,0.2); border-top-color:#4f46e5; border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 1.25rem;"></div>
+      <h3 style="font-size:1.15rem; font-weight:700; margin:0 0 0.5rem 0;">Uploading Question Paper…</h3>
+      <p style="font-size:0.82rem; color:var(--apple-text-secondary, #666); margin:0;" id="examPaperUploadStatusMsg">
+        Compressing images on device and storing in campus study vault…
+      </p>
+    </div>
+
+    <!-- STEP D: Celebratory Success -->
+    <div id="examPaperStepD" style="display:none; text-align:center; padding:1.5rem 1rem;">
+      <div style="width:56px; height:56px; background:#ecfdf5; color:#10b981; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:1.75rem; margin-bottom:1rem; box-shadow:0 8px 20px rgba(16,185,129,0.2);">
+        <i class="fas fa-check"></i>
+      </div>
+      <h3 style="font-size:1.25rem; font-weight:800; margin:0 0 0.4rem 0;">Question Paper Uploaded!</h3>
+      <p style="font-size:0.85rem; color:var(--apple-text-secondary, #666); margin:0 0 1.25rem 0;">
+        Thank you! You earned <strong style="color:#10b981;">+10 Credits</strong>. Your juniors and classmates will find this paper directly in their exam timetable.
+      </p>
+      <div style="display:flex; justify-content:center; gap:0.75rem;">
+        <button type="button" onclick="closeExamPaperUploadModal(); window.location.reload();" class="apple-qs-btn primary" style="padding:0.65rem 1.4rem; font-size:0.85rem; border-radius:999px; border:none; background:#4f46e5; color:#fff; cursor:pointer;">
+          Done
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
 </script>
 {% endblock %}

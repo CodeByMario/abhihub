@@ -235,34 +235,54 @@
         <!-- RIGHT: Interactive Form with Smart Chips (Ordered by Importance) -->
         <div class="step-card">
           
-          <!-- Quick Exam Auto-Fill Selector -->
-          {% if recent_exams and recent_exams|length > 0 %}
-          <div style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, var(--apple-surface, #fff) 100%); border: 1.5px solid #6366f1; border-radius: 12px; padding: 12px 14px; margin-bottom: 1.25rem;">
+          <!-- Smart Subject Selection Block (Completed Exams Only) -->
+          <div class="smart-subject-card" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(248, 250, 252, 0.95) 100%); border: 1.5px solid #3b82f6; border-radius: 12px; padding: 12px 14px; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(59, 130, 246, 0.08);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <span style="font-size:12px; font-weight:700; color:#4f46e5; text-transform:uppercase; letter-spacing:0.04em;">
-                <i class="fas fa-bolt"></i> 1-Click Auto-Fill from Exam Timetable
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; background:#2563eb; color:#fff; font-size:11px;">
+                  <i class="fas fa-magic"></i>
+                </span>
+                <span style="font-size:12.5px; font-weight:700; color:#1e40af; text-transform:uppercase; letter-spacing:0.04em;">
+                  Smart Subject Selection
+                </span>
+              </div>
+              <span style="font-size:10.5px; font-weight:600; background:#dbeafe; color:#1e40af; padding:2px 7px; border-radius:8px;">
+                Completed Exams Only
               </span>
-              <span style="font-size:11px; color:#6b7280;">Takes 2-3 min</span>
             </div>
-            <select id="quickExamPicker" class="apple-input" style="font-size:13px; padding:7px 10px; width:100%; cursor:pointer;" onchange="applyQuickExamFill(this)">
-              <option value="">⚡ Select recent or upcoming exam to auto-fill all details...</option>
-              {% for ex in recent_exams %}
-              <option value="{{ ex.id }}"
+
+            <p style="font-size:11.5px; color:#475569; margin:0 0 8px 0; line-height:1.35;">
+              Choose a completed exam subject from your timetable to automatically populate your college, branch, semester, category, and document title without manual typing.
+            </p>
+
+            <select id="smartSubjectSelect" class="apple-input" style="font-size:13px; padding:7px 10px; width:100%; cursor:pointer; border:1.5px solid #93c5fd; background:#fff;" onchange="applySmartSubjectSelect(this)">
+              <option value="">⚡ Select completed exam subject to auto-fill form...</option>
+              {% for ex in (completed_exams or recent_exams or []) %}
+              <option value="{{ ex.subject_id }}"
                       data-subid="{{ ex.subject_id }}"
-                      data-subname="{{ ex.subjects.name if ex.subjects else '' }}"
-                      data-subcode="{{ ex.subjects.subject_code if ex.subjects else '' }}"
+                      data-subname="{{ ex.subject_name }}"
+                      data-subcode="{{ ex.subject_code }}"
                       data-sem="{{ ex.semester }}"
                       data-type="{{ ex.exam_type }}"
-                      data-date="{{ ex.exam_date }}">
-                {{ ex.subjects.name if ex.subjects else 'Subject' }} ({{ ex.subjects.subject_code if ex.subjects else '' }}) • Sem {{ ex.semester }} • {{ ex.countdown_label }}
+                      data-date="{{ ex.exam_date }}"
+                      data-term="{{ ex.academic_term }}"
+                      data-collegeid="{{ ex.college_id }}"
+                      data-collegename="{{ ex.college_name }}"
+                      data-collegeabbr="{{ ex.college_abbreviation }}"
+                      data-branchid="{{ ex.department_id }}"
+                      data-branchname="{{ ex.department_name }}"
+                      data-branchabbr="{{ ex.department_abbreviation }}"
+                      data-program="{{ ex.programme }}">
+                {{ ex.subject_name }} {% if ex.subject_code %}({{ ex.subject_code }}){% endif %} • Sem {{ ex.semester }} • Completed {{ ex.exam_date }}
               </option>
               {% endfor %}
             </select>
-            <div id="quickExamSuccessBanner" style="display:none; font-size:11.5px; color:#10b981; font-weight:600; margin-top:6px;">
-              <i class="fas fa-check-circle"></i> Subject, Code, Category, Title &amp; Year filled automatically!
+
+            <div id="smartSubjectSuccessBanner" style="display:none; font-size:11.5px; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:7px; padding:6px 10px; margin-top:8px; font-weight:600;">
+              <i class="fas fa-check-circle" style="color:#10b981; margin-right:4px;"></i>
+              <span id="smartSubjectSuccessMsg">All details filled automatically from your profile!</span>
             </div>
           </div>
-          {% endif %}
 
           <!-- Section 1 (Highest Priority): What is this material? -->
           <div class="apple-form-section">
@@ -1952,6 +1972,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
     updateInstSummaryPreview();
     syncRealTimeTitle();
+
+    // Auto-load subjects filtered by user's department and college in the first place
+    if (window.AbhiHubSelect && typeof window.AbhiHubSelect.loadSubjects === 'function') {
+      window.AbhiHubSelect.loadSubjects('subjectSelect');
+    }
+  }
+
+  // Reload subjects when branch, college, or semester changes
+  const branchSelectEl = document.getElementById('branchSelect');
+  if (branchSelectEl) {
+    branchSelectEl.addEventListener('change', () => {
+      if (window.AbhiHubSelect && typeof window.AbhiHubSelect.loadSubjects === 'function') {
+        window.AbhiHubSelect.loadSubjects('subjectSelect');
+      }
+    });
+  }
+  const collegeSelectEl = document.getElementById('collegeSelect');
+  if (collegeSelectEl) {
+    collegeSelectEl.addEventListener('change', () => {
+      if (window.AbhiHubSelect && typeof window.AbhiHubSelect.loadSubjects === 'function') {
+        window.AbhiHubSelect.loadSubjects('subjectSelect');
+      }
+    });
   }
 
   function loadUserProfileWithCache() {
@@ -3095,39 +3138,111 @@ window.loadUploadHistory = async function () {
     });
   }
 
-  function applyQuickExamFill(sel) {
+  function applySmartSubjectSelect(sel) {
     const opt = sel.options[sel.selectedIndex];
     if (!opt || !opt.value) return;
+
     const subName = opt.getAttribute('data-subname');
     const subCode = opt.getAttribute('data-subcode');
     const subId = opt.getAttribute('data-subid');
     const sem = opt.getAttribute('data-sem');
+    const examType = (opt.getAttribute('data-type') || 'THEORY').toUpperCase();
+    const examDate = opt.getAttribute('data-date');
+    const term = opt.getAttribute('data-term') || 'Winter 2026';
+    const colId = opt.getAttribute('data-collegeid');
+    const colName = opt.getAttribute('data-collegename');
+    const colAbbr = opt.getAttribute('data-collegeabbr');
+    const branchId = opt.getAttribute('data-branchid');
+    const branchName = opt.getAttribute('data-branchname');
+    const branchAbbr = opt.getAttribute('data-branchabbr');
+    const prog = opt.getAttribute('data-program');
 
-    const titleInput = document.getElementById('docTitle');
-    if (titleInput && subName) {
-      titleInput.value = `${subName} — Winter 2026 ESE Question Paper`;
-    }
-    const paperChip = document.querySelector('.cat-chip-btn[data-val="papers"]');
-    if (paperChip) paperChip.click();
-
-    const yChip = document.querySelector('.year-chip-btn[data-val="2026"]');
-    if (yChip) yChip.click();
-
+    // 1. Auto-fill Subject
     if (subId && document.getElementById('subjectSelect')) {
       const sSel = document.getElementById('subjectSelect');
-      let sOpt = sSel.querySelector(`option[value="${subId}"]`);
-      if (!sOpt && subName) {
-        sOpt = new Option(subName, subId, true, true);
-        sSel.appendChild(sOpt);
+      const dispText = subCode ? `${subName} (${subCode})` : subName;
+      injectAndSelectOption(sSel, subId, dispText);
+    }
+
+    // 2. Auto-fill Category (PYQ/Papers for Theory, Practical for Labs)
+    const catVal = (examType === 'PRACTICAL') ? 'practical' : 'papers';
+    const catChip = document.querySelector(`.cat-chip-btn[data-val="${catVal}"]`);
+    if (catChip) catChip.click();
+
+    // 3. Auto-fill Academic Year
+    let examYear = '2026';
+    if (examDate && examDate.length >= 4) {
+      examYear = examDate.substring(0, 4);
+    }
+    const yChip = document.querySelector(`.year-chip-btn[data-val="${examYear}"]`);
+    if (yChip) yChip.click();
+
+    // 4. Auto-fill College and Department from Profile
+    if (colId && document.getElementById('collegeSelect')) {
+      const colSel = document.getElementById('collegeSelect');
+      const colLabel = colAbbr ? (colName ? `${colName} (${colAbbr})` : colAbbr) : (colName || 'My College');
+      injectAndSelectOption(colSel, colId, colLabel);
+    }
+    if (branchId && document.getElementById('branchSelect')) {
+      const branchSel = document.getElementById('branchSelect');
+      const deptLabel = branchAbbr ? (branchName ? `${branchName} (${branchAbbr})` : branchAbbr) : (branchName || 'My Department');
+      injectAndSelectOption(branchSel, branchId, deptLabel);
+    }
+
+    // 5. Auto-fill Program & Semester from Profile
+    if (prog) {
+      const effectiveProg = prog.toLowerCase().replace(/[^a-z.]/g, '');
+      const progBtn = document.querySelector(`#programChipGroup button[data-val="${effectiveProg}"]`);
+      if (progBtn) progBtn.click();
+      if (typeof updateSemestersForProgram === 'function') updateSemestersForProgram(effectiveProg);
+    }
+
+    let semNum = null;
+    if (sem) {
+      const digits = String(sem).replace(/\D/g, '');
+      if (digits) {
+        semNum = Number(digits);
+      } else {
+        const romanMap = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8};
+        semNum = romanMap[String(sem).toUpperCase()] || null;
       }
-      if (sOpt) {
-        sSel.value = subId;
-        sSel.dispatchEvent(new Event('change'));
+    }
+    if (semNum && semNum >= 1 && semNum <= 8) {
+      const semBtn = document.querySelector(`#semesterBadgeGroup button[data-val="${semNum}"]`);
+      if (semBtn) semBtn.click();
+      const semInput = document.getElementById('semesterSelect');
+      if (semInput) semInput.value = String(semNum);
+    }
+
+    // 6. Real-Time Generated Title
+    const titleInput = document.getElementById('docTitle');
+    if (titleInput && subName) {
+      if (examType === 'PRACTICAL') {
+        titleInput.value = `${subName} — Lab Practical Exam / Manual`;
+      } else {
+        titleInput.value = `${subName} — ${term} Question Paper`;
       }
     }
 
-    const banner = document.getElementById('quickExamSuccessBanner');
-    if (banner) banner.style.display = 'block';
+    // 7. Update collapsed summary preview so user sees redundant fields are already set
+    const instSummary = document.getElementById('instSummaryPill');
+    if (instSummary) {
+      instSummary.textContent = `Auto-filled: ${colAbbr || 'College'} • ${branchAbbr || branchName || 'Dept'} • Sem ${semNum || sem || ''} • ${prog || 'B.Tech'}`;
+    }
+
+    // 8. Success Banner
+    const banner = document.getElementById('smartSubjectSuccessBanner') || document.getElementById('quickExamSuccessBanner');
+    const msg = document.getElementById('smartSubjectSuccessMsg');
+    if (banner) {
+      if (msg) {
+        msg.textContent = `✓ Auto-filled ${subName} with your profile details (College, Branch, Sem, Category & Title)!`;
+      }
+      banner.style.display = 'block';
+    }
+  }
+
+  function applyQuickExamFill(sel) {
+    applySmartSubjectSelect(sel);
   }
 
   // Auto-prefill form from timetable / post-exam link

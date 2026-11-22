@@ -46,7 +46,17 @@ def get_timetables(filters: dict) -> Dict:
         if dept_id:
             eq = eq.eq('department_id', dept_id)
         if sem:
-            eq = eq.eq('semester', sem)
+            sem_str = str(sem).strip()
+            roman_to_digit = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8}
+            digit_to_roman = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII'}
+            m = re.search(r'\d+', sem_str)
+            s_num = int(m.group()) if m else roman_to_digit.get(sem_str.upper())
+            s_rom = digit_to_roman.get(s_num) if s_num else sem_str.upper()
+
+            if s_num and s_rom:
+                eq = eq.or_(f"semester.eq.{s_rom},semester.eq.{s_num},semester_no.eq.{s_num}")
+            else:
+                eq = eq.eq('semester', sem)
         if term:
             eq = eq.eq('academic_term', term)
         if exam_type:

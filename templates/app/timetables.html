@@ -369,10 +369,16 @@
 
   <!-- College & Academic Milestone Schedule Card -->
   <div class="tt-calendar-card">
+    {% if is_locked_to_student %}
+    <div style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1e40af;">
+      <span style="font-size: 16px;">🔒</span>
+      <span><strong>Student Exam Access Locked:</strong> Timetable access is restricted strictly to your registered College, Department, and Semester.</span>
+    </div>
+    {% endif %}
     <div class="tt-college-header">
       <div class="tt-college-select-wrap">
         <label style="font-weight: 600; font-size: 14px;">🏛️ Select College:</label>
-        <select id="collegeSelect" class="tt-select" onchange="onCollegeChanged()">
+        <select id="collegeSelect" class="tt-select" onchange="onCollegeChanged()" {% if is_locked_to_student %}disabled title="Locked to your college"{% endif %}>
           {% for col in colleges %}
           <option value="{{ col.id }}" {% if col.id == selected_college_id %}selected{% endif %}>
             {{ col.name }} ({{ col.abbreviation or 'Autonomous' }})
@@ -425,23 +431,18 @@
 
   <!-- Filters Row -->
   <div class="tt-filters">
-    <select id="branchFilter" class="tt-select" onchange="loadActiveData()">
-      <option value="">All Branches / Departments</option>
+    <select id="branchFilter" class="tt-select" onchange="loadActiveData()" {% if is_locked_to_student and user_branch_id %}disabled title="Locked to your registered branch"{% endif %}>
+      {% if not is_locked_to_student %}<option value="">All Branches / Departments</option>{% endif %}
       {% for dept in departments %}
-      <option value="{{ dept.id }}">{{ dept.name }} ({{ dept.abbreviation }})</option>
+      <option value="{{ dept.id }}" {% if user_branch_id and user_branch_id|string == dept.id|string %}selected{% endif %}>{{ dept.name }} ({{ dept.abbreviation }})</option>
       {% endfor %}
     </select>
 
-    <select id="semFilter" class="tt-select" onchange="loadActiveData()">
-      <option value="">All Semesters</option>
-      <option value="I">Semester I</option>
-      <option value="II">Semester II</option>
-      <option value="III">Semester III</option>
-      <option value="IV">Semester IV</option>
-      <option value="V">Semester V</option>
-      <option value="VI">Semester VI</option>
-      <option value="VII">Semester VII</option>
-      <option value="VIII">Semester VIII</option>
+    <select id="semFilter" class="tt-select" onchange="loadActiveData()" {% if is_locked_to_student and user_sem %}disabled title="Locked to your registered semester"{% endif %}>
+      {% if not is_locked_to_student %}<option value="">All Semesters</option>{% endif %}
+      {% for s_val, s_label in [('I', 'Semester I'), ('II', 'Semester II'), ('III', 'Semester III'), ('IV', 'Semester IV'), ('V', 'Semester V'), ('VI', 'Semester VI'), ('VII', 'Semester VII'), ('VIII', 'Semester VIII')] %}
+      <option value="{{ s_val }}" {% if user_sem and (user_sem|string == s_val or (s_val == 'III' and user_sem|string in ['3', 'III'])) %}selected{% endif %}>{{ s_label }}</option>
+      {% endfor %}
     </select>
 
     <select id="typeFilter" class="tt-select" onchange="loadActiveData()">
@@ -658,7 +659,7 @@
     const examType = document.getElementById('typeFilter').value;
 
     if (activeTab === 'timetable') {
-      let url = `/admin/api/timetables?college_id=${colId}`;
+      let url = `/api/timetables?college_id=${colId}`;
       if (deptId) url += `&department_id=${deptId}`;
       if (sem) url += `&semester=${sem}`;
       if (examType) url += `&exam_type=${examType}`;

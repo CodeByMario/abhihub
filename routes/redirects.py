@@ -65,6 +65,11 @@ def register_redirect_handlers(app):
             app.add_url_rule(old_path, endpoint_name, make_redirect_view(new_path))
 
     # Dynamic parameterized redirects
+    if '/document/<path:doc_id>' not in [str(rule) for rule in app.url_map.iter_rules()]:
+        def redirect_document(doc_id):
+            return redirect(f"/resources/{doc_id}", code=301)
+        app.add_url_rule('/document/<path:doc_id>', 'redirect_document', redirect_document)
+
     if '/prepair/<path:subject>' not in [str(rule) for rule in app.url_map.iter_rules()]:
         def redirect_prepair(subject):
             return redirect(f"/prepare/{subject}", code=301)

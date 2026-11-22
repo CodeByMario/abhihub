@@ -3,7 +3,7 @@ import re
 import json
 import logging
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, quote_plus
 from flask import (
     Blueprint, request, session, redirect, url_for, render_template,
     abort, make_response, current_app, jsonify, has_request_context
@@ -994,6 +994,87 @@ def resource_landing(slug):
     else:
         display_title = f"{clean_cat_part} - {doc_raw_title}"
 
+    # Fetch syllabus catalog data & reference books for this subject
+    syllabus_data = None
+    syllabus_units = []
+    syllabus_outcomes = []
+    syllabus_references = []
+    if client:
+        try:
+            cs_data = None
+            if subj_id:
+                cs_res = client.table('college_subjects').select(
+                    'id, subject_id, subject_name, subject_code, semester, semester_no, credits, regulation, academic_year, syllabus_text'
+                ).eq('subject_id', subj_id).limit(1).execute()
+                if cs_res and cs_res.data:
+                    cs_data = cs_res.data[0]
+
+            if not cs_data and subject_display:
+                cs_res = client.table('college_subjects').select(
+                    'id, subject_id, subject_name, subject_code, semester, semester_no, credits, regulation, academic_year, syllabus_text'
+                ).ilike('subject_name', f"%{subject_display.strip()}%").limit(1).execute()
+                if cs_res and cs_res.data:
+                    cs_data = cs_res.data[0]
+
+            if cs_data:
+                syllabus_data = cs_data
+                matched_sid = cs_data.get('subject_id') or subj_id
+                matched_csid = cs_data.get('id')
+
+                # Units
+                if matched_csid:
+                    u_res = client.table('subject_units').select('unit_number, title, contents, hours').eq('college_subject_id', matched_csid).order('unit_number').execute()
+                    syllabus_units = u_res.data or []
+                if not syllabus_units and matched_sid:
+                    u_res = client.table('subject_units').select('unit_number, title, contents, hours').eq('subject_id', matched_sid).order('unit_number').execute()
+                    syllabus_units = u_res.data or []
+
+                # Outcomes
+                if matched_csid:
+                    co_res = client.table('subject_outcomes').select('co_code, description').eq('college_subject_id', matched_csid).order('co_code').execute()
+                    syllabus_outcomes = co_res.data or []
+                if not syllabus_outcomes and matched_sid:
+                    co_res = client.table('subject_outcomes').select('co_code, description').eq('subject_id', matched_sid).order('co_code').execute()
+                    syllabus_outcomes = co_res.data or []
+
+                # References
+                if matched_csid:
+                    ref_res = client.table('subject_references').select('reference_type, details').eq('college_subject_id', matched_csid).execute()
+                    syllabus_references = ref_res.data or []
+                if not syllabus_references and matched_sid:
+                    ref_res = client.table('subject_references').select('reference_type, details').eq('subject_id', matched_sid).execute()
+                    syllabus_references = ref_res.data or []
+
+                # Fallback parse from markdown if references table is empty
+                if not syllabus_references and cs_data.get('syllabus_text') and '## Textbooks & References' in cs_data['syllabus_text']:
+                    ref_sec = cs_data['syllabus_text'].split('## Textbooks & References')[1].strip()
+                    for line in ref_sec.splitlines():
+                        line = line.strip()
+                        if line.startswith('-'):
+                            raw_line = line.lstrip('- ').strip()
+                            r_type = 'TEXTBOOK' if raw_line.startswith('[TEXTBOOK]') else 'REFERENCE'
+                            c_detail = raw_line.replace('[TEXTBOOK]', '').replace('[REFERENCE]', '').strip()
+                            if c_detail:
+                                syllabus_references.append({'reference_type': r_type, 'details': c_detail})
+        except Exception as e_syl:
+            logging.debug(f"[RESOURCE] Syllabus resolution notice: {e_syl}")
+
+    # Auto-populate recommended books from syllabus references if not custom curated
+    if not custom_recommendations.get('books') and syllabus_references:
+        book_recs = []
+        for ref in syllabus_references:
+            is_tb = (ref.get('reference_type') == 'TEXTBOOK')
+            details = ref.get('details') or ''
+            store_lbl = 'Prescribed Textbook' if is_tb else 'Reference Book'
+            enc_query = quote_plus(details)
+            book_recs.append({
+                'title': details,
+                'store': store_lbl,
+                'url': f"https://www.google.com/search?tbm=bks&q={enc_query}",
+                'badge': 'Textbook' if is_tb else 'Reference'
+            })
+        custom_recommendations['books'] = book_recs
+
     return app.render_template(
         'resource.html',
         document=document,
@@ -1019,7 +1100,11 @@ def resource_landing(slug):
         mock_study_kit=mock_study_kit,
         custom_recommendations=custom_recommendations,
         recent_files=recent_files,
-        redesign_preview=redesign_preview
+        redesign_preview=redesign_preview,
+        syllabus_data=syllabus_data,
+        syllabus_units=syllabus_units,
+        syllabus_outcomes=syllabus_outcomes,
+        syllabus_references=syllabus_references
     )
 
 
@@ -1246,7 +1331,14 @@ def api_edit_document(doc_id):
                 try:
                     s_int = int(val or 1)
                     if target_subject_id:
-                        try: client.table('subjects').update({'semester': s_int}).eq('id', target_subject_id).execute()
+                        try:
+                            s_row = client.table('subjects').select('semester').eq('id', target_subject_id).limit(1).execute()
+                            existing_sems = s_row.data[0].get('semester') if s_row.data else []
+                            if isinstance(existing_sems, list):
+                                updated_sems = sorted(list(set(existing_sems + [s_int])))
+                            else:
+                                updated_sems = sorted(list(set([existing_sems, s_int] if existing_sems else [s_int])))
+                            client.table('subjects').update({'semester': updated_sems}).eq('id', target_subject_id).execute()
                         except Exception as se: logging.warning(f"Error updating subjects.semester: {se}")
                 except Exception: pass
             elif fld_lower == 'college_id':

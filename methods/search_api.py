@@ -162,8 +162,11 @@ def get_subj_semester(s: Optional[Dict[str, Any]]) -> Optional[int]:
     """Retrieve semester from subject row, or deduce from common engineering curriculums."""
     if not s:
         return None
-    if s.get('semester') and str(s.get('semester')).isdigit():
-        return int(s.get('semester'))
+    val = s.get('semester')
+    if isinstance(val, list) and val:
+        return val[0]
+    if val and str(val).isdigit():
+        return int(val)
     s_name = norm_text(s.get('name'))
     for k, sem in COMMON_SUBJECT_SEMESTERS.items():
         if k in s_name:
@@ -1752,23 +1755,31 @@ def search_analytics_endpoint():
         data = request.get_json(silent=True) or {}
         query = data.get('query', '').strip()
         results_count = data.get('results_count', 0)
+        uid = _session.get('user', {}).get('uid') or _session.get('user_id') or data.get('user_id')
+        response_time_ms = data.get('response_time_ms')
+        clicked_file_id = data.get('clicked_file_id')
 
         if query:
             from methods.supabase_helper import init_supabase_admin
             client = init_supabase_admin() or init_supabase()
             if client:
                 try:
-                    client.table('search_analytics').insert({
+                    payload = {
                         'query': query,
-                        'results_count': results_count
-                    }).execute()
+                        'results_count': results_count,
+                        'user_id': uid
+                    }
+                    if response_time_ms is not None:
+                        payload['response_time_ms'] = response_time_ms
+                    if clicked_file_id:
+                        payload['clicked_file_id'] = clicked_file_id
+
+                    client.table('search_analytics').insert(payload).execute()
                 except Exception as insert_err:
                     logger.warning(f"[SEARCH_ANALYTICS] Insert skipped/suppressed: {insert_err}")
 
                 try:
-                    from flask import session as _session
                     from methods.scoring_engine import process_event
-                    uid = _session.get('user', {}).get('uid')
                     if uid:
                         process_event(
                             user_id=uid,

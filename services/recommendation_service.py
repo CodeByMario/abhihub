@@ -286,6 +286,42 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
             deduped_comp.append(ex)
     completed_exams_today = deduped_comp
 
+    # Duplicate Prevention: Check if question paper was already uploaded for any completed or today's exam
+    all_active_subject_ids = list({e['subject_id'] for e in (completed_exams_today + today_exams) if e.get('subject_id')})
+    if all_active_subject_ids and client:
+        try:
+            q_res = client.table('documents').select(
+                'id, title, document_category, file_url, created_at, uploader_id, subject_id, profiles!documents_uploader_id_fkey(full_name)'
+            ).in_('subject_id', all_active_subject_ids)\
+             .in_('document_category', ['papers', 'question_bank'])\
+             .order('created_at', desc=True)\
+             .execute()
+
+            existing_by_subject = {}
+            for doc in (q_res.data or []):
+                sid = doc.get('subject_id')
+                if sid and sid not in existing_by_subject:
+                    existing_by_subject[sid] = doc
+
+            for cex in (completed_exams_today + upcoming_exams):
+                csid = cex.get('subject_id')
+                if csid in existing_by_subject:
+                    edoc = existing_by_subject[csid]
+                    uploader_name = (edoc.get('profiles') or {}).get('full_name') or 'A classmate'
+                    is_me = bool(user_id and edoc.get('uploader_id') == user_id)
+                    cex['already_uploaded'] = True
+                    cex['is_uploaded_by_current_user'] = is_me
+                    cex['existing_paper'] = {
+                        'id': edoc['id'],
+                        'title': edoc.get('title') or 'Question Paper',
+                        'uploader_name': uploader_name,
+                        'uploader_id': edoc.get('uploader_id'),
+                        'file_url': edoc.get('file_url'),
+                        'created_at': (edoc.get('created_at') or '')[:10]
+                    }
+        except Exception as err:
+            logging.warning(f"[ExamRecommender] Duplicate paper check error: {err}")
+
     # Fetch relevant files for these subjects
     subject_ids = list({e['subject_id'] for e in matched_exams if e.get('subject_id')})
     docs_by_subject: Dict[str, List[dict]] = {}
@@ -437,4 +473,125 @@ def dispatch_exam_countdown_reminders():
             logging.warning(f"[ExamReminders] Error checking {days}-day interval: {e}")
 
     return {'success': True, 'notifications_sent': notifications_sent}
+
+
+def get_completed_exam_subjects_for_user(user_id: Optional[str] = None, prof_data: Optional[Dict] = None) -> List[Dict]:
+    """
+    Returns subjects for exams that the user has ALREADY COMPLETED based on their profile.
+    Strictly excludes ongoing, upcoming, and unattempted exams.
+    Timezone: Asia/Kolkata.
+    """
+    if not prof_data and user_id:
+        try:
+            from methods.supabase_helper import get_student_profile
+            res = get_student_profile(user_id)
+            if res and res.get('success'):
+                prof_data = res.get('data')
+        except Exception as e:
+            logging.warning(f"[ExamRecommender] Failed loading profile for {user_id}: {e}")
+
+    if not prof_data:
+        return []
+
+    client = init_supabase()
+    if not client:
+        return []
+
+    now_kolkata = get_current_kolkata_date()
+    today_str = now_kolkata.strftime('%Y-%m-%d')
+    time_str = now_kolkata.strftime('%H:%M:%S')
+
+    college_id = prof_data.get('college_id')
+    branch_id = prof_data.get('branch_id')
+    branch_name = (prof_data.get('branch_name') or '').lower()
+    user_sem = str(prof_data.get('semester') or '').strip().upper()
+    is_all_branches = any(w in branch_name for w in ['all branches', 'all', 'common', 'first year']) or not branch_id
+
+    try:
+        q = client.table('exam_schedules').select(
+            'id, college_id, department_id, semester, exam_date, start_time, end_time, exam_type, academic_term, programme, subject_id, subjects(id, name, subject_code), colleges(id, name, abbreviation), departments(id, name, abbreviation)'
+        ).eq('is_active', True).lte('exam_date', today_str).order('exam_date', desc=True)
+
+        if college_id:
+            q = q.eq('college_id', college_id)
+
+        res = q.execute()
+        raw = res.data or []
+    except Exception as e:
+        logging.error(f"[ExamRecommender] Error fetching completed exam schedules: {e}")
+        return []
+
+    # Map semester variations (e.g. '3' <-> 'III')
+    num_to_roman = {'1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI', '7': 'VII', '8': 'VIII'}
+    roman_to_num = {v: k for k, v in num_to_roman.items()}
+    sem_variants = set()
+    if user_sem:
+        sem_digits = ''.join(c for c in user_sem if c.isdigit())
+        if sem_digits:
+            sem_variants.add(sem_digits)
+            if sem_digits in num_to_roman:
+                sem_variants.add(num_to_roman[sem_digits])
+        if user_sem in roman_to_num:
+            sem_variants.add(user_sem)
+            sem_variants.add(roman_to_num[user_sem])
+        sem_variants.add(user_sem)
+
+    completed_primary = []
+    completed_secondary = []
+    seen_subjects = set()
+
+    for item in raw:
+        e_date = item.get('exam_date')
+        if not e_date or e_date > today_str:
+            continue
+
+        e_end = str(item.get('end_time') or '17:30:00')
+        # If exam is today, must strictly be past end_time to be considered completed (exclude ongoing & upcoming)
+        if e_date == today_str and time_str < e_end:
+            continue
+
+        item_dept = item.get('department_id')
+        dept = item.get('departments') or {}
+        dept_name = (dept.get('name') or '').lower()
+        dept_match = is_all_branches or not branch_id or item_dept == branch_id or any(w in dept_name for w in ['all branches', 'all', 'common', 'first year'])
+
+        item_sem = str(item.get('semester') or '').strip().upper()
+        sem_match = True
+        if sem_variants:
+            item_sem_digits = ''.join(c for c in item_sem if c.isdigit())
+            sem_match = (item_sem in sem_variants or (item_sem_digits and item_sem_digits in sem_variants))
+
+        sub = item.get('subjects') or {}
+        sub_id = item.get('subject_id') or sub.get('id')
+        if not sub_id or sub_id in seen_subjects:
+            continue
+        seen_subjects.add(sub_id)
+
+        col = item.get('colleges') or {}
+        record = {
+            'schedule_id': item.get('id'),
+            'subject_id': sub_id,
+            'subject_name': sub.get('name') or 'Subject',
+            'subject_code': sub.get('subject_code') or '',
+            'exam_date': e_date,
+            'exam_type': (item.get('exam_type') or 'THEORY').upper(),
+            'academic_term': item.get('academic_term') or 'Winter 2026',
+            'semester': item_sem,
+            'college_id': item.get('college_id'),
+            'college_name': col.get('name') or prof_data.get('college_name') or '',
+            'college_abbreviation': col.get('abbreviation') or prof_data.get('college_abbreviation') or '',
+            'department_id': item_dept or branch_id,
+            'department_name': dept.get('name') or prof_data.get('branch_name') or '',
+            'department_abbreviation': dept.get('abbreviation') or '',
+            'programme': item.get('programme') or prof_data.get('degree') or 'B.Tech',
+        }
+
+        if dept_match and sem_match:
+            completed_primary.append(record)
+        elif dept_match:
+            completed_secondary.append(record)
+        else:
+            completed_secondary.append(record)
+
+    return completed_primary if completed_primary else completed_secondary
 

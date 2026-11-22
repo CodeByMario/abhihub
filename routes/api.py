@@ -672,15 +672,36 @@ def api_update_profile():
         section = (data.get('section') or '').strip()
         
         client = init_supabase()
+
+        # Security check: Check if academic details are permanently locked
+        prof_check = client.table('profiles').select('is_profile_locked, profile_update_count, college_id, department_id, semester').eq('id', user_id).limit(1).execute()
+        current_prof = prof_check.data[0] if (prof_check and prof_check.data) else {}
+        is_locked = bool(current_prof.get('is_profile_locked'))
+        update_cnt = int(current_prof.get('profile_update_count') or 0)
+
         update_data = {}
-        if validate_uuid(college_id):
+        has_academic_change = False
+        if validate_uuid(college_id) and college_id != current_prof.get('college_id'):
+            has_academic_change = True
             update_data['college_id'] = college_id
-        if validate_uuid(department_id):
+        if validate_uuid(department_id) and department_id != current_prof.get('department_id'):
+            has_academic_change = True
             update_data['department_id'] = department_id
-        if semester:
+        if semester and str(semester) != str(current_prof.get('semester') or ''):
+            has_academic_change = True
             update_data['semester'] = semester
         if section:
             update_data['section'] = section
+
+        if has_academic_change and is_locked:
+            return jsonify({
+                'success': False,
+                'message': 'Academic profile is permanently locked. College, department, and semester can only be modified once.'
+            }), 403
+
+        if has_academic_change:
+            update_data['is_profile_locked'] = True
+            update_data['profile_update_count'] = update_cnt + 1
 
         if update_data:
             client.table('profiles').update(update_data).eq('id', user_id).execute()
@@ -1192,10 +1213,11 @@ def api_get_semesters():
 
 @api_bp.route('/api/subjects', methods=['GET'])
 def api_get_subjects():
-    """Return subjects for a department, or search through all subjects by keyword."""
+    """Return subjects for a department/college, or search through all subjects by keyword."""
     from cache_manager import get_cache
     cache = get_cache()
     department_id = request.args.get('department_id', '').strip()
+    college_id = request.args.get('college_id', '').strip()
     semester = request.args.get('semester', type=int)
     query = request.args.get('q', '').strip()
 
@@ -1205,7 +1227,7 @@ def api_get_subjects():
         return jsonify({'success': False, 'subjects': []}), 200
 
     if query:
-        cache_key = f"subjects_search:{query.lower()}:{department_id or 'all'}:{semester or 0}"
+        cache_key = f"subjects_search:{query.lower()}:{college_id or 'all'}:{department_id or 'all'}:{semester or 0}"
         def search_fetcher():
             import difflib
             clean_q = query.strip()
@@ -1214,11 +1236,16 @@ def api_get_subjects():
                 q = client.table("subjects").select("id, name, subject_code, semester, department_id")
                 if department_id:
                     q = q.eq("department_id", department_id)
+                elif college_id:
+                    cd_res = client.table("college_departments").select("department_id").eq("college_id", college_id).execute()
+                    c_depts = [r['department_id'] for r in (cd_res.data or []) if r.get('department_id')]
+                    if c_depts:
+                        q = q.in_("department_id", c_depts)
                 res = q.or_(f"name.ilike.%{clean_q}%,subject_code.ilike.%{clean_q}%").order("name").limit(60).execute()
                 results = res.data or []
 
-                # 2. If not found in current department, search globally across all departments
-                if not results and department_id:
+                # 2. If not found in current department/college, search globally across all departments
+                if not results and (department_id or college_id):
                     res_global = client.table("subjects").select("id, name, subject_code, semester, department_id").or_(f"name.ilike.%{clean_q}%,subject_code.ilike.%{clean_q}%").order("name").limit(60).execute()
                     results = res_global.data or []
 
@@ -1244,6 +1271,28 @@ def api_get_subjects():
         return jsonify({'success': True, 'subjects': subjects}), 200
 
     if not department_id:
+        if college_id:
+            cache_key = f"subjects:college:{college_id}:{semester or 0}"
+            def fetch_college_subjects():
+                try:
+                    cd_res = client.table("college_departments").select("department_id").eq("college_id", college_id).execute()
+                    c_depts = [r['department_id'] for r in (cd_res.data or []) if r.get('department_id')]
+                    if not c_depts:
+                        return []
+                    res = client.table("subjects").select("id, name, subject_code, semester, department_id").in_("department_id", c_depts).order("name").limit(300).execute()
+                    subjs = res.data or []
+                    if semester and subjs:
+                        s_int = int(semester)
+                        def _matches_sem(s):
+                            v = s.get('semester')
+                            return (s_int in v) if isinstance(v, list) else (v == s_int)
+                        subjs.sort(key=lambda s: 0 if _matches_sem(s) else 1)
+                    return subjs
+                except Exception:
+                    return []
+            subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_college_subjects) if cache else fetch_college_subjects()
+            return jsonify({'success': True, 'subjects': subjects}), 200
+
         cache_key = "subjects:all_popular"
         def fetch_all():
             try:
@@ -1263,7 +1312,10 @@ def api_get_subjects():
             if semester and subjs:
                 # Prioritize currently selected semester first
                 s_int = int(semester)
-                subjs.sort(key=lambda s: 0 if s.get('semester') == s_int else 1)
+                def _matches_sem(s):
+                    v = s.get('semester')
+                    return (s_int in v) if isinstance(v, list) else (v == s_int)
+                subjs.sort(key=lambda s: 0 if _matches_sem(s) else 1)
             return subjs
         except Exception:
             return []
@@ -1284,19 +1336,16 @@ def api_add_subject(user_data=None):
     name = (data.get('name') or '').strip()
     code = (data.get('subject_code') or '').strip()
     dept_id = (data.get('department_id') or '').strip()
-    semester = data.get('semester')
-    
-    if not name:
-        return jsonify({'success': False, 'message': 'Subject name required'}), 400
-    if len(name) > 80:
-        return jsonify({'success': False, 'message': 'Subject name too long (max 80 chars)'}), 400
-    if not dept_id:
-        return jsonify({'success': False, 'message': 'Department ID required'}), 400
-        
-    try:
-        sem_val = int(semester) if semester not in (None, '', 0, '0') else None
-    except (ValueError, TypeError):
-        sem_val = None
+    semester_input = data.get('semester') or data.get('semesters')
+    sem_list = []
+    if isinstance(semester_input, list):
+        for s in semester_input:
+            try: sem_list.append(int(s))
+            except (ValueError, TypeError): pass
+    elif semester_input not in (None, '', 0, '0'):
+        try: sem_list.append(int(semester_input))
+        except (ValueError, TypeError): pass
+    sem_list = sorted(list(set(sem_list)))
 
     client = init_supabase()
     try:
@@ -1305,8 +1354,8 @@ def api_add_subject(user_data=None):
             'subject_code': code or None,
             'department_id': dept_id
         }
-        if sem_val is not None:
-            insert_data['semester'] = sem_val
+        if sem_list:
+            insert_data['semester'] = sem_list
             
         res = client.table('subjects').insert(insert_data).execute()
         subj = res.data[0] if res.data else {}

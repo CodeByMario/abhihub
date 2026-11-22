@@ -65,10 +65,20 @@
               Academic Affiliation
             </h2>
 
+            {% if profile and profile.is_profile_locked %}
+            <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #b91c1c;">
+              <strong>🔒 Profile Permanently Locked:</strong> Your academic details (College, Department, and Semester) have already been set and are locked for security. Changes are permitted only once.
+            </div>
+            {% else %}
+            <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #b45309;">
+              <strong>⚠️ Important Security Notice:</strong> You are allowed to set or change your academic affiliation (College, Department, and Semester) <strong>ONLY ONCE</strong>. Once saved, these details will be permanently locked and cannot be edited.
+            </div>
+            {% endif %}
+
             <!-- College (Full Width) -->
             <div class="st-form-row">
               <label for="st_college_id" class="st-form-label">College / University <span style="color:var(--st-red);">*</span></label>
-              <select id="st_college_id" name="college_id" class="st-form-select" required>
+              <select id="st_college_id" name="college_id" class="st-form-select" required {% if profile and profile.is_profile_locked %}disabled title="Locked permanently"{% endif %}>
                 <option value="">Select your College or Institution</option>
                 {% for college in colleges %}
                 <option value="{{ college.id }}" {% if profile and profile.college_id|string==college.id|string %}selected{% endif %}>
@@ -82,7 +92,7 @@
             <div class="st-form-grid">
               <div class="st-form-row">
                 <label for="st_degree" class="st-form-label">Degree / Program <span style="color:var(--st-red);">*</span></label>
-                <select id="st_degree" name="degree" class="st-form-select" required onchange="filterSettingsBranches()">
+                <select id="st_degree" name="degree" class="st-form-select" required onchange="filterSettingsBranches()" {% if profile and profile.is_profile_locked %}disabled title="Locked permanently"{% endif %}>
                   <option value="">Select Degree</option>
                   {% set degrees = ['B.Tech', 'M.Tech', 'MBA', 'MCA', 'BCA', 'BBA', 'B.Sc', 'M.Sc', 'Diploma', 'Ph.D', 'Other'] %}
                   {% for d in degrees %}
@@ -93,7 +103,7 @@
 
               <div class="st-form-row">
                 <label for="st_branch_id" class="st-form-label">Department / Branch <span style="color:var(--st-red);">*</span></label>
-                <select id="st_branch_id" name="branch_id" class="st-form-select" required>
+                <select id="st_branch_id" name="branch_id" class="st-form-select" required {% if profile and profile.is_profile_locked %}disabled title="Locked permanently"{% endif %}>
                   <option value="">Select Branch</option>
                   {% for branch in branches %}
                   <option value="{{ branch.branch_id }}" {% if profile and profile.branch_id|string==branch.branch_id|string %}selected{% endif %}>
@@ -110,12 +120,13 @@
                 <label for="st_year_of_joining" class="st-form-label">Year of Joining <span style="color:var(--st-red);">*</span></label>
                 <input type="number" id="st_year_of_joining" name="year_of_joining" class="st-form-input" 
                   value="{{ profile.year_of_joining if (profile and profile.year_of_joining) else '' }}" 
-                  min="2000" max="2030" placeholder="e.g. 2024" required oninput="autoCalculateSettingsPursuingYear()">
+                  min="2000" max="2030" placeholder="e.g. 2024" required oninput="autoCalculateSettingsPursuingYear()"
+                  {% if profile and profile.is_profile_locked %}disabled title="Locked permanently"{% endif %}>
               </div>
 
               <div class="st-form-row" id="st_pursuing_year_group">
                 <label for="st_pursuing_year" class="st-form-label">Current Pursuing Year <span style="color:var(--st-red);">*</span></label>
-                <select id="st_pursuing_year" name="pursuing_year" class="st-form-select">
+                <select id="st_pursuing_year" name="pursuing_year" class="st-form-select" {% if profile and profile.is_profile_locked %}disabled title="Locked permanently"{% endif %}>
                   <option value="">Select Year</option>
                   {% for year in [1,2,3,4,5] %}
                   <option value="{{ year }}" {% if profile and profile.pursuing_year==year %}selected{% endif %}>

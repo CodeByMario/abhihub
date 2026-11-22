@@ -1992,6 +1992,8 @@ def get_student_profile(user_id: str) -> Dict:
                 'branch_name':           dept.get('name', ''),
                 'semester':              prof.get('semester') or row.get('semester', ''),
                 'section':               prof.get('section') or row.get('section', ''),
+                'is_profile_locked':     bool(prof.get('is_profile_locked')),
+                'profile_update_count':  prof.get('profile_update_count', 0),
             }
             logging.info("[Profile] student profile loaded")
             return _set_req_cache({'success': True, 'data': flat})
@@ -2025,6 +2027,8 @@ def get_student_profile(user_id: str) -> Dict:
                 'branch_name':           dept.get('name', ''),
                 'semester':              prof.get('semester') or row.get('semester', ''),
                 'section':               prof.get('section') or row.get('section', ''),
+                'is_profile_locked':     bool(prof.get('is_profile_locked')),
+                'profile_update_count':  prof.get('profile_update_count', 0),
             }
             logging.info("[Profile] profile fallback loaded")
             return _set_req_cache({'success': True, 'data': flat})
@@ -2058,6 +2062,29 @@ def create_or_update_student_profile(user_id: str, profile_data: dict) -> Dict:
         # Validate UUIDs – both college and branch are UUID FKs in abhihub schema
         valid_college_id    = c_id if validate_uuid(c_id) else None
         valid_department_id = b_id if validate_uuid(b_id) else None
+
+        # Check if profile is already locked
+        existing_prof = None
+        try:
+            ex_res = client.table('profiles').select('college_id, department_id, semester, is_profile_locked, profile_update_count').eq('id', user_id).limit(1).execute()
+            if ex_res.data:
+                existing_prof = ex_res.data[0]
+        except Exception:
+            pass
+
+        if existing_prof and existing_prof.get('is_profile_locked'):
+            old_c = existing_prof.get('college_id')
+            old_d = existing_prof.get('department_id')
+            old_s = str(existing_prof.get('semester') or '').strip()
+            new_s = str(profile_data.get('semester') or '').strip()
+
+            if (valid_college_id and valid_college_id != old_c) or \
+               (valid_department_id and valid_department_id != old_d) or \
+               (new_s and new_s != old_s):
+                return {
+                    'success': False,
+                    'message': 'Academic affiliation (College, Department, Semester) is permanently locked and cannot be modified.'
+                }
 
         # Safely cast numeric fields
         def _int(val):
@@ -2093,6 +2120,12 @@ def create_or_update_student_profile(user_id: str, profile_data: dict) -> Dict:
             prof_payload['section'] = str(profile_data.get('section')).strip()
         if degree:
             prof_payload['degree'] = degree
+
+        # Lock academic profile upon completing or updating college/department
+        if valid_college_id and valid_department_id:
+            prof_payload['is_profile_locked'] = True
+            curr_count = (existing_prof.get('profile_update_count') if existing_prof else 0) or 0
+            prof_payload['profile_update_count'] = int(curr_count) + 1
 
         try:
             profile_res = client.table('profiles').upsert(prof_payload).execute()

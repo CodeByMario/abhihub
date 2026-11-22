@@ -570,10 +570,10 @@ body.zen-active .image-canvas img {
 
     <div class="ap-badge-group">
       {% if document.status == 'approved' or not document.status %}
-      <span class="ap-pill verified" title="Moderated & Verified for University Curriculum">
+      <a href="#syllabusSection" class="ap-pill verified" title="Moderated & Verified for University Curriculum · Click to view syllabus modules" style="text-decoration:none;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
         <span>Verified Syllabus</span>
-      </span>
+      </a>
       {% elif document.status == 'pending' %}
       <span class="ap-pill" title="Review In Progress">
         <span>Under Verification</span>
@@ -929,8 +929,91 @@ body.zen-active .image-canvas img {
           {{ document.display_description or ('Official verified study material for ' ~ subj_name ~ ' covering exam questions, syllabus concepts, and practice problems.') }}
         </span>
       </div>
+
+      {% if syllabus_data %}
+      <div class="ap-spec-row">
+        <span class="ap-spec-label">Syllabus &amp; Curriculum</span>
+        <span class="ap-spec-value">
+          <a href="#syllabusSection" style="color:var(--ap-blue); font-weight:600; text-decoration:none;">
+            {{ syllabus_data.regulation or 'Autonomous Curriculum' }}{% if syllabus_units %} ({{ syllabus_units|length }} Units Cataloged){% endif %} ↓
+          </a>
+        </span>
+      </div>
+      {% endif %}
     </div>
   </section>
+
+  <!-- 5.5 Section: Official Syllabus & Course Modules -->
+  {% if syllabus_units or (syllabus_data and syllabus_data.syllabus_text) %}
+  <section class="ap-ecosystem-section" id="syllabusSection" style="margin-top:3.5rem;">
+    <div class="ap-section-header">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+          <h2 class="ap-section-title">Official Syllabus &amp; Course Modules.</h2>
+          <p class="ap-section-sub">
+            Verified academic catalog for {{ subj_name }}{% if syllabus_data and syllabus_data.subject_code %} ({{ syllabus_data.subject_code }}){% endif %}{% if syllabus_data and syllabus_data.regulation %} · {{ syllabus_data.regulation }}{% endif %}
+          </p>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          {% if syllabus_data and syllabus_data.credits %}
+          <span style="background:var(--ap-blue-soft, rgba(0,113,227,0.08)); color:var(--ap-blue, #0071e3); font-weight:700; padding:5px 14px; border-radius:999px; font-size:0.8rem; border:1px solid rgba(0,113,227,0.18);">
+            {{ syllabus_data.credits }} Credits
+          </span>
+          {% endif %}
+          {% if syllabus_data and (syllabus_data.semester or syllabus_data.semester_no) %}
+          <span style="background:rgba(0,0,0,0.04); color:var(--ap-ink, #1d1d1f); font-weight:650; padding:5px 14px; border-radius:999px; font-size:0.8rem; border:1px solid var(--ap-border);">
+            Semester {{ syllabus_data.semester or syllabus_data.semester_no }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Course Outcomes (COs) -->
+    {% if syllabus_outcomes %}
+    <div style="margin-bottom:1.5rem; background:var(--ap-surface, #fff); border:1px solid var(--ap-border); border-radius:16px; padding:1.25rem; box-shadow:0 4px 16px rgba(0,0,0,0.02);">
+      <h3 style="font-size:0.92rem; font-weight:700; color:var(--ap-ink); margin:0 0 0.85rem; letter-spacing:-0.01em;">Course Outcomes (COs)</h3>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:0.75rem;">
+        {% for co in syllabus_outcomes %}
+        <div style="background:var(--ap-surface-alt, rgba(0,0,0,0.02)); border-radius:10px; padding:0.85rem; border-left:3px solid var(--ap-blue, #0071e3);">
+          <div style="font-size:0.75rem; font-weight:800; color:var(--ap-blue, #0071e3); margin-bottom:0.3rem;">{{ co.co_code }}</div>
+          <div style="font-size:0.825rem; color:var(--ap-secondary); line-height:1.45;">{{ co.description }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Unit Modules Grid -->
+    {% if syllabus_units %}
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:1rem;">
+      {% for u in syllabus_units %}
+      <div class="ap-pillar-card" style="padding:1.35rem; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <span style="font-size:0.75rem; font-weight:800; color:var(--ap-blue, #0071e3); text-transform:uppercase; letter-spacing:0.5px;">Unit {{ u.unit_number }}</span>
+            {% if u.hours %}<span style="font-size:0.75rem; font-weight:600; color:var(--ap-secondary); background:rgba(0,0,0,0.04); padding:2px 8px; border-radius:999px;">{{ u.hours }} Hours</span>{% endif %}
+          </div>
+          <h4 style="font-size:1.05rem; font-weight:700; color:var(--ap-ink); margin:0 0 0.6rem; line-height:1.35;">{{ u.title }}</h4>
+          <p style="font-size:0.825rem; color:var(--ap-secondary); line-height:1.55; margin:0 0 1.25rem;">
+            {{ u.contents }}
+          </p>
+        </div>
+        <div>
+          <a href="javascript:void(0)" onclick="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer('{{ subj_name }} Unit {{ u.unit_number }}');}" style="font-size:0.82rem; color:var(--ap-blue, #0071e3); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
+            Find Unit {{ u.unit_number }} Notes &amp; PYQs →
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif syllabus_data and syllabus_data.syllabus_text %}
+    <div class="ap-pillar-card" style="padding:1.5rem;">
+      <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.875rem; color:var(--ap-secondary); margin:0; line-height:1.65;">{{ syllabus_data.syllabus_text }}</pre>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
 
   <!-- 6. Section: Curated Study Ecosystem & Companion Kit -->
   <section class="ap-ecosystem-section" id="recommendationsPanel">
@@ -1010,20 +1093,32 @@ body.zen-active .image-canvas img {
       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
         {% if custom_recommendations and custom_recommendations.get('books') %}
         {% for cb in custom_recommendations.books %}
-        <a href="{{ cb.url }}" target="_blank" rel="noopener noreferrer" class="ap-pillar-card" style="text-decoration:none; color:inherit; padding:1.25rem;">
-          <div style="font-size:0.75rem; font-weight:700; color:#c2410c; margin-bottom:0.35rem;">{{ cb.store or 'Recommended Textbook' }}</div>
-          <div style="font-weight:600; font-size:1rem; color:var(--ap-ink); margin-bottom:0.5rem;">{{ cb.title }}</div>
-          <div style="font-size:0.8rem; color:#ea580c;">Get Book ↗</div>
-        </a>
+        <div class="ap-pillar-card" style="padding:1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#c2410c; margin-bottom:0.35rem; text-transform:uppercase; letter-spacing:0.5px;">{{ cb.store or 'Recommended Textbook' }}</div>
+            <div style="font-weight:600; font-size:0.95rem; color:var(--ap-ink); margin-bottom:0.5rem; line-height:1.4;">{{ cb.title }}</div>
+          </div>
+          <div style="margin-top:0.75rem; display:flex; gap:0.75rem; align-items:center;">
+            <a href="{{ cb.url }}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem; color:#ea580c; font-weight:600; text-decoration:none;">
+              Search Google Books ↗
+            </a>
+            <span style="color:#d1d5db;">·</span>
+            <a href="javascript:void(0)" onclick="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer('{{ cb.title.split(':')[0] if ':' in cb.title else cb.title }}');}" style="font-size:0.8rem; color:var(--ap-secondary); text-decoration:none;">
+              AbhiHub Library →
+            </a>
+          </div>
+        </div>
         {% endfor %}
         {% endif %}
 
+        {% if not (custom_recommendations and custom_recommendations.get('books')) %}
         <div class="ap-pillar-card" style="padding:1.25rem;">
           <div style="font-size:0.75rem; font-weight:700; color:var(--ap-blue); margin-bottom:0.35rem;">Syllabus Reference</div>
           <div style="font-weight:600; font-size:1rem; color:var(--ap-ink); margin-bottom:0.5rem;">Standard Reference Textbook</div>
           <p style="font-size:0.82rem; color:var(--ap-secondary); margin:0 0 0.75rem;">Core textbook prescribed by university curriculum committee for {{ subj_name }}.</p>
           <a href="javascript:void(0)" onclick="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer('{{ subj_name }}');}" style="font-size:0.82rem; color:var(--ap-blue); font-weight:600; text-decoration:none;">Search Library →</a>
         </div>
+        {% endif %}
       </div>
     </div>
 
