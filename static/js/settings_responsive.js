@@ -10,9 +10,15 @@
   let hasUnsavedChanges = false;
   let activeFormEl = null;
 
+  function isMobileViewport() {
+    return (window.AbhiBreakpoints && typeof window.AbhiBreakpoints.isMobile === 'function')
+      ? window.AbhiBreakpoints.isMobile()
+      : (window.innerWidth <= 768);
+  }
+
   // 1. Mobile List-to-Detail Transitions with pushState
   function openMobileDetail(sectionId, shouldPushState = true) {
-    if (window.innerWidth > 768) return;
+    if (!isMobileViewport()) return;
     const container = document.querySelector('.st-container');
     if (container) {
       container.classList.add('mobile-detail-open');
@@ -94,7 +100,7 @@
   });
 
   // If page loads with a specific hash on mobile, drill in
-  if (window.location.hash && window.location.hash.length > 1 && window.innerWidth <= 768) {
+  if (window.location.hash && window.location.hash.length > 1 && isMobileViewport()) {
     const sec = window.location.hash.replace('#', '');
     openMobileDetail(sec, false);
   }
@@ -151,7 +157,7 @@
   // Adjust save bar position above mobile virtual keyboard if open
   if (window.visualViewport && saveBar) {
     const handleViewportChange = () => {
-      if (!hasUnsavedChanges || window.innerWidth > 768) return;
+      if (!hasUnsavedChanges || !isMobileViewport()) return;
       const keyboardHeight = window.innerHeight - window.visualViewport.height;
       if (keyboardHeight > 80) {
         saveBar.style.bottom = `${keyboardHeight + 10}px`;

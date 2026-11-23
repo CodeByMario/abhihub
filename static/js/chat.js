@@ -715,7 +715,10 @@ function closeChat() {
   if (shell) shell.classList.remove('room-open');
   document.querySelectorAll('.peer-item').forEach(el => el.classList.remove('active'));
   const placeholder = document.getElementById('chatPlaceholder');
-  if (placeholder && window.innerWidth > 768) {
+  const isDesktop = (window.AbhiBreakpoints && typeof window.AbhiBreakpoints.isDesktop === 'function')
+    ? window.AbhiBreakpoints.isDesktop()
+    : (window.innerWidth > 768);
+  if (placeholder && isDesktop) {
     placeholder.hidden = false;
     placeholder.style.display = 'grid';
   }
