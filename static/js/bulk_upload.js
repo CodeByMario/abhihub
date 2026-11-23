@@ -1944,7 +1944,7 @@ function startMarioGame() {
 
   const jumpHandler = (e) => { if (e.code === 'Space' || e.type === 'touchstart') jump(); };
   window.addEventListener('keydown', jumpHandler);
-  canvas.addEventListener('touchstart', jumpHandler);
+  canvas.addEventListener('touchstart', jumpHandler, { passive: true });
 
   function reset() {
     mario.y = 100; mario.dy = 0; obstacles = []; score = 0; frame = 0; isGameOver = false;

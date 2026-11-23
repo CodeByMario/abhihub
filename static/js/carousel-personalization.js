@@ -192,13 +192,13 @@ const CarouselPersonalization = {
         // Auto-advance every 6 seconds
         setInterval(nextSlide, 6000);
 
-        // Touch/swipe support for mobile
+        // Touch/swipe support for mobile (passive for buttery scrolling)
         let touchStartX = 0;
-        carousel.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+        carousel.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX, { passive: true });
         carousel.addEventListener('touchend', e => {
             const diff = touchStartX - e.changedTouches[0].clientX;
             if (Math.abs(diff) > 50) diff > 0 ? nextSlide() : prevSlide();
-        });
+        }, { passive: true });
 
         // Show first slide
         showSlide(current);

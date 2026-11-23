@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-protection.css') }}?v=20261110_ext_v2">
     <script src="{{ url_for('static', filename='js/extension-shield.js') }}?v=20261110_ext_v2" defer></script>
     <script src="{{ url_for('static', filename='js/breakpoints.js') }}?v=20261124_bp"></script>
+    <script src="{{ url_for('static', filename='js/utils.js') }}?v=20261124_utils" defer></script>
     {% set is_auth_or_payment = hide_popups or is_auth_page or (request and request.path and (
         request.path.startswith('/login') or
         request.path.startswith('/signup') or
