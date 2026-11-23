@@ -55,7 +55,14 @@ class _SupabaseProxy:
         if _supabase_client is None:
             if not SUPABASE_URL or not SUPABASE_KEY:
                 raise RuntimeError("SUPABASE_URL and SUPABASE_KEY environment variables are required")
-            _supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY, options=ClientOptions(schema="abhihub"))
+            _supabase_client = create_client(
+                SUPABASE_URL,
+                SUPABASE_KEY,
+                options=ClientOptions(
+                    schema="abhihub",
+                    postgrest_client_timeout=int(os.getenv("SUPABASE_TIMEOUT", "10"))
+                )
+            )
         return _supabase_client
     def __getattr__(self, name):
         return getattr(self._ensure(), name)
@@ -1208,6 +1215,17 @@ def inject_ad_decision():
         '/delete-account',
         '/login',
         '/signup',
+        '/register',
+        '/onboarding',
+        '/profile',
+        '/know-me',
+        '/checkout',
+        '/forgot-password',
+        '/reset-password',
+        '/verify-email',
+        '/claim',
+        '/report',
+        '/feedback',
     )
     purpose = request.args.get('purpose', '').lower()
     is_credit_purchase = (
@@ -1218,18 +1236,12 @@ def inject_ad_decision():
             or 'view' in purpose and 'document' not in purpose
         )
     )
-    is_local_dev = request.host.startswith(('localhost', '127.0.0.1'))
+    is_local_dev = request.host.startswith(('localhost', '127.0.0.1')) and not (app.config.get('TESTING') or os.getenv('TESTING') == 'true')
     if (request.path.startswith(no_ad_prefixes) or is_local_dev) and not is_credit_purchase:
         ad_decision = {
             **ad_decision,
             'show_ads': False,
             'density': 'off',
-        }
-    elif request.path == '/signup':
-        ad_decision = {
-            **ad_decision,
-            'show_ads': True,
-            'density': 'medium',
         }
     return {
         'ad_decision': ad_decision,

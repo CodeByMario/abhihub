@@ -11,11 +11,17 @@
         request.path.startswith('/login') or
         request.path.startswith('/signup') or
         request.path.startswith('/register') or
+        request.path.startswith('/onboarding') or
+        request.path.startswith('/profile') or
+        request.path.startswith('/settings') or
+        request.path.startswith('/upload') or
+        request.path.startswith('/know-me') or
         request.path.startswith('/payment') or
         request.path.startswith('/checkout') or
         request.path.startswith('/auth') or
         request.path.startswith('/forgot-password') or
-        request.path.startswith('/reset-password')
+        request.path.startswith('/reset-password') or
+        request.path.startswith('/verify-email')
     )) %}
     {% if is_auth_or_payment %}
     <style>

@@ -170,4 +170,19 @@ textarea:focus-visible {
   transform: scale(0.98);
 }
 
+/* ── Distraction-Free Form & Input Experience ── */
+body:has(form:focus-within) .ad-native-shell,
+body:has(form:focus-within) [data-ad-slot],
+body:has(form:focus-within) .ad-banner,
+body:has(form:focus-within) .adsbygoogle,
+body.user-filling-form .ad-native-shell,
+body.user-filling-form [data-ad-slot],
+body.user-filling-form .ad-banner,
+body.user-filling-form .adsbygoogle {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+
 

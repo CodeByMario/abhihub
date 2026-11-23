@@ -92,5 +92,22 @@
     }
   };
 
+  // Distraction-free: suppress advertisements while filling any form
+  if (typeof document !== 'undefined') {
+    document.addEventListener('focusin', function(e) {
+      if (e.target && e.target.closest && e.target.closest('form')) {
+        document.body.classList.add('user-filling-form');
+      }
+    }, { passive: true });
+
+    document.addEventListener('focusout', function(e) {
+      setTimeout(function() {
+        if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('form')) {
+          document.body.classList.remove('user-filling-form');
+        }
+      }, 150);
+    }, { passive: true });
+  }
+
   window.AbhiUtils = AbhiUtils;
 })(window);
