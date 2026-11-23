@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=20261124_tokens">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-protection.css') }}?v=20261110_ext_v2">
     <script src="{{ url_for('static', filename='js/extension-shield.js') }}?v=20261110_ext_v2" defer></script>
     {% set is_auth_or_payment = hide_popups or is_auth_page or (request and request.path and (
@@ -435,6 +436,13 @@
                         <div class="pwa-feature-icon blue">🔔</div>
                         <span class="pwa-feature-text">Get notified about new materials</span>
                     </div>
+                </div>
+                <div class="pwa-screenshots-preview" style="margin: 0.85rem 0; overflow-x: auto; display: flex; gap: 0.6rem; padding: 0.25rem 0.1rem 0.6rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch;">
+                    <img src="/static/screenshots/p_screenshot_1.png" alt="Study Dashboard" style="height: 180px; width: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.3); flex-shrink: 0; object-fit: cover;" loading="lazy">
+                    <img src="/static/screenshots/p_screenshot_2.png" alt="Subject Notes" style="height: 180px; width: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.3); flex-shrink: 0; object-fit: cover;" loading="lazy">
+                    <img src="/static/screenshots/p_screenshot_3.png" alt="PDF Reader" style="height: 180px; width: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.3); flex-shrink: 0; object-fit: cover;" loading="lazy">
+                    <img src="/static/screenshots/pc_screenshot_1.png" alt="Desktop Portal" style="height: 180px; width: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.3); flex-shrink: 0; object-fit: cover;" loading="lazy">
+                    <img src="/static/screenshots/pc_screenshot_4.png" alt="Timetable & Calendar" style="height: 180px; width: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 10px rgba(0,0,0,0.3); flex-shrink: 0; object-fit: cover;" loading="lazy">
                 </div>
                 <div id="installActions" class="pwa-install-actions">
                     <button class="pwa-install-btn primary" type="button" data-action="installPWA">Install App</button>

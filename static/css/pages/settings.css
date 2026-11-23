@@ -9,8 +9,8 @@
   --st-text-main: var(--text-primary, #1a202c);
   --st-text-muted: var(--text-secondary, #4a5568);
   --st-text-sub: var(--text-tertiary, #64748b);
-  --st-navy: var(--primary-600, #2563eb);
-  --st-navy-hover: var(--primary-700, #1d4ed8);
+  --st-navy: var(--primary-600, var(--brand-primary));
+  --st-navy-hover: var(--primary-700, var(--brand-primary-hover));
   --st-sky: var(--primary-500, #3b82f6);
   --st-sky-tint: rgba(37, 99, 235, 0.08);
   --st-red: var(--accent-red, #ef4444);

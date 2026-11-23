@@ -395,12 +395,12 @@
     }
 
     .nav-desktop-link:hover {
-        color: var(--primary-600, #2563eb);
+        color: var(--primary-600, var(--brand-primary));
         background: rgba(37, 99, 235, 0.06);
     }
 
     .nav-desktop-link.active {
-        color: var(--primary-600, #2563eb);
+        color: var(--primary-600, var(--brand-primary));
         background: rgba(37, 99, 235, 0.1);
         font-weight: 700;
     }

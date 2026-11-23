@@ -794,6 +794,7 @@ body.zen-active .image-canvas img {
           }
         })();
       </script>
+      {# NOTE: Mutually exclusive image viewer branches (paid preview vs full viewer); DOM IDs #imageCanvas / #previewImage never collide in rendered HTML #}
       {% elif pricing and pricing.is_paid and not has_access and document.viewer_type == 'image' %}
       <div class="r2-viewer-stage image-viewer-wrap paid-image-preview" data-feature="Image Viewer Preview">
         {{ resource_watermark('Preview') }}

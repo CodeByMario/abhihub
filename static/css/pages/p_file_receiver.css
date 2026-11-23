@@ -14,7 +14,7 @@
     width: 100px;
     height: 100px;
     margin-bottom: 1.5rem;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover));
     border-radius: 24px;
     display: flex;
     align-items: center;
@@ -54,7 +54,7 @@
 
 .file-drop-zone:hover,
 .file-drop-zone.dragover {
-    border-color: #2563eb;
+    border-color: var(--brand-primary);
     background: rgba(37, 99, 235, 0.05);
 }
 
@@ -71,7 +71,7 @@
     display: inline-block;
     margin-top: 1rem;
     padding: 0.75rem 2rem;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover));
     color: white;
     border: none;
     border-radius: 12px;

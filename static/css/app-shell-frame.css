@@ -117,7 +117,7 @@ html, body.app-shell-body {
 .shell-logo-text {
     font-size: 1.35rem;
     font-weight: 700;
-    background: var(--gradient-primary, linear-gradient(135deg, #2563eb, #1d4ed8));
+    background: var(--gradient-primary, linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover)));
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -180,12 +180,12 @@ html, body.app-shell-body {
 }
 
 .shell-nav-link:hover {
-    color: var(--primary-600, #2563eb);
+    color: var(--primary-600, var(--brand-primary));
     background: rgba(37, 99, 235, 0.08);
 }
 
 .shell-nav-link--active {
-    background: var(--primary-600, #2563eb) !important;
+    background: var(--primary-600, var(--brand-primary)) !important;
     color: #ffffff !important;
     box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
@@ -408,7 +408,7 @@ body.notif-open .shell-iframe {
     height: 28px;
     margin-top: 18px;
     border: 3px solid rgba(37, 99, 235, 0.18);
-    border-top-color: var(--primary-600, #2563eb);
+    border-top-color: var(--primary-600, var(--brand-primary));
     border-radius: 50%;
     animation: shellSpin 0.75s linear infinite;
 }
@@ -450,7 +450,7 @@ body.notif-open .shell-iframe {
 }
 
 .shell-btn-sm.primary {
-    background: var(--primary-600, #2563eb);
+    background: var(--primary-600, var(--brand-primary));
     color: #ffffff;
     border-color: transparent;
 }

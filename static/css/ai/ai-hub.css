@@ -55,7 +55,7 @@ body.embed-mode {
 }
 
 .ai-pill {
-    background: var(--gradient-primary, linear-gradient(135deg, #2563eb, #1d4ed8));
+    background: var(--gradient-primary, linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover)));
     color: #ffffff;
     font-size: var(--text-xs, 0.75rem);
     padding: 0.15rem 0.5rem;
@@ -112,7 +112,7 @@ body.embed-mode {
 }
 
 .back-home-btn {
-    color: var(--primary-600, #2563eb);
+    color: var(--primary-600, var(--brand-primary));
     text-decoration: none;
     font-size: var(--text-sm, 0.875rem);
     font-weight: 600;
@@ -195,7 +195,7 @@ body.embed-mode {
 }
 
 .primary-btn {
-    background: var(--gradient-primary, linear-gradient(135deg, #2563eb, #1d4ed8));
+    background: var(--gradient-primary, linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover)));
     color: #ffffff;
     border: none;
     padding: 0.65rem 1.25rem;
@@ -318,7 +318,7 @@ body.embed-mode {
 }
 
 .message.user .msg-bubble {
-    background: var(--primary-600, #2563eb);
+    background: var(--primary-600, var(--brand-primary));
     color: #ffffff;
     border: none;
     box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.1));
@@ -347,7 +347,7 @@ body.embed-mode {
 .quick-chips .chip:hover {
     background: var(--primary-50, #eff6ff);
     border-color: var(--primary-300, #93c5fd);
-    color: var(--primary-700, #1d4ed8);
+    color: var(--primary-700, var(--brand-primary-hover));
 }
 
 .chat-input-bar {
@@ -380,7 +380,7 @@ body.embed-mode {
 }
 
 .send-btn {
-    background: var(--gradient-primary, linear-gradient(135deg, #2563eb, #1d4ed8));
+    background: var(--gradient-primary, linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover)));
     color: #ffffff;
     border: none;
     width: 40px;

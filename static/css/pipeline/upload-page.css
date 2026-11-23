@@ -89,7 +89,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
-.icon-blue { background: #dbeafe; color: #2563eb; }
+.icon-blue { background: #dbeafe; color: var(--brand-primary); }
 .icon-purple { background: #f3e8ff; color: #9333ea; }
 .icon-green { background: #dcfce7; color: #16a34a; }
 
@@ -129,7 +129,7 @@
 }
 
 .drop-zone:hover, .drop-zone.drag-over {
-    border-color: #2563eb;
+    border-color: var(--brand-primary);
     background: rgba(37, 99, 235, 0.05);
     transform: translateY(-2px);
 }
@@ -158,7 +158,7 @@
     gap: 0.4rem;
 }
 
-.scan-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+.scan-btn:hover { border-color: var(--brand-primary); color: var(--brand-primary); background: #eff6ff; }
 
 /* File Grid */
 #fileGrid {
@@ -231,7 +231,7 @@
 .bu-bar-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #2563eb, #8b5cf6);
+    background: linear-gradient(90deg, var(--brand-primary), #8b5cf6);
     transition: width 0.25s ease;
 }
 
@@ -254,7 +254,7 @@
     transition: background 0.2s ease, color 0.2s ease;
 }
 
-.bu-status.uploading { color: #1d4ed8; background: rgba(224, 231, 255, 0.95); }
+.bu-status.uploading { color: var(--brand-primary-hover); background: rgba(224, 231, 255, 0.95); }
 .bu-status.success { color: #047857; background: rgba(220, 252, 231, 0.95); }
 .bu-status.error { color: #b91c1c; background: rgba(254, 226, 226, 0.95); }
 
@@ -276,7 +276,7 @@
     padding: 0 0.5rem;
     font-size: 0.8rem;
     font-weight: 600;
-    color: #2563eb;
+    color: var(--brand-primary);
     border-radius: 4px;
     z-index: 2;
 }
@@ -298,7 +298,7 @@
 .upload-input { margin-bottom: 0.4rem; }
 
 .modern-input:focus, .modern-select:focus, .upload-select:focus, .upload-input:focus {
-    border-color: #2563eb;
+    border-color: var(--brand-primary);
     box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
     outline: none;
 }
@@ -309,7 +309,7 @@
 .upload-action-btn {
     margin-top: 0.4rem;
     padding: 0.5rem 1rem;
-    background: #2563eb;
+    background: var(--brand-primary);
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -318,7 +318,7 @@
     transition: transform 0.2s, background 0.2s, border-color 0.2s;
 }
 
-.upload-action-btn:hover { transform: translateY(-1px); background: #1d4ed8; }
+.upload-action-btn:hover { transform: translateY(-1px); background: var(--brand-primary-hover); }
 .upload-action-btn--full { width: 100%; }
 .upload-defaults-toggle { margin-bottom: 0.75rem; }
 
@@ -344,7 +344,7 @@
     padding: 1rem 1.15rem;
     border: none;
     border-radius: 18px;
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    background: linear-gradient(135deg, var(--brand-primary), #4f46e5);
     color: #ffffff;
     font-size: 1rem;
     font-weight: 800;
@@ -356,7 +356,7 @@
 .upload-btn:hover {
     transform: translateY(-1px);
     box-shadow: 0 22px 45px rgba(37, 99, 235, 0.24);
-    background: linear-gradient(135deg, #1d4ed8, #4338ca);
+    background: linear-gradient(135deg, var(--brand-primary-hover), #4338ca);
 }
 
 .upload-btn.uploading {
@@ -556,7 +556,7 @@
 
 .meta-field select:focus, .meta-field input:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: var(--brand-primary);
     box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
 }
 
@@ -588,7 +588,7 @@
 
 .meta-ftr button:hover { transform: translateY(-1px); }
 .meta-ftr button:not(.meta-save) { background: #f8fafc; }
-.meta-ftr .meta-save { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; border-color: transparent; }
+.meta-ftr .meta-save { background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover)); color: #ffffff; border-color: transparent; }
 .meta-ftr .meta-save:hover { box-shadow: 0 12px 24px rgba(37, 99, 235, 0.18); }
 
 /* Crop */
@@ -628,7 +628,7 @@
 .crop-footer button:hover { transform: translateY(-1px); background: #ffffff; }
 .crop-footer .apply-btn {
     border-color: transparent;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover));
     color: #ffffff;
 }
 
@@ -678,7 +678,7 @@
 
 /* XP Card */
 .xp-card-header {
-    background: linear-gradient(135deg, #7c3aed, #2563eb, #0891b2);
+    background: linear-gradient(135deg, #7c3aed, var(--brand-primary), #0891b2);
     padding: 2.2rem 1.5rem 1.8rem;
     text-align: center;
 }
@@ -768,7 +768,7 @@
 }
 
 .xp-action-link {
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover));
     color: #fff;
     box-shadow: 0 4px 14px rgba(37,99,235,0.35);
     border: none;
@@ -781,7 +781,7 @@
     border: 2px solid #e2e8f0;
 }
 
-.xp-action-btn:hover { border-color: #2563eb; }
+.xp-action-btn:hover { border-color: var(--brand-primary); }
 
 .xp-highlight { color: #fcd34d; font-weight: 700; }
 .xp-badge-note {
@@ -897,7 +897,7 @@
 .img-ctrl-btn:hover, .img-ctrl-btn.active {
     background: #eff6ff;
     border-color: #3b82f6;
-    color: #2563eb;
+    color: var(--brand-primary);
 }
 
 .carousel-meta-panel {
@@ -940,7 +940,7 @@
 .nav-btn:hover:not(:disabled) {
     background: #eff6ff;
     border-color: #3b82f6;
-    color: #2563eb;
+    color: var(--brand-primary);
 }
 
 .nav-btn:disabled {

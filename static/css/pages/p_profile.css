@@ -21,7 +21,7 @@
 }
 
 .pf-hero {
-  background: var(--primary-gradient, linear-gradient(135deg, var(--primary-700, #1d4ed8) 0%, var(--primary-500, #3b82f6) 60%, #6366f1 100%));
+  background: var(--primary-gradient, linear-gradient(135deg, var(--primary-700, var(--brand-primary-hover)) 0%, var(--primary-500, #3b82f6) 60%, #6366f1 100%));
   border-radius: var(--radius-xl, 20px);
   padding: 2rem;
   display: flex;
@@ -296,7 +296,7 @@
   gap: 0.5rem;
   width: 100%;
   padding: 0.85rem;
-  background: linear-gradient(135deg, var(--primary-600, #2563eb), var(--primary-700, #1d4ed8));
+  background: linear-gradient(135deg, var(--primary-600, var(--brand-primary)), var(--primary-700, var(--brand-primary-hover)));
   color: #fff;
   font-size: 0.95rem;
   font-weight: 600;
@@ -332,7 +332,7 @@
 .pf-badge {
   padding: 0.2rem 0.6rem;
   background: var(--primary-50, #eff6ff);
-  color: var(--primary-700, #1d4ed8);
+  color: var(--primary-700, var(--brand-primary-hover));
   border-radius: 20px;
   font-size: 0.7rem;
   font-weight: 700;
@@ -408,7 +408,7 @@
   padding: 0.65rem;
   margin-top: 0.75rem;
   background: var(--background-secondary, #f8fafc);
-  color: var(--primary-600, #2563eb);
+  color: var(--primary-600, var(--brand-primary));
   font-size: 0.82rem;
   font-weight: 600;
   border-radius: 10px;

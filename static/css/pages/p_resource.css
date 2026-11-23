@@ -521,7 +521,7 @@
     padding: 3px 8px;
     border-radius: 4px;
     background: #eff6ff;
-    color: #1d4ed8;
+    color: var(--brand-primary-hover);
     border: 1px solid #bfdbfe;
     text-transform: uppercase;
   }
@@ -1300,7 +1300,7 @@
 .r2-spec-chip.sem-chip {
   background: #eff6ff;
   border-color: #bfdbfe;
-  color: #1d4ed8;
+  color: var(--brand-primary-hover);
 }
 
 .r2-spec-chip.category-chip {
@@ -1452,7 +1452,7 @@
 
 .apple-role-pill.author {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: var(--brand-primary-hover);
   border: 1px solid #bfdbfe;
 }
 

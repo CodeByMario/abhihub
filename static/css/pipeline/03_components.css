@@ -593,13 +593,13 @@
 }
 
 .buy-pack-card:hover {
-    border-color: #2563EB;
+    border-color: var(--brand-primary);
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(15, 36, 68, 0.1);
 }
 
 .buy-pack-card.featured {
-    border: 2px solid #2563EB;
+    border: 2px solid var(--brand-primary);
     background: #FFFFFF;
 }
 
@@ -609,7 +609,7 @@
 }
 
 .pack-badge { font-size: 0.72rem; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 0.35rem; }
-.featured-badge { color: #2563EB; }
+.featured-badge { color: var(--brand-primary); }
 [data-theme="dark"] .featured-badge { color: #60A5FA; }
 .pack-views { font-size: 1.05rem; font-weight: 700; color: #0F172A; }
 [data-theme="dark"] .pack-views { color: #F8FAFC; }
@@ -632,5 +632,5 @@
 }
 
 .pack-buy-btn:hover { background: #0F172A; }
-.featured-btn { background: #2563EB; }
-.featured-btn:hover { background: #1D4ED8; }
+.featured-btn { background: var(--brand-primary); }
+.featured-btn:hover { background: var(--brand-primary-hover); }

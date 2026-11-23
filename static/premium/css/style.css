@@ -6,8 +6,8 @@
     --primary-300: #93c5fd;
     --primary-400: #60a5fa;
     --primary-500: #3b82f6;
-    --primary-600: #2563eb;
-    --primary-700: #1d4ed8;
+    --primary-600: var(--brand-primary);
+    --primary-700: var(--brand-primary-hover);
     --primary-800: #1e40af;
     --primary-900: #1e3a8a;
 
@@ -97,7 +97,7 @@ a:hover {
 
 /* Font Styling */
 .kanit-thin {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 100;
     font-style: normal;
 }
@@ -173,103 +173,103 @@ a:hover {
 
 
 .kanit-extralight {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 200;
     font-style: normal;
 }
 
 .kanit-light {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 300;
     font-style: normal;
 }
 
 .kanit-regular {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 400;
     font-style: normal;
 }
 
 .kanit-medium {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 500;
     font-style: normal;
 }
 
 .kanit-semibold {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 600;
     font-style: normal;
 }
 
 .kanit-bold {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 700;
     font-style: normal;
 }
 
 .kanit-extrabold {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 800;
     font-style: normal;
 }
 
 .kanit-black {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 900;
     font-style: normal;
 }
 
 .kanit-thin-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 100;
     font-style: italic;
 }
 
 .kanit-extralight-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 200;
     font-style: italic;
 }
 
 .kanit-light-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 300;
     font-style: italic;
 }
 
 .kanit-regular-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 400;
     font-style: italic;
 }
 
 .kanit-medium-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 500;
     font-style: italic;
 }
 
 .kanit-semibold-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 600;
     font-style: italic;
 }
 
 .kanit-bold-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 700;
     font-style: italic;
 }
 
 .kanit-extrabold-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 800;
     font-style: italic;
 }
 
 .kanit-black-italic {
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 900;
     font-style: italic;
 }
@@ -281,7 +281,7 @@ a:hover {
     padding: 0;
     border: 0;
     box-sizing: border-box;
-    font-family: "Kanit", serif;
+    font-family: var(--font-primary);
     font-weight: 400;
     font-style: normal;
 }
@@ -382,7 +382,7 @@ body {
     color: var(--text-primary);
     line-height: 1.6;
     overflow-x: hidden;
-    font-family: "Kanit", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-primary);
 }
 
 /* Enhanced Header Styles */
@@ -2519,7 +2519,7 @@ footer {
         display: flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        background: linear-gradient(135deg, #3b82f6 0%, var(--brand-primary) 100%);
         box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
         border: 4px solid rgba(255, 255, 255, 0.9);
         /* Border to separate from nav */

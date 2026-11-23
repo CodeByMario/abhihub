@@ -157,7 +157,7 @@
 
 .upload-status-pill.uploading {
   background: #eff6ff;
-  color: #2563eb;
+  color: var(--brand-primary);
   border: 1px solid #bfdbfe;
 }
 
@@ -228,13 +228,13 @@
 .upload-status-progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #2563eb, #6366f1);
+  background: linear-gradient(90deg, var(--brand-primary), #6366f1);
   border-radius: 999px;
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .upload-status-item.is-processing .upload-status-progress-fill {
-  background: linear-gradient(90deg, #2563eb, #f59e0b, #2563eb);
+  background: linear-gradient(90deg, var(--brand-primary), #f59e0b, var(--brand-primary));
   background-size: 200% 100%;
   animation: progress-shimmer 1.5s infinite linear;
 }
@@ -273,13 +273,13 @@
 }
 
 .upload-status-actions-row .btn-retry-upload {
-  background: #2563eb;
-  border-color: #1d4ed8;
+  background: var(--brand-primary);
+  border-color: var(--brand-primary-hover);
   color: #ffffff;
 }
 
 .upload-status-actions-row .btn-retry-upload:hover {
-  background: #1d4ed8;
+  background: var(--brand-primary-hover);
 }
 
 .upload-status-item.duplicate-prompt {
