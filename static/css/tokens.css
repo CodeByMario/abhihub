@@ -10,6 +10,14 @@
   --brand-primary-hover:  #0077ed;
   --brand-primary-active: #0062c4;
   --brand-primary-subtle: rgba(0, 113, 227, 0.08);
+  --brand-gradient:       linear-gradient(135deg, #0071e3 0%, #1d4ed8 100%);
+  --brand-glow:           0 0 24px rgba(0, 113, 227, 0.24);
+
+  /* ── Glassmorphism & Translucency ── */
+  --glass-bg:             rgba(255, 255, 255, 0.84);
+  --glass-border:         rgba(226, 232, 240, 0.8);
+  --glass-blur:           saturate(180%) blur(16px);
+  --ease-spring:          cubic-bezier(0.16, 1, 0.3, 1);
 
   /* ── Typography & Content Colors (WCAG AAA/AA Compliant) ── */
   --text-primary:         #0f172a; /* Slate 900 */
@@ -119,4 +127,47 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Premium Brand Styling (AbhiHub Global Polish) ── */
+.navbar, .app-header, .shell-topbar, .site-header {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  background: var(--glass-bg);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.logo-text, .brand-logo, .navbar-brand, .brand-mark {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.card, .r2-card, .st-card, .ap-card, .doc-card {
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.04);
+  transition: transform 0.22s var(--ease-spring), box-shadow 0.22s var(--ease-spring), border-color 0.22s ease;
+}
+
+.card:hover, .r2-card:hover, .st-card:hover, .ap-card:hover, .doc-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 14px 32px -4px rgba(15, 23, 42, 0.08);
+}
+
+.btn-primary, .r2-btn-primary, .submit-btn, .rc-cta-primary {
+  background: var(--brand-gradient);
+  color: var(--text-inverse);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 113, 227, 0.25);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: all 0.2s var(--ease-spring);
+}
+
+.btn-primary:hover, .r2-btn-primary:hover, .submit-btn:hover, .rc-cta-primary:hover {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 6px 20px rgba(0, 113, 227, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active, .r2-btn-primary:active, .submit-btn:active, .rc-cta-primary:active {
+  transform: scale(0.98);
+}
+
 
