@@ -28,7 +28,9 @@ All notable changes to the AbhiHub front-end architecture, styling, and design s
 - Updated `static/js/settings_responsive.js` and `static/js/chat.js` to eliminate brittle hardcoded `window.innerWidth > 768` resize checks in favor of centralized breakpoint predicates.
 - Enforced 5 canonical breakpoint tiers: 360px, 480px, 768px, 1024px, and 1280px.
 
-### Phase 4, 5 & 6 — Accessibility & Motion Respect
+### Phase 4, 5 & 6 — Accessibility, Shared Utilities & Passive Scrolling
 - Injected `:focus-visible` accessible outline rings in `tokens.css`.
 - Injected `@media (prefers-reduced-motion: reduce)` killswitch for animations and scroll behavior in `tokens.css`.
 - Pre-connected Google Fonts with `display=swap`.
+- Created `static/js/utils.js` consolidating universal helpers: `debounce`, `throttle`, `copyText`, `formatFileSize`, and null-safe DOM selectors.
+- Converted touch and scroll listeners in `carousel-personalization.js` and `bulk_upload.js` to `{ passive: true }` to guarantee non-blocking compositor scroll performance.
