@@ -726,7 +726,7 @@ def resource_landing(slug):
         if clean_ext in image_extensions:
             is_image = True
             is_pdf = False
-        elif clean_ext == '.pdf':
+        elif clean_ext in ('.pdf', '.txt'):
             is_pdf = True
             is_image = False
         else:

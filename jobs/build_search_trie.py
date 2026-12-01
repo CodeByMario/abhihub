@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 _GLOBAL_TRIE: Optional[AutocompleteTrie] = None
 _GLOBAL_INDEX: Optional[InvertedIndex] = None
-_TRIE_LOCK = threading.Lock()
+_TRIE_LOCK = threading.RLock()
 _QUERY_FREQUENCIES: dict = {}
 _LOG_LOCK = threading.Lock()
 

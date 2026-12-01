@@ -2463,9 +2463,13 @@ def _create_document_delivery_url(document, file_url, doc_id):
     from datetime import timedelta
     from urllib.parse import unquote, urlparse
 
-    viewer_fallback = f"/api/view-doc/{doc_id}/file?stream=1"
+    viewer_fallback = f"/api/view-doc/{doc_id}/file.pdf"
     if file_url.startswith(('/static/', 'static/')):
         return file_url
+
+    # For local development (to avoid GCS/Firebase CORS blocks) or Cloudinary proxying
+    if request.host.startswith(('localhost', '127.0.0.1')):
+        return viewer_fallback
 
     parsed = urlparse(file_url)
     provider = str(document.get('storage_provider') or '').strip().lower()
@@ -2489,41 +2493,8 @@ def _create_document_delivery_url(document, file_url, doc_id):
             return viewer_fallback
 
     if parsed.hostname == 'res.cloudinary.com' or provider == 'cloudinary':
-        try:
-            import time
-            import cloudinary
-            import cloudinary.utils
-            cloudinary.config(
-                cloud_name=os.getenv('CLOUDINARY_CLOUD_NAME'),
-                api_key=os.getenv('CLOUDINARY_API_KEY'),
-                api_secret=os.getenv('CLOUDINARY_API_SECRET'),
-                secure=True,
-            )
-            public_id = (
-                document.get('provider_public_id')
-                or document.get('cloudinary_public_id')
-                or document.get('public_id')
-            )
-            if not public_id:
-                match = re.search(r'/upload/(?:v\d+/)?(.+)$', parsed.path)
-                public_id = match.group(1) if match else None
-            if not public_id:
-                return viewer_fallback
-            resource_type = 'image' if '/image/' in parsed.path else ('video' if '/video/' in parsed.path else 'raw')
-            # New uploads use authenticated delivery. Preserve the stored type
-            # for legacy assets so existing records remain readable.
-            delivery_type = 'authenticated' if '/authenticated/' in parsed.path else 'upload'
-            signed, _ = cloudinary.utils.cloudinary_url(
-                public_id,
-                resource_type=resource_type,
-                type=delivery_type,
-                sign_url=True,
-                expires_at=int(time.time()) + 600,
-            )
-            return signed or viewer_fallback
-        except Exception as exc:
-            logging.warning('[AUTH-DOC] Cloudinary signing failed (error_type=%s)', type(exc).__name__)
-            return viewer_fallback
+        # NEVER return direct Cloudinary CDN URL to client to prevent DevTools / source leakage
+        return viewer_fallback
 
     if parsed.hostname and parsed.hostname.endswith('.supabase.co'):
         try:
@@ -2549,7 +2520,8 @@ def _create_document_delivery_url(document, file_url, doc_id):
 
 def _document_is_visible(document):
     """Published documents are public; unpublished records are private to owner/admin."""
-    if str((document or {}).get('status') or '').strip().lower() == 'approved':
+    status = str((document or {}).get('status') or '').strip().lower()
+    if status in ('approved', 'verified') or not status:
         return True
     user = session.get('user', {})
     user_id = user.get('uid') or user.get('id')
@@ -2644,6 +2616,11 @@ def _image_preview_response(preview_data, document_etag):
 @api_bp.route('/api/view-doc/<doc_id>/<filename>')
 def view_doc(doc_id, filename=None):
     """Clean proxy endpoint for streaming documents to PDF.js."""
+    if filename and '?' in filename:
+        if 'stream=1' in filename:
+            request.environ['QUERY_STRING'] = (request.environ.get('QUERY_STRING', '') + '&stream=1').strip('&')
+        filename = filename.split('?')[0]
+
     wants_json = (
         request.args.get('format') == 'json' or
         request.headers.get('Accept') == 'application/json' or
@@ -2665,6 +2642,23 @@ def view_doc(doc_id, filename=None):
     token = request.args.get('token', '')
     if token and not _verify_pdf_token(doc_id, token):
         abort(403, description="Invalid or expired access token")
+
+    # Enforce strict resource page referrer and block direct address-bar navigation
+    sec_dest = (request.headers.get('Sec-Fetch-Dest') or '').lower()
+    sec_mode = (request.headers.get('Sec-Fetch-Mode') or '').lower()
+    if sec_dest == 'document' or sec_mode == 'navigate':
+        abort(403, description="Direct file access forbidden. Must be viewed within the resource page.")
+
+    # Validate referer (must come from our site / viewer)
+    referrer = (request.headers.get('Referer') or '').lower()
+    is_local = request.host.startswith(('localhost', '127.0.0.1'))
+    if not current_app.config.get('TESTING') and not is_local:
+        if not referrer:
+            abort(403, description="Direct access forbidden: Referer required.")
+        from urllib.parse import urlsplit
+        ref_netloc = urlsplit(referrer).netloc
+        if not (ref_netloc.endswith('abhihub.edu.eu.org') or ref_netloc == request.host.lower()):
+            abort(403, description="Access forbidden: file can only be loaded from its resource page.")
 
     doc_res = get_document_by_id_rich(doc_id)
     if not doc_res.get('success'):
@@ -2861,13 +2855,16 @@ def view_doc(doc_id, filename=None):
             )
 
     # In production without stream=1 flag, redirect directly to storage to bypass Vercel compute
-    if not is_preview_mode and not is_image_preview and request.args.get('stream') != '1' and not current_app.config.get('TESTING'):
-        return redirect(file_url, code=302)
+    # EXCEPTION: For Cloudinary or localhost/dev, stream through the server to avoid CORS & raw URL leakage
+    is_stream_requested = request.args.get('stream') == '1' or request.host.startswith(('localhost', '127.0.0.1'))
+    if not is_preview_mode and not is_image_preview and not is_stream_requested and not current_app.config.get('TESTING'):
+        if parsed.hostname != 'res.cloudinary.com':
+            return redirect(file_url, code=302)
 
     upstream = _fetch(file_url)
 
     # Older records may contain a Cloudinary URL with a PDF extension even
-    # though the asset was uploaded as raw .txt. Retry the canonical raw path.
+    # though the asset was uploaded as raw .txt (or vice-versa). Retry canonical raw/image path.
     if upstream.status_code == 404 and parsed.hostname == 'res.cloudinary.com':
         try:
             cloud_name = os.getenv('CLOUDINARY_CLOUD_NAME', '')
@@ -2877,16 +2874,28 @@ def view_doc(doc_id, filename=None):
                 or document.get('public_id')
                 or ''
             )
+            if not pub_id:
+                m = re.search(r'/(?:image|raw|video)/upload/(?:v\d+/)?(.+)$', parsed.path)
+                pub_id = m.group(1) if m else ''
             if cloud_name and pub_id:
                 raw_pub_id = str(pub_id)
-                if not raw_pub_id.lower().endswith('.txt'):
-                    raw_pub_id = f"{raw_pub_id.rsplit('.', 1)[0] if '.' in raw_pub_id else raw_pub_id}.txt"
-                retry_url = f"https://res.cloudinary.com/{cloud_name}/raw/upload/{raw_pub_id}"
-                upstream.close()
-                upstream = _fetch(retry_url)
-                if upstream.ok:
-                    file_url = retry_url
-                    parsed = urlparse(retry_url)
+                alt_candidates = []
+                if raw_pub_id.lower().endswith('.txt'):
+                    base = raw_pub_id[:-4]
+                    alt_candidates.append(f"https://res.cloudinary.com/{cloud_name}/image/upload/{base}.pdf")
+                    alt_candidates.append(f"https://res.cloudinary.com/{cloud_name}/raw/upload/{base}.pdf")
+                else:
+                    base = raw_pub_id.rsplit('.', 1)[0] if '.' in raw_pub_id else raw_pub_id
+                    alt_candidates.append(f"https://res.cloudinary.com/{cloud_name}/raw/upload/{base}.txt")
+                    alt_candidates.append(f"https://res.cloudinary.com/{cloud_name}/image/upload/{base}.txt")
+
+                for candidate_url in alt_candidates:
+                    upstream.close()
+                    upstream = _fetch(candidate_url)
+                    if upstream.ok:
+                        file_url = candidate_url
+                        parsed = urlparse(candidate_url)
+                        break
         except Exception as retry_error:
             logging.warning(
                 "[VIEW-DOC] Cloudinary raw-file retry failed (error_type=%s)",

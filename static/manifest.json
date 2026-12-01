@@ -86,16 +86,60 @@
   ],
   "screenshots": [
     {
-      "src": "/static/images/android-chrome-512x512.png",
-      "sizes": "512x512",
+      "src": "/static/screenshots/p_screenshot_1.png",
+      "sizes": "375x907",
       "type": "image/png",
-      "form_factor": "wide"
+      "form_factor": "narrow",
+      "label": "AbhiHub Study Dashboard & Search"
     },
     {
-      "src": "/static/images/android-chrome-512x512.png",
-      "sizes": "512x512",
+      "src": "/static/screenshots/p_screenshot_2.png",
+      "sizes": "375x907",
       "type": "image/png",
-      "form_factor": "narrow"
+      "form_factor": "narrow",
+      "label": "Subject Materials & Engineering Notes"
+    },
+    {
+      "src": "/static/screenshots/p_screenshot_3.png",
+      "sizes": "375x907",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "In-Browser PDF & Document Viewer"
+    },
+    {
+      "src": "/static/screenshots/pc_screenshot_1.png",
+      "sizes": "1912x994",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "AbhiHub Desktop Academic Portal"
+    },
+    {
+      "src": "/static/screenshots/pc_screenshot_2.png",
+      "sizes": "1912x994",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Department & Subject Exploration"
+    },
+    {
+      "src": "/static/screenshots/pc_screenshot_3.png",
+      "sizes": "1912x994",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Full-Screen Document Study Interface"
+    },
+    {
+      "src": "/static/screenshots/pc_screenshot_4.png",
+      "sizes": "1912x994",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Exam Timetable & Academic Calendar"
+    },
+    {
+      "src": "/static/screenshots/pc_screenshot_5.png",
+      "sizes": "1912x994",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Student Analytics & Resource Dashboard"
     }
   ],
   "file_handlers": [

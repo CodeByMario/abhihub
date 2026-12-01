@@ -212,6 +212,8 @@ const PRECACHE_URLS = [
   '/static/images/android-chrome-512x512.png',
   '/static/images/apple-touch-icon.png',
   '/static/images/logo.png',
+  '/static/screenshots/p_screenshot_1.png',
+  '/static/screenshots/pc_screenshot_1.png',
   '/static/widget/template.json',
   '/static/widget/data.json',
   // Core Stylesheets for Full Offline Rendering

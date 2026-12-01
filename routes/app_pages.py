@@ -21,7 +21,9 @@ app_pages_bp = Blueprint('app_pages', __name__)
 @app_pages_bp.route('/dashboard', endpoint='dashboard')
 @app_pages_bp.route('/dashboard/')
 def redirect_dashboard():
-    return redirect(url_for('app_pages.home'), code=301)
+    if 'user' not in session:
+        return redirect('/login?next=/dashboard')
+    return redirect(url_for('app_pages.home'), code=302)
 
 
 @app_pages_bp.route('/home')

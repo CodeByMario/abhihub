@@ -582,6 +582,9 @@ def api_ai_assistant(user_data=None):
         }), 429
 
     data = request.get_json(silent=True) or {}
+    message = (data.get('message') or data.get('question') or '').strip()
+    if not message:
+        return jsonify({'success': False, 'message': 'Message is required'}), 400
 
     # Phase 3 Queue Ticket Enforcement for platform free pool requests
     is_premium = (get_user_tier(user) == 'premium')
@@ -604,15 +607,7 @@ def api_ai_assistant(user_data=None):
                 'message': 'Invalid, expired, or already used queue ticket. Please join the queue again.'
             }), 403
 
-    message = (data.get('message') or data.get('question') or '').strip()
     doc_id = (data.get('doc_id') or '').strip()
-    doc_title_req = (data.get('doc_title') or '').strip()
-    preferred_model = (data.get('model') or '').strip() or None
-    conversation_id = (data.get('conversation_id') or '').strip() or None
-    memory_context = (data.get('memory_context') or '').strip()
-
-    if not message:
-        return jsonify({'success': False, 'message': 'Message is required'}), 400
 
     ai_cache_key = None
     if doc_id and len(message) > 3 and not (data.get('history') or []):

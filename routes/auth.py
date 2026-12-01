@@ -37,7 +37,7 @@ def auth_required(f):
     def decorated_function(*args, **kwargs):
         if 'user' not in session:
             if _is_api_request():
-                return jsonify({'success': False, 'message': 'Unauthorized'}), 401
+                return jsonify({'success': False, 'message': 'Unauthorized', 'error': 'Authentication required'}), 401
             next_url = request.full_path if request.query_string else request.path
             return redirect(url_for('auth.login', next=next_url))
 

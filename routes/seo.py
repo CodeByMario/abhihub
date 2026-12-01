@@ -84,6 +84,11 @@ def premium_manifest():
     return send_file('static/manifest.json', mimetype='application/manifest+json')
 
 
+@seo_bp.route('/screenshots/<path:filename>')
+def serve_screenshot(filename):
+    return send_from_directory('static/screenshots', filename)
+
+
 @seo_bp.route('/favicon.ico')
 def favicon():
     return send_file('static/images/favicon.ico', mimetype='image/vnd.microsoft.icon')

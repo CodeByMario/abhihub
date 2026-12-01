@@ -765,33 +765,56 @@ body.zen-active .image-canvas img {
         </div>
       </div>
       {% elif document.viewer_type == 'pdf' %}
-      <div class="preview-iframe-wrap">
+      <div class="preview-iframe-wrap" style="position:relative; min-height:480px;">
         {{ resource_watermark() }}
-        <div class="preview-loading-bar" id="pdfLoadingBar">
-          <div class="preview-loading-progress" id="pdfLoadingProgress"></div>
+        <div id="pdfStatusOverlay" style="position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; border-radius:12px; transition:opacity 0.3s;">
+          <div id="pdfSpinner" style="width:36px; height:36px; border:3px solid #e2e8f0; border-top-color:#3b82f6; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+          <p id="pdfStatusMsg" style="margin-top:14px; font-weight:600; color:#475569; font-size:14px;">Loading document...</p>
+          <div id="pdfErrorMsg" style="display:none; text-align:center; padding:16px;">
+            <p id="pdfErrorDetail" style="color:#ef4444; font-weight:600; margin-bottom:10px; font-size:14px;"></p>
+            <button onclick="location.reload()" style="padding:6px 16px; border-radius:6px; background:#2563eb; color:#fff; border:none; font-size:13px; font-weight:600; cursor:pointer;">Retry</button>
+          </div>
         </div>
         <iframe class="r2-preview-iframe preview-iframe" allow="fullscreen" allowfullscreen
           src="{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}?file={{ (direct_pdf_url or ('/api/view-doc/' ~ document.id ~ '/document.pdf')) | urlencode }}&download=false"
-          title="{{ document.title }}" data-feature="PDF Viewer"
-          onload="var b=document.getElementById('pdfLoadingBar'); if(b) b.classList.add('hidden');"
-          onerror="var b=document.getElementById('pdfLoadingBar'); if(b){ b.classList.remove('hidden'); b.classList.add('error'); }"></iframe>
+          title="{{ document.title }}" data-feature="PDF Viewer"></iframe>
       </div>
+      <style>
+        @keyframes spin { to { transform: rotate(360deg); } }
+      </style>
       <script>
         (function() {
-          var f = document.querySelector('.preview-iframe');
-          if (!f) return;
-          var s = f.getAttribute('src') || '';
-          if (s.indexOf('/api/view-doc/') !== -1) {
-            fetch('/api/documents/{{ document.id }}/authorize')
-              .then(function(r) { return r.json(); })
-              .then(function(d) {
-                if (d && d.success && d.file_url) {
-                  var viewerBase = "{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}";
-                  f.src = viewerBase + '?file=' + encodeURIComponent(d.file_url) + '&download=false';
+          var overlay = document.getElementById('pdfStatusOverlay');
+          var spinner = document.getElementById('pdfSpinner');
+          var statusMsg = document.getElementById('pdfStatusMsg');
+          var errorBox = document.getElementById('pdfErrorMsg');
+          var errorDetail = document.getElementById('pdfErrorDetail');
+          var fileUrl = "{{ (direct_pdf_url or ('/api/view-doc/' ~ document.id ~ '/document.pdf')) }}";
+
+          fetch(fileUrl, { headers: { 'Range': 'bytes=0-1024' } })
+            .then(function(res) {
+              if (!res.ok) {
+                var reason = res.status === 404 ? 'Document not found or still processing (404)' :
+                             res.status === 403 ? 'Access forbidden (403)' :
+                             'Failed to fetch document (' + res.status + ')';
+                throw new Error(reason);
+              }
+              if (statusMsg) statusMsg.textContent = 'Rendering pages...';
+              setTimeout(function() {
+                if (overlay) {
+                  overlay.style.opacity = '0';
+                  setTimeout(function() { overlay.style.display = 'none'; }, 300);
                 }
-              })
-              .catch(function() {});
-          }
+              }, 1200);
+            })
+            .catch(function(err) {
+              if (spinner) spinner.style.display = 'none';
+              if (statusMsg) statusMsg.style.display = 'none';
+              if (errorBox) {
+                errorBox.style.display = 'block';
+                if (errorDetail) errorDetail.textContent = err.message || 'Error loading PDF';
+              }
+            });
         })();
       </script>
       {# NOTE: Mutually exclusive image viewer branches (paid preview vs full viewer); DOM IDs #imageCanvas / #previewImage never collide in rendered HTML #}

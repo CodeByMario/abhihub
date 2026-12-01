@@ -77,7 +77,10 @@ def init_supabase_admin():
             client = create_client(
                 SUPABASE_URL,
                 admin_key,
-                options=ClientOptions(schema="abhihub")
+                options=ClientOptions(
+                    schema="abhihub",
+                    postgrest_client_timeout=int(os.getenv("SUPABASE_TIMEOUT", "10"))
+                )
             )
             _local_context.admin_client = client
         except Exception as e:
@@ -113,7 +116,10 @@ def init_supabase():
             client = create_client(
                 SUPABASE_URL, 
                 active_key,
-                options=ClientOptions(schema="abhihub")
+                options=ClientOptions(
+                    schema="abhihub",
+                    postgrest_client_timeout=int(os.getenv("SUPABASE_TIMEOUT", "10"))
+                )
             )
             _local_context.client = client
         except Exception as e:
@@ -1719,17 +1725,29 @@ def search_documents_rpc(
 
 def suggest_documents_rpc(query: str, limit: int = 8, status: List[str] = None) -> List[Dict]:
     """Get fast prefix autocomplete suggestions via abhihub.suggest_documents RPC."""
+    if 'example.supabase.co' in str(SUPABASE_URL or '') or os.getenv('TESTING') == 'true':
+        return []
+    clean_q = query.strip().lower() if query else ''
+    if not clean_q or len(clean_q) < 2:
+        return []
+    cache_key = f"suggest_doc:{clean_q}:{limit}"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     client = init_supabase()
-    if not client or not query or len(query.strip()) < 2:
+    if not client:
         return []
     try:
         payload = {
-            'p_query': query.strip(),
+            'p_query': clean_q,
             'p_limit': limit,
             'p_status': status or ['approved', 'verified']
         }
         res = client.rpc('suggest_documents', payload).execute()
-        return res.data if res.data else []
+        result = res.data if res.data else []
+        _cache_set(cache_key, result)
+        return result
     except Exception as e:
         log.error(f'suggest_documents_rpc error: {e}')
         return []

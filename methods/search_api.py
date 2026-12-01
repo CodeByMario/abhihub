@@ -3,6 +3,7 @@ Search API V3 Module
 High-efficiency, in-memory taxonomy resolution, tiered ranking,
 autocomplete (/api/v2/suggest), and graceful search relaxation.
 """
+import os
 import re
 import json
 import time
@@ -270,7 +271,7 @@ def get_taxonomy() -> Dict[str, Any]:
             return _TAXONOMY_CACHE
 
         client = init_supabase_admin() or init_supabase()
-        if not client:
+        if not client or 'example.supabase.co' in str(os.getenv('SUPABASE_URL', '')) or os.getenv('TESTING') == 'true':
             _TAXONOMY_CACHE = _fallback_taxonomy()
             return _TAXONOMY_CACHE
 
@@ -420,7 +421,7 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
             return _DOCUMENTS_CACHE['documents']
 
         client = init_supabase_admin() or init_supabase()
-        if not client:
+        if not client or 'example.supabase.co' in str(os.getenv('SUPABASE_URL', '')) or os.getenv('TESTING') == 'true':
             return _DOCUMENTS_CACHE['documents']
 
         try:
