@@ -261,6 +261,11 @@ def sitemap_pages():
             seen.add(loc)
             metadata = _SITEMAP_REGISTRY.get(ep_name) or _SITEMAP_REGISTRY.get(rule.endpoint)
             urls.append({'loc': loc, 'priority': metadata['priority'], 'changefreq': metadata['changefreq']})
+    for slug in ('students', 'coaching', 'college', 'developers'):
+        loc = f"{base_url}/for/{slug}"
+        if loc not in seen:
+            seen.add(loc)
+            urls.append({'loc': loc, 'priority': '0.90', 'changefreq': 'weekly'})
     xml_content = _build_urlset_xml(urls)
     response = make_response(xml_content)
     response.headers['Content-Type'] = 'application/xml; charset=utf-8'
@@ -352,7 +357,7 @@ def sitemap_documents():
         t_slug = slugify(doc.get('title') or 'file')
 
         canonical_slug = f"{c_slug}-{d_slug}-{s_slug}-{t_slug}-{doc.get('id')}"
-        loc = f"{base_url}/resource/{canonical_slug}"
+        loc = f"{base_url}/resources/{canonical_slug}"
         if loc not in seen:
             seen.add(loc)
             entry = {'loc': loc, 'priority': "0.75", 'changefreq': "monthly"}

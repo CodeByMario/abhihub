@@ -5,7 +5,7 @@
 :root { --r-primary: #f59e0b; --r-bg: #fffbeb; --r-card: #fff; --r-text: #0f172a; --r-muted: #64748b; --r-border: #fef3c7; }
 .lp-shell { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 .lp-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
-.lp-brand { font-size: 1.4rem; font-weight: 800; color: var(--r-text); }
+.lp-brand { font-size: 1.4rem; font-weight: 600; color: var(--r-text); }
 .lp-brand a { color: inherit; text-decoration: none; }
 .lp-brand a:hover { color: var(--r-primary); }
 
@@ -13,13 +13,13 @@
 .drop-zone:hover { background: #fffdf5; border-color: var(--r-primary); transform: translateY(-2px); }
 .drop-zone.drag-over { background: #fef3c7; border-color: var(--r-primary); }
 .drop-zone-icon { font-size: 3rem; display: block; margin-bottom: 0.75rem; }
-.drop-zone-title { font-size: 1.15rem; font-weight: 700; color: var(--r-text); }
+.drop-zone-title { font-size: 1.15rem; font-weight: 600; color: var(--r-text); }
 .drop-zone-hint { font-size: 0.9rem; color: var(--r-muted); margin-top: 0.5rem; }
 
 .viewer-card { margin-top: 2rem; background: var(--r-card); border-radius: 20px; border: 1px solid var(--r-border); overflow: hidden; display: none; }
 .viewer-card.visible { display: block; }
 .viewer-toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: #fdfaf4; border-bottom: 1px solid var(--r-border); flex-wrap: wrap; }
-.vt-name { font-weight: 700; font-size: 0.95rem; color: var(--r-text); flex: 1; }
+.vt-name { font-weight: 600; font-size: 0.95rem; color: var(--r-text); flex: 1; }
 .vt-meta { font-size: 0.8rem; color: var(--r-muted); }
 .vt-spacer { flex: 1; }
 .vt-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border: 1px solid var(--r-border); border-radius: 8px; background: var(--r-card); color: var(--r-text); cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: background 0.15s; white-space: nowrap; }
@@ -41,7 +41,7 @@
 .iv-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: none; border-radius: 8px; background: var(--r-card); color: var(--r-text); cursor: pointer; transition: background 0.15s, transform 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 .iv-btn:hover { background: #f1f5f9; transform: scale(1.05); }
 .iv-btn:active { transform: scale(0.95); }
-.iv-zoom-label { font-size: 0.8rem; font-weight: 700; color: var(--r-muted); min-width: 48px; text-align: center; user-select: none; }
+.iv-zoom-label { font-size: 0.8rem; font-weight: 600; color: var(--r-muted); min-width: 48px; text-align: center; user-select: none; }
 
 .upload-progress { margin: 1rem; padding: 0.75rem 1rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; display: none; font-size: 0.9rem; color: #166534; }
 .upload-progress.visible { display: block; }
@@ -179,8 +179,8 @@
       <p class="form-note" style="font-size:0.8rem; color:var(--r-muted); margin-top:0.35rem;">Image files are automatically compressed before upload. Your file stays available locally throughout.</p>
     </div>
     <div class="entity-modal-footer" style="padding:1rem 1.25rem; border-top:1px solid var(--r-border); background:#fdfaf4; border-radius:0 0 16px 16px; display:flex; gap:0.75rem; justify-content:flex-end;">
-      <button type="button" class="entity-btn entity-btn-cancel" id="umCancel" style="padding:0.6rem 1.25rem; border:none; border-radius:8px; background:#e2e8f0; color:var(--r-text); font-weight:700; cursor:pointer;">Cancel</button>
-      <button type="button" class="entity-btn entity-btn-submit" id="umSubmit" disabled style="padding:0.6rem 1.25rem; border:none; border-radius:8px; background:var(--r-primary); color:#fff; font-weight:700; cursor:pointer;">Upload to Cloud</button>
+      <button type="button" class="entity-btn entity-btn-cancel" id="umCancel" style="padding:0.6rem 1.25rem; border:none; border-radius:8px; background:#e2e8f0; color:var(--r-text); font-weight: 600; cursor:pointer;">Cancel</button>
+      <button type="button" class="entity-btn entity-btn-submit" id="umSubmit" disabled style="padding:0.6rem 1.25rem; border:none; border-radius:8px; background:var(--r-primary); color:#fff; font-weight: 600; cursor:pointer;">Upload to Cloud</button>
     </div>
   </div>
 </div>
@@ -527,7 +527,7 @@
           const recordId = result.json.data && result.json.data.record_id;
           if (recordId) {
             const link = document.createElement('a');
-            link.href = '/resource/' + recordId;
+            link.href = '/resources/' + recordId;
             link.textContent = 'View resource →';
             link.style.display = 'block';
             link.style.marginTop = '0.5rem';

@@ -638,7 +638,7 @@ const SearchManager = {
 
     debounceSearch() {
         clearTimeout(this.searchDebounceTimer);
-        this.searchDebounceTimer = setTimeout(() => this.performSearch(), 250);
+        this.searchDebounceTimer = setTimeout(() => this.performSearch(), 400);
     },
 
     updateActivePills(params) {
@@ -735,32 +735,108 @@ const SearchManager = {
 
         this.updateActivePills({ college, branch, semester, type, subject, year, author });
 
+        // Build API query URL early to deduplicate identical/in-flight searches
+        const urlParams = new URLSearchParams();
+        if (fileName) urlParams.set('q', fileName);
+        if (college) urlParams.set('college_id', college);
+        if (branch) urlParams.set('branch', branch);
+        if (semester) urlParams.set('sem', semester);
+        if (type) urlParams.set('type', type);
+        if (subject) urlParams.set('subject', subject);
+        if (year) urlParams.set('year', year);
+        if (author) urlParams.set('author', author);
+        if (sort) urlParams.set('sort', sort);
+        const queryKey = urlParams.toString();
+
+        if (queryKey === this._inFlightKey) {
+            return;
+        }
+        if (queryKey === this._lastCompletedKey && resultsContainer && resultsContainer.children.length > 0) {
+            if (loader) loader.style.display = 'none';
+            return;
+        }
+
         // Cancel previous pending search query
         if (this.searchAbortController) {
             this.searchAbortController.abort();
         }
         this.searchAbortController = new AbortController();
+        this._inFlightKey = queryKey;
 
         try {
             let filtered = [];
-            
-            // Build API query URL
-            const urlParams = new URLSearchParams();
-            if (fileName) urlParams.set('q', fileName);
-            if (college) urlParams.set('college_id', college);
-            if (branch) urlParams.set('branch', branch);
-            if (semester) urlParams.set('sem', semester);
-            if (type) urlParams.set('type', type);
-            if (subject) urlParams.set('subject', subject);
-            if (year) urlParams.set('year', year);
-            if (author) urlParams.set('author', author);
-            if (sort) urlParams.set('sort', sort);
+            const CACHE_KEY = 'abhihub_search_cache_v1';
+            const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
-            const res = await fetch(`/api/v2/search?${urlParams.toString()}`, {
-                signal: this.searchAbortController.signal
-            });
-            const data = await res.json();
-            filtered = data.results || [];
+            const readLocalCache = () => {
+                try {
+                    const raw = localStorage.getItem(CACHE_KEY);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object' || typeof parsed.entries !== 'object') {
+                        throw new Error('corrupt');
+                    }
+                    return parsed;
+                } catch {
+                    try { localStorage.removeItem(CACHE_KEY); } catch {}
+                    return null;
+                }
+            };
+
+            const writeLocalCache = (cacheObj) => {
+                try {
+                    const keys = Object.keys(cacheObj.entries || {});
+                    if (keys.length > 50) {
+                        keys.sort((a, b) => (cacheObj.entries[a]?.ts || 0) - (cacheObj.entries[b]?.ts || 0));
+                        for (let i = 0; i < keys.length - 50; i++) delete cacheObj.entries[keys[i]];
+                    }
+                    localStorage.setItem(CACHE_KEY, JSON.stringify(cacheObj));
+                } catch {}
+            };
+
+            // Check lightweight server version non-blockingly every 5m to detect new uploads
+            let localStore = readLocalCache() || { version: null, checkedAt: 0, entries: {} };
+            const nowMs = Date.now();
+            if (!localStore.checkedAt || (nowMs - localStore.checkedAt) > 300000) {
+                fetch('/api/v2/search/version').then(r => r.ok ? r.json() : null).then(vData => {
+                    if (!vData || !vData.v) return;
+                    const cur = readLocalCache() || { version: null, checkedAt: 0, entries: {} };
+                    if (cur.version && cur.version !== vData.v) {
+                        writeLocalCache({ version: vData.v, checkedAt: Date.now(), entries: {} });
+                    } else {
+                        cur.version = vData.v;
+                        cur.checkedAt = Date.now();
+                        writeLocalCache(cur);
+                    }
+                }).catch(() => {});
+            }
+
+            let data = null;
+            const cachedEntry = localStore.entries[queryKey];
+            const isValidEntry = cachedEntry
+                && cachedEntry.ts && (nowMs - cachedEntry.ts) < CACHE_TTL_MS
+                && cachedEntry.data && Array.isArray(cachedEntry.data.results);
+
+            if (isValidEntry) {
+                data = cachedEntry.data;
+            } else {
+                const res = await fetch(`/api/v2/search?${queryKey}`, {
+                    signal: this.searchAbortController.signal
+                });
+                data = await res.json();
+                if (data && data.success && Array.isArray(data.results)) {
+                    const srvVer = data.meta && data.meta.catalog_version;
+                    if (srvVer && localStore.version && localStore.version !== srvVer) {
+                        localStore.entries = {};
+                    }
+                    if (srvVer) localStore.version = srvVer;
+                    localStore.checkedAt = Date.now();
+                    localStore.entries[queryKey] = { ts: Date.now(), data };
+                    writeLocalCache(localStore);
+                }
+            }
+            filtered = (data && data.results) || [];
+            this._lastCompletedKey = queryKey;
 
             // Auto-detect and sync compound entities into filter dropdowns & pills
             if (data.meta && data.meta.parsed) {
@@ -864,6 +940,7 @@ const SearchManager = {
                 this.displayResults(this.currentResults);
             }
         } finally {
+            if (this._inFlightKey === queryKey) this._inFlightKey = null;
             if (loader) loader.style.display = 'none';
         }
     },
@@ -1106,12 +1183,12 @@ const SearchManager = {
 
 
     getFileUrl(file) {
-        // Route ALL documents through the SEO landing page (/resource/<uuid>).
+        // Route ALL documents through the SEO landing page (/resources/<slug_or_uuid>).
         // The resource page proxies the actual file via /api/view-doc — one
         // consistent viewer path for PDFs, images, Firebase and Cloudinary alike.
-        const recordId = file.record_id || file.id || '';
-        if (recordId) {
-            return `/resource/${encodeURIComponent(recordId)}`;
+        const slug = file.canonical_slug || file.slug || file.record_id || file.id || '';
+        if (slug) {
+            return `/resources/${encodeURIComponent(slug)}`;
         }
         // Legacy fallback: no record id → old direct-viewer URLs
         const path = encodeURIComponent(file["file-path"] || '');

@@ -1,1137 +1,476 @@
-<!-- AbhiHub Apple Spotlight Search & Filter Drawer (Universal Mobile & Laptop Experience) -->
+<!-- Search & Filter Drawer -->
 <style>
-  /* ── Mobile Dimming Backdrop ── */
+  :root { --search-drawer-w: clamp(340px, 28vw, 420px); }
+
   .search-drawer-backdrop {
     display: none;
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    inset: 0;
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     z-index: 9998;
     opacity: 0;
-    transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 240ms var(--sk-ease-ui);
   }
-  .search-drawer-backdrop.active {
-    display: block;
-    opacity: 1;
-  }
+  .search-drawer-backdrop.active { display: block; opacity: 1; }
 
-  /* ── Right-Side Spotlight Drawer Panel (Apple HIG) ── */
   #abhiSearchDrawer {
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
-    left: auto;
-    height: 100vh;
+    width: var(--search-drawer-w);
+    max-width: 100vw;
     height: 100dvh;
-    max-height: 100dvh;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    color: #1d1d1f;
-    border-left: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.12);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    border-left: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.14);
     z-index: 10000;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    font-family: var(--sk-font-text);
     transform: translateX(100%);
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
+    transition: transform 280ms var(--sk-ease-ui), visibility 280ms ease;
     visibility: hidden;
     pointer-events: none;
     box-sizing: border-box;
-    -webkit-user-select: none;
-    user-select: none;
   }
+  #abhiSearchDrawer.open { transform: translateX(0); visibility: visible; pointer-events: auto; }
 
-  #abhiSearchDrawer.open {
-    transform: translateX(0);
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  [data-theme="dark"] #abhiSearchDrawer {
-    background: rgba(20, 20, 26, 0.95);
-    color: #f5f5f7;
-    border-left-color: rgba(255, 255, 255, 0.1);
-    box-shadow: -12px 0 48px rgba(0, 0, 0, 0.65);
-  }
-
-  :root {
-    --search-drawer-w: clamp(380px, 28vw, 440px);
-  }
-
-  /* ── Laptop / Desktop Docked Mode (Seamless Right Dock, Zero Dead Space) ── */
-  @media (min-width: 861px) {
-    #abhiSearchDrawer {
-      width: var(--search-drawer-w) !important;
-      min-width: 0 !important;
-      max-width: 100vw !important;
-      right: 0 !important;
-      left: auto !important;
-      top: 0 !important;
-      bottom: 0 !important;
-      height: 100vh !important;
-      height: 100dvh !important;
-    }
-
-    body {
-      transition: margin-left 0.28s cubic-bezier(0.16, 1, 0.3, 1), margin-right 0.28s cubic-bezier(0.16, 1, 0.3, 1), width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    /* Single dock: Search takes right dock, app takes exact remaining width with ZERO gap */
+  @media (min-width: 834px) {
+    body { transition: margin-left 280ms var(--sk-ease-ui), margin-right 280ms var(--sk-ease-ui), width 280ms var(--sk-ease-ui); }
     body.search-docked-open {
       margin-right: var(--search-drawer-w) !important;
       width: calc(100vw - var(--search-drawer-w)) !important;
       max-width: calc(100vw - var(--search-drawer-w)) !important;
-      box-sizing: border-box !important;
       overflow-x: hidden !important;
     }
-
-    /* Dual dock: Tarika (left) + Search (right) + App in center */
     body.tarika-docked-open.search-docked-open {
       margin-left: var(--search-drawer-w) !important;
       margin-right: var(--search-drawer-w) !important;
       width: calc(100vw - (var(--search-drawer-w) * 2)) !important;
       max-width: calc(100vw - (var(--search-drawer-w) * 2)) !important;
-      box-sizing: border-box !important;
-      overflow-x: hidden !important;
     }
-
     body.search-docked-open .app-shell-viewport,
     body.search-docked-open .shell-main-area,
     body.search-docked-open .shell-iframe,
-    body.search-docked-open .apple-shell,
-    body.search-docked-open .apple-container,
-    body.search-docked-open .container,
     body.search-docked-open main,
-    body.search-docked-open header,
-    body.search-docked-open .main-nav,
-    body.search-docked-open .site-header,
-    body.search-docked-open .shell-header {
+    body.search-docked-open header {
       width: 100% !important;
       max-width: 100% !important;
       box-sizing: border-box !important;
     }
-
-    body.search-docked-open:not(.tarika-docked-open) .navbar--bottom {
-      left: calc((100vw - var(--search-drawer-w)) / 2) !important;
-      transform: translateX(-50%) !important;
-      max-width: calc(100vw - var(--search-drawer-w) - 2rem) !important;
-      transition: left 0.28s cubic-bezier(0.16, 1, 0.3, 1), max-width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    body.tarika-docked-open.search-docked-open .navbar--bottom {
-      left: 50% !important;
-      transform: translateX(-50%) !important;
-      max-width: calc(100vw - (var(--search-drawer-w) * 2) - 1rem) !important;
-      transition: left 0.28s cubic-bezier(0.16, 1, 0.3, 1), max-width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .search-drawer-backdrop {
-      display: none !important;
-    }
+    .search-drawer-backdrop { display: none !important; }
   }
 
-  /* ── Mobile View: Native iOS Sheet Presentation ── */
-  @media (max-width: 860px) {
+  @media (max-width: 833px) {
     #abhiSearchDrawer {
-      width: 100vw !important;
-      max-width: 100vw !important;
-      left: 0 !important;
-      right: 0 !important;
-      top: 0 !important;
-      bottom: 0 !important;
-      height: 100vh !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
-      border: none !important;
-      border-radius: 16px 16px 0 0 !important;
-      box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.25) !important;
+      top: auto;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: 88dvh;
+      border-left: 0;
+      border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
+      border-radius: 18px 18px 0 0;
       transform: translateY(100%);
-      transition: transform var(--motion-duration-large, 380ms) var(--motion-ease-spring, cubic-bezier(0.175, 0.885, 0.32, 1.1)), visibility var(--motion-duration-large, 380ms) ease;
     }
-    #abhiSearchDrawer.open,
-    #abhiSearchDrawer.active {
-      transform: translateY(0) !important;
-      visibility: visible !important;
-      pointer-events: auto !important;
-    }
-  }
-
-  /* Grab handle for iOS sheet */
-  .sd-grab-bar {
-    display: none;
-    width: 36px;
-    height: 4px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.16);
-    margin: 8px auto 2px;
-    flex-shrink: 0;
-  }
-  [data-theme="dark"] .sd-grab-bar {
-    background: rgba(255, 255, 255, 0.22);
-  }
-  @media (max-width: 860px) {
+    #abhiSearchDrawer.open { transform: translateY(0); }
     .sd-grab-bar {
-      display: block;
+      width: 36px;
+      height: 4px;
+      border-radius: 980px;
+      background: var(--sk-fill-gray-tertiary);
+      margin: 10px auto 2px;
+      flex-shrink: 0;
     }
   }
 
-  /* ── Apple Spotlight Top Bar ── */
-  .sd-spotlight-header {
+  .sd-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 16px 8px;
-    flex-shrink: 0;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
-  .sd-spotlight-brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .sd-spotlight-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #0071E3;
-    box-shadow: 0 0 8px rgba(0, 113, 227, 0.5);
-  }
-
-  .sd-spotlight-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: inherit;
-  }
-
-  .sd-count-badge {
+  .sd-title-wrap { display: flex; align-items: center; gap: 8px; }
+  .sd-title { font-family: var(--sk-font-display); font-size: 17px; font-weight: 600; }
+  .sd-count { font-size: 12px; color: var(--sk-glyph-gray-secondary); }
+  .sd-head-actions { display: flex; align-items: center; gap: 8px; }
+  .sd-kbd {
     font-size: 11px;
     font-weight: 600;
-    color: #86868b;
-    background: rgba(0, 0, 0, 0.05);
-    padding: 1px 7px;
-    border-radius: 999px;
-  }
-  [data-theme="dark"] .sd-count-badge {
-    background: rgba(255, 255, 255, 0.08);
-    color: #a1a1a6;
-  }
-
-  .sd-spotlight-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .sd-kbd-hint {
-    display: none;
-    font-family: inherit;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #86868b;
-    background: rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    padding: 2px 6px;
+    color: var(--sk-glyph-gray-secondary);
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
     border-radius: 5px;
-  }
-  [data-theme="dark"] .sd-kbd-hint {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #a1a1a6;
-  }
-  @media (min-width: 861px) {
-    .sd-kbd-hint {
-      display: inline-block;
-    }
+    padding: 2px 6px;
   }
 
-  .sd-close-pill {
-    background: rgba(0, 0, 0, 0.06);
-    border: none;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #86868b;
-    transition: all 0.15s ease;
-  }
-  .sd-close-pill:hover {
-    background: rgba(0, 0, 0, 0.12);
-    color: #1d1d1f;
-  }
-  [data-theme="dark"] .sd-close-pill {
-    background: rgba(255, 255, 255, 0.08);
-    color: #a1a1a6;
-  }
-  [data-theme="dark"] .sd-close-pill:hover {
-    background: rgba(255, 255, 255, 0.16);
-    color: #f5f5f7;
-  }
-
-  /* ── Apple Spotlight Search Input Bar ── */
-  .sd-input-container {
-    padding: 2px 14px 6px;
-    flex-shrink: 0;
-  }
-
-  .sd-input-capsule {
+  .sd-input-wrap { padding: 12px 16px 8px; }
+  .sd-input-box {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(0, 0, 0, 0.04);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    border-radius: 12px;
-    padding: 0 12px;
-    height: 38px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: var(--sk-button-border-radius);
+    padding: 6px 12px;
+    min-height: 40px;
   }
-  [data-theme="dark"] .sd-input-capsule {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.1);
-  }
-  .sd-input-capsule:focus-within {
-    background: var(--surface, #ffffff);
-    border-color: #0071E3;
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
-  }
-  [data-theme="dark"] .sd-input-capsule:focus-within {
-    background: #1c1c24;
-  }
-
-  .sd-search-icon {
-    color: #86868b;
-    flex-shrink: 0;
-  }
-  .sd-input-capsule:focus-within .sd-search-icon {
-    color: #0071E3;
-  }
-
-  .sd-spotlight-input {
-    width: 100%;
-    border: none;
+  .sd-input-box:focus-within { border-color: var(--sk-focus-color); box-shadow: var(--sk-pill-focus-ring); }
+  .sd-input-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
     background: transparent;
-    font-size: 13px;
-    font-weight: 500;
-    color: inherit;
-    outline: none;
-    line-height: 1.4;
+    color: var(--sk-body-text-color);
+    font: 400 15px/1.4 var(--sk-font-text);
   }
-  .sd-spotlight-input::placeholder {
-    color: #86868b;
-    font-weight: 400;
-  }
-
-  .sd-input-clear {
-    background: rgba(0, 0, 0, 0.08);
-    border: none;
+  .sd-input-box input::placeholder { color: var(--sk-glyph-gray-secondary); }
+  .sd-clear {
+    border: 0;
+    background: var(--sk-fill-gray-quaternary);
+    color: var(--sk-glyph-gray-secondary);
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    width: 18px;
-    height: 18px;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    color: #86868b;
-    padding: 0;
-    flex-shrink: 0;
-  }
-  [data-theme="dark"] .sd-input-clear {
-    background: rgba(255, 255, 255, 0.12);
+    font-size: 12px;
   }
 
-  /* ── Smart Category Segmented Chips (SVG Vector Icons Only) ── */
   .sd-chips-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 2px 14px 6px;
-    flex-shrink: 0;
+    gap: 8px;
+    padding: 4px 16px 10px;
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
-  .sd-quick-chips {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .sd-quick-chips::-webkit-scrollbar {
-    display: none;
-  }
-
+  .sd-quick-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .sd-quick-chips::-webkit-scrollbar { display: none; }
   .sd-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba(0, 0, 0, 0.04);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 11px;
-    font-weight: 500;
-    color: #55555c;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill-tertiary);
+    color: var(--sk-body-text-color);
+    border-radius: var(--sk-button-border-radius);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.15s ease;
   }
-  [data-theme="dark"] .sd-chip {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #a1a1a6;
-  }
-  .sd-chip svg {
-    flex-shrink: 0;
-  }
-  .sd-chip:hover {
-    background: rgba(0, 0, 0, 0.08);
-    color: #1d1d1f;
-  }
-  [data-theme="dark"] .sd-chip:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #f5f5f7;
-  }
-  .sd-chip.active {
-    background: #0071E3 !important;
-    border-color: #0071E3 !important;
-    color: #ffffff !important;
-    font-weight: 600 !important;
-    box-shadow: 0 1px 4px rgba(0, 113, 227, 0.35);
-  }
+  .sd-chip.active { background: var(--sk-fill-gray); color: var(--sk-fill); border-color: var(--sk-fill-gray); }
 
-  .sd-filter-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba(0, 0, 0, 0.04);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    border-radius: 999px;
-    padding: 3px 9px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #55555c;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s ease;
-    flex-shrink: 0;
-  }
-  [data-theme="dark"] .sd-filter-toggle-btn {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #a1a1a6;
-  }
-  .sd-filter-toggle-btn.has-active-filters,
-  .sd-filter-toggle-btn.is-expanded {
-    background: rgba(0, 113, 227, 0.1);
-    border-color: #0071E3;
-    color: #0071E3;
-  }
-
-  .sd-active-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #0071E3;
-  }
-
-  .sd-chevron-icon {
-    transition: transform 0.2s ease;
-  }
-  .sd-filter-toggle-btn.is-expanded .sd-chevron-icon {
-    transform: rotate(180deg);
-  }
-
-  /* ── Collapsible Advanced Filters Drawer ── */
-  .sd-filter-drawer-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-    padding: 6px 14px 10px;
-    background: rgba(0, 0, 0, 0.02);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    flex-shrink: 0;
-    animation: sdSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  [data-theme="dark"] .sd-filter-drawer-grid {
-    background: rgba(255, 255, 255, 0.02);
-    border-bottom-color: rgba(255, 255, 255, 0.06);
-  }
-
-  @keyframes sdSlideDown {
-    from { opacity: 0; transform: translateY(-6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .sd-grid-select-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .sd-filter-label {
-    font-size: 9.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #86868b;
-    padding-left: 2px;
-  }
-
-  .sd-grid-select {
-    width: 100%;
-    height: 28px;
-    padding: 0 8px;
-    font-size: 11px;
-    font-weight: 500;
-    color: inherit;
-    background: var(--surface, #ffffff);
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    border-radius: 7px;
-    outline: none;
-    cursor: pointer;
-    transition: border-color 0.15s ease;
-  }
-  [data-theme="dark"] .sd-grid-select {
-    background: #1c1c24;
-    border-color: rgba(255, 255, 255, 0.12);
-  }
-  .sd-grid-select:focus,
-  .sd-grid-select.has-value {
-    border-color: #0071E3;
-    color: #0071E3;
-    font-weight: 600;
-  }
-
-  .sd-reset-all-btn {
-    width: 100%;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #ef4444;
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.2);
-    border-radius: 7px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-  .sd-reset-all-btn:hover {
-    background: rgba(239, 68, 68, 0.15);
-  }
-
-  /* ── Apple List Results Section ── */
-  .sd-results-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 4px 14px 16px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-  }
-
-  .sd-results-body::-webkit-scrollbar {
-    width: 4px;
-  }
-  .sd-results-body::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .sd-results-body::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: 999px;
-  }
-  [data-theme="dark"] .sd-results-body::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-  }
-
-  /* ── Improved Apple HIG Card Design ── */
-  #abhiSearchDrawer .arch-apple-card {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    padding: 9px 12px !important;
-    border-radius: 12px !important;
-    margin-bottom: 6px !important;
-    background: var(--surface, #ffffff) !important;
-    border: 1px solid rgba(0, 0, 0, 0.06) !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
-    gap: 11px !important;
-    text-decoration: none !important;
-    transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    color: inherit !important;
-    cursor: pointer !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  [data-theme="dark"] #abhiSearchDrawer .arch-apple-card {
-    background: rgba(255, 255, 255, 0.03) !important;
-    border-color: rgba(255, 255, 255, 0.06) !important;
-  }
-  #abhiSearchDrawer .arch-apple-card:hover {
-    background: rgba(0, 113, 227, 0.05) !important;
-    border-color: rgba(0, 113, 227, 0.28) !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
-  }
-  [data-theme="dark"] #abhiSearchDrawer .arch-apple-card:hover {
-    background: rgba(255, 255, 255, 0.07) !important;
-    border-color: rgba(255, 255, 255, 0.15) !important;
-  }
-
-  #abhiSearchDrawer .arch-doc-icon-wrap {
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 10px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-shrink: 0 !important;
-    transition: transform 0.15s ease !important;
-  }
-  #abhiSearchDrawer .arch-apple-card:hover .arch-doc-icon-wrap {
-    transform: scale(1.05);
-  }
-
-  #abhiSearchDrawer .arch-card-body {
-    padding: 0 !important;
-    flex: 1 !important;
-    min-width: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 2px !important;
-  }
-
-  .arch-card-top-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  #abhiSearchDrawer .arch-card-title {
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    line-height: 1.3 !important;
-    margin: 0 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    color: inherit !important;
-    letter-spacing: -0.01em;
-  }
-
-  .arch-category-tag {
-    font-size: 9.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    padding: 1px 6px;
-    border-radius: 999px;
-    flex-shrink: 0;
-    line-height: 1.3;
-  }
-
-  #abhiSearchDrawer .arch-card-desc {
-    font-size: 11px !important;
-    color: #86868b !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    margin: 0 !important;
-    font-weight: 450 !important;
-  }
-
-  .arch-card-right {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  #abhiSearchDrawer .arch-price-tag {
-    font-size: 10px !important;
-    font-weight: 700 !important;
-    padding: 2px 7px !important;
-    border-radius: 980px !important;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-
-  .arch-chevron-icon {
-    color: #c7c7cc;
-    transition: transform 0.15s ease, color 0.15s ease;
-  }
-  #abhiSearchDrawer .arch-apple-card:hover .arch-chevron-icon {
-    color: #0071E3;
-    transform: translateX(2px);
-  }
-
-  /* ── Spotlight Search Skeleton Shimmer Loader ── */
-  .sd-skeleton-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 4px;
-  }
-
-  .sd-skeleton-card {
-    display: flex;
-    align-items: center;
-    padding: 9px 12px;
-    border-radius: 12px;
-    background: var(--surface, #ffffff);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    gap: 11px;
-    box-sizing: border-box;
-  }
-  [data-theme="dark"] .sd-skeleton-card {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.06);
-  }
-
-  .sd-skeleton-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    background: linear-gradient(90deg, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.04) 75%);
-    background-size: 200% 100%;
-    animation: sdShimmer 1.5s ease-in-out infinite;
-  }
-  [data-theme="dark"] .sd-skeleton-icon {
-    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
-    background-size: 200% 100%;
-  }
-
-  .sd-skeleton-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .sd-skeleton-line {
-    height: 11px;
-    border-radius: 6px;
-    background: linear-gradient(90deg, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.04) 75%);
-    background-size: 200% 100%;
-    animation: sdShimmer 1.5s ease-in-out infinite;
-  }
-  [data-theme="dark"] .sd-skeleton-line {
-    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
-    background-size: 200% 100%;
-  }
-
-  .sd-skeleton-line.title {
-    width: 65%;
-    height: 13px;
-  }
-
-  .sd-skeleton-line.sub {
-    width: 85%;
-    height: 9px;
-  }
-
-  .sd-skeleton-tag {
-    width: 38px;
-    height: 18px;
-    border-radius: 980px;
-    flex-shrink: 0;
-    background: linear-gradient(90deg, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.04) 75%);
-    background-size: 200% 100%;
-    animation: sdShimmer 1.5s ease-in-out infinite;
-  }
-  [data-theme="dark"] .sd-skeleton-tag {
-    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
-    background-size: 200% 100%;
-  }
-
-  @keyframes sdShimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-  }
-
-  /* ── Minimal Apple Footer ── */
-  .sd-drawer-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
-    background: rgba(0, 0, 0, 0.02);
-    flex-shrink: 0;
-  }
-  [data-theme="dark"] .sd-drawer-footer {
-    border-top-color: rgba(255, 255, 255, 0.06);
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  .sd-footer-link {
-    font-size: 11.5px;
-    color: #0071E3;
-    font-weight: 600;
-    text-decoration: none;
+  .sd-filter-toggle {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-  }
-
-  .sd-footer-close-btn {
-    background: none;
-    border: none;
-    color: #86868b;
-    font-size: 11.5px;
-    font-weight: 500;
-    cursor: pointer;
-    padding: 2px 6px;
-  }
-  .sd-footer-close-btn:hover {
-    color: inherit;
-  }
-
-  /* ── Load More Pagination Button (Apple HIG) ── */
-  .sd-load-more-wrap {
-    padding: 12px 2px 20px;
-    text-align: center;
-  }
-  .sd-load-more-btn {
-    width: 100%;
-    padding: 10px 16px;
-    border-radius: 980px;
-    background: var(--surface, #ffffff);
-    color: #0071E3;
-    border: 1px solid rgba(0, 113, 227, 0.28);
-    font-size: 12.5px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    border-radius: var(--sk-button-border-radius);
+    padding: 4px 10px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .sd-filter-toggle.has-active-filters { border-color: var(--sk-body-link-color); color: var(--sk-body-link-color); }
+  .sd-active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sk-fill-blue); }
+
+  .sd-filters-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--sk-fill-tertiary);
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
+  }
+  .sd-filters-grid > div { min-width: 0; }
+  .sd-filter-label { display: block; font-size: 11px; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 3px; }
+  .sd-grid-select {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--sk-fill-gray-tertiary);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    font-size: 12px;
+  }
+  .sd-grid-select.has-value { border-color: var(--sk-body-link-color); }
+
+  .sd-results-body { flex: 1; overflow-y: auto; padding: 12px 16px; }
+  .sd-skeleton-card {
+    height: 58px;
+    border-radius: 12px;
+    background: var(--sk-fill-tertiary);
+    margin-bottom: 8px;
+    opacity: 0.7;
+  }
+  .ss-results { display: flex; flex-direction: column; gap: 8px; }
+  .sd-result-item {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-    transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-    -webkit-tap-highlight-color: transparent;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    text-decoration: none;
+    transition: border-color 120ms linear, background 120ms linear;
   }
-  .sd-load-more-btn:hover {
-    background: rgba(0, 113, 227, 0.08);
-    border-color: #0071E3;
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(0, 113, 227, 0.18);
+  .sd-result-item:hover { border-color: var(--sk-body-link-color); background: var(--sk-fill-secondary); }
+  .sd-result-main { flex: 1; min-width: 0; }
+  .sd-result-title {
+    margin: 0 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .sd-load-more-btn:active {
-    transform: scale(0.98);
+  .sd-result-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--sk-glyph-gray-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  [data-theme="dark"] .sd-load-more-btn {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(41, 151, 255, 0.3);
-    color: #2997ff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  .sd-result-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 12px; font-weight: 600; }
+  .sd-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .sd-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: var(--sk-button-border-radius);
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    color: var(--sk-glyph-gray-secondary);
   }
-  [data-theme="dark"] .sd-load-more-btn:hover {
-    background: rgba(41, 151, 255, 0.12);
+  .sd-tag.is-viewed { color: var(--sk-body-link-color); border-color: var(--sk-body-link-color); }
+  .sd-price-free { color: var(--sk-glyph-green); }
+  .sd-price-paid { color: var(--sk-glyph-orange); }
+
+  .sd-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill-secondary);
+    font-size: 12px;
+  }
+
+  #abhiSearchDrawer button:focus-visible,
+  #abhiSearchDrawer a:focus-visible,
+  #abhiSearchDrawer select:focus-visible {
+    outline: 2px solid var(--sk-focus-color);
+    outline-offset: 2px;
   }
 </style>
 
-<!-- Mobile Dimming Backdrop -->
 <div id="searchDrawerBackdrop" class="search-drawer-backdrop" onclick="window.closeSearchDrawer && window.closeSearchDrawer()"></div>
 
-<!-- Right Search Panel (Apple Spotlight Mechanics & Docking) -->
-<div id="abhiSearchDrawer" role="dialog" aria-modal="true" aria-label="Academic Search and Filters">
-  <!-- Mobile Grab Bar -->
+<div id="abhiSearchDrawer" role="dialog" aria-modal="true" aria-label="Search">
   <div class="sd-grab-bar" aria-hidden="true"></div>
 
-  <!-- Spotlight Top Bar -->
-  <div class="sd-spotlight-header">
-    <div class="sd-spotlight-brand">
-      <span class="sd-spotlight-dot"></span>
-      <span class="sd-spotlight-title">Spotlight Search</span>
-      <span id="sdResultCount" class="sd-count-badge">0 papers</span>
+  <div class="sd-header">
+    <div class="sd-title-wrap">
+      <span class="sd-title">Search</span>
+      <span id="sdResultCount" class="sd-count">0 results</span>
     </div>
-    <div class="sd-spotlight-actions">
-      <kbd class="sd-kbd-hint" aria-hidden="true">Esc</kbd>
-      <button type="button" class="sd-close-pill" onclick="window.closeSearchDrawer && window.closeSearchDrawer()" aria-label="Close search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    <div class="sd-head-actions">
+      <kbd class="sd-kbd" aria-hidden="true">Esc</kbd>
+      <button type="button" class="modal-close-button" onclick="window.closeSearchDrawer && window.closeSearchDrawer()" aria-label="Close search" style="width: 32px; height: 32px;">
+        <span class="modal-close-icon" style="width: 28px; height: 28px;">&times;</span>
       </button>
     </div>
   </div>
 
-  <!-- Search Input Bar -->
-  <div class="sd-input-container">
-    <div class="sd-input-capsule">
-      <svg class="sd-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <input type="text" id="sdSearchFileName" class="sd-spotlight-input" placeholder="Search by subject name, code, topic..." autocomplete="off" spellcheck="false" aria-label="Search documents">
-      <button id="sdSearchClearBtn" class="sd-input-clear" type="button" aria-label="Clear search" title="Clear search" style="display:none;">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
+  <div class="sd-input-wrap">
+    <div class="sd-input-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--sk-glyph-gray-secondary)" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" id="sdSearchFileName" placeholder="Search subject, code, or topic" autocomplete="off" spellcheck="false" aria-label="Search documents">
+      <button id="sdSearchClearBtn" class="sd-clear" type="button" aria-label="Clear search" style="display: none;">&times;</button>
     </div>
   </div>
 
-  <!-- Category Chips (Zero Emojis, Crisp SVG Icons) & Filter Toggle -->
   <div class="sd-chips-bar">
     <div class="sd-quick-chips">
-      <button type="button" class="sd-chip active" data-type-chip="">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-        <span>All</span>
-      </button>
-      <button type="button" class="sd-chip" data-type-chip="PYQ">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-        <span>PYQ</span>
-      </button>
-      <button type="button" class="sd-chip" data-type-chip="Notes">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-        <span>Notes</span>
-      </button>
-      <button type="button" class="sd-chip" data-type-chip="Syllabus">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span>Syllabus</span>
-      </button>
+      <button type="button" class="sd-chip active" data-type-chip="">All</button>
+      <button type="button" class="sd-chip" data-type-chip="PYQ">PYQ</button>
+      <button type="button" class="sd-chip" data-type-chip="Notes">Notes</button>
+      <button type="button" class="sd-chip" data-type-chip="Syllabus">Syllabus</button>
     </div>
-    <button type="button" id="toggleFilterAccordionBtn" class="sd-filter-toggle-btn" aria-expanded="false" title="Filter by College, Branch, Semester, Year">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+    <button type="button" id="toggleFilterAccordionBtn" class="sd-filter-toggle" aria-expanded="false">
       <span>Filters</span>
-      <span id="activeFiltersBadge" class="sd-active-dot" style="display:none;"></span>
-      <svg class="sd-chevron-icon" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      <span id="activeFiltersBadge" class="sd-active-dot" style="display: none;"></span>
     </button>
   </div>
 
-  <!-- Collapsible Filter Sheet -->
-  <div id="sdFilterAccordion" class="sd-filter-drawer-grid" style="display:none;">
-    <div class="sd-grid-select-wrap">
+  <div id="sdFilterAccordion" class="sd-filters-grid" style="display: none;">
+    <div>
       <label class="sd-filter-label" for="sdCollege">College</label>
-      <select id="sdCollege" class="sd-grid-select">
-        <option value="">All Colleges</option>
-      </select>
+      <select id="sdCollege" class="sd-grid-select"><option value="">All Colleges</option></select>
     </div>
-    <div class="sd-grid-select-wrap">
+    <div>
       <label class="sd-filter-label" for="sdBranch">Branch</label>
-      <select id="sdBranch" class="sd-grid-select">
-        <option value="">All Branches</option>
-      </select>
+      <select id="sdBranch" class="sd-grid-select"><option value="">All Branches</option></select>
     </div>
-    <div class="sd-grid-select-wrap">
+    <div>
       <label class="sd-filter-label" for="sdSemester">Semester</label>
       <select id="sdSemester" class="sd-grid-select">
         <option value="">All Semesters</option>
-        <option value="1">Semester 1</option>
-        <option value="2">Semester 2</option>
-        <option value="3">Semester 3</option>
-        <option value="4">Semester 4</option>
-        <option value="5">Semester 5</option>
-        <option value="6">Semester 6</option>
-        <option value="7">Semester 7</option>
-        <option value="8">Semester 8</option>
+        {% for s in range(1, 9) %}<option value="{{ s }}">Semester {{ s }}</option>{% endfor %}
       </select>
     </div>
-    <div class="sd-grid-select-wrap">
+    <div>
       <label class="sd-filter-label" for="sdYear">Year</label>
       <select id="sdYear" class="sd-grid-select">
         <option value="">All Years</option>
+        {% for y in range(2026, 2018, -1) %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
       </select>
     </div>
-    <div class="sd-grid-select-wrap">
+    <div>
       <label class="sd-filter-label" for="sdSort">Sort By</label>
       <select id="sdSort" class="sd-grid-select">
-        <option value="relevance">Top Relevance</option>
-        <option value="date_desc">Latest Uploads</option>
-        <option value="views_desc">Most Viewed</option>
-        <option value="likes_desc">Most Endorsed</option>
+        <option value="relevance">Relevance</option>
+        <option value="newest">Latest</option>
+        <option value="views">Most Viewed</option>
+        <option value="popular">Most Popular</option>
       </select>
     </div>
-    <!-- Hidden sync element for searchType -->
-    <select id="sdType" style="display:none;" aria-label="Filter resource type">
-      <option value=""></option>
-      <option value="PYQ">PYQ</option>
-      <option value="Notes">Notes</option>
-      <option value="Syllabus">Syllabus</option>
+    <select id="sdType" style="display: none;" aria-label="Filter resource type">
+      <option value=""></option><option value="PYQ">PYQ</option><option value="Notes">Notes</option><option value="Syllabus">Syllabus</option>
     </select>
-    <div class="sd-grid-select-wrap" style="align-self:flex-end;">
-      <button id="sdResetBtn" type="button" class="sd-reset-all-btn">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        <span>Reset Filters</span>
-      </button>
+    <div style="align-self: end;">
+      <button id="sdResetBtn" type="button" class="button button-secondary button-reduced button-block">Reset</button>
     </div>
   </div>
 
-  <!-- Scrollable Search Results Area -->
   <div class="sd-results-body">
-    <div id="sdLoader" class="sd-skeleton-wrap" role="status" aria-label="Loading results" style="display:none;">
-      <div class="sd-skeleton-card">
-        <div class="sd-skeleton-icon"></div>
-        <div class="sd-skeleton-body">
-          <div class="sd-skeleton-line title" style="width: 72%;"></div>
-          <div class="sd-skeleton-line sub" style="width: 88%;"></div>
-        </div>
-        <div class="sd-skeleton-tag"></div>
-      </div>
-      <div class="sd-skeleton-card">
-        <div class="sd-skeleton-icon"></div>
-        <div class="sd-skeleton-body">
-          <div class="sd-skeleton-line title" style="width: 58%;"></div>
-          <div class="sd-skeleton-line sub" style="width: 74%;"></div>
-        </div>
-        <div class="sd-skeleton-tag"></div>
-      </div>
-      <div class="sd-skeleton-card">
-        <div class="sd-skeleton-icon"></div>
-        <div class="sd-skeleton-body">
-          <div class="sd-skeleton-line title" style="width: 80%;"></div>
-          <div class="sd-skeleton-line sub" style="width: 65%;"></div>
-        </div>
-        <div class="sd-skeleton-tag"></div>
-      </div>
-      <div class="sd-skeleton-card">
-        <div class="sd-skeleton-icon"></div>
-        <div class="sd-skeleton-body">
-          <div class="sd-skeleton-line title" style="width: 64%;"></div>
-          <div class="sd-skeleton-line sub" style="width: 90%;"></div>
-        </div>
-        <div class="sd-skeleton-tag"></div>
-      </div>
-      <div class="sd-skeleton-card">
-        <div class="sd-skeleton-icon"></div>
-        <div class="sd-skeleton-body">
-          <div class="sd-skeleton-line title" style="width: 50%;"></div>
-          <div class="sd-skeleton-line sub" style="width: 70%;"></div>
-        </div>
-        <div class="sd-skeleton-tag"></div>
-      </div>
+    <div id="sdLoader" role="status" aria-label="Loading results" style="display: none;">
+      <div class="sd-skeleton-card"></div>
+      <div class="sd-skeleton-card"></div>
+      <div class="sd-skeleton-card"></div>
     </div>
 
     <div id="sdSearchResults" class="ss-results" aria-live="polite"></div>
 
-    <!-- Pagination: Load More Trigger -->
-    <div id="sdLoadMoreWrap" class="sd-load-more-wrap" style="display:none;">
-      <button type="button" id="sdLoadMoreBtn" class="sd-load-more-btn" aria-label="Load more search results">
-        <span>Load More</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-      </button>
+    <div id="sdLoadMoreWrap" style="display: none; text-align: center; margin-top: 12px;">
+      <button type="button" id="sdLoadMoreBtn" class="button button-secondary button-reduced">Load More</button>
     </div>
 
-    <div id="sdNoResults" class="ss-empty" style="display:none; padding:2rem 0.5rem; text-align:center;">
-      <div style="width:40px; height:40px; border-radius:12px; background:rgba(0,0,0,0.04); display:inline-flex; align-items:center; justify-content:center; color:#86868b; margin-bottom:8px;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
-      </div>
-      <h4 style="margin:0 0 4px; font-size:13px; font-weight:700;">No papers found</h4>
-      <p style="margin:0 0 1rem; font-size:11.5px; color:#86868b;">Try adjusting your keywords or clearing active filters.</p>
+    <div id="sdNoResults" style="display: none; padding: 32px 8px; text-align: center;">
+      <p class="typography-body-reduced" style="margin: 0 0 4px; font-weight: 600;">No papers found</p>
+      <p class="typography-caption sk-text-secondary" style="margin: 0;">Try different keywords or reset filters.</p>
     </div>
   </div>
 
-  <!-- Minimal Drawer Footer (Zero Emojis, Pure SVG) -->
-  <div class="sd-drawer-footer">
-    <a href="/store-room" class="sd-footer-link" onclick="if(window.navigateTo){event.preventDefault();window.closeSearchDrawer();window.navigateTo('/store-room');}">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M12 3l9 7H3z"></path></svg>
-      <span>Store Room Archive</span>
+  <div class="sd-footer">
+    <a href="/channels" class="link" style="font-weight: 600;" onclick="if(window.navigateTo){event.preventDefault();window.closeSearchDrawer();window.navigateTo('/channels');}">
+      Channels ›
     </a>
-    <button type="button" onclick="window.closeSearchDrawer && window.closeSearchDrawer()" class="sd-footer-close-btn">
-      Close Esc
-    </button>
+    <button type="button" onclick="window.closeSearchDrawer && window.closeSearchDrawer()" class="button button-secondary button-reduced">Close</button>
   </div>
 </div>
 
 <script>
-(function() {
-  // If inside an iframe (e.g. inside app_shell), delegate commands directly to parent shell
+(function () {
   if (window.parent && window.parent !== window) {
-    window.openSearchDrawer = function(query) {
-      window.parent.postMessage({ type: 'SEARCH_OPEN', query: query || '' }, '*');
-    };
-    window.closeSearchDrawer = function() {
-      window.parent.postMessage({ type: 'SEARCH_CLOSE' }, '*');
-    };
-    window.toggleSearchDrawer = function(query) {
-      window.parent.postMessage({ type: 'SEARCH_TOGGLE', query: query || '' }, '*');
-    };
-
-    document.addEventListener('DOMContentLoaded', function() {
+    window.openSearchDrawer = q => window.parent.postMessage({ type: 'SEARCH_OPEN', query: q || '' }, '*');
+    window.closeSearchDrawer = () => window.parent.postMessage({ type: 'SEARCH_CLOSE' }, '*');
+    window.toggleSearchDrawer = q => window.parent.postMessage({ type: 'SEARCH_TOGGLE', query: q || '' }, '*');
+    document.addEventListener('DOMContentLoaded', () => {
       ['headerSearchBtn', 'shellSearchBtn', 'navbarSearchIcon'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn && !btn.dataset.searchWired) {
           btn.dataset.searchWired = 'true';
-          btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            window.toggleSearchDrawer();
-          });
+          btn.addEventListener('click', e => { e.preventDefault(); window.toggleSearchDrawer(); });
         }
       });
     });
     return;
   }
 
-  let _searchOpen = false;
-  let _abortCtrl = null;
-  let _debounceTimer = null;
+  let _searchOpen = false, _abortCtrl = null, _debounceTimer = null, _lastToggle = 0;
   const PAGE_SIZE = 12;
-  let _currentSearchResults = [];
-  let _renderedCount = 0;
+  const _clientCache = new Map();
+  let _results = [], _rendered = 0;
 
-  window.openSearchDrawer = function(query) {
-    if (typeof window.closeTarikaDrawer === 'function') { window.closeTarikaDrawer(); }
+  function getRecentIds() {
+    try { return new Set(JSON.parse(localStorage.getItem('abhihub_recent_docs') || '[]')); }
+    catch (e) { return new Set(); }
+  }
+  function markRecentId(id) {
+    if (!id) return;
+    try {
+      const list = JSON.parse(localStorage.getItem('abhihub_recent_docs') || '[]').filter(x => x !== id);
+      list.unshift(id);
+      localStorage.setItem('abhihub_recent_docs', JSON.stringify(list.slice(0, 40)));
+    } catch (e) {}
+  }
+  function extractDocTags(file) {
+    const rawTitle = (file['file-name'] || file.title || '').toLowerCase();
+    const rawCat = (file.type || file.document_category || '').toLowerCase();
+    const text = `${rawCat} ${rawTitle}`;
+    const tags = [];
+    const examMatch = text.match(/\b(cae[\s-]?[12]|ese|end[\s-]?sem|mid[\s-]?sem|mse|tae|backlog|unit[\s-]?test|class[\s-]?test)\b/i);
+    if (examMatch) tags.push(examMatch[0].toUpperCase().replace(/[\s-]+/g, ' ').replace('END SEM', 'Endsem').replace('MID SEM', 'Midsem'));
+    const unitMatch = text.match(/\b(all[\s-]?units?|unit[\s-]?[1-8]|practical[\s-]?[1-9][0-2]?|exp(?:eriment)?[\s-]?[1-9][0-2]?)\b/i);
+    if (unitMatch) tags.push(unitMatch[0].replace(/[\s-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
+    if (/\bhand\s*written\b/i.test(text)) tags.push('Handwritten');
+    else if (/\bprinted|typed|slides|ppt\b/i.test(text)) tags.push('Printed');
+    return tags;
+  }
+
+  window.openSearchDrawer = function (query) {
+    if (typeof window.closeTarikaDrawer === 'function') window.closeTarikaDrawer();
     const drw = document.getElementById('abhiSearchDrawer');
     if (!drw) return;
     _searchOpen = true;
-
-    // Close notif panel if open
-    try {
-      const shellNotif = document.getElementById('shellNotifPanel');
-      if (shellNotif) shellNotif.style.display = 'none';
-      if (typeof notifOpen !== 'undefined') {
-        notifOpen = false;
-      }
-    } catch(e) {}
+    const shellNotif = document.getElementById('shellNotifPanel');
+    if (shellNotif) shellNotif.style.display = 'none';
 
     drw.classList.add('open');
     drw.setAttribute('aria-hidden', 'false');
     document.body.classList.add('search-docked-open');
     document.documentElement.classList.add('search-docked-open');
 
-    // On mobile, show backdrop
     const backdrop = document.getElementById('searchDrawerBackdrop');
-    if (backdrop && window.innerWidth <= 860) {
+    if (backdrop && window.innerWidth <= 833) {
       backdrop.style.display = 'block';
       requestAnimationFrame(() => backdrop.classList.add('active'));
     }
 
     const inp = document.getElementById('sdSearchFileName');
     if (inp) {
-      if (typeof query === 'string' && query.length > 0) {
-        inp.value = query;
-      }
+      if (typeof query === 'string' && query.length > 0) inp.value = query;
       setTimeout(() => inp.focus(), 120);
       runLiveSearch();
     }
   };
 
-  window.closeSearchDrawer = function() {
+  window.closeSearchDrawer = function () {
     const drw = document.getElementById('abhiSearchDrawer');
     if (!drw) return;
     _searchOpen = false;
-
     drw.classList.remove('open');
     drw.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('search-docked-open');
     document.documentElement.classList.remove('search-docked-open');
-
     const backdrop = document.getElementById('searchDrawerBackdrop');
     if (backdrop) {
       backdrop.classList.remove('active');
@@ -1139,319 +478,290 @@
     }
   };
 
-  let _lastToggleTime = 0;
-  window.toggleSearchDrawer = function(query) {
+  window.toggleSearchDrawer = function (query) {
     const now = Date.now();
-    if (now - _lastToggleTime < 160) return;
-    _lastToggleTime = now;
-
+    if (now - _lastToggle < 160) return;
+    _lastToggle = now;
     const drw = document.getElementById('abhiSearchDrawer');
-    if (drw && drw.classList.contains('open')) {
-      window.closeSearchDrawer();
-    } else {
-      window.openSearchDrawer(query);
-    }
+    if (drw && drw.classList.contains('open')) window.closeSearchDrawer();
+    else window.openSearchDrawer(query);
   };
 
-  // Sync active filters indicator badge
   function updateFilterBadge() {
-    const college = document.getElementById('sdCollege')?.value || '';
-    const branch = document.getElementById('sdBranch')?.value || '';
-    const sem = document.getElementById('sdSemester')?.value || '';
-    const year = document.getElementById('sdYear')?.value || '';
-    const sort = document.getElementById('sdSort')?.value || 'relevance';
-    const hasActive = Boolean(college || branch || sem || year || (sort && sort !== 'relevance'));
-
+    const ids = ['sdCollege', 'sdBranch', 'sdSemester', 'sdYear'];
+    const hasActive = ids.some(id => Boolean(document.getElementById(id)?.value)) ||
+      (document.getElementById('sdSort')?.value || 'relevance') !== 'relevance';
     const badge = document.getElementById('activeFiltersBadge');
     const toggleBtn = document.getElementById('toggleFilterAccordionBtn');
     if (badge) badge.style.display = hasActive ? 'inline-block' : 'none';
     if (toggleBtn) toggleBtn.classList.toggle('has-active-filters', hasActive);
   }
 
-  // Live Search Query Engine
   async function runLiveSearch() {
     const inp = document.getElementById('sdSearchFileName');
     const q = inp ? inp.value.trim() : '';
-    const college = document.getElementById('sdCollege')?.value || '';
-    const branch = document.getElementById('sdBranch')?.value || '';
-    const sem = document.getElementById('sdSemester')?.value || '';
-    const type = document.getElementById('sdType')?.value || '';
-    const year = document.getElementById('sdYear')?.value || '';
-    const sort = document.getElementById('sdSort')?.value || 'relevance';
-
     const clearBtn = document.getElementById('sdSearchClearBtn');
     if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
-
     updateFilterBadge();
 
     const loader = document.getElementById('sdLoader');
     const noResults = document.getElementById('sdNoResults');
-    const resultsContainer = document.getElementById('sdSearchResults');
+    const container = document.getElementById('sdSearchResults');
     const countEl = document.getElementById('sdResultCount');
 
     if (loader) loader.style.display = 'block';
     if (noResults) noResults.style.display = 'none';
-
     if (_abortCtrl) _abortCtrl.abort();
     _abortCtrl = new AbortController();
 
     const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    if (college) params.set('college_id', college);
-    if (branch) params.set('branch', branch);
-    if (sem) params.set('sem', sem);
-    if (type) params.set('type', type);
-    if (year) params.set('year', year);
-    if (sort) params.set('sort', sort);
+    const map = { q: () => q, college_id: () => document.getElementById('sdCollege')?.value, branch: () => document.getElementById('sdBranch')?.value, sem: () => document.getElementById('sdSemester')?.value, type: () => document.getElementById('sdType')?.value, year: () => document.getElementById('sdYear')?.value, sort: () => document.getElementById('sdSort')?.value };
+    Object.entries(map).forEach(([k, fn]) => { const v = fn(); if (v) params.set(k, v); });
 
-    try {
-      const res = await fetch(`/api/v2/search?${params.toString()}`, { signal: _abortCtrl.signal });
-      const data = await res.json();
+    const hasFilters = Boolean(params.get('college_id') || params.get('branch') || params.get('sem') || params.get('type') || params.get('year'));
+    if (q && q.length === 1 && !hasFilters) {
       if (loader) loader.style.display = 'none';
+      return;
+    }
 
-      const results = data.results || [];
-      const total = results.length;
-
-      if (countEl) countEl.textContent = `${total} paper${total !== 1 ? 's' : ''}`;
-
-      if (!resultsContainer) return;
-      resultsContainer.innerHTML = '';
-
+    const qs = params.toString();
+    const renderData = results => {
+      if (loader) loader.style.display = 'none';
+      if (countEl) countEl.textContent = `${results.length} result${results.length !== 1 ? 's' : ''}`;
+      if (!container) return;
+      container.innerHTML = '';
       const loadMoreWrap = document.getElementById('sdLoadMoreWrap');
-      if (total === 0) {
+      if (!results.length) {
         if (noResults) noResults.style.display = 'block';
         if (loadMoreWrap) loadMoreWrap.style.display = 'none';
         return;
       }
-
-      if (noResults) noResults.style.display = 'none';
-
-      _currentSearchResults = results;
-      _renderedCount = 0;
+      _results = results;
+      _rendered = 0;
       renderSearchPage();
-    } catch(err) {
-      if (err.name === 'AbortError') return;
-      if (loader) loader.style.display = 'none';
+    };
+
+    if (_clientCache.has(qs)) {
+      renderData(_clientCache.get(qs));
+      return;
     }
+
+    const CACHE_KEY = 'abhihub_search_cache_v1';
+    const CACHE_TTL_MS = 30 * 60 * 1000;
+    const readStore = () => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        return (parsed && typeof parsed.entries === 'object') ? parsed : null;
+      } catch {
+        try { localStorage.removeItem(CACHE_KEY); } catch {}
+        return null;
+      }
+    };
+    const writeStore = (obj) => {
+      try {
+        const keys = Object.keys(obj.entries || {});
+        if (keys.length > 50) {
+          keys.sort((a, b) => (obj.entries[a]?.ts || 0) - (obj.entries[b]?.ts || 0));
+          for (let i = 0; i < keys.length - 50; i++) delete obj.entries[keys[i]];
+        }
+        localStorage.setItem(CACHE_KEY, JSON.stringify(obj));
+      } catch {}
+    };
+
+    let store = readStore() || { version: null, checkedAt: 0, entries: {} };
+    const nowMs = Date.now();
+    if (!store.checkedAt || (nowMs - store.checkedAt) > 300000) {
+      fetch('/api/v2/search/version').then(r => r.ok ? r.json() : null).then(vData => {
+        if (!vData || !vData.v) return;
+        const cur = readStore() || { version: null, checkedAt: 0, entries: {} };
+        if (cur.version && cur.version !== vData.v) {
+          _clientCache.clear();
+          writeStore({ version: vData.v, checkedAt: Date.now(), entries: {} });
+        } else {
+          cur.version = vData.v;
+          cur.checkedAt = Date.now();
+          writeStore(cur);
+        }
+      }).catch(() => {});
+    }
+
+    const hit = store.entries[qs];
+    if (hit && hit.ts && (nowMs - hit.ts) < CACHE_TTL_MS && hit.data && Array.isArray(hit.data.results)) {
+      _clientCache.set(qs, hit.data.results);
+      renderData(hit.data.results);
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/v2/search?${qs}`, { signal: _abortCtrl.signal });
+      const data = await res.json();
+      const results = data.results || [];
+      if (_clientCache.size > 40) _clientCache.clear();
+      _clientCache.set(qs, results);
+      if (data && data.success && Array.isArray(data.results)) {
+        const srvVer = data.meta && data.meta.catalog_version;
+        if (srvVer && store.version && store.version !== srvVer) store.entries = {};
+        if (srvVer) store.version = srvVer;
+        store.checkedAt = Date.now();
+        store.entries[qs] = { ts: Date.now(), data };
+        writeStore(store);
+      }
+      renderData(results);
+    } catch (err) {
+      if (err.name !== 'AbortError' && loader) loader.style.display = 'none';
+    }
+  }
+
+  function escapeHtml(str) {
+    return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : '';
   }
 
   function createResultCard(file) {
     const a = document.createElement('a');
-    a.className = 'arch-apple-card';
-    const docId = file.record_id || file.id || '';
+    a.className = 'sd-result-item';
+    const docId = String(file.record_id || file.id || '');
     const docUrl = file.canonical_slug ? `/resources/${encodeURIComponent(file.canonical_slug)}` : (docId ? `/resources/${encodeURIComponent(docId)}` : '#');
     a.href = docUrl;
 
-    const subjName = file.subject || file.subject_name;
-    const subjCode = file.subject_code || file.code || '';
-    const displaySubject = (subjName && subjName !== 'General') ? subjName : (subjCode ? `${subjCode} Course` : 'Academic Course');
-    const headerTitle = subjCode && !displaySubject.includes(subjCode) ? `${displaySubject} (${subjCode})` : displaySubject;
-
-    const rawCat = (file.type || file.document_category || 'Paper').trim();
-    const categoryBadge = rawCat.replace(/s$/i, '').toUpperCase();
-
-    const subParts = [];
-    if (file.college) subParts.push(file.college);
-    if (file.branch) subParts.push(file.branch);
-    if (file.semester) subParts.push(`Sem ${file.semester}`);
-    if (file.year) subParts.push(file.year);
-    const sub = subParts.length > 0 ? subParts.join(' • ') : 'Verified Academic Resource';
-
+    const subj = file.subject || file.subject_name;
+    const code = file.subject_code || file.code || '';
+    const subjLabel = (subj && subj !== 'General') ? (code && !subj.includes(code) ? `${subj} (${code})` : subj) : code;
+    const docTitle = (file['file-name'] || file.title || '').trim() || subjLabel || 'Document';
+    const cat = (file.type || file.document_category || 'Paper').trim().replace(/s$/i, '');
+    const meta = [cat, subjLabel, file.college, file.year].filter(Boolean).join(' · ');
     const isPaid = Boolean(file.is_paid && parseFloat(file.price) > 0);
-    const priceLabel = isPaid ? `₹${parseFloat(file.price)}` : 'Free';
-    const priceStyle = isPaid ? 'color:#d97706; background:rgba(217,119,6,0.1);' : 'color:#059669; background:rgba(5,150,105,0.1);';
-
-    const catLower = rawCat.toLowerCase();
-    let iconBg = 'rgba(0, 113, 227, 0.08)';
-    let iconColor = '#0071E3';
-    let borderTint = 'rgba(0, 113, 227, 0.2)';
-    let iconSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>';
-
-    if (catLower.includes('pyq') || catLower.includes('paper') || catLower.includes('exam')) {
-      iconBg = 'rgba(217, 119, 6, 0.09)';
-      iconColor = '#d97706';
-      borderTint = 'rgba(217, 119, 6, 0.24)';
-      iconSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>';
-    } else if (catLower.includes('practical') || catLower.includes('lab')) {
-      iconBg = 'rgba(99, 102, 241, 0.09)';
-      iconColor = '#6366f1';
-      borderTint = 'rgba(99, 102, 241, 0.24)';
-      iconSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"></path><path d="M14 9.3V2"></path><path d="M8.5 2h7"></path><path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path></svg>';
-    } else if (catLower.includes('syllab') || catLower.includes('book') || catLower.includes('curriculum')) {
-      iconBg = 'rgba(139, 92, 246, 0.09)';
-      iconColor = '#8b5cf6';
-      borderTint = 'rgba(139, 92, 246, 0.24)';
-      iconSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
-    }
+    const isViewed = docId && getRecentIds().has(docId);
+    const tags = extractDocTags(file);
+    const tagsHtml = (isViewed ? '<span class="sd-tag is-viewed">Viewed</span>' : '') +
+      tags.map(t => `<span class="sd-tag">${escapeHtml(t)}</span>`).join('');
 
     a.innerHTML = `
-      <div class="arch-doc-icon-wrap" style="background:${iconBg}; color:${iconColor}; border:1px solid ${borderTint};" aria-hidden="true">
-        ${iconSvg}
+      <div class="sd-result-main">
+        <h4 class="sd-result-title">${escapeHtml(docTitle)}</h4>
+        <p class="sd-result-sub">${escapeHtml(meta)}</p>
+        ${tagsHtml ? `<div class="sd-tags">${tagsHtml}</div>` : ''}
       </div>
-      <div class="arch-card-body">
-        <div class="arch-card-top-line">
-          <h4 class="arch-card-title">${escapeHtml(headerTitle)}</h4>
-          <span class="arch-category-tag" style="background:${iconBg}; color:${iconColor}; border:1px solid ${borderTint};">${escapeHtml(categoryBadge)}</span>
-        </div>
-        <p class="arch-card-desc">${escapeHtml(sub)}</p>
-      </div>
-      <div class="arch-card-right">
-        <span class="arch-price-tag" style="${priceStyle}">${priceLabel}</span>
-        <svg class="arch-chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-      </div>
-    `;
+      <div class="sd-result-right">
+        <span class="${isPaid ? 'sd-price-paid' : 'sd-price-free'}">${isPaid ? `₹${parseFloat(file.price)}` : 'Free'}</span>
+        <span class="sk-text-secondary" aria-hidden="true">›</span>
+      </div>`;
 
-    a.addEventListener('click', function(e) {
+    a.addEventListener('click', e => {
       e.preventDefault();
+      markRecentId(docId);
       window.closeSearchDrawer();
-      if (typeof window.navigateTo === 'function') {
-        window.navigateTo(docUrl);
-      } else if (window.parent && typeof window.parent.navigateTo === 'function') {
-        window.parent.navigateTo(docUrl);
-      } else {
-        window.location.href = docUrl;
-      }
+      if (typeof window.navigateTo === 'function') window.navigateTo(docUrl);
+      else if (window.parent && typeof window.parent.navigateTo === 'function') window.parent.navigateTo(docUrl);
+      else window.location.href = docUrl;
     });
-
     return a;
   }
 
   function renderSearchPage() {
-    const resultsContainer = document.getElementById('sdSearchResults');
-    const loadMoreWrap = document.getElementById('sdLoadMoreWrap');
-    const loadMoreBtn = document.getElementById('sdLoadMoreBtn');
-    if (!resultsContainer) return;
+    const container = document.getElementById('sdSearchResults');
+    const wrap = document.getElementById('sdLoadMoreWrap');
+    const btn = document.getElementById('sdLoadMoreBtn');
+    if (!container) return;
 
-    const nextBatch = _currentSearchResults.slice(_renderedCount, _renderedCount + PAGE_SIZE);
-    const fragment = document.createDocumentFragment();
-    nextBatch.forEach(file => {
-      fragment.appendChild(createResultCard(file));
-    });
-    resultsContainer.appendChild(fragment);
-    _renderedCount += nextBatch.length;
+    const batch = _results.slice(_rendered, _rendered + PAGE_SIZE);
+    const frag = document.createDocumentFragment();
+    batch.forEach(f => frag.appendChild(createResultCard(f)));
+    container.appendChild(frag);
+    _rendered += batch.length;
 
-    if (loadMoreWrap && loadMoreBtn) {
-      const remaining = _currentSearchResults.length - _renderedCount;
-      if (remaining > 0) {
-        loadMoreWrap.style.display = 'block';
-        loadMoreBtn.innerHTML = `
-          <span>Load More (${remaining} remaining)</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        `;
-      } else {
-        loadMoreWrap.style.display = 'none';
-      }
+    if (wrap && btn) {
+      const rem = _results.length - _rendered;
+      wrap.style.display = rem > 0 ? 'block' : 'none';
+      if (rem > 0) btn.textContent = `Load More (${rem})`;
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
-    const loadMoreBtn = document.getElementById('sdLoadMoreBtn');
-    if (loadMoreBtn && !loadMoreBtn.dataset.wired) {
-      loadMoreBtn.dataset.wired = 'true';
-      loadMoreBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        renderSearchPage();
-      });
-    }
-  });
-
-  function escapeHtml(str) {
-    if (!str) return '';
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  // Populate Colleges dynamically
   async function populateFilterDropdowns() {
     try {
+      const cacheKey = 'abhihub_sd_filters_v1';
+      let cached = null;
+      try {
+        const raw = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (raw && (Date.now() - raw.ts) < 3600000) cached = raw;
+      } catch (_) {}
+
       const colEl = document.getElementById('sdCollege');
+      let colleges = cached ? cached.colleges : null;
       if (colEl && colEl.options.length <= 1) {
-        const resp = await fetch('/api/colleges?has_documents=true');
-        const data = await resp.json();
-        const list = (data.colleges || []).filter(c => (Number(c.doc_count) || Number(c.document_count) || 0) > 0);
-        list.forEach(c => {
+        if (!colleges) {
+          const resp = await fetch('/api/colleges?has_documents=true');
+          const data = await resp.json();
+          colleges = (data.colleges || []).filter(c => (Number(c.doc_count) || Number(c.document_count) || 0) > 0);
+        }
+        colleges.forEach(c => {
           const opt = document.createElement('option');
           opt.value = c.id || c.name;
           opt.textContent = c.abbreviation ? `${c.abbreviation} - ${c.name}` : c.name;
           colEl.appendChild(opt);
         });
       }
-    } catch(e) {}
+      const brEl = document.getElementById('sdBranch');
+      let branches = cached ? cached.branches : null;
+      if (brEl && brEl.options.length <= 1) {
+        if (!branches) {
+          const resp = await fetch('/api/branches');
+          const data = await resp.json();
+          branches = data.branches || [];
+        }
+        branches.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.id || b.name;
+          opt.textContent = b.abbreviation ? `${b.abbreviation} - ${b.name}` : b.name;
+          brEl.appendChild(opt);
+        });
+      }
+      if (!cached && (colleges || branches)) {
+        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), colleges: colleges || [], branches: branches || [] })); } catch (_) {}
+      }
+    } catch (e) {}
   }
 
-  // Wire Inputs & Filter Triggers
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('DOMContentLoaded', () => {
     const inp = document.getElementById('sdSearchFileName');
-    if (inp) {
-      inp.addEventListener('input', function() {
-        clearTimeout(_debounceTimer);
-        _debounceTimer = setTimeout(runLiveSearch, 260);
-      });
-      inp.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          clearTimeout(_debounceTimer);
-          runLiveSearch();
-        }
-      });
-    }
-
     const clearBtn = document.getElementById('sdSearchClearBtn');
+    if (inp) {
+      inp.addEventListener('input', () => { clearTimeout(_debounceTimer); _debounceTimer = setTimeout(runLiveSearch, 260); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(_debounceTimer); runLiveSearch(); } });
+    }
     if (clearBtn && inp) {
-      clearBtn.addEventListener('click', function() {
-        inp.value = '';
-        clearBtn.style.display = 'none';
-        inp.focus();
-        runLiveSearch();
-      });
+      clearBtn.addEventListener('click', () => { inp.value = ''; clearBtn.style.display = 'none'; inp.focus(); runLiveSearch(); });
     }
 
-    // Quick Type Category Chips
     document.querySelectorAll('.sd-chip').forEach(chip => {
-      chip.addEventListener('click', function() {
+      chip.addEventListener('click', () => {
         document.querySelectorAll('.sd-chip').forEach(c => c.classList.remove('active'));
         chip.classList.add('active');
         const hiddenType = document.getElementById('sdType');
-        if (hiddenType) {
-          hiddenType.value = chip.dataset.typeChip || '';
-        }
+        if (hiddenType) hiddenType.value = chip.dataset.typeChip || '';
         runLiveSearch();
       });
     });
 
-    // Accordion Toggle for Deeper Filters
     const toggleBtn = document.getElementById('toggleFilterAccordionBtn');
     const accordion = document.getElementById('sdFilterAccordion');
     if (toggleBtn && accordion) {
-      toggleBtn.addEventListener('click', function() {
-        const isExp = accordion.style.display !== 'none';
-        accordion.style.display = isExp ? 'none' : 'grid';
-        toggleBtn.classList.toggle('is-expanded', !isExp);
-        toggleBtn.setAttribute('aria-expanded', String(!isExp));
-        if (!isExp) {
-          populateFilterDropdowns();
-        }
+      toggleBtn.addEventListener('click', () => {
+        const open = accordion.style.display === 'none';
+        accordion.style.display = open ? 'grid' : 'none';
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        if (open) populateFilterDropdowns();
       });
     }
 
-    // Grid Select filter changes trigger search & active highlight
     document.querySelectorAll('.sd-grid-select').forEach(sel => {
-      sel.addEventListener('change', function() {
-        sel.classList.toggle('has-value', Boolean(sel.value && sel.value !== 'relevance'));
-        runLiveSearch();
-      });
+      sel.addEventListener('change', () => { sel.classList.toggle('has-value', Boolean(sel.value && sel.value !== 'relevance')); runLiveSearch(); });
     });
 
-    // Reset filters
     const resetBtn = document.getElementById('sdResetBtn');
     if (resetBtn) {
-      resetBtn.addEventListener('click', function() {
-        document.querySelectorAll('.sd-grid-select').forEach(sel => {
-          sel.selectedIndex = 0;
-          sel.classList.remove('has-value');
-        });
-        document.querySelectorAll('.sd-chip').forEach(c => c.classList.remove('active'));
-        const allChip = document.querySelector('.sd-chip[data-type-chip=""]');
-        if (allChip) allChip.classList.add('active');
+      resetBtn.addEventListener('click', () => {
+        document.querySelectorAll('.sd-grid-select').forEach(s => { s.selectedIndex = 0; s.classList.remove('has-value'); });
+        document.querySelectorAll('.sd-chip').forEach((c, i) => c.classList.toggle('active', i === 0));
         const hiddenType = document.getElementById('sdType');
         if (hiddenType) hiddenType.value = '';
         if (inp) inp.value = '';
@@ -1461,36 +771,23 @@
       });
     }
 
-    // Header buttons in both p_struct & app_shell
+    const loadMoreBtn = document.getElementById('sdLoadMoreBtn');
+    if (loadMoreBtn) loadMoreBtn.addEventListener('click', e => { e.preventDefault(); renderSearchPage(); });
+
     ['headerSearchBtn', 'shellSearchBtn', 'navbarSearchIcon'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn && !btn.dataset.searchWired) {
         btn.dataset.searchWired = 'true';
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          window.toggleSearchDrawer();
-        });
+        btn.addEventListener('click', e => { e.preventDefault(); window.toggleSearchDrawer(); });
       }
     });
 
-    // Close on Escape
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && _searchOpen) {
-        window.closeSearchDrawer();
-      }
-    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && _searchOpen) window.closeSearchDrawer(); });
 
-    // Auto-open if query parameter exists
     try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const qParam = urlParams.get('q');
-      const openParam = urlParams.get('open_search');
-      if (qParam || openParam === '1') {
-        window.openSearchDrawer(qParam || '');
-      }
-    } catch(e) {}
+      const p = new URLSearchParams(window.location.search);
+      if (p.get('q') || p.get('open_search') === '1') window.openSearchDrawer(p.get('q') || '');
+    } catch (e) {}
   });
-
-  // Note: Mobile touch gestures handled universally by gesture-controller.js
 })();
 </script>

@@ -92,7 +92,7 @@
 
     .header-title-wrap h1 {
         font-size: 2rem;
-        font-weight: 800;
+        font-weight: 600;
         color: var(--text-primary);
         letter-spacing: -0.5px;
         margin-bottom: 0.25rem;
@@ -192,7 +192,7 @@
 
     .kpi-val {
         font-size: 2rem;
-        font-weight: 800;
+        font-weight: 600;
         color: var(--text-primary);
         line-height: 1;
         margin-bottom: 0.25rem;
@@ -242,7 +242,7 @@
         gap: 0.5rem;
         padding: 0.85rem 1.25rem;
         border-radius: 12px;
-        font-weight: 700;
+        font-weight: 600;
         font-size: 0.9rem;
         cursor: pointer;
         border: none;
@@ -292,7 +292,7 @@
         padding: 0.2rem 0.55rem;
         border-radius: 99px;
         font-size: 0.72rem;
-        font-weight: 700;
+        font-weight: 600;
     }
     .badge-loved { background: rgba(16, 185, 129, 0.15); color: #34d399; }
     .badge-warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
@@ -322,7 +322,7 @@
     }
     .mod-title {
         font-size: 1.1rem;
-        font-weight: 700;
+        font-weight: 600;
         color: var(--text-primary);
     }
     .mod-meta {
@@ -365,7 +365,7 @@
         top: 10px;
         left: 10px;
         font-size: 0.75rem;
-        font-weight: 800;
+        font-weight: 600;
         padding: 2px 8px;
         border-radius: 6px;
         background: rgba(245, 158, 11, 0.2);
@@ -378,7 +378,7 @@
         background: #4f46e5;
         color: white;
         font-size: 1.3rem;
-        font-weight: 700;
+        font-weight: 600;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -539,7 +539,7 @@
             <i class="fas fa-shield-halved text-indigo-400"></i>
             <span>Command Center</span>
             <i class="fas fa-chevron-right" style="font-size: 0.7rem;"></i>
-            <span style="color: var(--text-primary); font-weight: 700;" id="activeSectionBreadcrumb">Overview &amp; Executive Summary</span>
+            <span style="color: var(--text-primary); font-weight: 600;" id="activeSectionBreadcrumb">Overview &amp; Executive Summary</span>
         </div>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
             <button type="button" class="btn-action btn-indigo" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="loadAdminStats()">
@@ -556,7 +556,7 @@
         <!-- Admin Special High-Priority Notifications Feed -->
         <div id="adminSpecialNotificationsSection" class="glass-panel" style="margin-bottom: 1.5rem; border-left: 4px solid #f43f5e; display: none;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                <h3 style="font-size: 1.05rem; font-weight: 700; color: #f43f5e; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                <h3 style="font-size: 1.05rem; font-weight: 600; color: #f43f5e; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
                     <i class="fas fa-shield-virus"></i> High Priority Action Items
                 </h3>
                 <span class="badge badge-warn" id="specialAlertsCount">0 Critical</span>
@@ -606,7 +606,7 @@
         <!-- Quick Actions & System Status -->
         <div class="admin-grid-2">
             <div class="glass-panel">
-                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 600; margin-bottom: 1.25rem;">
                     <i class="fas fa-bolt text-amber-400"></i> Quick Actions
                 </h3>
                 <div class="quick-actions-grid">
@@ -624,7 +624,7 @@
 
             <div class="glass-panel" id="adminCloudHealthPanel">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-                    <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0;">
+                    <h3 style="font-size: 1.15rem; font-weight: 600; margin: 0;">
                         <i class="fas fa-server text-indigo-400"></i> Cloud Databases &amp; System Health
                     </h3>
                     <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -641,7 +641,7 @@
 
                 <!-- Spotted Errors Alert Area -->
                 <div id="adminSpottedErrorsArea" style="display: none; margin-bottom: 1rem; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 10px; padding: 0.75rem 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem; color: #f87171; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.25rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; color: #f87171; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.25rem;">
                         <i class="fas fa-triangle-exclamation"></i>
                         <span>System Error(s) Spotted:</span>
                     </div>
@@ -653,7 +653,7 @@
                     <div style="background: rgba(255,255,255,0.03); border: var(--glass-border); border-radius: 10px; padding: 0.75rem;">
                         <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.3rem;">
                             <span><i class="fa-solid fa-hard-drive" style="color:#818cf8; margin-right:6px;"></i>Storage</span>
-                            <span id="admStoragePct" style="font-weight: 700; color: #818cf8;">—%</span>
+                            <span id="admStoragePct" style="font-weight: 600; color: #818cf8;">—%</span>
                         </div>
                         <div style="background: rgba(255,255,255,0.08); border-radius: 99px; height: 6px; overflow: hidden; margin-bottom: 0.35rem;">
                             <div id="admStorageBar" style="width: 0%; height: 100%; background: #6366f1; border-radius: 99px; transition: width 0.5s;"></div>
@@ -667,7 +667,7 @@
                     <div style="background: rgba(255,255,255,0.03); border: var(--glass-border); border-radius: 10px; padding: 0.75rem;">
                         <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.3rem;">
                             <span><i class="fa-solid fa-network-wired" style="color:#38bdf8; margin-right:6px;"></i>Bandwidth</span>
-                            <span id="admBwPct" style="font-weight: 700; color: #38bdf8;">—%</span>
+                            <span id="admBwPct" style="font-weight: 600; color: #38bdf8;">—%</span>
                         </div>
                         <div style="background: rgba(255,255,255,0.08); border-radius: 99px; height: 6px; overflow: hidden; margin-bottom: 0.35rem;">
                             <div id="admBwBar" style="width: 0%; height: 100%; background: #06b6d4; border-radius: 99px; transition: width 0.5s;"></div>
@@ -681,15 +681,15 @@
                     <div style="background: rgba(255,255,255,0.03); border: var(--glass-border); border-radius: 10px; padding: 0.75rem;">
                         <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.3rem;">
                             <span><i class="fa-solid fa-database" style="color:#34d399; margin-right:6px;"></i>Supabase DB</span>
-                            <span id="admSbStatus" style="font-weight: 700; color: #34d399;">Active</span>
+                            <span id="admSbStatus" style="font-weight: 600; color: #34d399;">Active</span>
                         </div>
-                        <div style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-top: 0.2rem;" id="admSbSize">512 MB Free Tier</div>
+                        <div style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin-top: 0.2rem;" id="admSbSize">512 MB Free Tier</div>
                         <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem;">PostgreSQL Storage</div>
                     </div>
                 </div>
 
                 <!-- Visual Feature Operational Badges -->
-                <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">
                     FEATURE WORKING STATUS
                 </div>
                 <div id="admFeaturesWrap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.45rem;">
@@ -702,7 +702,7 @@
         <div class="glass-panel" style="margin-top: 1.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
                 <div>
-                    <h3 style="font-size: 1.2rem; font-weight: 700; margin: 0;">
+                    <h3 style="font-size: 1.2rem; font-weight: 600; margin: 0;">
                         <i class="fas fa-layer-group text-indigo-400"></i> Platform Segments Summary
                     </h3>
                     <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0.25rem 0 0 0;">
@@ -719,7 +719,7 @@
                             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"><i class="fas fa-circle-check text-emerald-400"></i> Moderation Queue</span>
                             <span class="badge badge-warn" id="summaryPendingBadge">0 Pending</span>
                         </div>
-                        <div style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryPendingCount">0</div>
+                        <div style="font-size: 1.35rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryPendingCount">0</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">Unverified documents & student uploads awaiting review.</div>
                     </div>
                     <button type="button" class="btn-action btn-indigo" style="margin-top: 1rem; width: 100%; justify-content: center;" onclick="switchAdminTab('moderation')">
@@ -734,7 +734,7 @@
                             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"><i class="fas fa-user-graduate text-indigo-400"></i> Students & Access</span>
                             <span class="badge badge-blue">Community</span>
                         </div>
-                        <div style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryStudentsCount">0</div>
+                        <div style="font-size: 1.35rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryStudentsCount">0</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">Registered students across all colleges.</div>
                     </div>
                     <button type="button" class="btn-action btn-indigo" style="margin-top: 1rem; width: 100%; justify-content: center;" onclick="switchAdminTab('users')">
@@ -749,7 +749,7 @@
                             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"><i class="fas fa-folder-tree text-sky-400"></i> Files & Repository</span>
                             <span class="badge badge-loved">Storage</span>
                         </div>
-                        <div style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryFilesCount">0</div>
+                        <div style="font-size: 1.35rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryFilesCount">0</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">Active approved question papers, notes & syllabi.</div>
                     </div>
                     <button type="button" class="btn-action btn-indigo" style="margin-top: 1rem; width: 100%; justify-content: center;" onclick="switchAdminTab('files')">
@@ -764,7 +764,7 @@
                             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"><i class="fas fa-credit-card text-emerald-400"></i> Payments & Payouts</span>
                             <span class="badge badge-warn" id="summaryPayoutsBadge">0 Pending</span>
                         </div>
-                        <div style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryPayoutsAmount">₹0.00</div>
+                        <div style="font-size: 1.35rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryPayoutsAmount">₹0.00</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">Creator payout disbursements & balance status.</div>
                     </div>
                     <a href="/admin/payments" class="btn-action btn-emerald" style="margin-top: 1rem; width: 100%; justify-content: center; text-decoration: none;">
@@ -779,7 +779,7 @@
                             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"><i class="fas fa-chart-line text-amber-400"></i> Analytics & Demand</span>
                             <span class="badge badge-blue">Intelligence</span>
                         </div>
-                        <div style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryViewsCount">0</div>
+                        <div style="font-size: 1.35rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;" id="summaryViewsCount">0</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">Total reads, downloads & search demand trends.</div>
                     </div>
                     <a href="/admin/analytics" class="btn-action btn-amber" style="margin-top: 1rem; width: 100%; justify-content: center; text-decoration: none;">
@@ -794,7 +794,7 @@
                             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"><i class="fas fa-heart-pulse text-rose-400"></i> Observability</span>
                             <span class="badge badge-loved" id="summaryObsBadge">Healthy</span>
                         </div>
-                        <div style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;">Live Logs & Outages</div>
+                        <div style="font-size: 1.35rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">Live Logs & Outages</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">System latency, error traces & API operational state.</div>
                     </div>
                     <a href="/admin/observability" class="btn-action btn-indigo" style="margin-top: 1rem; width: 100%; justify-content: center; text-decoration: none;">
@@ -808,7 +808,7 @@
         <div class="glass-panel" style="margin-top: 1.5rem;" id="engagementIntelligenceSection">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
                 <div>
-                    <h3 style="font-size: 1.25rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <h3 style="font-size: 1.25rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fas fa-chart-pie text-indigo-400"></i> User Behavior, Funnel Drop-offs &amp; Conversion Intelligence
                     </h3>
                     <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0.25rem 0 0 0;">
@@ -828,7 +828,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #fca5a5;">UPLOAD FUNNEL DROP-OFF</span>
                         <span class="badge badge-warn" id="uploadDropoffRate">0% Drop-off</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #f87171;" id="uploadAbandonedCount">0</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #f87171;" id="uploadAbandonedCount">0</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
                         Users visited upload page but left without uploading.
                     </div>
@@ -840,7 +840,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #fcd34d;">SEARCH ZERO-CLICK / BOUNCE</span>
                         <span class="badge badge-warn" id="searchBounceRate">0% Bounce</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #fbbf24;" id="searchUnmetCount">0</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #fbbf24;" id="searchUnmetCount">0</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
                         Searches with zero results or no document opened.
                     </div>
@@ -852,7 +852,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #a5b4fc;">NON-UPLOADING STUDENTS</span>
                         <span class="badge badge-blue" id="nonUploadersBadge">0 Inactive</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #818cf8;" id="nonUploadersCount">0</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #818cf8;" id="nonUploadersCount">0</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
                         Registered accounts who consume without contributing.
                     </div>
@@ -864,7 +864,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #6ee7b7;">PAYING CUSTOMERS</span>
                         <span class="badge badge-loved" id="payingBuyersCount">0 Buyers</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #34d399;" id="totalRevenueAmount">₹0.00</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #34d399;" id="totalRevenueAmount">₹0.00</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
                         Total platform monetization from credit transactions.
                     </div>
@@ -876,7 +876,7 @@
                 <!-- Table 1: Top Search Keywords -->
                 <div style="background: rgba(255,255,255,0.02); border: var(--glass-border); border-radius: 12px; padding: 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-                        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                        <h4 style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                             <i class="fas fa-magnifying-glass text-indigo-400"></i> Top Search Keywords
                         </h4>
                         <span class="badge badge-blue" id="topKeywordsCount">0 Queries</span>
@@ -900,7 +900,7 @@
                 <!-- Table 2: Top Performing Files -->
                 <div style="background: rgba(255,255,255,0.02); border: var(--glass-border); border-radius: 12px; padding: 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-                        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                        <h4 style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                             <i class="fas fa-fire text-amber-400"></i> Top Most Viewed Files
                         </h4>
                         <span class="badge badge-loved" id="topFilesCount">Top 10</span>
@@ -924,7 +924,7 @@
                 <!-- Table 3: Top Uploaders Leaderboard -->
                 <div style="background: rgba(255,255,255,0.02); border: var(--glass-border); border-radius: 12px; padding: 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-                        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                        <h4 style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                             <i class="fas fa-trophy text-amber-300"></i> Top Uploaders Leaderboard
                         </h4>
                         <span class="badge badge-emerald" id="topUploadersCount">Top Creators</span>
@@ -948,7 +948,7 @@
                 <!-- Table 4: Paying Customers / Buyers Roster -->
                 <div style="background: rgba(255,255,255,0.02); border: var(--glass-border); border-radius: 12px; padding: 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-                        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                        <h4 style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                             <i class="fas fa-wallet text-emerald-400"></i> Verified Paying Customers (Buyers)
                         </h4>
                         <span class="badge badge-loved" id="buyersRosterBadge">Active Buyers</span>
@@ -975,7 +975,7 @@
         <div class="glass-panel" style="margin-top: 1.5rem;" id="creatorSalesEscrowSection">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
                 <div>
-                    <h3 style="font-size: 1.25rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <h3 style="font-size: 1.25rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fas fa-hand-holding-dollar text-emerald-400"></i> Creator File Sales &amp; Escrow Release (T+9 Days Tracker)
                     </h3>
                     <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0.25rem 0 0 0;">
@@ -997,10 +997,10 @@
                 <!-- Payouts Due Now (T+9 Over) -->
                 <div style="background: rgba(239, 68, 68, 0.09); border: 1.5px solid rgba(239, 68, 68, 0.35); border-radius: 12px; padding: 1rem; position: relative;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                        <span style="font-size: 0.78rem; font-weight: 700; color: #fca5a5;"><i class="fas fa-bolt text-rose-400"></i> PAYOUTS DUE (T+9 OVER)</span>
+                        <span style="font-size: 0.78rem; font-weight: 600; color: #fca5a5;"><i class="fas fa-bolt text-rose-400"></i> PAYOUTS DUE (T+9 OVER)</span>
                         <span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171;" id="escrowDueBadge">0 Files</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #ef4444;" id="escrowDueNow">₹0.00</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #ef4444;" id="escrowDueNow">₹0.00</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Net payable after admin commission &amp; tax.</div>
                 </div>
 
@@ -1010,7 +1010,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #6ee7b7;">TOTAL WITHDRAWABLE</span>
                         <span class="badge badge-emerald">Disbursable</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #34d399;" id="escrowPayableNow">₹0.00</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #34d399;" id="escrowPayableNow">₹0.00</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Withdrawable creator balances ready for payment.</div>
                 </div>
 
@@ -1020,7 +1020,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #fcd34d;">IN ESCROW (T+9 LOCK)</span>
                         <span class="badge badge-warn">Lock Period</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #fbbf24;" id="escrowInEscrow">₹0.00</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #fbbf24;" id="escrowInEscrow">₹0.00</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Pending maturation before release.</div>
                 </div>
 
@@ -1030,7 +1030,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #a5b4fc;">PAID FILES SOLD</span>
                         <span class="badge badge-blue">Sales Volume</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #818cf8;" id="escrowFilesSoldCount">0</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #818cf8;" id="escrowFilesSoldCount">0</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Total monetized study material purchases.</div>
                 </div>
 
@@ -1040,7 +1040,7 @@
                         <span style="font-size: 0.78rem; font-weight: 600; color: #fecdd3;">PENDING CREATOR KYC</span>
                         <span class="badge badge-warn" id="escrowPendingKycBadge">Action Needed</span>
                     </div>
-                    <div style="font-size: 1.6rem; font-weight: 800; color: #f43f5e;" id="escrowPendingKycCount">0</div>
+                    <div style="font-size: 1.6rem; font-weight: 600; color: #f43f5e;" id="escrowPendingKycCount">0</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Sellers needing bank / UPI verification.</div>
                 </div>
             </div>
@@ -1049,7 +1049,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <button type="button" class="history-filter-pill active" id="btnFilterEscrowAll" onclick="filterEscrowSales('all', this)">All Transactions</button>
-                    <button type="button" class="history-filter-pill" onclick="filterEscrowSales('due', this)" style="border-color: rgba(239, 68, 68, 0.5); color: #f87171; font-weight: 700;"><i class="fas fa-bolt"></i> Payouts Due (T+9 Over)</button>
+                    <button type="button" class="history-filter-pill" onclick="filterEscrowSales('due', this)" style="border-color: rgba(239, 68, 68, 0.5); color: #f87171; font-weight: 600;"><i class="fas fa-bolt"></i> Payouts Due (T+9 Over)</button>
                     <button type="button" class="history-filter-pill" onclick="filterEscrowSales('locked', this)">T+9 In Escrow</button>
                     <button type="button" class="history-filter-pill" onclick="filterEscrowSales('paid', this)">Disbursed (Paid)</button>
                 </div>
@@ -1084,7 +1084,7 @@
         <div class="glass-panel">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
                 <div>
-                    <h2 style="font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                    <h2 style="font-size: 1.35rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
                         <i class="fas fa-file-circle-check text-indigo-400"></i> Moderate Questions & Uploads Queue
                     </h2>
                     <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0.25rem 0 0 0;">
@@ -1101,16 +1101,16 @@
             <!-- Queue Metrics Pills -->
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
                 <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #a5b4fc;">
-                    Pending: <span id="modKpiTotal" style="font-weight: 800; color: #fff;">0</span>
+                    Pending: <span id="modKpiTotal" style="font-weight: 600; color: #fff;">0</span>
                 </div>
                 <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #6ee7b7;">
-                    PYQs: <span id="modKpiPyqs" style="font-weight: 800; color: #fff;">0</span>
+                    PYQs: <span id="modKpiPyqs" style="font-weight: 600; color: #fff;">0</span>
                 </div>
                 <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #7dd3fc;">
-                    Notes: <span id="modKpiNotes" style="font-weight: 800; color: #fff;">0</span>
+                    Notes: <span id="modKpiNotes" style="font-weight: 600; color: #fff;">0</span>
                 </div>
                 <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #fcd34d;">
-                    Practicals: <span id="modKpiPracticals" style="font-weight: 800; color: #fff;">0</span>
+                    Practicals: <span id="modKpiPracticals" style="font-weight: 600; color: #fff;">0</span>
                 </div>
             </div>
 
@@ -1130,7 +1130,7 @@
                 </div>
                 <!-- Batch Actions (visible when items selected) -->
                 <div id="modBatchToolbar" style="display: none; align-items: center; gap: 0.5rem;">
-                    <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-emerald);" id="modSelectedCount">0 selected</span>
+                    <span style="font-size: 0.8rem; font-weight: 600; color: var(--accent-emerald);" id="modSelectedCount">0 selected</span>
                     <button type="button" class="btn-action btn-emerald" onclick="executeBatchModeration('approve')" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
                         <i class="fas fa-check-double"></i> Batch Approve
                     </button>
@@ -1154,7 +1154,7 @@
     <div id="view-users" class="admin-view" style="display: none;">
         <!-- Top Students by Category Leaderboard -->
         <div class="glass-panel">
-            <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h2 style="font-size: 1.35rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fas fa-trophy text-amber-400"></i> Top Students & Contributors
             </h2>
             <div class="top-students-grid" id="topStudentsCards">
@@ -1165,7 +1165,7 @@
         <!-- Student Directory with Filter and Detail Audit -->
         <div class="glass-panel">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                <h2 style="font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fas fa-users text-indigo-400"></i> Student Directory (<span id="userTotalCount">0</span>)
                 </h2>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -1213,11 +1213,11 @@
                         <div id="userStatsContent" style="display: none;">
                             <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: var(--table-th-border); padding-bottom: 1.2rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
                                 <div style="display: flex; align-items: center; gap: 1rem;">
-                                    <div style="width: 54px; height: 54px; border-radius: 50%; background: #4f46e5; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800;"
+                                    <div style="width: 54px; height: 54px; border-radius: 50%; background: #4f46e5; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 600;"
                                         id="userStatInitials">A</div>
                                     <div>
                                         <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                                            <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin: 0;"
+                                            <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin: 0;"
                                                 id="userStatName">-</h3>
                                             <span id="userStatVerifiedBadge" class="badge badge-warn">Unverified</span>
                                             <span id="userStatRoleBadge" class="badge badge-blue">Student</span>
@@ -1263,25 +1263,25 @@
 
                             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
                                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 0.9rem; text-align: center;">
-                                    <div style="font-size: 1.4rem; font-weight: 800; color: #818cf8;" id="userStatRep">0</div>
-                                    <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">AbhiHub Score</div>
+                                    <div style="font-size: 1.4rem; font-weight: 600; color: #818cf8;" id="userStatRep">0</div>
+                                    <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">AbhiHub Score</div>
                                 </div>
                                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 0.9rem; text-align: center;">
-                                    <div style="font-size: 1.4rem; font-weight: 800; color: #34d399;" id="userStatHelped">0</div>
-                                    <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Students Helped</div>
+                                    <div style="font-size: 1.4rem; font-weight: 600; color: #34d399;" id="userStatHelped">0</div>
+                                    <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">Students Helped</div>
                                 </div>
                                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 0.9rem; text-align: center;">
-                                    <div style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary);" id="userStatLastVisit">-</div>
-                                    <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Last Active</div>
+                                    <div style="font-size: 1.1rem; font-weight: 600; color: var(--text-primary);" id="userStatLastVisit">-</div>
+                                    <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">Last Active</div>
                                 </div>
                             </div>
 
                             <!-- User Credit & View Quota Balance Card -->
                             <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 0.9rem 1.1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
                                 <div>
-                                    <div style="font-size: 0.74rem; font-weight: 700; color: #818cf8; text-transform: uppercase; letter-spacing: 0.5px;">File View Credits & Quota</div>
+                                    <div style="font-size: 0.74rem; font-weight: 600; color: #818cf8; text-transform: uppercase; letter-spacing: 0.5px;">File View Credits & Quota</div>
                                     <div style="display: flex; align-items: baseline; gap: 0.5rem; margin-top: 3px;">
-                                        <span style="font-size: 1.45rem; font-weight: 800; color: #38bdf8;" id="userStatCreditsLeft">19</span>
+                                        <span style="font-size: 1.45rem; font-weight: 600; color: #38bdf8;" id="userStatCreditsLeft">19</span>
                                         <span style="font-size: 0.82rem; color: var(--text-secondary);">views left</span>
                                         <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 0.5rem; border-left: 1px solid rgba(99, 102, 241, 0.2); padding-left: 0.75rem;">
                                             Referral: <strong id="userStatRefCredits" style="color: #facc15;">0</strong>
@@ -1296,9 +1296,9 @@
                             <!-- User Creator Cash Wallet Balance Card -->
                             <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 0.9rem 1.1rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
                                 <div>
-                                    <div style="font-size: 0.74rem; font-weight: 700; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px;">Creator Cash Wallet Balance</div>
+                                    <div style="font-size: 0.74rem; font-weight: 600; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px;">Creator Cash Wallet Balance</div>
                                     <div style="display: flex; align-items: baseline; gap: 0.5rem; margin-top: 3px; flex-wrap: wrap;">
-                                        <span style="font-size: 1.45rem; font-weight: 800; color: #10b981;" id="userStatWithdrawableBal">₹0.00</span>
+                                        <span style="font-size: 1.45rem; font-weight: 600; color: #10b981;" id="userStatWithdrawableBal">₹0.00</span>
                                         <span style="font-size: 0.82rem; color: var(--text-secondary);">withdrawable</span>
                                         <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 0.5rem; border-left: 1px solid rgba(16, 185, 129, 0.2); padding-left: 0.75rem;">
                                             Pending: <strong id="userStatPendingBal" style="color: #f59e0b;">₹0.00</strong>
@@ -1316,7 +1316,7 @@
                             <!-- User Payout KYC Verification Details Card -->
                             <div id="userStatKycCard" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 0.9rem 1.1rem; margin-bottom: 1.5rem;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-                                    <div style="font-size: 0.74rem; font-weight: 700; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px;">
+                                    <div style="font-size: 0.74rem; font-weight: 600; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px;">
                                         <i class="fas fa-id-card"></i> Payout KYC Details
                                     </div>
                                     <span id="userStatKycStatusBadge" class="badge" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; font-size: 0.75rem;">Not Submitted</span>
@@ -1335,7 +1335,7 @@
                             </div>
 
                             <div style="margin-bottom: 1.5rem;">
-                                <h4 style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem;">
+                                <h4 style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.75rem;">
                                     <i class="fas fa-file-arrow-up text-indigo-400"></i> Uploaded Documents (<span id="userStatUploadCount">0</span>)
                                 </h4>
                                 <div id="userStatUploadsList"
@@ -1344,7 +1344,7 @@
                             </div>
 
                             <div>
-                                <h4 style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem;">
+                                <h4 style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.75rem;">
                                     <i class="fas fa-eye text-emerald-400"></i> Recently Accessed Resources (<span id="userStatViewCount">0</span>)
                                 </h4>
                                 <div id="userStatViewsList"
@@ -1363,7 +1363,7 @@
         <div class="admin-grid-2">
             <!-- Composition Panel -->
             <div class="glass-panel">
-                <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 600; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fas fa-paper-plane text-indigo-400"></i> Dispatch Push Notification
                 </h2>
 
@@ -1408,7 +1408,7 @@
 
             <!-- Broadcast History -->
             <div class="glass-panel">
-                <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.5rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 600; margin-bottom: 1.5rem;">
                     <i class="fas fa-history text-indigo-400"></i> Dispatch History
                 </h2>
                 <div id="pushHistoryContainer" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 480px; overflow-y: auto;">
@@ -1421,7 +1421,7 @@
     <!-- 5. FEEDBACK & CONTACT MESSAGES VIEW -->
     <div id="view-contact" class="admin-view" style="display: none;">
         <div class="glass-panel">
-            <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h2 style="font-size: 1.35rem; font-weight: 600; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="fas fa-envelope-open-text text-indigo-400"></i> Student Feedback & Support Tickets
             </h2>
             <div id="contactMsgContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem;">
@@ -1435,7 +1435,7 @@
         <div class="glass-panel">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
                 <div>
-                    <h2 style="font-size: 1.35rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <h2 style="font-size: 1.35rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fas fa-folder-tree text-indigo-400"></i> Files & Multi-Provider Storage
                     </h2>
                     <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 4px 0 0;">
@@ -1452,16 +1452,16 @@
             <!-- Storage Health & Status Badges -->
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
                 <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #a5b4fc;">
-                    Total Documents: <span id="filesKpiTotal" style="font-weight: 800; color: #fff;">0</span>
+                    Total Documents: <span id="filesKpiTotal" style="font-weight: 600; color: #fff;">0</span>
                 </div>
                 <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #6ee7b7;">
-                    Approved: <span id="filesKpiApproved" style="font-weight: 800; color: #fff;">0</span>
+                    Approved: <span id="filesKpiApproved" style="font-weight: 600; color: #fff;">0</span>
                 </div>
                 <div style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #fda4af;">
-                    Quarantined: <span id="filesKpiQuarantined" style="font-weight: 800; color: #fff;">0</span>
+                    Quarantined: <span id="filesKpiQuarantined" style="font-weight: 600; color: #fff;">0</span>
                 </div>
                 <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; padding: 0.45rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: #fcd34d;">
-                    Pending: <span id="filesKpiPending" style="font-weight: 800; color: #fff;">0</span>
+                    Pending: <span id="filesKpiPending" style="font-weight: 600; color: #fff;">0</span>
                 </div>
             </div>
 
@@ -1480,7 +1480,7 @@
                     </select>
                 </div>
                 <div id="adminFilesBatchToolbar" style="display: none; align-items: center; gap: 0.5rem;">
-                    <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-rose);" id="adminFilesSelectedCount">0 selected</span>
+                    <span style="font-size: 0.8rem; font-weight: 600; color: var(--accent-rose);" id="adminFilesSelectedCount">0 selected</span>
                     <button type="button" class="btn-action btn-rose" onclick="executeBatchFilesDelete()" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
                         <i class="fas fa-trash-can"></i> Batch Purge Across Providers
                     </button>
@@ -1523,7 +1523,7 @@
         <div class="glass-panel">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
                 <div>
-                    <h2 style="font-size: 1.35rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <h2 style="font-size: 1.35rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fas fa-shield-halved text-indigo-400"></i> Administrative Audit Logs
                     </h2>
                     <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 4px 0 0;">
@@ -1582,7 +1582,7 @@
     <div id="view-settings" class="admin-view" style="display: none;">
         <div class="glass-panel" style="max-width: 900px; margin: 0 auto;">
             <div style="margin-bottom: 1.5rem;">
-                <h2 style="font-size: 1.35rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fas fa-sliders text-indigo-400"></i> Platform Site Settings & Feature Flags
                 </h2>
                 <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 4px 0 0;">
@@ -1593,7 +1593,7 @@
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 1.1rem; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <div style="font-weight: 700; color: var(--text-primary);">Emergency Maintenance Mode</div>
+                        <div style="font-weight: 600; color: var(--text-primary);">Emergency Maintenance Mode</div>
                         <div style="font-size: 0.82rem; color: var(--text-secondary);">Show maintenance screen to non-admin visitors.</div>
                     </div>
                     <input type="checkbox" id="setting_maintenance_mode" onchange="toggleSiteSetting('maintenance_mode', this.checked)" style="width: 20px; height: 20px; accent-color: #6366f1; cursor: pointer;">
@@ -1601,7 +1601,7 @@
 
                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 1.1rem; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <div style="font-weight: 700; color: var(--text-primary);">New Student Registration</div>
+                        <div style="font-weight: 600; color: var(--text-primary);">New Student Registration</div>
                         <div style="font-size: 0.82rem; color: var(--text-secondary);">Allow new sign-ups and OAuth registrations.</div>
                     </div>
                     <input type="checkbox" id="setting_registration_enabled" onchange="toggleSiteSetting('registration_enabled', this.checked)" style="width: 20px; height: 20px; accent-color: #6366f1; cursor: pointer;">
@@ -1609,7 +1609,7 @@
 
                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 1.1rem; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <div style="font-weight: 700; color: var(--text-primary);">Document Uploads</div>
+                        <div style="font-weight: 600; color: var(--text-primary);">Document Uploads</div>
                         <div style="font-size: 0.82rem; color: var(--text-secondary);">Allow students to upload study notes and question papers.</div>
                     </div>
                     <input type="checkbox" id="setting_uploads_enabled" onchange="toggleSiteSetting('uploads_enabled', this.checked)" style="width: 20px; height: 20px; accent-color: #6366f1; cursor: pointer;">
@@ -1617,14 +1617,14 @@
 
                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 1.1rem; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <div style="font-weight: 700; color: var(--text-primary);">Creator Cash Payouts</div>
+                        <div style="font-weight: 600; color: var(--text-primary);">Creator Cash Payouts</div>
                         <div style="font-size: 0.82rem; color: var(--text-secondary);">Allow creator wallet withdrawals and payout requests.</div>
                     </div>
                     <input type="checkbox" id="setting_payouts_enabled" onchange="toggleSiteSetting('payouts_enabled', this.checked)" style="width: 20px; height: 20px; accent-color: #6366f1; cursor: pointer;">
                 </div>
 
                 <div style="background: var(--card-item-bg); border: var(--card-item-border); border-radius: 12px; padding: 1.1rem;">
-                    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem;">Global Site Announcement Banner</div>
+                    <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.4rem;">Global Site Announcement Banner</div>
                     <div style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Text displayed across public headers. Leave blank to disable.</div>
                     <div style="display: flex; gap: 0.75rem;">
                         <input type="text" id="setting_site_announcement" class="form-input" placeholder="e.g. Server maintenance scheduled tonight at 11 PM">
@@ -1646,7 +1646,7 @@
         <!-- Header -->
         <div class="admin-modal-header">
             <div>
-                <h3 id="modModalTitle" style="font-size:1.15rem; font-weight:800; margin:0; display:flex; align-items:center; gap:0.5rem; color:var(--text-primary);">
+                <h3 id="modModalTitle" style="font-size:1.15rem; font-weight: 600; margin:0; display:flex; align-items:center; gap:0.5rem; color:var(--text-primary);">
                     <i class="fas fa-file-circle-xmark" id="modModalIcon" style="color:#f43f5e;"></i> <span id="modModalHeadingText">Reject Material & Notify Student</span>
                 </h3>
                 <p id="modModalSubtitle" style="font-size:0.82rem; color:var(--text-secondary); margin:4px 0 0; max-width:440px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-</p>
@@ -1663,7 +1663,7 @@
 
             <!-- Preset Reason Chips (Rejection Mode) -->
             <div id="modPresetChipsWrap" style="margin-bottom:1.25rem;">
-                <label style="display:block; font-size:0.76rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.5rem;">Quick Reason Presets (Click to insert)</label>
+                <label style="display:block; font-size:0.76rem; font-weight: 600; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.5rem;">Quick Reason Presets (Click to insert)</label>
                 <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
                     <button type="button" class="btn-preset-chip" onclick="applyPresetReason('Blurry or unreadable scan. Please upload a clear, legible high-resolution copy.')"><i class="fa-solid fa-file-circle-xmark"></i> Blurry / Unreadable</button>
                     <button type="button" class="btn-preset-chip" onclick="applyPresetReason('Incorrect subject, course, or semester tag provided for this material.')"><i class="fa-solid fa-tag"></i> Wrong Subject/Sem</button>
@@ -1676,7 +1676,7 @@
 
             <!-- Custom Remark Textarea -->
             <div style="margin-bottom:1.25rem;">
-                <label id="modRemarkLabel" style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.4rem;">
+                <label id="modRemarkLabel" style="display:block; font-size:0.78rem; font-weight: 600; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.4rem;">
                     Rejection Remark / Feedback for Student <span style="color:#f43f5e;">*</span>
                 </label>
                 <textarea id="modRemarkInput" rows="3" class="form-input" style="width:100%; box-sizing:border-box; resize:vertical; font-size:0.88rem;" placeholder="Specify the exact issue so the student understands how to fix it and re-upload..."></textarea>
@@ -1695,7 +1695,7 @@
         <!-- Footer -->
         <div class="admin-modal-footer">
             <button onclick="closeModerationModal()" class="btn-action modal-cancel-btn" style="background:var(--chip-bg); color:var(--text-primary); border:var(--chip-border); padding:0.5rem 1rem;">Cancel</button>
-            <button id="modConfirmBtn" onclick="submitModerationDecision()" class="btn-action btn-rose" style="padding:0.5rem 1.25rem; font-weight:700;">
+            <button id="modConfirmBtn" onclick="submitModerationDecision()" class="btn-action btn-rose" style="padding:0.5rem 1.25rem; font-weight: 600;">
                 <i class="fas fa-paper-plane"></i> Send Remark & Reject
             </button>
         </div>
@@ -1710,7 +1710,7 @@
         <!-- Header -->
         <div class="admin-modal-header">
             <div>
-                <h3 style="font-size:1.15rem; font-weight:800; margin:0; display:flex; align-items:center; gap:0.5rem; color:var(--text-primary);">
+                <h3 style="font-size:1.15rem; font-weight: 600; margin:0; display:flex; align-items:center; gap:0.5rem; color:var(--text-primary);">
                     <i class="fas fa-coins text-indigo-400"></i> Manage Student Credits
                 </h3>
                 <p id="creditModalStudentSub" style="font-size:0.82rem; color:var(--text-secondary); margin:4px 0 0;">-</p>
@@ -1722,22 +1722,22 @@
             <!-- Current Balance Info Box -->
             <div style="background:rgba(99, 102, 241, 0.08); border:1px solid rgba(99, 102, 241, 0.25); border-radius:12px; padding:0.9rem; margin-bottom:1.25rem; display:flex; justify-content:space-around; text-align:center;">
                 <div>
-                    <div style="font-size:0.72rem; font-weight:700; color:#818cf8; text-transform:uppercase;">Current Views Left</div>
-                    <div style="font-size:1.45rem; font-weight:800; color:#38bdf8; margin-top:2px;" id="creditModalCurrentViews">19</div>
+                    <div style="font-size:0.72rem; font-weight: 600; color:#818cf8; text-transform:uppercase;">Current Views Left</div>
+                    <div style="font-size:1.45rem; font-weight: 600; color:#38bdf8; margin-top:2px;" id="creditModalCurrentViews">19</div>
                 </div>
                 <div style="border-left:1px solid rgba(99, 102, 241, 0.2);"></div>
                 <div>
-                    <div style="font-size:0.72rem; font-weight:700; color:#eab308; text-transform:uppercase;">Referral Credits</div>
-                    <div style="font-size:1.45rem; font-weight:800; color:#facc15; margin-top:2px;" id="creditModalCurrentRef">0</div>
+                    <div style="font-size:0.72rem; font-weight: 600; color:#eab308; text-transform:uppercase;">Referral Credits</div>
+                    <div style="font-size:1.45rem; font-weight: 600; color:#facc15; margin-top:2px;" id="creditModalCurrentRef">0</div>
                 </div>
             </div>
 
             <!-- New View Quota Input -->
             <div style="margin-bottom:1.25rem;">
-                <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.4rem;">
+                <label style="display:block; font-size:0.78rem; font-weight: 600; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.4rem;">
                     File View Quota (Views Remaining)
                 </label>
-                <input type="number" id="creditModalNewViews" min="0" max="9999" class="form-input" style="font-size:1rem; font-weight:700; width:100%; box-sizing:border-box;">
+                <input type="number" id="creditModalNewViews" min="0" max="9999" class="form-input" style="font-size:1rem; font-weight: 600; width:100%; box-sizing:border-box;">
                 <!-- Quick Delta Buttons -->
                 <div style="display:flex; gap:0.4rem; margin-top:0.5rem; flex-wrap:wrap;">
                     <button type="button" class="btn-preset-chip" onclick="adjustModalViews(5)">+5 Views</button>
@@ -1749,10 +1749,10 @@
 
             <!-- New Referral Credits Input -->
             <div style="margin-bottom:1.25rem;">
-                <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.4rem;">
+                <label style="display:block; font-size:0.78rem; font-weight: 600; color:var(--text-secondary); text-transform:uppercase; margin-bottom:0.4rem;">
                     Referral Credits
                 </label>
-                <input type="number" id="creditModalNewRef" min="0" max="9999" class="form-input" style="width:100%; box-sizing:border-box; font-size:1rem; font-weight:700;">
+                <input type="number" id="creditModalNewRef" min="0" max="9999" class="form-input" style="width:100%; box-sizing:border-box; font-size:1rem; font-weight: 600;">
             </div>
 
             <!-- Notify student check -->
@@ -1765,7 +1765,7 @@
         <!-- Footer -->
         <div class="admin-modal-footer">
             <button onclick="closeCreditManagementModal()" class="btn-action modal-cancel-btn" style="background:var(--chip-bg); color:var(--text-primary); border:var(--chip-border); padding:0.5rem 1rem;">Cancel</button>
-            <button id="btnSaveUserCredits" onclick="submitUserCreditUpdate()" class="btn-action btn-indigo" style="padding:0.5rem 1.25rem; font-weight:700;">
+            <button id="btnSaveUserCredits" onclick="submitUserCreditUpdate()" class="btn-action btn-indigo" style="padding:0.5rem 1.25rem; font-weight: 600;">
                 <i class="fas fa-check"></i> Save & Apply Credits
             </button>
         </div>
@@ -2026,7 +2026,7 @@
                                 <div style="font-weight: 600; color: var(--text-primary); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(f.title)}</div>
                                 <div style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(f.uploader_name || 'Community')}</div>
                             </td>
-                            <td style="padding: 0.45rem 0.5rem; text-align: center; font-weight: 700; color: #818cf8;">${(f.views || 0).toLocaleString()}</td>
+                            <td style="padding: 0.45rem 0.5rem; text-align: center; font-weight: 600; color: #818cf8;">${(f.views || 0).toLocaleString()}</td>
                             <td style="padding: 0.45rem 0.5rem; text-align: right; color: #f43f5e;"><i class="fas fa-heart"></i> ${f.likes || 0}</td>
                         </tr>
                     `).join('');
@@ -2049,7 +2049,7 @@
                                 </div>
                                 <div style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(u.email)}</div>
                             </td>
-                            <td style="padding: 0.45rem 0.5rem; text-align: center; font-weight: 700; color: #fbbf24;">${u.reputation} XP</td>
+                            <td style="padding: 0.45rem 0.5rem; text-align: center; font-weight: 600; color: #fbbf24;">${u.reputation} XP</td>
                             <td style="padding: 0.45rem 0.5rem; text-align: right; font-size: 0.75rem; color: var(--text-secondary);">${escapeHtml(u.college_id)}</td>
                         </tr>
                     `).join('');
@@ -2073,7 +2073,7 @@
                             <td style="padding: 0.45rem 0.5rem; text-align: center;">
                                 <span class="badge badge-blue" style="font-size: 0.7rem;">${b.orders_count} Tx</span>
                             </td>
-                            <td style="padding: 0.45rem 0.5rem; text-align: right; font-weight: 700; color: #34d399;">
+                            <td style="padding: 0.45rem 0.5rem; text-align: right; font-weight: 600; color: #34d399;">
                                 ₹${Number(b.total_spent || 0).toLocaleString('en-IN', {minimumFractionDigits: 2})}
                             </td>
                         </tr>
@@ -2215,8 +2215,8 @@
             } else if (t.is_matured) {
                 rowStyle = 'background: rgba(239, 68, 68, 0.05); border-left: 3px solid #ef4444;';
                 timerHtml = `
-                    <span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; font-weight:800; font-size:0.75rem;"><i class="fas fa-bolt"></i> T+9 OVER • DUE</span>
-                    <div style="font-size: 0.72rem; color: #10b981; margin-top: 0.25rem; font-weight: 700;">Ready for Disbursal</div>
+                    <span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; font-weight: 600; font-size:0.75rem;"><i class="fas fa-bolt"></i> T+9 OVER • DUE</span>
+                    <div style="font-size: 0.72rem; color: #10b981; margin-top: 0.25rem; font-weight: 600;">Ready for Disbursal</div>
                 `;
             } else {
                 timerHtml = `
@@ -2244,7 +2244,7 @@
                         <span>-₹${f.tax_tds.toFixed(2)}</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; gap:0.5rem; border-top:1px dashed rgba(255,255,255,0.1); margin-top:0.3rem; padding-top:0.3rem;">
-                        <span style="font-weight:700; color:#34d399;"><i class="fa-solid fa-wallet" style="color:#10b981; margin-right:4px;"></i> Net Payout:</span>
+                        <span style="font-weight: 600; color:#34d399;"><i class="fa-solid fa-wallet" style="color:#10b981; margin-right:4px;"></i> Net Payout:</span>
                         <strong style="font-size: 0.95rem; color: #10b981;">₹${f.net_payout.toFixed(2)}</strong>
                     </div>
                 </div>
@@ -2264,7 +2264,7 @@
                 paymentDetailStr += `
                     <div style="background: rgba(14, 165, 233, 0.08); padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(14, 165, 233, 0.2); font-size: 0.75rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
-                            <span style="color: var(--text-primary); font-weight: 700;"><i class="fas fa-building-columns text-sky-400"></i> A/C: <strong>${escapeHtml(p.account_number)}</strong></span>
+                            <span style="color: var(--text-primary); font-weight: 600;"><i class="fas fa-building-columns text-sky-400"></i> A/C: <strong>${escapeHtml(p.account_number)}</strong></span>
                             <button type="button" class="btn-action btn-indigo" style="padding: 2px 7px; font-size: 0.7rem; border-radius: 4px;" onclick="copyToClipboard('${escapeHtml(p.account_number)}', 'Account Number')"><i class="fa-regular fa-copy"></i> Copy A/C</button>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
@@ -2286,10 +2286,10 @@
             // Action Button
             let actionHtml = '';
             if (item.status === 'paid') {
-                actionHtml = `<span style="color: #34d399; font-weight: 700; font-size: 0.78rem;"><i class="fas fa-check-double"></i> Disbursed</span>`;
+                actionHtml = `<span style="color: #34d399; font-weight: 600; font-size: 0.78rem;"><i class="fas fa-check-double"></i> Disbursed</span>`;
             } else if (item.payout_due) {
                 actionHtml = `
-                    <button type="button" class="btn-action btn-emerald" style="padding: 5px 10px; font-size: 0.75rem; font-weight: 700; width: 100%;" onclick="disburseCreatorSale('${item.id}', '${escapeHtml(item.creator_name)}', ${f.net_payout})">
+                    <button type="button" class="btn-action btn-emerald" style="padding: 5px 10px; font-size: 0.75rem; font-weight: 600; width: 100%;" onclick="disburseCreatorSale('${item.id}', '${escapeHtml(item.creator_name)}', ${f.net_payout})">
                         <i class="fas fa-paper-plane"></i> Pay ₹${f.net_payout.toFixed(2)}
                     </button>
                 `;
@@ -2300,7 +2300,7 @@
             return `
                 <tr style="border-bottom: 1px solid rgba(255,255,255,0.06); ${rowStyle}">
                     <td style="padding: 0.75rem;">
-                        <div style="font-weight: 700; color: var(--text-primary); font-size: 0.88rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(item.doc_title)}">
+                        <div style="font-weight: 600; color: var(--text-primary); font-size: 0.88rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(item.doc_title)}">
                             <i class="fa-solid fa-file-pdf" style="color:#ef4444; margin-right:6px;"></i> ${escapeHtml(item.doc_title)}
                         </div>
                         <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
@@ -2380,7 +2380,7 @@
                                         <i class="fas ${n.icon || 'fa-triangle-exclamation'}"></i>
                                     </div>
                                     <div>
-                                        <div style="font-weight: 700; font-size: 0.92rem; color: #fecdd3;">${n.title}</div>
+                                        <div style="font-weight: 600; font-size: 0.92rem; color: #fecdd3;">${n.title}</div>
                                         <div style="font-size: 0.8rem; color: var(--text-secondary);">${n.description}</div>
                                     </div>
                                 </div>
@@ -2432,9 +2432,9 @@
                         <td><strong>${doc.title || 'Untitled'}</strong></td>
                         <td><span class="badge badge-blue">${doc.subject || doc.category}</span></td>
                         <td>${doc.views}</td>
-                        <td><span style="color: #34d399; font-weight: bold;"><i class="fa-solid fa-heart" style="color:#ec4899; margin-right:4px;"></i> ${doc.likes}</span></td>
+                        <td><span style="color: #34d399; font-weight: 600;"><i class="fa-solid fa-heart" style="color:#ec4899; margin-right:4px;"></i> ${doc.likes}</span></td>
                         <td><span class="badge badge-loved">${doc.like_ratio}%</span></td>
-                        <td><a href="/resource/${doc.id}" target="_blank" class="action-link">View ↗</a></td>
+                        <td><a href="/resources/${doc.id}" target="_blank" class="action-link">View ↗</a></td>
                     </tr>
                 `).join('');
             } else {
@@ -2450,7 +2450,7 @@
                         <td>${doc.views}</td>
                         <td><span style="color: #f87171;"><i class="fa-solid fa-heart-crack" style="color:#f87171; margin-right:4px;"></i> 0</span></td>
                         <td><span class="badge badge-warn">${doc.status_note}</span></td>
-                        <td><a href="/resource/${doc.id}" target="_blank" class="action-link">Inspect ↗</a></td>
+                        <td><a href="/resources/${doc.id}" target="_blank" class="action-link">Inspect ↗</a></td>
                     </tr>
                 `).join('');
             } else {
@@ -2565,7 +2565,7 @@
             container.innerHTML = `
                 <div style="text-align: center; padding: 3rem; color: var(--text-secondary);">
                     <i class="far fa-folder-open fa-3x" style="margin-bottom: 1rem; color: var(--text-muted);"></i>
-                    <p style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary);">No documents match current filters</p>
+                    <p style="font-weight: 600; font-size: 1.1rem; color: var(--text-primary);">No documents match current filters</p>
                 </div>
             `;
             return;
@@ -2649,7 +2649,7 @@
                 container.innerHTML = `
                     <div style="text-align: center; padding: 4rem; color: var(--text-secondary);">
                         <i class="far fa-folder-open fa-3x" style="margin-bottom: 1rem; color: var(--text-muted);"></i>
-                        <p style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary);"><i class="fa-solid fa-circle-check" style="color:#10b981; margin-right:6px;"></i> Moderation queue is all clear!</p>
+                        <p style="font-weight: 600; font-size: 1.1rem; color: var(--text-primary);"><i class="fa-solid fa-circle-check" style="color:#10b981; margin-right:6px;"></i> Moderation queue is all clear!</p>
                         <p style="font-size: 0.9rem; color: var(--text-secondary);">All uploaded question papers and notes have been reviewed.</p>
                     </div>
                 `;
@@ -2808,7 +2808,7 @@
                             <div class="top-student-card">
                                 <span class="student-rank-badge">#${idx + 1} Top Contributor</span>
                                 <div class="student-avatar">${initial}</div>
-                                <div style="font-weight: 800; font-size: 1.05rem; margin-bottom: 2px;">${s.full_name || 'Student'}</div>
+                                <div style="font-weight: 600; font-size: 1.05rem; margin-bottom: 2px;">${s.full_name || 'Student'}</div>
                                 <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">${s.degree || 'Engineering'}</div>
                                 <div style="display: flex; justify-content: center; gap: 8px; font-size: 0.8rem;">
                                     <span class="badge badge-loved"><i class="fa-solid fa-star" style="color:#fbbf24; margin-right:4px;"></i> ${s.abhihub_score || s.reputation_score || 0} XP</span>
@@ -2839,13 +2839,13 @@
             const quota = (u.paper_quota_remaining !== undefined && u.paper_quota_remaining !== null) ? u.paper_quota_remaining : 19;
             return `
                 <div class="admin-user-card" id="user-card-${u.id}" onclick="selectAdminUser('${u.id}', '${u.full_name ? u.full_name.replace(/'/g, "\\'") : ''}', '${u.email || ''}', ${u.abhihub_score || u.reputation_score || 0}, ${u.students_helped || 0})">
-                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #4f46e5; color:white; display:flex; align-items:center; justify-content:center; font-weight:700;">${initial}</div>
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #4f46e5; color:white; display:flex; align-items:center; justify-content:center; font-weight: 600;">${initial}</div>
                     <div style="flex: 1; min-width: 0;">
-                        <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-primary);">${u.full_name || 'Student'}</div>
+                        <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-primary);">${u.full_name || 'Student'}</div>
                         <div style="font-size: 0.78rem; color: var(--text-secondary); display:flex; align-items:center; gap:0.5rem;">
                             <span>${u.degree || u.email || 'Student'}</span>
-                            <span style="color:#38bdf8; font-weight:700;"><i class="far fa-eye"></i> ${quota}</span>
-                            <span style="color:${u.ads_enabled ? '#f59e0b' : '#94a3b8'}; font-weight:700;">Ads: ${(u.ad_level || 'high').toUpperCase()} · ${u.ad_view_count || 0} views</span>
+                            <span style="color:#38bdf8; font-weight: 600;"><i class="far fa-eye"></i> ${quota}</span>
+                            <span style="color:${u.ads_enabled ? '#f59e0b' : '#94a3b8'}; font-weight: 600;">Ads: ${(u.ad_level || 'high').toUpperCase()} · ${u.ad_view_count || 0} views</span>
                         </div>
                     </div>
                     <span class="badge badge-loved">${u.abhihub_score || u.reputation_score || 0} XP</span>
@@ -3049,7 +3049,7 @@
                     uploadsBox.innerHTML = s.uploaded_files.map(f => `
                         <div style="padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between;">
                             <span style="color:var(--text-primary); font-weight:600;">${f.title}</span>
-                            <span style="color:#34d399; font-weight:700;"><i class="far fa-eye"></i> ${f.view_count || 0}</span>
+                            <span style="color:#34d399; font-weight: 600;"><i class="far fa-eye"></i> ${f.view_count || 0}</span>
                         </div>
                     `).join('');
                 } else {
@@ -3441,7 +3441,7 @@
             if (data.success && data.history && data.history.length > 0) {
                 container.innerHTML = data.history.map(h => `
                     <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 0.9rem;">
-                        <div style="font-weight:700; color:var(--text-primary); margin-bottom: 4px;">${h.title}</div>
+                        <div style="font-weight: 600; color:var(--text-primary); margin-bottom: 4px;">${h.title}</div>
                         <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom: 6px;">${h.message || h.body || ''}</div>
                         <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted);">
                             <span><i class="fas fa-check-double text-emerald-400"></i> ${h.type || 'Broadcast'}</span>
@@ -3506,17 +3506,27 @@
             const res = await fetch('/api/admin/contact-messages');
             const data = await res.json();
             if (data.success && data.messages && data.messages.length > 0) {
-                container.innerHTML = data.messages.map(m => `
+                container.innerHTML = data.messages.map(m => {
+                    const calTitle = encodeURIComponent(`AbhiHub Meeting: ${m.plan || m.subject || 'Enquiry'} - ${m.name || ''}`);
+                    const calDetails = encodeURIComponent(`Org: ${m.organization || '-'}\nPhone: ${m.phone || '-'}\nMode: ${m.meeting_mode || '-'}\nNotes: ${m.message || ''}`);
+                    const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${calTitle}&details=${calDetails}&add=${encodeURIComponent(m.email || '')}`;
+                    return `
                     <div style="background: rgba(255,255,255,0.03); border: var(--glass-border); border-radius:14px; padding:1.25rem;">
-                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
-                            <strong>${m.name || 'Student'}</strong>
-                            <span style="font-size:0.75rem; color:var(--text-muted);">${new Date(m.timestamp).toLocaleDateString()}</span>
+                        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:0.4rem;">
+                            <strong>${m.name || 'Requester'}${m.organization ? ' · ' + m.organization : ''}</strong>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">${new Date(m.timestamp).toLocaleString()}</span>
                         </div>
-                        <div style="font-size:0.85rem; color:#818cf8; margin-bottom:0.35rem;">${m.email || ''}</div>
-                        <div style="font-size:0.88rem; font-weight:700; margin-bottom:0.25rem;">${m.subject || 'Support Ticket'}</div>
-                        <p style="font-size:0.88rem; color:var(--text-secondary); margin:0;">${m.message}</p>
-                    </div>
-                `).join('');
+                        ${m.plan ? `<div style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 8px; border-radius:980px; background:rgba(99,102,241,0.15); color:#a5b4fc; margin-bottom:0.45rem;">${m.plan}</div>` : ''}
+                        <div style="font-size:0.84rem; color:#818cf8; margin-bottom:0.35rem;">${m.email || ''}${m.phone ? ' · ' + m.phone : ''}</div>
+                        ${m.meeting_time || m.meeting_mode ? `<div style="font-size:0.8rem; color:#34d399; margin-bottom:0.4rem;">📅 ${m.meeting_mode || 'Meeting'}${m.meeting_time ? ': ' + m.meeting_time.replace('T', ' ') : ''}</div>` : ''}
+                        <p style="font-size:0.88rem; color:var(--text-secondary); margin:0 0 0.75rem;">${m.message || ''}</p>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.78rem;">
+                            ${m.email ? `<a href="mailto:${m.email}?subject=${calTitle}" style="color:#60a5fa; text-decoration:none; font-weight:600;">Email</a>` : ''}
+                            ${m.phone ? `<a href="tel:${m.phone}" style="color:#34d399; text-decoration:none; font-weight:600;">Call</a>` : ''}
+                            <a href="${gcalUrl}" target="_blank" rel="noopener" style="color:#a78bfa; text-decoration:none; font-weight:600;">Schedule Google Meet ↗</a>
+                        </div>
+                    </div>`;
+                }).join('');
             } else {
                 container.innerHTML = `<div style="text-align:center; padding:3rem; color:var(--text-muted); grid-column:1/-1;">No feedback messages received yet.</div>`;
             }
@@ -3703,7 +3713,7 @@
                             ${sizeStr}
                         </td>
                         <td style="padding: 0.75rem;">
-                            <span style="font-weight: 700; color: ${statusColor}; text-transform: capitalize; font-size: 0.8rem;">
+                            <span style="font-weight: 600; color: ${statusColor}; text-transform: capitalize; font-size: 0.8rem;">
                                 &bull; ${adminEscapeHtml(f.status || 'unknown')}
                             </span>
                         </td>

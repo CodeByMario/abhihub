@@ -261,8 +261,13 @@
     _lastSyncTime: 0,
     async syncAll(force = false) {
       const now = Date.now();
-      if (!force && now - this._lastSyncTime < 60000) return;
+      let lastSync = this._lastSyncTime;
+      if (!lastSync) {
+        try { lastSync = Number(localStorage.getItem('abhihub_idb_last_sync') || 0); } catch (_) {}
+      }
+      if (!force && now - lastSync < 600000) return;
       this._lastSyncTime = now;
+      try { localStorage.setItem('abhihub_idb_last_sync', String(now)); } catch (_) {}
       try {
         const res = await fetch('/api/sync/versions', { headers: { 'Accept': 'application/json' } });
         if (!res.ok) return;

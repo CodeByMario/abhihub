@@ -121,8 +121,60 @@
     </div>
 </div>
 
+<!-- CHARTS GRID 2: FILE UPLOADS TREND & ACTIVITY -->
+<div class="dashboard-charts-grid" style="margin-top:1.5rem;">
+    <!-- Chart: File Uploads Per Day -->
+    <div class="data-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">File Uploads Per Day</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">Daily Documents</span>
+        </div>
+        <div style="height:260px; position:relative;">
+            <canvas id="uploadsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Upload Activity / Moderation Summary -->
+    <div class="data-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">Upload Activity</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);">In Selected Period</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:1.25rem; padding-top:1rem;">
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.35rem;">
+                    <span style="color:var(--text-secondary);"><i class="fas fa-file-upload"></i> Period Uploads</span>
+                    <strong style="color:var(--text-primary);" id="dispPeriodUploads">0</strong>
+                </div>
+                <div style="height:8px; background:var(--border-subtle); border-radius:4px; overflow:hidden;">
+                    <div style="height:100%; width:100%; background:var(--accent-emerald);"></div>
+                </div>
+            </div>
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.35rem;">
+                    <span style="color:var(--text-secondary);"><i class="fas fa-check-circle"></i> Approved / Published</span>
+                    <strong style="color:var(--text-primary);" id="dispApprovedUploads">0</strong>
+                </div>
+                <div style="height:8px; background:var(--border-subtle); border-radius:4px; overflow:hidden;">
+                    <div id="dispApprovedUploadsBar" style="height:100%; width:85%; background:var(--accent-sky);"></div>
+                </div>
+            </div>
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.35rem;">
+                    <span style="color:var(--text-secondary);"><i class="fas fa-clock"></i> Pending Review</span>
+                    <strong style="color:var(--text-primary);" id="dispPendingUploads">0</strong>
+                </div>
+                <div style="height:8px; background:var(--border-subtle); border-radius:4px; overflow:hidden;">
+                    <div id="dispPendingUploadsBar" style="height:100%; width:15%; background:var(--accent-amber);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 let revenueChartInstance = null;
+let uploadsChartInstance = null;
 let lastCachedTimestamp = null;
 let ageUpdateInterval = null;
 
@@ -214,8 +266,27 @@ async function loadDashboard(bypassCache = false) {
         document.getElementById('funnelPreviewsBar').style.width = pRatio + '%';
         document.getElementById('funnelPurchasesBar').style.width = bRatio + '%';
 
-        // Render Chart
+        // Render Charts
         renderRevenueChart(data.charts?.labels || [], data.charts?.revenue || []);
+        renderUploadsChart(data.charts?.labels || [], data.charts?.uploads || []);
+
+        // Upload Activity Summary
+        const upAct = (data.charts || {}).upload_activity || {};
+        const totalUps = upAct.total || (kpis.new_files || 0);
+        const approvedUps = upAct.approved || Math.max(0, totalUps - (kpis.pending_files || 0));
+        const pendingUps = upAct.pending || (kpis.pending_files || 0);
+        const periodUpsEl = document.getElementById('dispPeriodUploads');
+        if (periodUpsEl) periodUpsEl.textContent = totalUps;
+        const appUpsEl = document.getElementById('dispApprovedUploads');
+        if (appUpsEl) appUpsEl.textContent = approvedUps;
+        const pendUpsEl = document.getElementById('dispPendingUploads');
+        if (pendUpsEl) pendUpsEl.textContent = pendingUps;
+        const appRatio = Math.min(100, Math.round((approvedUps / Math.max(1, totalUps)) * 100));
+        const pendRatio = Math.min(100, Math.round((pendingUps / Math.max(1, totalUps)) * 100));
+        const appEl = document.getElementById('dispApprovedUploadsBar');
+        if (appEl) appEl.style.width = appRatio + '%';
+        const pendEl = document.getElementById('dispPendingUploadsBar');
+        if (pendEl) pendEl.style.width = pendRatio + '%';
     } catch (e) {
         showAdminToast('Network error loading dashboard', 'error');
     } finally {
@@ -256,6 +327,58 @@ function renderRevenueChart(labels, values) {
                     beginAtZero: true,
                     ticks: {
                         callback: val => '₹' + val
+                    },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function renderUploadsChart(labels, values) {
+    const ctx = document.getElementById('uploadsChart');
+    if (!ctx) return;
+    if (uploadsChartInstance) {
+        uploadsChartInstance.destroy();
+    }
+    uploadsChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Documents Uploaded',
+                data: values,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 3,
+                pointBackgroundColor: '#10b981'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            return `${ctx.raw} documents uploaded`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0,
+                        callback: val => val + ' docs'
                     },
                     grid: { color: 'rgba(255,255,255,0.05)' }
                 },

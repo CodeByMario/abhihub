@@ -107,7 +107,7 @@
 }
 
 /* ── Mobile List-to-Detail Pattern (< 768px) ── */
-@media (max-width: 768px) {
+@media (max-width: 734px) {
   .st-container {
     padding: 0.75rem 0.85rem 5.5rem;
   }
@@ -169,7 +169,7 @@
 
   .st-mobile-detail-title {
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--st-text-main, #1a202c);
   }
 

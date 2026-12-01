@@ -258,21 +258,24 @@
 
         document.addEventListener('click', onDocumentClick);
 
-        // Initial fetch + visibility-aware polling
+        // Initial fetch + visibility-aware polling (throttled to >= 2 min)
         if (window.__CURRENT_USER__ && window.__CURRENT_USER__.uid) {
-            fetchNotifications(true);
-            // Poll every 60s only when document is actively visible
+            var _lastNotifFetch = 0;
+            try { _lastNotifFetch = Number(sessionStorage.getItem('abhihub_notifs_ts') || 0); } catch (_) {}
+            var throttledFetch = function (silent) {
+                var now = Date.now();
+                if (now - _lastNotifFetch < 120000) return;
+                _lastNotifFetch = now;
+                try { sessionStorage.setItem('abhihub_notifs_ts', String(now)); } catch (_) {}
+                fetchNotifications(silent);
+            };
+            throttledFetch(true);
             _pollTimer = setInterval(function () {
-                if (!document.hidden) {
-                    fetchNotifications(true);
-                }
-            }, 60 * 1000);
+                if (!document.hidden) throttledFetch(true);
+            }, 180 * 1000);
 
-            // Refetch when user returns to tab after being hidden
             document.addEventListener('visibilitychange', function () {
-                if (!document.hidden) {
-                    fetchNotifications(false);
-                }
+                if (!document.hidden) throttledFetch(true);
             });
         }
 

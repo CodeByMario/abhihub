@@ -1,0 +1,138 @@
+{% set audience = 'college' %}
+{% set seo_title = 'AbhiHub for Colleges — Organized Academic Archive by Branch & Syllabus' %}
+{% set seo_description = 'Give every department a searchable archive of official syllabi, PYQs, and verified notes mapped to your university curriculum.' %}
+{% set seo_keywords = 'AbhiHub for colleges, university syllabus archive, college PYQ repository, department study portal, academic digital library' %}
+{% extends 'site/_audience_landing_base.html' %}
+
+{% block aud_hero %}
+<div class="aud-eyebrow">AbhiHub for Colleges &amp; Departments</div>
+<h1>One official academic library for your entire campus.</h1>
+<p class="aud-hero-sub">Organize PYQs, syllabi, lab manuals, and faculty notes by branch, semester, and subject code—zero IT setup required.</p>
+<div class="aud-cta-row">
+  <a href="/contact" class="aud-btn-primary">Partner With Us</a>
+  <a href="#pricing" class="aud-btn-secondary">See Campus Plans</a>
+</div>
+{% endblock %}
+
+{% block aud_story %}
+<div class="aud-sec-head">
+  <h2>Why colleges standardize on AbhiHub.</h2>
+  <p>Stop losing institutional knowledge every time a batch graduates.</p>
+</div>
+<div class="aud-grid-2">
+  <div class="aud-card">
+    <span class="aud-tag problem">Your Problem Today</span>
+    <h3>Fragmented department resources</h3>
+    <ul class="aud-list">
+      <li><strong>Lost archives:</strong> Past exam papers and lab manuals disappear when faculty or CRs change.</li>
+      <li><strong>Slow portals:</strong> Legacy college websites are hard to search on mobile and rarely updated.</li>
+      <li><strong>Repeated queries:</strong> Faculty and office staff answer the same "send syllabus/PYQ" requests daily.</li>
+    </ul>
+  </div>
+  <div class="aud-card">
+    <span class="aud-tag solution">How AbhiHub Solves It</span>
+    <h3>Curriculum-mapped campus hub</h3>
+    <ul class="aud-list">
+      <li><strong>Structured catalog:</strong> Every file maps to College → Department → Semester → Subject Code.</li>
+      <li><strong>Instant mobile search:</strong> Students find verified resources in seconds without login friction.</li>
+      <li><strong>Bulk onboarding:</strong> Upload archives in bulk and label them cleanly in Store Room.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_savings %}
+<div class="aud-sec-head">
+  <h2>What your college saves.</h2>
+  <p>Better student outcomes with zero maintenance burden.</p>
+</div>
+<div class="aud-grid-3">
+  <div class="aud-card">
+    <div class="aud-stat-val">₹0</div>
+    <div class="aud-stat-label">Server &amp; IT setup</div>
+    <p class="aud-stat-desc">Cloud hosting, fast search, and PDF streaming are handled for you out of the box.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">80%</div>
+    <div class="aud-stat-label">Fewer repeat requests</div>
+    <p class="aud-stat-desc">Students self-serve official syllabi, regulations, and past papers 24/7.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">1 Link</div>
+    <div class="aud-stat-label">Per department</div>
+    <p class="aud-stat-desc">Share one clean college directory URL across orientation, noticeboards, and LMS.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_faq %}
+<div class="aud-sec-head">
+  <h2>Questions answered before onboarding.</h2>
+  <p>Built for HODs, librarians, and student councils.</p>
+</div>
+<div class="aud-faq-list">
+  <details class="aud-faq-item" open>
+    <summary>How is our college listed and verified?</summary>
+    <p>We set up your college profile, branches, and official subject codes so all uploaded papers and syllabi appear under your verified college page.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Who controls what gets published under our college?</summary>
+    <p>Uploads go through status moderation, and designated faculty or student leads can edit metadata, hide outdated files, or feature official materials.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Does it work on low-end phones and campus Wi-Fi?</summary>
+    <p>Yes. AbhiHub is a lightweight PWA with cached navigation and fast streamed viewing—no heavy app download needed.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Can we migrate existing Google Drive folders?</summary>
+    <p>Yes. Bulk-upload your existing PDFs into Store Room and tag them by subject and year in minutes.</p>
+  </details>
+</div>
+{% endblock %}
+
+{% block aud_pricing %}
+<div class="aud-sec-head">
+  <h2>Simple campus pricing.</h2>
+  <p>90% cheaper than maintaining a custom college portal (₹25,000–₹1,00,000/yr).</p>
+</div>
+<div class="aud-grid-3">
+  <div class="aud-price-card">
+    <div class="aud-price-tier">Community Directory</div>
+    <div class="aud-price-amount">₹0</div>
+    <div class="aud-price-note">Student-contributed public listing</div>
+    <ul class="aud-list">
+      <li>Public college &amp; branch listing</li>
+      <li>Standard student view limits</li>
+      <li>Community-moderated uploads</li>
+      <li>Zero IT maintenance</li>
+    </ul>
+    <a href="/upload" class="aud-btn-secondary">Contribute Free</a>
+  </div>
+  <div class="aud-price-card featured">
+    <div class="aud-price-tier">Verified Department Hub · Most Popular</div>
+    <div class="aud-price-amount"><span class="aud-anchor">₹25,000</span> ₹2,999 <span style="font-size:15px; font-weight:400; color:var(--sk-glyph-gray-secondary);">/ yr</span></div>
+    <div class="aud-unit-reframe">Just ₹249 / month · 88% savings</div>
+    <div class="aud-price-note">Billed yearly · Less than ₹1/student/year</div>
+    <ul class="aud-list">
+      <li>Official verified department badge</li>
+      <li>Bulk archive &amp; Store Room import</li>
+      <li>Faculty metadata &amp; moderation controls</li>
+      <li>Protected streaming for internal notes</li>
+    </ul>
+    <a href="/contact?plan=Verified%20Department%20Hub" class="aud-btn-primary">Get Department Hub</a>
+  </div>
+  <div class="aud-price-card">
+    <div class="aud-price-tier">Full Campus Suite · Best Value</div>
+    <div class="aud-price-amount"><span class="aud-anchor">₹1,00,000</span> ₹7,999 <span style="font-size:15px; font-weight:400; color:var(--sk-glyph-gray-secondary);">/ yr</span></div>
+    <div class="aud-unit-reframe">Just ₹666 / month for the whole campus</div>
+    <div class="aud-price-note">All branches &amp; university syllabi included</div>
+    <ul class="aud-list">
+      <li>Complete regulation &amp; unit import</li>
+      <li>Drive/portal archive migration</li>
+      <li>Priority moderation &amp; support</li>
+      <li>Faculty admin onboarding</li>
+    </ul>
+    <a href="/contact?plan=Full%20Campus%20Suite" class="aud-btn-secondary">Talk to Team</a>
+  </div>
+</div>
+{% endblock %}

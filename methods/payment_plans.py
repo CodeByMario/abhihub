@@ -20,6 +20,27 @@ def is_payments_feature_enabled() -> bool:
 
 # Official Premium Plans
 PREMIUM_PLANS: Dict[str, Dict[str, Any]] = {
+    'monthly_pass': {
+        'id': 'monthly_pass',
+        'name': '1 Month Uninterrupted',
+        'amount_inr': 19,
+        'duration_seconds': 86400 * 30,  # 1 month
+        'description': '1-month uninterrupted access (zero cooling wait)'
+    },
+    'semester_pro': {
+        'id': 'semester_pro',
+        'name': '1 Semester (6 Months)',
+        'amount_inr': 49,
+        'duration_seconds': 86400 * 180,  # 6 months
+        'description': 'Full semester (6 months) uninterrupted access'
+    },
+    'yearly_pro': {
+        'id': 'yearly_pro',
+        'name': '1 Year Uninterrupted',
+        'amount_inr': 99,
+        'duration_seconds': 86400 * 365,  # 1 year
+        'description': 'Full year uninterrupted access'
+    },
     'day_pass': {
         'id': 'day_pass',
         'name': 'Day Pass',
@@ -34,13 +55,6 @@ PREMIUM_PLANS: Dict[str, Dict[str, Any]] = {
         'duration_seconds': 86400 * 7,  # 7 days
         'description': '7-day exam crunch access'
     },
-    'semester_pro': {
-        'id': 'semester_pro',
-        'name': 'Semester Pro',
-        'amount_inr': 199,
-        'duration_seconds': 86400 * 180,  # ~6 months
-        'description': 'Complete semester pro access'
-    }
 }
 
 FAIR_USE_POLICY = {
@@ -73,8 +87,8 @@ def is_user_premium(profile_or_user: Any) -> Tuple[bool, Optional[str]]:
         return False, None
 
     data = profile_or_user if isinstance(profile_or_user, dict) else getattr(profile_or_user, '__dict__', {})
-    tier = data.get('tier') or ('premium' if data.get('is_premium') else 'free')
-    until_str = data.get('premium_until')
+    tier = data.get('subscription_tier') or data.get('tier') or ('premium' if data.get('is_premium') else 'free')
+    until_str = data.get('subscription_expires_at') or data.get('premium_until')
 
     if tier != 'premium' and not data.get('is_premium'):
         return False, until_str
@@ -143,9 +157,8 @@ def fulfill_premium_subscription(
     if client:
         try:
             client.table('profiles').update({
-                'is_premium': True,
-                'tier': 'premium',
-                'premium_until': premium_until
+                'subscription_tier': 'premium',
+                'subscription_expires_at': premium_until
             }).eq('id', user_id).execute()
         except Exception as db_err:
             logger.error("[PAYMENTS] Supabase profile update error: %s", db_err)

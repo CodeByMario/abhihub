@@ -74,7 +74,7 @@
 
   .cs-title {
     font-size: clamp(1.8rem, 3.2vw, 2.3rem);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.03em;
     color: var(--apple-text);
     margin: 0 0 0.65rem;
@@ -132,7 +132,7 @@
 
   .cs-seg-counter {
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     padding: 2px 7px;
     border-radius: var(--radius-pill);
     background: var(--apple-blue-subtle);
@@ -620,7 +620,7 @@
   }
   .cs-price-pill {
     font-size: 11.5px;
-    font-weight: 700;
+    font-weight: 600;
     padding: 3px 9px;
     border-radius: var(--radius-pill);
     letter-spacing: 0.02em;
@@ -996,11 +996,11 @@
                 <span class="cs-meta-tag"><i class="fa-regular fa-file"></i> {{ note.file_type or 'PDF' }}</span>
               </div>
               <div class="cs-file-actions">
-                {% set direct_url = request.host_url ~ 'resource/' ~ note.id %}
+                {% set direct_url = request.host_url ~ 'resources/' ~ note.id %}
                 <button type="button" class="cs-action-btn copy" onclick="copyToClipboard('{{ direct_url }}', this)">
                   <i class="fa-regular fa-copy"></i> Copy Link
                 </button>
-                <a href="/resource/{{ note.id }}" target="_blank" class="cs-action-btn view">
+                <a href="/resources/{{ note.id }}" target="_blank" class="cs-action-btn view">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i> Open
                 </a>
               </div>

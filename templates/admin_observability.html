@@ -7,10 +7,10 @@
   .obs-wrap { max-width: 1440px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
   .obs-head, .obs-toolbar, .incident-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
   .obs-head { margin-bottom:1.25rem; padding-bottom:1.25rem; border-bottom:1px solid var(--border-subtle); }
-  .obs-title { font-size:1.8rem; font-weight:800; display:flex; align-items:center; gap:.65rem; }
+  .obs-title { font-size:1.8rem; font-weight: 600; display:flex; align-items:center; gap:.65rem; }
   .obs-title i { color:var(--accent-indigo); }
   .obs-subtitle, .muted { color:var(--text-secondary); font-size:.9rem; }
-  .obs-status { display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .7rem; border-radius:999px; background:rgba(16,185,129,.12); color:var(--accent-emerald); font-size:.76rem; font-weight:700; border:1px solid rgba(16,185,129,.22); }
+  .obs-status { display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .7rem; border-radius:999px; background:rgba(16,185,129,.12); color:var(--accent-emerald); font-size:.76rem; font-weight: 600; border:1px solid rgba(16,185,129,.22); }
   .obs-status-dot { width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
   .obs-btn, .obs-select, .obs-input { border:1px solid var(--border-subtle); border-radius:9px; background:var(--bg-card); color:var(--text-primary); padding:.55rem .8rem; }
   .obs-btn { cursor:pointer; font-weight:600; }
@@ -19,7 +19,7 @@
   .obs-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin-bottom:1.25rem; }
   .obs-card { background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:14px; padding:1.1rem; box-shadow:var(--card-shadow); position:relative; overflow:hidden; }
   .obs-card::after { content:""; position:absolute; width:80px; height:80px; right:-28px; bottom:-32px; border-radius:50%; background:var(--accent-indigo-glow); }
-  .obs-value { font-size:1.8rem; font-weight:800; margin-top:.3rem; }
+  .obs-value { font-size:1.8rem; font-weight: 600; margin-top:.3rem; }
   .obs-label { color:var(--text-secondary); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; }
   .obs-trend { color:var(--accent-emerald); font-size:.75rem; margin-top:.35rem; }
   .obs-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr); gap:1.25rem; align-items:start; }
@@ -30,10 +30,10 @@
   .incident { border:1px solid var(--border-subtle); border-left:4px solid var(--accent-sky); border-radius:10px; padding:.9rem; }
   .incident.critical { border-left-color:var(--accent-rose); }
   .incident.high { border-left-color:var(--accent-amber); }
-  .incident-title { font-weight:700; }
+  .incident-title { font-weight: 600; }
   .incident-meta { color:var(--text-secondary); font-size:.78rem; margin-top:.3rem; }
   .incident-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.7rem; }
-  .pill { display:inline-block; border-radius:999px; padding:.18rem .55rem; font-size:.72rem; font-weight:700; text-transform:uppercase; background:var(--pill-bg); }
+  .pill { display:inline-block; border-radius:999px; padding:.18rem .55rem; font-size:.72rem; font-weight: 600; text-transform:uppercase; background:var(--pill-bg); }
   .empty { color:var(--text-secondary); padding:1rem 0; }
   .slo-row { display:grid; grid-template-columns:1fr auto; gap:.5rem; padding:.65rem 0; border-bottom:1px solid var(--border-subtle); }
   .slo-row:last-child { border-bottom:0; }
@@ -45,11 +45,11 @@
   .bar-fill.medium { background:var(--accent-sky); }
   .rule-row { padding:.75rem 0; border-bottom:1px solid var(--border-subtle); }
   .rule-row:last-child { border-bottom:0; }
-  .rule-name { font-weight:700; font-size:.85rem; }
+  .rule-name { font-weight: 600; font-size:.85rem; }
   .rule-meta { color:var(--text-secondary); font-size:.75rem; margin-top:.25rem; }
   .health-list { display:grid; gap:.65rem; margin-top:1rem; }
   .health-row { display:flex; justify-content:space-between; gap:1rem; padding:.65rem .75rem; border-radius:9px; background:var(--pill-bg); font-size:.8rem; }
-  .health-ok { color:var(--accent-emerald); font-weight:700; }
+  .health-ok { color:var(--accent-emerald); font-weight: 600; }
   .metrics-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:.7rem; margin-top:1rem; }
   .metric-mini { padding:.75rem; border-radius:10px; background:var(--pill-bg); }
   .metric-mini strong { display:block; font-size:1.05rem; margin-top:.2rem; }

@@ -107,14 +107,25 @@ def webhook_cloudinary_upload():
     if not _is_safe_storage_url(secure_url):
         return jsonify({'success': False, 'message': 'Invalid storage URL'}), 400
 
-    thread = threading.Thread(
-        target=_async_compress_and_update,
-        args=(public_id, secure_url, resource_type, filename)
+    from methods.event_queue import register_handler, emit_event
+    register_handler(
+        'cloudinary.compress',
+        lambda p: _async_compress_and_update(
+            p['public_id'], p['secure_url'], p.get('resource_type', 'raw'), p.get('filename', '')
+        ),
     )
-    thread.daemon = True
-    thread.start()
-    
-    return jsonify({'success': True, 'message': 'Async compression queued'}), 200
+    res = emit_event(
+        'cloudinary.compress',
+        {
+            'public_id': public_id,
+            'secure_url': secure_url,
+            'resource_type': resource_type,
+            'filename': filename,
+        },
+        idempotency_key=f"cloudinary.compress:{public_id}",
+    )
+
+    return jsonify({'success': True, 'message': 'Async compression queued', 'event_id': res.get('event_id'), 'duplicate': res.get('duplicate', False)}), 200
 
 
 # ─── Razorpay & Order Fulfillment ──────────────────────────────────────────
@@ -221,7 +232,6 @@ def fulfill_order_transaction(order_id: str, verified_amount: float, doc_id: str
 
     return True
 
-_fulfill_phonepe_transaction = fulfill_order_transaction
 
 
 @webhooks_bp.route('/api/payments/webhook', methods=['POST'])

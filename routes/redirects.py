@@ -38,8 +38,6 @@ STATIC_REDIRECTS = {
     '/register': '/signup',
     '/show_rank': '/leaderboard',
     '/dashboard/': '/dashboard',
-    '/pyq_landing': '/college',
-    '/pyq': '/college',
 
     # Phase 4.2 Naming cleanups
     '/UHV': '/uhv',

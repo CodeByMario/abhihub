@@ -6,12 +6,21 @@
 (function () {
   'use strict';
 
-  const BATCH_INTERVAL_MS = 4000;
+  const BATCH_INTERVAL_MS = 30000;
   const MAX_QUEUE_SIZE = 15;
   const ENDPOINT = '/api/telemetry/track';
+  const STORAGE_KEY = 'abhihub_telemetry_queue';
 
   let _eventQueue = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) _eventQueue = saved.slice(-MAX_QUEUE_SIZE);
+  } catch (_) {}
   let _flushTimer = null;
+
+  function saveQueue() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(_eventQueue.slice(-MAX_QUEUE_SIZE))); } catch (_) {}
+  }
 
   // 1. Device Telemetry Identification
   function getDeviceTelemetry() {
@@ -61,6 +70,7 @@
   function flushEvents() {
     if (_eventQueue.length === 0) return;
     const batch = _eventQueue.splice(0, MAX_QUEUE_SIZE);
+    saveQueue();
     const payload = JSON.stringify({ events: batch });
 
     if (navigator.sendBeacon) {
@@ -104,6 +114,7 @@
     if (_eventQueue.length >= MAX_QUEUE_SIZE) {
       flushEvents();
     } else {
+      saveQueue();
       scheduleFlush();
     }
   };
@@ -186,7 +197,7 @@
 
     // Delegated click for search results vs close
     document.addEventListener('click', function (e) {
-      if (e.target.closest('.search-result-item, .search-card, a[href^="/resource/"]')) {
+      if (e.target.closest('.search-result-item, .search-card, a[href^="/resource/"], a[href^="/resources/"]')) {
         window.completeFeatureIntent('search');
       }
       if (e.target.closest('.close-search, .search-backdrop, [data-dismiss="search"]')) {

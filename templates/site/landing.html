@@ -2,1972 +2,1020 @@
 {% set disable_ads = true %}
 {% extends 'p_struct.html' %}
 
-{% block page_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-{% endblock %}
-
 {% block content %}
 <style>
-  /* ─── Apple Design Tokens & System Variables ──────────────────────── */
-  :root {
-    --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    --apple-font-display: "Space Grotesk", var(--apple-font);
-    
-    --apple-blue: #0071E3;
-    --apple-blue-hover: #0077ED;
-    --apple-blue-subtle: rgba(0, 113, 227, 0.08);
-    --apple-dark: #1D1D1F;
-    --apple-gray: #6E6E73;
-    --apple-light-gray: #86868B;
-    --apple-bg: #FFFFFF;
-    --apple-surface: #F5F5F7;
-    --apple-surface-card: #FFFFFF;
-    --apple-border: rgba(0, 0, 0, 0.08);
-    --apple-border-subtle: rgba(0, 0, 0, 0.04);
-    --apple-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    --apple-shadow-hover: 0 12px 36px rgba(0, 0, 0, 0.08);
-
-    --radius-pill: 980px;
-    --radius-card: 18px;
-    --radius-small: 12px;
-    --radius-badge: 999px;
-
-    --mint-emerald: #059669;
-    --mint-wash: rgba(5, 150, 105, 0.08);
+  /* ─── Landing Page Layout (Apple-landing page.html Archetype) ───── */
+  .landing-hero {
+    padding: 96px 0 72px;
+    text-align: center;
+    background-color: var(--sk-body-background-color);
   }
-
-  :root[data-theme="light"], [data-theme="light"] {
-    --apple-dark: #1D1D1F;
-    --apple-gray: #6E6E73;
-    --apple-light-gray: #86868B;
-    --apple-bg: #FFFFFF;
-    --apple-surface: #F5F5F7;
-    --apple-surface-card: #FFFFFF;
-    --apple-border: rgba(0, 0, 0, 0.08);
-    --apple-border-subtle: rgba(0, 0, 0, 0.04);
-    --apple-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    --apple-shadow-hover: 0 12px 36px rgba(0, 0, 0, 0.08);
-    --apple-blue-subtle: rgba(0, 113, 227, 0.08);
-  }
-
-  :root[data-theme="dark"], [data-theme="dark"], .dark {
-    --apple-dark: #F5F5F7;
-    --apple-gray: #A1A1A6;
-    --apple-light-gray: #6E6E73;
-    --apple-bg: #000000;
-    --apple-surface: #121214;
-    --apple-surface-card: #1C1C1E;
-    --apple-border: rgba(255, 255, 255, 0.12);
-    --apple-border-subtle: rgba(255, 255, 255, 0.06);
-    --apple-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-    --apple-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.6);
-    --apple-blue-subtle: rgba(0, 113, 227, 0.18);
-    --mint-wash: rgba(16, 185, 129, 0.15);
-    --mint-emerald: #34D399;
-  }
-
-  /* ─── Apple Physics & Mathematical Smooth Scrolling ───────────── */
-  html {
-    scroll-behavior: smooth;
-    scroll-padding-top: calc(48px + var(--strip-h, 0px) + 1.25rem);
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Apple Deceleration Easing (cubic-bezier(0.16, 1, 0.3, 1)) */
-  .apple-scroll-reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
-  }
-
-  .apple-scroll-reveal.is-visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-    .apple-scroll-reveal {
-      opacity: 1 !important;
-      transform: none !important;
-      transition: none !important;
+  @media (max-width: 734px) {
+    .landing-hero {
+      padding: 64px 0 48px;
     }
   }
-
-  /* ─── Edge-to-Edge Full-Screen Reset ────────────────────────────── */
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    max-width: 100vw !important;
+  .landing-hero-eyebrow {
+    color: var(--sk-glyph-gray-secondary);
+    margin-bottom: 12px;
   }
-
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    gap: 0 !important;
+  .landing-hero-title {
+    max-width: 900px;
+    margin: 0 auto 16px;
   }
-
-  /* ─── Global Reset & Structure ─────────────────────────────────── */
-  .apple-shell {
-    font-family: var(--apple-font);
-    background-color: var(--apple-bg);
-    color: var(--apple-dark);
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    min-height: 100vh;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-
-  .section-hero,
-  .section-disciplines,
-  .section-recent,
-  .section-creator,
-  .section-values,
-  .section-origin,
-  .section-cta-banner {
-    width: 100%;
-    margin-left: 0;
-    margin-right: 0;
-  }
-
-  .apple-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 1.5rem;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  /* ─── Apple Typography System ─────────────────────────────────── */
-  .apple-headline {
-    font-size: clamp(2.8rem, 6vw, 4.5rem);
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    color: var(--apple-dark);
-    margin: 0 0 1rem;
-  }
-
-  .apple-subhead {
-    font-size: clamp(1.15rem, 2vw, 1.35rem);
-    font-weight: 400;
-    line-height: 1.42;
-    color: var(--apple-gray);
+  .landing-hero-sub {
     max-width: 680px;
-    margin: 0 auto 2rem;
+    margin: 0 auto 28px;
+    color: var(--sk-glyph-gray-secondary);
   }
-
-  .apple-section-header {
-    text-align: center;
-    max-width: 720px;
-    margin: 0 auto 3.5rem;
-  }
-
-  .apple-eyebrow {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--apple-blue);
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    margin-bottom: 0.5rem;
-    display: inline-block;
-  }
-
-  .apple-section-title {
-    font-size: clamp(2rem, 3.8vw, 2.75rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    color: var(--apple-dark);
-    margin: 0 0 0.85rem;
-  }
-
-  .apple-section-desc {
-    font-size: 1.1rem;
-    color: var(--apple-gray);
-    line-height: 1.5;
-    margin: 0;
-  }
-
-  /* ─── Apple Button System ──────────────────────────────────────── */
-  .btn-apple-primary {
-    display: inline-flex;
-    align-items: center;
+  .landing-cta-row {
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0.75rem 1.65rem;
-    background: var(--apple-blue);
-    color: #ffffff !important;
-    font-size: 0.95rem;
-    font-weight: 600;
-    border-radius: var(--radius-pill);
-    text-decoration: none;
-    border: none;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    gap: 14px;
+    margin-bottom: 36px;
   }
 
-  .btn-apple-primary:hover {
-    background: var(--apple-blue-hover);
-    transform: scale(1.02);
-    box-shadow: 0 6px 20px rgba(0, 113, 227, 0.35);
-  }
-
-  .btn-apple-secondary {
-    display: inline-flex;
+  /* Instant Search Bar */
+  .landing-search-form {
+    max-width: 680px;
+    margin: 0 auto 24px;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0.75rem 1.65rem;
-    background: transparent;
-    color: var(--apple-blue) !important;
-    font-size: 0.95rem;
-    font-weight: 600;
-    border-radius: var(--radius-pill);
-    text-decoration: none;
-    border: 1.5px solid var(--apple-blue);
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .btn-apple-secondary:hover {
-    background: var(--apple-blue-subtle);
-    transform: scale(1.02);
-  }
-
-  /* ─── Hero Instant Search & College Badges ─────────────────────── */
-  .hero-search-form {
-    max-width: 580px;
-    margin: 0 auto 1.75rem;
-    background: var(--apple-surface-card);
-    border: 1.5px solid var(--apple-border);
-    border-radius: var(--radius-pill);
+    gap: 10px;
     padding: 6px 6px 6px 18px;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border-radius: var(--sk-button-border-radius);
+    background-color: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    transition: border-color 150ms var(--sk-ease-ui), box-shadow 150ms var(--sk-ease-ui);
   }
-
-  .hero-search-form:focus-within {
-    border-color: var(--apple-blue);
-    box-shadow: 0 6px 24px rgba(0, 113, 227, 0.18);
-    transform: translateY(-1px);
+  .landing-search-form:focus-within {
+    border-color: var(--sk-focus-color);
+    box-shadow: var(--sk-pill-focus-ring);
   }
-
-  .search-input-icon {
-    color: var(--apple-gray);
-    flex-shrink: 0;
-  }
-
-  .hero-search-input {
+  .landing-search-input {
     flex: 1;
-    border: none;
-    background: transparent;
-    font-family: var(--apple-font);
-    font-size: 0.95rem;
-    color: var(--apple-dark);
-    outline: none;
     min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sk-body-text-color);
+    font-family: var(--sk-font-text);
+    font-size: 17px;
+    outline: none;
+  }
+  .landing-search-input:focus,
+  .landing-search-input:focus-visible {
+    outline: none;
+  }
+  .landing-search-input::placeholder {
+    color: var(--sk-glyph-gray-secondary);
   }
 
-  .hero-search-input::placeholder {
-    color: var(--apple-light-gray);
-  }
-
-  .hero-search-submit {
-    display: inline-flex;
+  /* Verified Colleges Quick Strip */
+  .landing-colleges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
-    gap: 0.35rem;
-    background: var(--apple-blue);
+    gap: 8px;
+    margin-bottom: 48px;
+  }
+  .landing-college-pill {
+    padding: 5px 12px;
+    border-radius: var(--sk-button-border-radius);
+    background-color: var(--sk-fill-tertiary);
+    color: var(--sk-glyph-gray-secondary-alt);
+    text-decoration: none;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    transition: background 120ms linear, color 120ms linear;
+  }
+  .landing-college-pill:hover {
+    background-color: var(--sk-fill-blue);
     color: #ffffff;
-    border: none;
-    padding: 0.65rem 1.25rem;
-    border-radius: var(--radius-pill);
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease;
+    border-color: transparent;
   }
 
-  .hero-search-submit:hover {
-    background: var(--apple-blue-hover);
-  }
-
-  .hero-colleges-strip {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-bottom: 3.5rem;
-    font-size: 0.85rem;
-  }
-
-  .colleges-strip-label {
-    color: var(--apple-gray);
-    font-weight: 500;
-  }
-
-  .colleges-pills-wrap {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .college-apple-pill {
-    display: inline-block;
-    padding: 0.3rem 0.75rem;
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-pill);
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--apple-dark);
-    text-decoration: none;
-    transition: all 0.15s ease;
-  }
-
-  .college-apple-pill:hover {
-    border-color: var(--apple-blue);
-    color: var(--apple-blue);
-    transform: scale(1.03);
-  }
-
-  /* ─── 1. Hero Showcase Section ─────────────────────────────────── */
-  .section-hero {
-    padding: 2.75rem 0 3.75rem;
-    text-align: center;
-    position: relative;
-    background: radial-gradient(circle at 50% 0%, var(--apple-blue-subtle) 0%, transparent 65%), var(--apple-bg);
-  }
-
-  .hero-badge-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 1rem;
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-badge);
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--apple-dark);
-    margin-bottom: 1.75rem;
-  }
-
-  .hero-badge-dot {
-    width: 8px;
-    height: 8px;
-    background: var(--mint-emerald);
-    border-radius: 50%;
-  }
-
-  .hero-actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 2.25rem;
-  }
-
-  /* ── Apple Choice Architecture: User Intent Cards (Playbook Rules 1, 3, 4 & 8) ── */
-  .hero-intent-showcase {
+  /* Interactive Product Showcase Canvas */
+  .showcase-canvas {
     max-width: 1040px;
-    margin: 0 auto 3rem;
-  }
-
-  .intent-showcase-kicker {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--apple-blue);
-    margin-bottom: 1.25rem;
-    text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-
-  .intent-showcase-kicker::before,
-  .intent-showcase-kicker::after {
-    content: "";
-    height: 1px;
-    width: 36px;
-    background: var(--apple-border);
-  }
-
-  .hero-intent-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    text-align: left;
-  }
-
-  @media (max-width: 860px) {
-    .hero-intent-grid {
-      grid-template-columns: 1fr;
-      gap: 14px;
-      margin-bottom: 2rem;
-    }
-  }
-
-  .intent-card {
-    background: var(--apple-surface-card);
-    border: 1px solid var(--apple-border);
-    border-radius: 20px;
-    padding: 1.65rem 1.45rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    text-decoration: none;
-    color: var(--apple-dark);
-    box-shadow: var(--apple-shadow);
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .intent-card:hover {
-    transform: translateY(-4px) scale(1.01);
-    box-shadow: var(--apple-shadow-hover);
-    border-color: var(--apple-blue);
-  }
-
-  .intent-card-earn {
-    background: linear-gradient(180deg, var(--apple-surface-card) 0%, rgba(5, 150, 105, 0.04) 100%);
-    border-color: rgba(5, 150, 105, 0.25);
-  }
-
-  [data-theme="dark"] .intent-card-earn {
-    background: linear-gradient(180deg, var(--apple-surface-card) 0%, rgba(16, 185, 129, 0.08) 100%);
-    border-color: rgba(16, 185, 129, 0.35);
-  }
-
-  .intent-card-earn:hover {
-    border-color: var(--mint-emerald);
-  }
-
-  .intent-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.15rem;
-    gap: 0.5rem;
-  }
-
-  .intent-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 0.28rem 0.65rem;
-    border-radius: var(--radius-pill);
-    background: var(--apple-surface);
-    color: var(--apple-gray);
-  }
-
-  .intent-pill-pyq {
-    background: rgba(0, 113, 227, 0.08);
-    color: #0071E3;
-  }
-
-  [data-theme="dark"] .intent-pill-pyq {
-    background: rgba(0, 113, 227, 0.2);
-    color: #60a5fa;
-  }
-
-  .intent-pill-notes {
-    background: rgba(99, 102, 241, 0.08);
-    color: #6366f1;
-  }
-
-  [data-theme="dark"] .intent-pill-notes {
-    background: rgba(99, 102, 241, 0.2);
-    color: #a5b4fc;
-  }
-
-  .intent-pill-earn {
-    background: var(--mint-wash);
-    color: var(--mint-emerald);
-  }
-
-  .intent-stat {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--apple-light-gray);
-  }
-
-  .intent-stat-highlight {
-    color: var(--mint-emerald);
-    font-weight: 700;
-  }
-
-  .intent-card-title {
-    font-size: 1.55rem;
-    font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -0.028em;
-    color: var(--apple-dark);
-    margin: 0 0 0.65rem;
-  }
-
-  .intent-card-sub {
-    font-size: 0.84rem;
-    font-weight: 400;
-    line-height: 1.55;
-    color: var(--apple-gray);
-    margin: 0 0 1.5rem;
-    flex-grow: 1;
-  }
-
-  .intent-card-footer {
-    padding-top: 0.25rem;
-  }
-
-  .intent-cta-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--apple-blue);
-    transition: transform 0.15s ease;
-  }
-
-  .intent-card:hover .intent-cta-pill {
-    transform: translateX(4px);
-  }
-
-  .intent-cta-earn {
-    color: var(--mint-emerald);
-  }
-
-  /* Product Showcase Canvas (Apple Playbook Rules 3, 6, 18, 24 & 25) */
-  .hero-showcase-canvas {
-    max-width: 980px;
     margin: 0 auto;
-    background: var(--apple-surface-card);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-card);
-    box-shadow: var(--apple-shadow-hover);
-    padding: 1.5rem;
+    border-radius: var(--sk-tile-border-radius);
+    background-color: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    box-shadow: var(--sk-tile-box-shadow);
+    overflow: hidden;
     text-align: left;
-    position: relative;
-    transition: background-color 0.25s ease, border-color 0.25s ease;
   }
-
-  .showcase-header {
+  .showcase-bar {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--apple-border);
-    margin-bottom: 1.5rem;
-    gap: 0.75rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 24px;
+    background-color: var(--sk-fill-secondary);
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
   .showcase-dots {
     display: flex;
-    gap: 6px;
+    gap: 7px;
   }
-
-  .showcase-dot {
-    width: 11px;
-    height: 11px;
+  .showcase-dots span {
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: var(--apple-border);
+    background-color: var(--sk-fill-gray-tertiary);
   }
-
   .showcase-tabs {
     display: flex;
-    gap: 0.35rem;
-    background: var(--apple-surface);
-    padding: 4px;
-    border-radius: var(--radius-pill);
+    gap: 6px;
+    flex-wrap: wrap;
   }
-
   .showcase-tab {
-    padding: 0.45rem 1.05rem;
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--apple-gray);
-    border-radius: var(--radius-pill);
+    border: 0;
     background: transparent;
-    border: none;
+    color: var(--sk-glyph-gray-secondary);
+    font-family: var(--sk-font-text);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: var(--sk-button-border-radius);
     cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.2s ease;
+    transition: background 120ms linear, color 120ms linear;
   }
-
   .showcase-tab.active {
-    background: var(--apple-surface-card);
-    color: var(--apple-dark);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    background-color: var(--sk-fill-blue);
+    color: #ffffff;
   }
-
-  .showcase-preview-body {
+  .showcase-body {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.75rem;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 32px;
+    padding: 36px;
     align-items: center;
   }
-
-  .preview-doc-card {
-    background: var(--apple-surface);
-    border-radius: var(--radius-small);
-    padding: 1.5rem;
-    border: 1px solid var(--apple-border-subtle);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+  @media (max-width: 833px) {
+    .showcase-body {
+      grid-template-columns: 1fr;
+      padding: 24px;
+    }
   }
-
-  .preview-doc-title {
-    font-size: 1.35rem;
-    font-weight: 800;
-    line-height: 1.22;
-    letter-spacing: -0.02em;
-    margin: 0.65rem 0 0.35rem;
-    color: var(--apple-dark);
+  .showcase-doc-card {
+    background-color: var(--sk-fill);
+    border-radius: var(--sk-tile-border-radius-large);
+    padding: 28px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
-  .preview-doc-meta {
-    font-size: 0.86rem;
-    color: var(--apple-gray);
-    margin-bottom: 1.25rem;
-    line-height: 1.4;
-  }
-
-  .preview-doc-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--mint-emerald);
-    background: var(--mint-wash);
-    padding: 0.25rem 0.65rem;
-    border-radius: var(--radius-pill);
-    align-self: flex-start;
-  }
-
-  .preview-doc-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--apple-border-subtle);
-  }
-
-  .preview-doc-subtext {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--apple-gray);
-  }
-
-  .preview-doc-btn {
-    min-height: 38px;
-    padding: 0.45rem 1.15rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    white-space: nowrap;
-    border-radius: var(--radius-pill);
-    flex-shrink: 0;
-  }
-
-  .preview-features-list {
+  .showcase-feature-list {
     list-style: none;
-    padding: 0;
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1.15rem;
+    padding: 0;
+    display: grid;
+    gap: 18px;
   }
-
-  .preview-feature-item {
+  .showcase-feature-item {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
-    gap: 0.85rem;
   }
-
-  .preview-feature-icon-wrap {
+  .showcase-check {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--apple-blue-subtle);
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    margin-top: 1px;
+    background-color: var(--sk-blue-subtle);
+    color: var(--sk-body-link-color);
   }
 
-  .preview-feature-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--apple-blue);
+  /* ─── 2-Column Bento Promo Grid (.section-promo) ─────────────────── */
+  .section-promo {
+    padding: var(--sk-promo-tile-gap);
+    background-color: var(--sk-body-background-color);
   }
-
-  .preview-feature-content {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .preview-feature-title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--apple-dark);
-    margin: 0 0 0.15rem;
-    line-height: 1.3;
-  }
-
-  .preview-feature-desc {
-    font-size: 0.84rem;
-    color: var(--apple-gray);
-    line-height: 1.45;
-    margin: 0;
-  }
-
-  /* Mobile Experience Optimizations (Apple Playbook Section 2 & Rules 24/25) */
-  @media (max-width: 768px) {
-    .showcase-preview-body {
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .hero-showcase-canvas {
-      padding: 1.15rem 1rem;
-      border-radius: 18px;
-    }
-
-    .showcase-dots {
-      display: none;
-    }
-
-    .showcase-header {
-      padding-bottom: 0.75rem;
-      margin-bottom: 1.15rem;
-      justify-content: stretch;
-    }
-
-    .showcase-tabs {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding: 3px;
-      gap: 0.25rem;
-    }
-
-    .showcase-tabs::-webkit-scrollbar {
-      display: none;
-    }
-
-    .showcase-tab {
-      flex: 1;
-      text-align: center;
-      padding: 0.5rem 0.4rem;
-      font-size: 0.78rem;
-      min-height: 38px;
-    }
-
-    .preview-doc-card {
-      padding: 1.2rem 1.1rem;
-    }
-
-    .preview-doc-title {
-      font-size: 1.25rem;
-      margin: 0.6rem 0 0.3rem;
-    }
-
-    .preview-doc-meta {
-      font-size: 0.82rem;
-      margin-bottom: 1rem;
-    }
-
-    .preview-doc-actions {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.65rem;
-    }
-
-    .preview-doc-btn {
-      width: 100%;
-      justify-content: center;
-      min-height: 44px;
-      font-size: 0.92rem;
-      padding: 0.65rem 1.25rem;
-    }
-
-    .preview-doc-subtext {
-      text-align: center;
-      font-size: 0.8rem;
-    }
-
-    .preview-features-list {
-      gap: 1rem;
-      margin-top: 0.25rem;
-    }
-
-    .preview-feature-title {
-      font-size: 0.9rem;
-    }
-
-    .preview-feature-desc {
-      font-size: 0.82rem;
-    }
-  }
-
-  /* ─── 2. Curated Disciplines & Syllabus Section ─────────────────── */
-  .section-disciplines {
-    padding: 6rem 0;
-    background: var(--apple-surface);
-    border-top: 1px solid var(--apple-border-subtle);
-    border-bottom: 1px solid var(--apple-border-subtle);
-  }
-
-  .branch-cards-grid {
+  .promo-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sk-promo-tile-gap);
+    max-width: var(--global-content-max-width-hero);
+    margin: 0 auto;
+  }
+  @media (max-width: 734px) {
+    .section-promo {
+      padding: 0;
+    }
+    .promo-grid {
+      grid-template-columns: 1fr;
+    }
+    .promo-tile {
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      min-height: 440px;
+      padding: 48px 20px;
+    }
+    .gallery-paddlenav {
+      display: none;
+    }
+  }
+  .promo-tile {
+    min-height: var(--sk-promo-tile-min-height);
+    border-radius: 0;
+    padding: 48px var(--sk-card-padding);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 28px;
+    align-items: center;
+    text-align: center;
+    background-color: var(--sk-fill-tertiary);
+    color: var(--sk-body-text-color);
+    border: 0;
+    transition: transform 0.3s var(--sk-ease-card);
+  }
+  @media (min-width: 1069px) {
+    .promo-tile {
+      padding: 56px 8.3333%;
+    }
+  }
+  .promo-tile.theme-dark {
+    background-color: #000000;
+    color: #f5f5f7;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .promo-tile.theme-dark-alt {
+    background-color: #161617;
+    color: #f5f5f7;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .promo-tile.theme-dark .promo-tile-visual {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .promo-tile-eyebrow {
+    color: var(--sk-glyph-orange);
+    margin-bottom: 8px;
+  }
+  .promo-tile-sub {
+    max-width: 420px;
+    margin: 10px auto 22px;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .promo-tile-visual {
+    width: 100%;
+    max-width: 380px;
+    padding: 20px 24px;
+    border-radius: var(--sk-tile-border-radius-large);
+    background: var(--sk-fill-quaternary-alpha);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    margin-top: 24px;
+    text-align: left;
   }
 
-  .branch-apple-card {
-    background: var(--apple-surface-card);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-card);
-    padding: 1.5rem;
-    text-decoration: none;
-    color: var(--apple-dark);
+  /* ─── Timed Carousel (.section-gallery) ──────────────────────────── */
+  .section-gallery {
+    padding: var(--global-section-padding-reduced) 0;
+    background-color: var(--sk-fill-tertiary);
+    position: relative;
+  }
+  .section-header-block {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 48px;
+  }
+  .section-header-block .typography-section-header-eyebrow {
+    color: var(--sk-body-link-color);
+    margin-bottom: 10px;
+  }
+  .section-header-block .typography-promo-subhead {
+    color: var(--sk-glyph-gray-secondary);
+    margin-top: 12px;
+  }
+  .gallery-viewport {
+    position: relative;
+    max-width: var(--global-content-max-width-hero);
+    margin: 0 auto;
+    padding: 0 22px;
+  }
+  .gallery-track {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 8px 4px 20px;
+  }
+  .gallery-track::-webkit-scrollbar {
+    display: none;
+  }
+  .gallery-card {
+    flex: 0 0 340px;
+    scroll-snap-align: start;
+    border-radius: var(--sk-tile-border-radius);
+    background-color: var(--sk-fill);
+    padding: 28px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    box-shadow: var(--sk-tile-box-shadow);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 120px;
-    box-shadow: var(--apple-shadow);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.3s var(--sk-ease-card);
   }
-
-  .branch-apple-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--apple-shadow-hover);
-    border-color: var(--apple-blue);
+  .gallery-card:hover {
+    transform: translateY(-3px);
   }
-
-  .branch-card-name {
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    margin: 0 0 0.5rem;
+  @media (max-width: 734px) {
+    .gallery-card {
+      flex: 0 0 85%;
+    }
   }
-
-  .branch-card-sub {
-    font-size: 0.85rem;
-    color: var(--apple-gray);
+  .gallery-paddlenav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 100ms linear, background 100ms linear, color 100ms linear;
   }
-
-  .branch-card-arrow {
-    align-self: flex-end;
-    color: var(--apple-blue);
-    font-weight: 600;
-    font-size: 0.88rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
+  .gallery-viewport:hover .gallery-paddlenav,
+  .gallery-viewport:focus-within .gallery-paddlenav {
+    opacity: 1;
   }
-
-  /* ─── 3. Promotional Film Showcase (Playbook Rules 1, 2, 3, 18, 26 & 29) ─── */
-  .section-promo-video {
-    padding: 6rem 0;
-    background: var(--apple-bg);
-    text-align: center;
+  .gallery-paddlenav-prev { left: 12px; }
+  .gallery-paddlenav-next { right: 12px; }
+  @media (max-width: 833px) {
+    .gallery-paddlenav { opacity: 1; }
   }
-
-  .promo-video-wrapper {
-    max-width: 440px;
-    margin: 2.75rem auto 0;
-    border-radius: var(--radius-card);
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    box-shadow: var(--apple-shadow-hover);
-    overflow: hidden;
-    position: relative;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-  }
-
-  .promo-video-wrapper:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
-  }
-
-  .promo-video-iframe {
-    width: 100%;
-    height: 620px;
-    border: none;
-    display: block;
-    background: var(--apple-surface);
-  }
-
-  .promo-video-actions {
-    margin-top: 1.75rem;
+  .gallery-controls {
     display: flex;
-    justify-content: center;
     align-items: center;
-    gap: 1.25rem;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  /* ─── 2-Tier Full-Bleed Colleges & Branches Gallery ─────────────── */
+  .gallery-colleges-track {
+    display: flex;
+    gap: var(--sk-promo-tile-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 0 var(--sk-promo-tile-gap);
+  }
+  .gallery-colleges-track::-webkit-scrollbar { display: none; }
+  .college-hero-slide {
+    flex: 0 0 68%;
+    min-height: 360px;
+    scroll-snap-align: center;
+    padding: var(--sk-card-padding);
+    background: linear-gradient(135deg, #161617 0%, #1d1d1f 100%);
+    color: #f5f5f7;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    position: relative;
+  }
+  .college-hero-slide-footer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
     flex-wrap: wrap;
   }
-
-  .promo-video-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: var(--apple-blue);
-    text-decoration: none;
-    transition: opacity 0.15s ease;
+  .branches-strip-track {
+    display: flex;
+    gap: var(--sk-promo-tile-gap);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: var(--sk-promo-tile-gap) var(--sk-promo-tile-gap) 0;
   }
-
-  .promo-video-link:hover {
-    text-decoration: underline;
-  }
-
-  /* ─── 4. Verified Document Cards (Recent Feed) ─────────────────── */
-  .section-recent {
-    padding: 6rem 0;
-    background: var(--apple-bg);
-  }
-
-  .docs-apple-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .doc-apple-card {
-    background: var(--apple-surface-card);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-card);
-    padding: 1.65rem;
+  .branches-strip-track::-webkit-scrollbar { display: none; }
+  .branch-strip-card {
+    flex: 0 0 300px;
+    min-height: 170px;
+    padding: 20px;
+    background-color: var(--sk-fill-tertiary);
+    color: var(--sk-body-text-color);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: var(--apple-shadow);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .doc-apple-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--apple-shadow-hover);
-  }
-
-  .doc-category-badge {
-    display: inline-block;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--apple-blue);
-    background: var(--apple-blue-subtle);
-    padding: 0.25rem 0.65rem;
-    border-radius: var(--radius-pill);
-    margin-bottom: 0.85rem;
-  }
-
-  .doc-card-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.35;
-    margin: 0 0 0.5rem;
-    color: var(--apple-dark);
-  }
-
-  .doc-card-meta {
-    font-size: 0.88rem;
-    color: var(--apple-gray);
-    margin: 0 0 1.25rem;
-  }
-
-  .doc-card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 1rem;
-    border-top: 1px solid var(--apple-border-subtle);
-  }
-
-  .doc-price-label {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--apple-dark);
-  }
-
-  .doc-preview-link {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--apple-blue);
     text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    transition: transform 0.3s var(--sk-ease-card);
+  }
+  .branch-strip-card:hover {
+    transform: translateY(-2px);
+  }
+  @media (max-width: 734px) {
+    .college-hero-slide { flex: 0 0 88%; min-height: 280px; }
+    .branch-strip-card { flex: 0 0 240px; min-height: 150px; }
   }
 
-  .doc-preview-link:hover {
-    text-decoration: underline;
-  }
-
-  /* ─── 4. The Creator Economy & Calculator ──────────────────────── */
-  .section-creator {
-    padding: 6rem 0;
-    background: var(--apple-surface);
-    border-top: 1px solid var(--apple-border-subtle);
-  }
-
-  .creator-box-grid {
+  /* Creator Calculator */
+  .creator-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2.5rem;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: var(--sk-card-padding);
     align-items: center;
-    background: var(--apple-surface-card);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-card);
-    padding: 2.75rem;
-    box-shadow: var(--apple-shadow);
   }
-
-  @media (max-width: 900px) {
-    .creator-box-grid {
-      grid-template-columns: 1fr;
-      padding: 1.75rem;
-    }
+  @media (max-width: 833px) {
+    .creator-grid { grid-template-columns: 1fr; }
   }
-
-  .calc-slider-group {
-    margin-bottom: 1.5rem;
-  }
-
-  .calc-slider-header {
+  .calc-group { margin-bottom: 22px; }
+  .calc-head {
     display: flex;
     justify-content: space-between;
-    font-size: 0.95rem;
     font-weight: 600;
-    color: var(--apple-dark);
-    margin-bottom: 0.65rem;
+    margin-bottom: 8px;
   }
-
-  .calc-slider-input {
+  .calc-range {
     width: 100%;
-    -webkit-appearance: none;
-    appearance: none;
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: var(--apple-border);
-    outline: none;
-  }
-
-  .calc-slider-input::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--apple-blue);
+    accent-color: var(--sk-fill-blue);
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+  .calc-figure {
+    font-family: var(--sk-font-display);
+    font-size: 56px;
+    line-height: 1.0714;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    margin: 8px 0 12px;
+    color: var(--sk-headline-text-color);
   }
 
-  .calc-results-card {
-    background: var(--apple-surface);
-    border-radius: var(--radius-small);
-    padding: 2rem;
-    text-align: center;
-    border: 1px solid var(--apple-border-subtle);
+  /* Film Embed & Origin */
+  .film-frame {
+    max-width: 420px;
+    margin: 0 auto 20px;
+    border-radius: var(--sk-tile-border-radius);
+    overflow: hidden;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    box-shadow: var(--sk-tile-box-shadow);
+    background: #000000;
   }
-
-  .calc-payout-figure {
-    font-size: 3rem;
-    font-weight: 800;
-    color: var(--apple-blue);
-    line-height: 1;
-    margin: 0.5rem 0;
-    font-variant-numeric: tabular-nums;
+  .film-frame iframe {
+    width: 100%;
+    height: 540px;
+    border: 0;
+    display: block;
   }
-
-  .calc-payout-label {
-    font-size: 0.95rem;
-    color: var(--apple-gray);
-  }
-
-  /* ─── 5. Core Values & Trust Signals ───────────────────────────── */
-  .section-values {
-    padding: 6rem 0;
-    background: var(--apple-bg);
-  }
-
-  .values-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2rem;
-  }
-
-  @media (max-width: 850px) {
-    .values-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .value-card {
-    padding: 2rem;
-    border-radius: var(--radius-card);
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border-subtle);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .value-card-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-small);
-    background: var(--apple-surface-card);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--apple-blue);
-    margin-bottom: 0.5rem;
-    box-shadow: var(--apple-shadow);
-  }
-
-  .value-card-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    margin: 0;
-    color: var(--apple-dark);
-  }
-
-  .value-card-desc {
-    font-size: 0.95rem;
-    color: var(--apple-gray);
-    line-height: 1.5;
-    margin: 0;
-  }
-
-  /* ─── 6. Founder Mission / Origin ──────────────────────────────── */
-  .section-origin {
-    padding: 5rem 0;
-    background: var(--apple-surface);
-    border-top: 1px solid var(--apple-border-subtle);
-  }
-
-  .origin-card-wrapper {
+  .origin-quote-box {
     max-width: 820px;
     margin: 0 auto;
     text-align: center;
   }
-
-  .origin-quote-text {
-    font-size: 1.25rem;
-    line-height: 1.6;
-    color: var(--apple-dark);
-    font-weight: 500;
-    margin-bottom: 1.5rem;
-  }
-
-  .origin-author {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--apple-gray);
-  }
-
-  /* ─── 7. Final Conversion Banner ───────────────────────────────── */
-  .section-cta-banner {
-    padding: 5.5rem 0;
-    background: var(--apple-surface);
-    border-top: 1px solid var(--apple-border-subtle);
-    color: var(--apple-dark);
-    text-align: center;
-    position: relative;
-    transition: background-color 0.25s ease, border-color 0.25s ease;
-  }
-
-  .cta-title {
-    font-size: clamp(2.2rem, 4.5vw, 3.25rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 0 0 1rem;
-    color: var(--apple-dark);
-    transition: color 0.25s ease;
-  }
-
-  .cta-sub {
-    font-size: 1.15rem;
-    color: var(--apple-gray);
-    max-width: 600px;
-    margin: 0 auto 2.5rem;
-    line-height: 1.5;
-    transition: color 0.25s ease;
-  }
-
-  /* ─── Footer ───────────────────────────────────────────────────── */
-  .apple-footer {
-    padding: 3rem 0;
-    background: var(--apple-surface);
-    border-top: 1px solid var(--apple-border);
-    font-size: 0.85rem;
-    color: var(--apple-gray);
-  }
-
-  .footer-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  .footer-links {
-    display: flex;
-    gap: 1.5rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    flex-wrap: wrap;
-  }
-
-  .footer-links a {
-    color: var(--apple-gray);
-    text-decoration: none;
-    transition: color 0.15s ease;
-  }
-
-  .footer-links a:hover {
-    color: var(--apple-blue);
-  }
 </style>
 
-<div class="apple-shell">
+<div class="sk-page">
+  {% set _si = SITE_INFO if SITE_INFO is defined else {} %}
   <!-- ─── 1. HERO SHOWCASE ────────────────────────────────────────── -->
-  <section class="section-hero">
-    <div class="apple-container">
-      <div class="hero-badge-pill">
-        <span class="hero-badge-dot"></span>
-        <span>Verified Engineering Question Papers & Notes</span>
-      </div>
+  <div style="background:var(--sk-fill-tertiary,#f5f5f7); border-bottom:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08)); padding:10px 16px; display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px;">
+    <span style="color:var(--sk-glyph-gray-secondary,#6e6e73);">Explore AbhiHub for:</span>
+    <a href="/for/students" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">Student</a>
+    <a href="/for/coaching" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">Coaching Institute</a>
+    <a href="/for/colleges" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">College</a>
+    <a href="/for/developers" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">Developer</a>
+  </div>
 
-      <h1 class="apple-headline">
-        AbhiHub — Study Smarter. Pass Faster.
+  <section class="landing-hero">
+    <div class="sk-container">
+      <span class="typography-section-header-eyebrow landing-hero-eyebrow">Engineering Study Vault</span>
+      <h1 class="typography-page-header-title landing-hero-title">
+        Study smarter. Pass faster.
       </h1>
-
-      <p class="apple-subhead">
-        Verified university question papers, handwritten topper notes, and instant exam solutions for engineering students.
+      <p class="typography-promo-subhead landing-hero-sub">
+        Verified university question papers, handwritten notes, and exam solutions.
       </p>
 
-      <div class="hero-actions">
+      <div class="landing-cta-row">
         {% if session.get('user') %}
-        <a href="{{ url_for('app_pages.home') }}" class="btn-apple-primary"
-           onclick="trackLandingEvent('landing_cta_click', {cta_name:'dashboard', position:'hero'})">
-          <span>Go to Home</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <a href="{{ url_for('app_pages.home') }}" class="button button-elevated" data-track="dashboard">
+          <span>Open Home</span>
+          <span aria-hidden="true">›</span>
         </a>
-        <a href="{{ url_for('library.pyq_landing') }}" class="btn-apple-secondary"
-           onclick="trackLandingEvent('landing_cta_click', {cta_name:'browse_pyqs', position:'hero'})">
-          Browse Question Papers
+        <a href="{{ url_for('library.pyq_landing') }}" class="button button-elevated button-secondary" data-track="browse_pyqs">
+          Browse papers
         </a>
         {% else %}
-        <a href="{{ url_for('library.pyq_landing') }}" class="btn-apple-primary"
-           onclick="trackLandingEvent('landing_cta_click', {cta_name:'browse_pyqs', position:'hero'})">
-          <span>Explore Question Papers</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <a href="{{ url_for('library.pyq_landing') }}" class="button button-elevated" data-track="browse_pyqs">
+          <span>Explore papers</span>
+          <span aria-hidden="true">›</span>
         </a>
-        <a href="{{ url_for('auth.signup') }}" class="btn-apple-secondary"
-           onclick="trackLandingEvent('landing_cta_click', {cta_name:'signup', position:'hero'})">
-          Create Free Account
+        <a href="{{ url_for('auth.signup') }}" class="button button-elevated button-secondary" data-track="signup">
+          Get started
         </a>
         {% endif %}
       </div>
 
-      <!-- ── Apple Choice Architecture: 3 Core User Interests at a Glance (Playbook Rules 1, 3, 4 & 8) ── -->
-      <div class="hero-intent-showcase" role="region" aria-label="Explore study paths by interest">
-        <div class="intent-showcase-kicker">Choose Your Goal Today</div>
-        <div class="hero-intent-grid">
-          <!-- Card 1: Exam PYQs -->
-          <a href="{{ url_for('library.pyq_landing') }}" class="intent-card intent-card-pyq"
-             onclick="trackLandingEvent('landing_intent_click', {intent:'pyqs'})">
-            <div class="intent-card-top">
-              <span class="intent-pill intent-pill-pyq"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg> Exam Prep</span>
-              <span class="intent-stat">1,000+ Verified</span>
-            </div>
-            <h3 class="intent-card-title">Pass Exams Confidently.</h3>
-            <p class="intent-card-sub">Exact autonomous university question papers with authentic answer keys and step-by-step solutions.</p>
-            <div class="intent-card-footer">
-              <span class="intent-cta-pill">Browse Question Papers →</span>
-            </div>
-          </a>
-
-          <!-- Card 2: Topper Notes -->
-          <a href="javascript:void(0)" onclick="if(window.openSearchDrawer){window.openSearchDrawer('notes');} else {location.href='/home?q=notes';}" class="intent-card intent-card-notes"
-             onclick="trackLandingEvent('landing_intent_click', {intent:'notes'})">
-            <div class="intent-card-top">
-              <span class="intent-pill intent-pill-notes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg> High-Yield Study</span>
-              <span class="intent-stat">Rank-1 Notes</span>
-            </div>
-            <h3 class="intent-card-title">Master Subjects in Hours.</h3>
-            <p class="intent-card-sub">Handwritten toppers' notes, clean diagrammatic formulas, and exam-focused revision summaries.</p>
-            <div class="intent-card-footer">
-              <span class="intent-cta-pill">Explore Handwritten Notes →</span>
-            </div>
-          </a>
-
-          <!-- Card 3: Creator Marketplace -->
-          <a href="{{ url_for('app_pages.earnings') if session.get('user') else url_for('auth.signup') }}" class="intent-card intent-card-earn"
-             onclick="trackLandingEvent('landing_intent_click', {intent:'monetize'})">
-            <div class="intent-card-top">
-              <span class="intent-pill intent-pill-earn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> Creator Covenant</span>
-              <span class="intent-stat intent-stat-highlight">Keep 90%</span>
-            </div>
-            <h3 class="intent-card-title">Turn Study Notes Into Income.</h3>
-            <p class="intent-card-sub">Upload your handwritten notes, empower juniors, and receive guaranteed royalties with T+9 payouts.</p>
-            <div class="intent-card-footer">
-              <span class="intent-cta-pill intent-cta-earn">Start Earning 90% →</span>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <!-- Instant Hero Search Form (Apple Playbook - Frictionless First Step) -->
-      <form action="/home" onsubmit="event.preventDefault(); const val=this.querySelector('input').value; if(window.openSearchDrawer){window.openSearchDrawer(val);} else {location.href='/home?q='+encodeURIComponent(val);}" method="GET" class="hero-search-form" role="search" aria-label="Search study materials">
-        <svg class="search-input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      <form action="/home"
+            onsubmit="event.preventDefault(); const inp=this.querySelector('input'); const val=inp.value.trim(); if(window.openSearchDrawer){window.openSearchDrawer(val);} else if(val){location.href='/home?q='+encodeURIComponent(val);} else {inp.focus();}"
+            method="GET" class="landing-search-form" role="search" aria-label="Search study materials" novalidate>
+        <svg width="16" height="16" viewBox="0 14 15 16" fill="currentColor" aria-hidden="true" style="flex-shrink:0; color:var(--sk-glyph-gray-secondary);">
+          <path d="M14.298,27.202l-3.87-3.87c0.701-0.929,1.122-2.081,1.122-3.332c0-3.06-2.489-5.55-5.55-5.55c-3.06,0-5.55,2.49-5.55,5.55 c0,3.061,2.49,5.55,5.55,5.55c1.251,0,2.403-0.421,3.332-1.122l3.87,3.87c0.151,0.151,0.35,0.228,0.548,0.228 s0.396-0.076,0.548-0.228C14.601,27.995,14.601,27.505,14.298,27.202z M1.55,20c0-2.454,1.997-4.45,4.45-4.45 c2.454,0,4.45,1.997,4.45,4.45S8.454,24.45,6,24.45C3.546,24.45,1.55,22.454,1.55,20z"/>
         </svg>
-        <input type="search" name="q" class="hero-search-input" placeholder="Search subjects, codes, or colleges (e.g. DBMS, Algorithms, GHRCEN)..." autocomplete="off" required>
-        <button type="submit" class="hero-search-submit" aria-label="Submit search">
-          <span>Search</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
+        <input type="search" name="q" class="landing-search-input"
+               placeholder="Search subjects, codes, or colleges (e.g. DBMS, GHRCEN)..." autocomplete="off">
+        <button type="submit" class="button">Search</button>
       </form>
 
-      <!-- Verified Autonomous Colleges Quick Strip (Institutional Credibility) -->
       {% if colleges and colleges|length > 0 %}
-      <div class="hero-colleges-strip">
-        <span class="colleges-strip-label">Verified papers for:</span>
-        <div class="colleges-pills-wrap">
-          {% for c in colleges %}
-          <a href="{{ url_for('library.college_landing', college_slug=c.slug) }}" class="college-apple-pill" title="{{ c.name }}{% if c.doc_count %} ({{ c.doc_count }} documents){% endif %}">
-            {{ c.abbreviation or c.name }}
-          </a>
-          {% endfor %}
-        </div>
+      <div class="landing-colleges">
+        <span class="typography-caption" style="color: var(--sk-glyph-gray-secondary);">Verified papers for:</span>
+        {% for c in colleges %}
+        <a href="{{ url_for('library.college_landing', college_slug=c.slug) }}"
+           class="landing-college-pill typography-caption"
+           title="{{ c.name }}{% if c.doc_count %} ({{ c.doc_count }} documents){% endif %}">
+          {{ c.abbreviation or c.name }}
+        </a>
+        {% endfor %}
       </div>
       {% endif %}
 
-      <!-- Hero Product Showcase Canvas (Apple Playbook Rule 3: Make the Product the Hero) -->
-      <div class="hero-showcase-canvas">
-        <div class="showcase-header">
-          <div class="showcase-dots" aria-hidden="true">
-            <span class="showcase-dot"></span>
-            <span class="showcase-dot"></span>
-            <span class="showcase-dot"></span>
-          </div>
+      <div class="showcase-canvas">
+        <div class="showcase-bar">
+          <div class="showcase-dots" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="showcase-tabs" role="tablist">
-            <button class="showcase-tab active" role="tab" aria-selected="true" onclick="switchShowcaseTab('pyq')">Question Papers</button>
-            <button class="showcase-tab" role="tab" aria-selected="false" onclick="switchShowcaseTab('notes')">Topper Notes</button>
-            <button class="showcase-tab" role="tab" aria-selected="false" onclick="switchShowcaseTab('solutions')">Lab Manuals</button>
+            <button type="button" class="showcase-tab active" role="tab" aria-selected="true" onclick="switchShowcaseTab('pyq', this)">Question Papers</button>
+            <button type="button" class="showcase-tab" role="tab" aria-selected="false" onclick="switchShowcaseTab('notes', this)">Topper Notes</button>
+            <button type="button" class="showcase-tab" role="tab" aria-selected="false" onclick="switchShowcaseTab('solutions', this)">Lab Manuals</button>
           </div>
         </div>
+        <div class="showcase-body" id="showcaseDisplay"></div>
+      </div>
+    </div>
+  </section>
 
-        <div class="showcase-preview-body" id="showcaseDisplay">
-          <div class="preview-doc-card">
-            <span class="preview-doc-status">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Verified Autonomous University Paper
-            </span>
-            <h3 class="preview-doc-title">Design & Analysis of Algorithms</h3>
-            <p class="preview-doc-meta">G.H. Raisoni College of Engineering (GHRCEN) • Semester 5</p>
-            <div class="preview-doc-actions">
-              <span class="preview-doc-subtext">Includes step-by-step solutions</span>
-              <a href="{{ url_for('library.pyq_landing') }}" class="btn-apple-primary preview-doc-btn">Read PDF →</a>
-            </div>
+  <!-- ─── 2. 2-COLUMN BENTO PROMO GRID (.section-promo) ──────────── -->
+  <section class="section-promo" aria-label="Core AbhiHub Pillars">
+    <div class="promo-grid">
+      <div class="promo-tile theme-dark">
+        <div>
+          <span class="typography-section-header-eyebrow promo-tile-eyebrow">Exam Prep</span>
+          <h2 class="typography-promo-headline">Pass with confidence.</h2>
+          <p class="typography-promo-subhead promo-tile-sub">
+            Verified autonomous university question papers with answer keys.
+          </p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <a href="{{ url_for('library.pyq_landing') }}" class="button" data-track="pyqs">Browse PYQs</a>
+            {% if not session.get('user') %}
+            <a href="{{ url_for('auth.signup') }}" class="button button-secondary" data-track="signup">Get started</a>
+            {% endif %}
           </div>
+        </div>
+        <div class="promo-tile-visual">
+          <div class="typography-caption" style="color:#86868b;">SEMESTER 5 • VERIFIED</div>
+          <div style="font-weight:600; margin-top:4px;">Design &amp; Analysis of Algorithms</div>
+          <div class="typography-body-reduced" style="color:#86868b; margin-top:4px;">Step-by-step solutions</div>
+        </div>
+      </div>
 
-          <div>
-            <ul class="preview-features-list">
-              <li class="preview-feature-item">
-                <span class="preview-feature-icon-wrap" aria-hidden="true">
-                  <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                </span>
-                <div class="preview-feature-content">
-                  <h4 class="preview-feature-title">Exact University Syllabus</h4>
-                  <p class="preview-feature-desc">Aligned directly with your autonomous college examination pattern.</p>
-                </div>
-              </li>
-              <li class="preview-feature-item">
-                <span class="preview-feature-icon-wrap" aria-hidden="true">
-                  <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                </span>
-                <div class="preview-feature-content">
-                  <h4 class="preview-feature-title">High-Yield Handwritten Notes</h4>
-                  <p class="preview-feature-desc">Clean diagrammatic solutions from department rank-holders.</p>
-                </div>
-              </li>
-              <li class="preview-feature-item">
-                <span class="preview-feature-icon-wrap" aria-hidden="true">
-                  <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                </span>
-                <div class="preview-feature-content">
-                  <h4 class="preview-feature-title">Instant Offline Preview</h4>
-                  <p class="preview-feature-desc">Open directly in your browser with zero annoying popups or wait times.</p>
-                </div>
-              </li>
-            </ul>
+      <div class="promo-tile">
+        <div>
+          <span class="typography-section-header-eyebrow promo-tile-eyebrow">Topper Notes</span>
+          <h2 class="typography-promo-headline">Revise in hours.</h2>
+          <p class="typography-promo-subhead promo-tile-sub">
+            Handwritten notes, clear diagrams, and unit summaries.
+          </p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="button" data-track="notes"
+                    onclick="if(window.openSearchDrawer){window.openSearchDrawer('notes');} else {location.href='/home?q=notes';}">
+              Explore notes
+            </button>
           </div>
+        </div>
+        <div class="promo-tile-visual">
+          <div class="typography-caption" style="color:var(--sk-glyph-gray-secondary);">RANK-1 HANDWRITTEN</div>
+          <div style="font-weight:600; margin-top:4px;">Database Management Systems</div>
+          <div class="typography-body-reduced" style="color:var(--sk-glyph-gray-secondary); margin-top:4px;">48 pages • ER Diagrams &amp; SQL</div>
+        </div>
+      </div>
+
+      <div class="promo-tile">
+        <div>
+          <span class="typography-section-header-eyebrow promo-tile-eyebrow">Syllabus Aligned</span>
+          <h2 class="typography-promo-headline">Built for your college.</h2>
+          <p class="typography-promo-subhead promo-tile-sub">
+            Mapped to autonomous university schemes and lab manuals.
+          </p>
+          <a href="{{ url_for('library.pyq_landing') }}" class="button button-secondary">View colleges</a>
+        </div>
+        <div class="promo-tile-visual">
+          <div class="typography-caption" style="color:var(--sk-glyph-gray-secondary);">OFFLINE PWA READY</div>
+          <div style="font-weight:600; margin-top:4px;">Instant PDF Reader</div>
+        </div>
+      </div>
+
+      <div class="promo-tile theme-dark theme-dark-alt">
+        <div>
+          <span class="typography-section-header-eyebrow promo-tile-eyebrow">Creator Covenant</span>
+          <h2 class="typography-promo-headline">Keep {{ _si.get('offer_royalty', '90%') }} royalties.</h2>
+          <p class="typography-promo-subhead promo-tile-sub">
+            Share your handwritten notes and earn direct UPI payouts.
+          </p>
+          <a href="{{ url_for('app_pages.earnings') if session.get('user') else url_for('auth.signup') }}"
+             class="button" data-track="monetize">
+            Start earning
+          </a>
+        </div>
+        <div class="promo-tile-visual">
+          <div class="typography-caption" style="color:#86868b;">0% LISTING FEE</div>
+          <div style="font-weight:600; margin-top:4px;">{{ _si.get('payout_schedule', 'T+9') }} UPI &amp; Bank Payouts</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ─── 2. CURATED DISCIPLINES ─────────────────────────────────── -->
-  <section class="section-disciplines">
-    <div class="apple-container">
-      <div class="apple-section-header">
-        <span class="apple-eyebrow">Curated Disciplines</span>
-        <h2 class="apple-section-title">Organized for your exact engineering branch.</h2>
-        <p class="apple-section-desc">
-          Navigate directly to verified question papers and notes for your department.
-        </p>
-      </div>
-
-      <div class="branch-cards-grid">
-        {% for branch in branches %}
-        <a href="{{ url_for('library.pyq_landing') }}" class="branch-apple-card">
-          <div>
-            <h3 class="branch-card-name">{{ branch.abbreviation or branch.name }}</h3>
-            <p class="branch-card-sub">{{ branch.name if branch.abbreviation else 'Engineering Core' }}</p>
-          </div>
-          <span class="branch-card-arrow">
-            Explore Papers <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </span>
-        </a>
-        {% else %}
-        <a href="{{ url_for('library.pyq_landing') }}" class="branch-apple-card">
-          <div>
-            <h3 class="branch-card-name">Computer Science</h3>
-            <p class="branch-card-sub">CSE & IT Disciplines</p>
-          </div>
-          <span class="branch-card-arrow">Explore Papers →</span>
-        </a>
-        <a href="{{ url_for('library.pyq_landing') }}" class="branch-apple-card">
-          <div>
-            <h3 class="branch-card-name">Artificial Intelligence</h3>
-            <p class="branch-card-sub">AI & Machine Learning</p>
-          </div>
-          <span class="branch-card-arrow">Explore Papers →</span>
-        </a>
-        <a href="{{ url_for('library.pyq_landing') }}" class="branch-apple-card">
-          <div>
-            <h3 class="branch-card-name">Electronics & Telecomm</h3>
-            <p class="branch-card-sub">ETC & Embedded Systems</p>
-          </div>
-          <span class="branch-card-arrow">Explore Papers →</span>
-        </a>
-        <a href="{{ url_for('library.pyq_landing') }}" class="branch-apple-card">
-          <div>
-            <h3 class="branch-card-name">Mechanical Engineering</h3>
-            <p class="branch-card-sub">Thermodynamics & Design</p>
-          </div>
-          <span class="branch-card-arrow">Explore Papers →</span>
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 3. PROMOTIONAL FILM SHOWCASE (Apple Playbook Rules 1, 2, 3, 26 & 29) ─── -->
-  <section class="section-promo-video" id="promo-film">
-    <div class="apple-container">
-      <div class="apple-section-header">
-        <span class="apple-eyebrow">Watch the Film</span>
-        <h2 class="apple-section-title">Exam Prep. In Motion.</h2>
-        <p class="apple-section-desc">
-          See how AbhiHub replaces chaotic WhatsApp groups with instant, verified university papers and topper solutions.
-        </p>
-      </div>
-
-      <div class="promo-video-wrapper">
-        <iframe 
-          class="promo-video-iframe"
-          src="https://www.instagram.com/reel/DfOl8OYoY5H/embed/" 
-          title="AbhiHub Promotional Video"
-          frameborder="0" 
-          scrolling="no" 
-          allowtransparency="true"
-          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-          loading="lazy">
-        </iframe>
-      </div>
-
-      <div class="promo-video-actions">
-        <a href="https://www.instagram.com/reel/DfOl8OYoY5H/?obrf=MW54bXM3aHZ3dWp0OA==" target="_blank" rel="noopener noreferrer" class="promo-video-link">
-          <span>Watch on Instagram</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="7" y1="17" x2="17" y2="7"></line>
-            <polyline points="7 7 17 7 17 17"></polyline>
-          </svg>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 4. VERIFIED DOCUMENTS FEED ─────────────────────────────── -->
+  <!-- ─── 3. TIMED HORIZONTAL CAROUSEL (Recent Verified Releases) ── -->
   {% if recent_docs %}
-  <section class="section-recent">
-    <div class="apple-container">
-      <div class="apple-section-header">
-        <span class="apple-eyebrow">Verified Releases</span>
-        <h2 class="apple-section-title">Freshly shared papers & topper solutions.</h2>
-        <p class="apple-section-desc">
-          Browse real materials uploaded by verified engineering peers and toppers.
-        </p>
+  <section class="section-gallery" aria-label="Verified Releases Gallery">
+    <div class="sk-container">
+      <div class="section-header-block">
+        <span class="typography-section-header-eyebrow">Verified Releases</span>
+        <h2 class="typography-section-header-headline">Fresh papers and solutions.</h2>
+        <p class="typography-promo-subhead">Recent uploads from verified engineering peers.</p>
       </div>
+    </div>
 
-      <div class="docs-apple-grid">
-        {% for doc in recent_docs[:6] %}
+    <div class="gallery-viewport">
+      <button type="button" class="paddlenav-arrow paddlenav-arrow-lg gallery-paddlenav gallery-paddlenav-prev"
+              aria-label="Previous slide" onclick="scrollAppleGallery(-1)">‹</button>
+      <button type="button" class="paddlenav-arrow paddlenav-arrow-lg gallery-paddlenav gallery-paddlenav-next"
+              aria-label="Next slide" onclick="scrollAppleGallery(1)">›</button>
+
+      <div class="gallery-track" id="releasesTrack">
+        {% for doc in recent_docs[:8] %}
         {% set subj_val = doc.subject %}
         {% set subj_dict = subj_val if subj_val is mapping else (subj_val[0] if (subj_val is iterable and subj_val is not string and subj_val|length > 0) else {}) %}
         {% set subj_name = (subj_dict.get('name') if subj_dict is mapping else None) or (subj_val if subj_val is string else None) or 'Academic Subject' %}
-        {% set dept_val = doc.department %}
-        {% set dept_dict = dept_val if dept_val is mapping else (dept_val[0] if (dept_val is iterable and dept_val is not string and dept_val|length > 0) else {}) %}
-        {% set dept_code = (dept_dict.get('abbreviation') or dept_dict.get('name')) if dept_dict is mapping else (dept_val if dept_val is string else '') %}
-        {% set subj_code = (subj_dict.get('subject_code') if subj_dict is mapping else None) or dept_code or '' %}
         {% set sub_type = (doc.document_category or 'Notes')|upper %}
-        <div class="doc-apple-card">
+        <article class="gallery-card">
           <div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem;">
-              <span class="doc-category-badge">{{ sub_type }}</span>
-              {% if subj_code %}
-              <span style="font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(0,0,0,0.06); color: var(--apple-gray);">{{ subj_code }}</span>
-              {% endif %}
-            </div>
-            <h3 class="doc-card-title">{{ subj_name }}</h3>
-            <p class="doc-card-meta">
-              {{ doc.college.abbreviation if doc.college else 'Autonomous College' }} • 
-              {{ sub_type }}
+            <span class="typography-caption" style="color:var(--sk-body-link-color); font-weight:600;">{{ sub_type }}</span>
+            <h3 class="typography-feature-card-headline" style="margin:8px 0 6px;">{{ subj_name }}</h3>
+            <p class="typography-body-reduced" style="color:var(--sk-glyph-gray-secondary); margin:0;">
+              {{ doc.college.abbreviation if doc.college else 'Autonomous College' }}{% if doc.created_at %} · {{ (doc.created_at|string)[:4] }}{% endif %}
             </p>
           </div>
-          <div class="doc-card-footer">
-            <span class="doc-price-label">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding-top:16px; border-top:1px solid var(--sk-fill-gray-tertiary-alpha);">
+            <span class="typography-body-reduced" style="font-weight:600;">
               {% if doc.pricing and doc.pricing.get('price', 0) > 0 %}₹{{ doc.pricing.get('price')|int }}{% else %}Free with credits{% endif %}
             </span>
-            <a href="/resource/{{ doc.canonical_slug }}" class="doc-preview-link">
-              <span>View Preview</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </a>
+            <a href="/resources/{{ doc.canonical_slug }}" class="button button-reduced">{{ 'Unlock' if (doc.pricing and doc.pricing.get('price', 0) > 0) else 'Preview' }}</a>
           </div>
-        </div>
+        </article>
         {% endfor %}
       </div>
+    </div>
+
+    <div class="gallery-controls">
+      <div class="dotnav-scrim" id="galleryDotnav" role="tablist" aria-label="Carousel pagination"></div>
+      <button type="button" class="play-pause-button" id="galleryPlayPause" aria-label="Pause carousel" onclick="toggleAppleGalleryAutoplay()">
+        <svg width="16" height="16" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+          <path id="galleryPlayIcon" d="M23.5 12.893v10.214c0 .769-.597 1.393-1.333 1.393h-1.334c-.736 0-1.333-.624-1.333-1.393V12.893c0-.77.597-1.393 1.333-1.393h1.334c.736 0 1.333.624 1.333 1.393zM15.167 11.5h-1.334c-.736 0-1.333.624-1.333 1.393v10.214c0 .769.597 1.393 1.333 1.393h1.334c.736 0 1.333-.624 1.333-1.393V12.893c0-.77-.597-1.393-1.333-1.393z"/>
+        </svg>
+      </button>
     </div>
   </section>
   {% endif %}
 
-  <!-- ─── 4. CREATOR ECONOMY CALCULATOR ──────────────────────────── -->
-  <section class="section-creator">
-    <div class="apple-container">
-      <div class="apple-section-header">
-        <span class="apple-eyebrow">Creator Earnings</span>
-        <h2 class="apple-section-title">Share your notes. Keep 90% royalties.</h2>
-        <p class="apple-section-desc">
-          Every note bundle you share earns you recurring income with direct UPI payouts.
-        </p>
-      </div>
-
-      <div class="creator-box-grid">
-        <div>
-          <div class="calc-slider-group">
-            <div class="calc-slider-header">
-              <span>Study Materials Shared</span>
-              <span id="notesVal" style="color:var(--apple-blue);">4 bundles</span>
-            </div>
-            <input type="range" id="notesSlider" class="calc-slider-input" min="1" max="15" value="4" oninput="runAppleMath()">
-          </div>
-
-          <div class="calc-slider-group">
-            <div class="calc-slider-header">
-              <span>Price per Download</span>
-              <span id="priceVal" style="color:var(--apple-blue);">₹25</span>
-            </div>
-            <input type="range" id="priceSlider" class="calc-slider-input" min="10" max="100" step="5" value="25" oninput="runAppleMath()">
-          </div>
-
-          <div class="calc-slider-group">
-            <div class="calc-slider-header">
-              <span>Classmates & Downloads</span>
-              <span id="buyersVal" style="color:var(--apple-blue);">50 students</span>
-            </div>
-            <input type="range" id="buyersSlider" class="calc-slider-input" min="10" max="300" step="10" value="50" oninput="runAppleMath()">
-          </div>
-
-          <p style="font-size:0.85rem; color:var(--apple-gray); margin-top:1.5rem;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:0.35rem;" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>0% listing fee forever. Fast T+9 direct payouts via UPI or Bank Transfer.
-          </p>
-        </div>
-
-        <div class="calc-results-card">
-          <span class="calc-payout-label">Estimated Semester Payout (at 90% Royalty)</span>
-          <div class="calc-payout-figure" id="calcNetDisplay">₹4,500</div>
-          <p style="font-size:0.88rem; color:var(--apple-gray); margin-bottom:1.5rem;">
-            90% royalty for first 90 days for accounts created on or after 2 Nov 2026 (standard tier <span id="calcStandardDisplay" style="font-weight:600; color:var(--apple-dark);">₹3,500</span> at 70%).
-          </p>
-          <a href="{{ url_for('site.contribute_page') }}" class="btn-apple-primary" style="width:100%;">
-            Start Sharing Notes →
-          </a>
-        </div>
+  <!-- ─── 4. COLLEGES & BRANCHES (2-Tier Apple Gallery) ───────────── -->
+  <section class="sk-section-reduced" style="padding-left:0; padding-right:0;">
+    <div class="sk-container">
+      <div class="section-header-block">
+        <span class="typography-section-header-eyebrow">Campuses &amp; Disciplines</span>
+        <h2 class="typography-section-header-headline">Colleges and branches.</h2>
+        <p class="typography-promo-subhead">Verified question papers and notes mapped to your campus and department.</p>
       </div>
     </div>
-  </section>
 
-  <!-- ─── 5. CORE VALUES & ACADEMIC TRUST ────────────────────────── -->
-  <section class="section-values">
-    <div class="apple-container">
-      <div class="apple-section-header">
-        <span class="apple-eyebrow">Academic Trust</span>
-        <h2 class="apple-section-title">Engineered for real engineering standards.</h2>
-        <p class="apple-section-desc">
-          We eliminate the chaos of WhatsApp study groups and unverified document links.
-        </p>
-      </div>
+    <div class="gallery-viewport" style="max-width:none; padding:0;">
+      <button type="button" class="paddlenav-arrow paddlenav-arrow-lg gallery-paddlenav gallery-paddlenav-prev"
+              aria-label="Previous college" onclick="scrollCollegeGallery(-1)">‹</button>
+      <button type="button" class="paddlenav-arrow paddlenav-arrow-lg gallery-paddlenav gallery-paddlenav-next"
+              aria-label="Next college" onclick="scrollCollegeGallery(1)">›</button>
 
-      <div class="values-grid">
-        <div class="value-card">
-          <div class="value-card-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+      <div class="gallery-colleges-track" id="collegesTrack">
+        {% for c in colleges %}
+        <a href="{{ url_for('library.college_landing', college_slug=c.slug) }}"
+           class="college-hero-slide theme-dark"
+           data-college-url="{{ url_for('library.college_landing', college_slug=c.slug) }}"
+           data-college-abbr="{{ c.abbreviation or c.name }}"
+           data-departments='{{ (c.departments or []) | tojson | forceescape }}'>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span class="typography-caption" style="color:#86868b; font-weight:600;">AUTONOMOUS CAMPUS</span>
+            <span class="typography-caption" style="color:#f5f5f7; font-weight:600;">{{ c.abbreviation or 'COLLEGE' }}</span>
           </div>
-          <h3 class="value-card-title">Autonomous Aligned</h3>
-          <p class="value-card-desc">Syllabus-accurate semester papers and marking schemes mapped directly to your specific university guidelines.</p>
-        </div>
-
-        <div class="value-card">
-          <div class="value-card-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <div>
+            <h3 class="typography-promo-headline" style="color:#f5f5f7; margin:0 0 8px;">{{ c.name }}</h3>
+            <div class="college-hero-slide-footer">
+              <span class="button button-neutral">Browse papers</span>
+              <span class="typography-body-reduced" style="color:#d2d2d7;">
+                {% if c.doc_count %}{{ c.doc_count }} verified documents{% else %}PYQs, notes &amp; practicals{% endif %}
+              </span>
+            </div>
           </div>
-          <h3 class="value-card-title">Peer-Reviewed Quality</h3>
-          <p class="value-card-desc">Every uploaded set is reviewed for legibility, answer accuracy, and clean mathematical working.</p>
-        </div>
-
-        <div class="value-card">
-          <div class="value-card-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </a>
+        {% else %}
+        <a href="{{ url_for('library.pyq_landing') }}" class="college-hero-slide theme-dark" data-departments="[]">
+          <div class="typography-caption" style="color:#86868b; font-weight:600;">AUTONOMOUS CAMPUS</div>
+          <div>
+            <h3 class="typography-promo-headline" style="color:#f5f5f7; margin:0 0 8px;">Autonomous Engineering Colleges</h3>
+            <div class="college-hero-slide-footer">
+              <span class="button button-neutral">Browse papers</span>
+              <span class="typography-body-reduced" style="color:#d2d2d7;">PYQs, notes &amp; practicals</span>
+            </div>
           </div>
-          <h3 class="value-card-title">Offline & Multi-Device</h3>
-          <p class="value-card-desc">Fast cloud caching and offline PWA support let you revise notes in library basements with zero connection drops.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 6. FOUNDER MISSION / ORIGIN ──────────────────────────────── -->
-  <section class="section-origin">
-    <div class="apple-container">
-      <div class="origin-card-wrapper">
-        <p class="origin-quote-text">
-          "During final year engineering at GHRCEN, classmates were scrambling across chaotic WhatsApp chats for reliable handwritten solutions and PYQs. We built AbhiHub as a clean, dignified platform: juniors get authentic papers in seconds, and hard-working note creators keep 90% of their earnings."
-        </p>
-        <div class="origin-author">
-          Abhijeet Ashok Shende • Founder & Lead Architect
-        </div>
+        </a>
+        {% endfor %}
       </div>
     </div>
-  </section>
 
-  <!-- ─── 7. FINAL CONVERSION BANNER ─────────────────────────────── -->
-  <section class="section-cta-banner">
-    <div class="apple-container">
-      <h2 class="cta-title">Prepare for your next exam today.</h2>
-      <p class="cta-sub">
-        Join engineering students across autonomous universities accessing verified papers and notes.
-      </p>
-
-      {% if session.get('user') %}
-      <a href="{{ url_for('app_pages.home') }}" class="btn-apple-primary" style="font-size:1.05rem; padding:0.95rem 2.25rem;">
-        <span>Open Home</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    {% set initial_depts = (colleges[0].departments if (colleges and colleges[0].departments) else branches) %}
+    {% set initial_college_url = (url_for('library.college_landing', college_slug=colleges[0].slug) if colleges else url_for('library.pyq_landing')) %}
+    {% set initial_college_abbr = ((colleges[0].abbreviation or colleges[0].name) if colleges else 'DEPARTMENT') %}
+    <div class="branches-strip-track" id="branchesStrip" aria-label="College Departments">
+      {% for dept in initial_depts %}
+      <a href="{{ initial_college_url }}" class="branch-strip-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="typography-caption sk-text-secondary" style="font-weight:600;">{{ initial_college_abbr }}</span>
+          <span class="typography-caption sk-text-link" style="font-weight:600;">{{ dept.abbreviation or 'DEPT' }}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px;">
+          <span class="typography-body-reduced" style="font-weight:600;">{{ dept.name }}</span>
+          <span class="button button-reduced button-neutral">Explore</span>
+        </div>
       </a>
       {% else %}
-      <a href="{{ url_for('auth.signup') }}" class="btn-apple-primary" style="font-size:1.05rem; padding:0.95rem 2.25rem;">
-        <span>Create Free Student Account</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      <a href="{{ url_for('library.pyq_landing') }}" class="branch-strip-card">
+        <div class="typography-caption sk-text-secondary" style="font-weight:600;">DEPARTMENT</div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px;">
+          <span class="typography-body-reduced" style="font-weight:600;">Computer Science &amp; Engineering</span>
+          <span class="button button-reduced button-neutral">Explore</span>
+        </div>
       </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ─── 5. PROMOTIONAL FILM & CREATOR CALCULATOR ────────────────── -->
+  <section class="sk-section-reduced sk-section-alt" id="promo-film">
+    <div class="sk-container">
+      <div class="section-header-block">
+        <span class="typography-section-header-eyebrow">Watch the Film</span>
+        <h2 class="typography-section-header-headline">Exam prep in motion.</h2>
+        <p class="typography-promo-subhead">Organized university papers and topper solutions in one place.</p>
+      </div>
+      <div class="film-frame">
+        <iframe src="https://www.instagram.com/reel/DfOl8OYoY5H/embed/" title="AbhiHub Promotional Video" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+      </div>
+      <div style="text-align:center;">
+        <a href="https://www.instagram.com/reel/DfOl8OYoY5H/?obrf=MW54bXM3aHZ3dWp0OA==" target="_blank" rel="noopener noreferrer" class="button button-secondary">Watch film ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sk-section-reduced">
+    <div class="sk-container">
+      <div class="section-header-block">
+        <span class="typography-section-header-eyebrow">Creators</span>
+        <h2 class="typography-section-header-headline">Share notes. Keep {{ _si.get('offer_royalty', '90%') }}.</h2>
+        <p class="typography-promo-subhead">Direct UPI payouts on every purchase.</p>
+      </div>
+      <div class="creator-grid">
+        <div>
+          <div class="calc-group">
+            <div class="calc-head"><span>Bundles shared</span><span id="notesVal" class="sk-text-link">4 bundles</span></div>
+            <input type="range" id="notesSlider" class="calc-range" min="1" max="15" value="4" oninput="runAppleMath()">
+          </div>
+          <div class="calc-group">
+            <div class="calc-head"><span>Price per purchase</span><span id="priceVal" class="sk-text-link">₹25</span></div>
+            <input type="range" id="priceSlider" class="calc-range" min="10" max="100" step="5" value="25" oninput="runAppleMath()">
+          </div>
+          <div class="calc-group">
+            <div class="calc-head"><span>Purchases</span><span id="buyersVal" class="sk-text-link">50 students</span></div>
+            <input type="range" id="buyersSlider" class="calc-range" min="10" max="300" step="10" value="50" oninput="runAppleMath()">
+          </div>
+          <p class="typography-body-reduced sk-text-secondary">No listing fee. {{ _si.get('payout_schedule', 'T+9') }} UPI or bank payouts.</p>
+        </div>
+        <div class="sk-card-feature">
+          <span class="typography-body-reduced sk-text-secondary" style="font-weight:600;">Estimated payout ({{ _si.get('offer_royalty', '90%') }})</span>
+          <div class="calc-figure" id="calcNetDisplay">₹4,500</div>
+          <p class="typography-body-reduced sk-text-secondary" style="margin-bottom:20px;">
+            {{ _si.get('offer_royalty', '90%') }} for {{ _si.get('offer_days', 90) }} days from {{ _si.get('offer_cutoff_date', '2 Nov 2026') }}. Standard tier {{ _si.get('standard_royalty', '70%') }} (<strong id="calcStandardDisplay" class="sk-text-primary">₹3,500</strong>).
+          </p>
+          <a href="{{ url_for('site.contribute_page') }}" class="button button-elevated button-block">Start sharing ›</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── 6. ACADEMIC TRUST (Buystrip) & ORIGIN ───────────────────── -->
+  <section class="sk-section-reduced sk-section-alt">
+    <div class="sk-container">
+      <div class="section-header-block">
+        <span class="typography-section-header-eyebrow">Academic Trust</span>
+        <h2 class="typography-section-header-headline">Built for university standards.</h2>
+      </div>
+      <div class="sk-grid-3" style="text-align:center; padding-bottom:48px; border-bottom:1px solid var(--sk-fill-gray-tertiary-alpha);">
+        <div>
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.56; margin:0 auto 12px;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <h3 class="typography-promo-subhead" style="font-weight:600; margin:0;">Syllabus Aligned</h3>
+          <p class="typography-body-reduced sk-text-secondary sk-stack-sm" style="margin-bottom:0;">Semester papers mapped to your university guidelines.</p>
+        </div>
+        <div>
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.56; margin:0 auto 12px;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <h3 class="typography-promo-subhead" style="font-weight:600; margin:0;">Peer Reviewed</h3>
+          <p class="typography-body-reduced sk-text-secondary sk-stack-sm" style="margin-bottom:0;">Checked for legibility, accuracy, and clear working.</p>
+        </div>
+        <div>
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.56; margin:0 auto 12px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <h3 class="typography-promo-subhead" style="font-weight:600; margin:0;">Offline Ready</h3>
+          <p class="typography-body-reduced sk-text-secondary sk-stack-sm" style="margin-bottom:0;">Fast cloud caching and offline access anywhere.</p>
+        </div>
+      </div>
+      <div class="origin-quote-box" style="padding-top:48px;">
+        <p class="typography-promo-subhead" style="margin:0;">
+          "At GHRCEN, classmates spent hours hunting across group chats for reliable PYQs and solutions. AbhiHub brings verified papers together in seconds—and lets note creators keep {{ _si.get('offer_royalty', '90%') }}."
+        </p>
+        <div class="typography-body-reduced sk-text-secondary sk-stack-md" style="font-weight:600;">
+          {{ _si.get('founder', 'Abhijeet Ashok Shende') }} • Founder &amp; Lead Architect
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sk-section-reduced" style="text-align:center;">
+    <div class="sk-container">
+      <h2 class="typography-section-header-headline" style="margin:0 0 12px;">Ready for your next exam.</h2>
+      <p class="typography-promo-subhead" style="color:var(--sk-glyph-gray-secondary); margin:0 auto 28px; max-width:560px;">
+        Access verified papers and topper notes across autonomous universities.
+      </p>
+      {% if session.get('user') %}
+      <a href="{{ url_for('app_pages.home') }}" class="button button-super">Open Home ›</a>
+      {% else %}
+      <a href="{{ url_for('auth.signup') }}" class="button button-super">Get started ›</a>
       {% endif %}
     </div>
   </section>
-
-  <!-- ─── FOOTER ─────────────────────────────────────────────────── -->
-  <footer class="apple-footer">
-    <div class="apple-container">
-      <div class="footer-row">
-        <div>
-          © {{ 2026 }} AbhiHub · v{{ APP_VERSION }}. Built with pride for engineering students.
-        </div>
-        <ul class="footer-links">
-          <li><a href="{{ url_for('library.pyq_landing') }}">Library</a></li>
-          <li><a href="{{ url_for('site.contribute_page') }}">Upload & Earn</a></li>
-          <li><a href="{{ url_for('site.about') }}">About</a></li>
-          <li><a href="{{ url_for('site.help_center') }}">Help Center</a></li>
-          <li><a href="{{ url_for('site.terms') }}">Terms</a></li>
-          <li><a href="{{ url_for('site.privacy') }}">Privacy</a></li>
-        </ul>
-      </div>
-    </div>
-  </footer>
 </div>
 
 <script>
-  function trackLandingEvent(eventName, params) {
-    try {
-      if (window.gtag) {
-        window.gtag('event', eventName, params);
-      }
-    } catch (e) { }
-  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-track]');
+    if (el && window.gtag) window.gtag('event', 'landing_click', { target: el.getAttribute('data-track') });
+  });
 
   function runAppleMath() {
-    var notes = parseInt(document.getElementById('notesSlider').value) || 1;
-    var price = parseInt(document.getElementById('priceSlider').value) || 10;
-    var buyers = parseInt(document.getElementById('buyersSlider').value) || 10;
-
+    var notes = parseInt(document.getElementById('notesSlider').value, 10) || 1;
+    var price = parseInt(document.getElementById('priceSlider').value, 10) || 10;
+    var buyers = parseInt(document.getElementById('buyersSlider').value, 10) || 10;
     document.getElementById('notesVal').textContent = notes + ' bundles';
     document.getElementById('priceVal').textContent = '₹' + price;
     document.getElementById('buyersVal').textContent = buyers + ' students';
-
     var gross = notes * price * buyers;
-    var netPromo = Math.round(gross * 0.90);
-    var netStd = Math.round(gross * 0.70);
-
-    document.getElementById('calcNetDisplay').textContent = '₹' + netPromo.toLocaleString('en-IN');
-    document.getElementById('calcStandardDisplay').textContent = '₹' + netStd.toLocaleString('en-IN');
+    document.getElementById('calcNetDisplay').textContent = '₹' + Math.round(gross * 0.90).toLocaleString('en-IN');
+    document.getElementById('calcStandardDisplay').textContent = '₹' + Math.round(gross * 0.70).toLocaleString('en-IN');
   }
 
-  function switchShowcaseTab(type) {
-    var tabs = document.querySelectorAll('.showcase-tab');
-    tabs.forEach(function(t) { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
-    if (event && event.currentTarget) {
-      event.currentTarget.classList.add('active');
-      event.currentTarget.setAttribute('aria-selected', 'true');
+  var SHOWCASE_DATA = {
+    pyq: {
+      badge: 'Verified Autonomous University Paper',
+      title: 'Design & Analysis of Algorithms',
+      meta: 'G.H. Raisoni College of Engineering (GHRCEN) • Semester 5',
+      sub: 'Includes step-by-step solutions',
+      cta: 'Read PDF ›',
+      features: [
+        ['Exact University Syllabus', 'Aligned directly with your autonomous college examination pattern.'],
+        ['High-Yield Handwritten Notes', 'Clean diagrammatic solutions from department rank-holders.'],
+        ['Instant Offline Preview', 'Open directly in your browser with zero popups or wait times.']
+      ]
+    },
+    notes: {
+      badge: 'Topper Handwritten Bundle',
+      title: 'Database Management Systems (DBMS)',
+      meta: 'Complete Unit 1–5 Summary • SQL, Normalization & Transactions',
+      sub: '48 pages • High-yield diagrams',
+      cta: 'View Notes ›',
+      features: [
+        ['Curated by Department Rank 1', 'Hand-drawn relational schemas, ER diagrams, and quick revision tables.'],
+        ['Solved Past Exam Questions', 'Every unit includes the 5 most recurring examination problems.'],
+        ['Instant Mobile Readability', 'Optimized contrast for late-night exam revision.']
+      ]
+    },
+    solutions: {
+      badge: 'Verified Practical Journal',
+      title: 'Machine Learning Lab Manual',
+      meta: 'Code Implementations, Viva Voce Questions & Model Outputs',
+      sub: '10 Experiments • Faculty Verified',
+      cta: 'View Manual ›',
+      features: [
+        ['Complete Viva Preparation', 'Top 50 faculty interview questions with concise answers.'],
+        ['Working Code & Graphs', 'Clean code snippets ready for laboratory submission.'],
+        ['Tested Output Screenshots', 'Verified execution outputs to match your lab requirements.']
+      ]
     }
+  };
 
-    var container = document.getElementById('showcaseDisplay');
-    if (type === 'pyq') {
-      container.innerHTML = `
-        <div class="preview-doc-card">
-          <span class="preview-doc-status">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Verified Autonomous University Paper
-          </span>
-          <h3 class="preview-doc-title">Design & Analysis of Algorithms</h3>
-          <p class="preview-doc-meta">G.H. Raisoni College of Engineering (GHRCEN) • Semester 5</p>
-          <div class="preview-doc-actions">
-            <span class="preview-doc-subtext">Includes step-by-step solutions</span>
-            <a href="{{ url_for('library.pyq_landing') }}" class="btn-apple-primary preview-doc-btn">Read PDF →</a>
-          </div>
-        </div>
-        <div>
-          <ul class="preview-features-list">
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Exact University Syllabus</h4>
-                <p class="preview-feature-desc">Aligned directly with your autonomous college examination pattern.</p>
-              </div>
-            </li>
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">High-Yield Handwritten Notes</h4>
-                <p class="preview-feature-desc">Clean diagrammatic solutions from department rank-holders.</p>
-              </div>
-            </li>
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Instant Offline Preview</h4>
-                <p class="preview-feature-desc">Open directly in your browser with zero annoying popups or wait times.</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      `;
-    } else if (type === 'notes') {
-      container.innerHTML = `
-        <div class="preview-doc-card">
-          <span class="preview-doc-status" style="color:#0284c7; background:rgba(2,132,199,0.08);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Topper Handwritten Bundle
-          </span>
-          <h3 class="preview-doc-title">Database Management Systems (DBMS)</h3>
-          <p class="preview-doc-meta">Complete Unit 1-5 Summary • SQL, Normalization & Transactions</p>
-          <div class="preview-doc-actions">
-            <span class="preview-doc-subtext">48 pages • High-yield diagrams</span>
-            <a href="{{ url_for('library.pyq_landing') }}" class="btn-apple-primary preview-doc-btn">View Notes →</a>
-          </div>
-        </div>
-        <div>
-          <ul class="preview-features-list">
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Curated by Department Rank 1</h4>
-                <p class="preview-feature-desc">Hand-drawn relational schemas, ER diagrams, and quick revision tables.</p>
-              </div>
-            </li>
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Solved Past Exam Questions</h4>
-                <p class="preview-feature-desc">Every unit includes the 5 most recurring examination problems.</p>
-              </div>
-            </li>
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Instant Mobile Readability</h4>
-                <p class="preview-feature-desc">Optimized contrast for late-night exam revision without eye strain.</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      `;
-    } else {
-      container.innerHTML = `
-        <div class="preview-doc-card">
-          <span class="preview-doc-status" style="color:#7c3aed; background:rgba(124,58,237,0.08);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Verified Practical Journal
-          </span>
-          <h3 class="preview-doc-title">Machine Learning Lab Manual</h3>
-          <p class="preview-doc-meta">Code Implementations, Viva Voce Questions & Model Outputs</p>
-          <div class="preview-doc-actions">
-            <span class="preview-doc-subtext">10 Experiments • Faculty Verified</span>
-            <a href="{{ url_for('library.pyq_landing') }}" class="btn-apple-primary preview-doc-btn">View Manual →</a>
-          </div>
-        </div>
-        <div>
-          <ul class="preview-features-list">
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Complete Viva Preparation</h4>
-                <p class="preview-feature-desc">Top 50 faculty interview questions with concise answers.</p>
-              </div>
-            </li>
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Working Code & Graphs</h4>
-                <p class="preview-feature-desc">Clean code snippets ready for laboratory submission.</p>
-              </div>
-            </li>
-            <li class="preview-feature-item">
-              <span class="preview-feature-icon-wrap" aria-hidden="true">
-                <svg class="preview-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-              <div class="preview-feature-content">
-                <h4 class="preview-feature-title">Tested Output Screenshots</h4>
-                <p class="preview-feature-desc">Verified execution outputs to match your lab requirements.</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      `;
+  function switchShowcaseTab(type, btn) {
+    document.querySelectorAll('.showcase-tab').forEach(function(t) {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    if (btn) {
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
     }
+    var d = SHOWCASE_DATA[type] || SHOWCASE_DATA.pyq;
+    var checkSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    document.getElementById('showcaseDisplay').innerHTML =
+      '<div class="showcase-doc-card">' +
+        '<span class="typography-caption" style="color:var(--sk-body-link-color); font-weight:600;">' + d.badge + '</span>' +
+        '<h3 class="typography-feature-card-headline" style="margin:8px 0 6px;">' + d.title + '</h3>' +
+        '<p class="typography-body-reduced" style="color:var(--sk-glyph-gray-secondary); margin:0 0 20px;">' + d.meta + '</p>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding-top:16px; border-top:1px solid var(--sk-fill-gray-tertiary-alpha);">' +
+          '<span class="typography-caption" style="color:var(--sk-glyph-gray-secondary);">' + d.sub + '</span>' +
+          '<a href="{{ url_for("library.pyq_landing") }}" class="button">' + d.cta + '</a>' +
+        '</div>' +
+      '</div>' +
+      '<ul class="showcase-feature-list">' +
+        d.features.map(function(f) {
+          return '<li class="showcase-feature-item">' +
+            '<span class="showcase-check">' + checkSvg + '</span>' +
+            '<div><div style="font-weight:600;">' + f[0] + '</div><div class="typography-body-reduced" style="color:var(--sk-glyph-gray-secondary);">' + f[1] + '</div></div>' +
+          '</li>';
+        }).join('') +
+      '</ul>';
+  }
+  switchShowcaseTab('pyq', document.querySelector('.showcase-tab.active'));
+
+  function scrollCollegeGallery(dir) {
+    var t = document.getElementById('collegesTrack');
+    if (t) t.scrollBy({ left: dir * Math.round(t.clientWidth * 0.68), behavior: 'smooth' });
   }
 
-  // ─── Apple Mathematical Smooth Scroll & Scroll-Reveal Observer ─────
-  (function initAppleScrollPhysics() {
-    if (typeof window === 'undefined') return;
+  (function bindCoupledGalleryScroll() {
+    var top = document.getElementById('collegesTrack');
+    var bottom = document.getElementById('branchesStrip');
+    if (!top || !bottom) return;
+    var slides = Array.prototype.slice.call(top.querySelectorAll('.college-hero-slide'));
+    var activeIdx = 0;
+    var raf = false;
 
-    if ('IntersectionObserver' in window) {
-      var revealObserver = new IntersectionObserver(function(entries, observer) {
-        entries.forEach(function(entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, {
-        threshold: 0.08,
-        rootMargin: '0px 0px -40px 0px'
+    function updateFocusedDepartments() {
+      var center = top.scrollLeft + top.clientWidth / 2;
+      var bestIdx = 0;
+      var bestDist = Infinity;
+      slides.forEach(function (s, i) {
+        var sCenter = s.offsetLeft + s.offsetWidth / 2;
+        var d = Math.abs(sCenter - center);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
       });
-
-      document.querySelectorAll('section, .hero-showcase-canvas, .hero-intent-showcase, .origin-card-wrapper').forEach(function(el) {
-        el.classList.add('apple-scroll-reveal');
-        revealObserver.observe(el);
-      });
+      if (bestIdx === activeIdx) return;
+      activeIdx = bestIdx;
+      var slide = slides[bestIdx];
+      var depts = [];
+      try { depts = JSON.parse(slide.getAttribute('data-departments') || '[]'); } catch (e) {}
+      if (!depts.length) return;
+      var url = slide.getAttribute('data-college-url') || '{{ url_for("library.pyq_landing") }}';
+      var abbr = slide.getAttribute('data-college-abbr') || 'DEPARTMENT';
+      bottom.innerHTML = depts.map(function (d) {
+        return '<a href="' + url + '" class="branch-strip-card">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<span class="typography-caption sk-text-secondary" style="font-weight:600;">' + abbr + '</span>' +
+            '<span class="typography-caption sk-text-link" style="font-weight:600;">' + (d.abbreviation || 'DEPT') + '</span>' +
+          '</div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px;">' +
+            '<span class="typography-body-reduced" style="font-weight:600;">' + (d.name || '') + '</span>' +
+            '<span class="button button-reduced button-neutral">Explore</span>' +
+          '</div>' +
+        '</a>';
+      }).join('');
     }
 
-    document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
-      anchor.addEventListener('click', function(e) {
-        var href = this.getAttribute('href');
-        if (!href || href === '#' || href.length < 2) return;
-        var targetEl = document.querySelector(href);
-        if (targetEl) {
-          e.preventDefault();
-          var headerOffset = 56;
-          var elementPosition = targetEl.getBoundingClientRect().top;
-          var targetPosition = elementPosition + window.pageYOffset - headerOffset;
-          window.scrollTo({
-            top: targetPosition,
-            behavior: 'smooth'
-          });
+    top.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = true;
+      requestAnimationFrame(function () {
+        raf = false;
+        updateFocusedDepartments();
+        var maxTop = top.scrollWidth - top.clientWidth;
+        var maxBot = bottom.scrollWidth - bottom.clientWidth;
+        if (maxTop > 0 && maxBot > 0) {
+          bottom.scrollLeft = (top.scrollLeft / maxTop) * maxBot * 0.65;
         }
       });
-    });
+    }, { passive: true });
   })();
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.initAppleGallery) {
+      window.initAppleGallery('releasesTrack', 'galleryDotnav', 'galleryPlayPause', 'galleryPlayIcon');
+    }
+  });
 </script>
 {% endblock %}

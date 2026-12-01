@@ -12,19 +12,75 @@
             </div>
           </div>
 
-          <!-- Minimal Standard OpenRouter Configuration -->
-          <div class="st-form-row" id="aiKeyRow">
-            <label for="aiApiKeyInput" class="st-form-label" id="aiKeyLabel">OpenRouter API Key (BYOK)</label>
-            <input type="password" id="aiApiKeyInput" class="st-form-input" placeholder="sk-or-v1-...">
-            <div class="st-form-sublabel" id="aiKeySublabel">Your key is Fernet-encrypted on the server and verified before saving. Free keys available at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="color:var(--st-blue, #2563eb); text-decoration:underline;">openrouter.ai/keys</a>.</div>
+          <!-- Multi-Provider API Keys (Save All at Once) -->
+          <div style="margin-bottom:1.5rem; background:var(--st-bg-subtle, #f8fafc); border:1px solid var(--st-border, #e2e8f0); border-radius:12px; padding:1.25rem;">
+            <div style="font-weight:700; font-size:1rem; margin-bottom:0.5rem; display:flex; align-items:center; gap:8px;">
+              <span>🔑</span> <span>All Available AI Service Keys (Set All at Once)</span>
+            </div>
+            <p style="font-size:0.8125rem; color:var(--st-text-muted); margin-bottom:1rem; line-height:1.45;">
+              Enter API keys for any providers you use. Tarika will automatically authenticate using your key when you choose its model with zero queue wait.
+            </p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem;">
+              <div>
+                <label class="st-form-label" style="font-size:0.8125rem;">Google Gemini Key</label>
+                <input type="password" id="settingsKeyGemini" class="st-form-input" placeholder="AIzaSy...">
+              </div>
+              <div>
+                <label class="st-form-label" style="font-size:0.8125rem;">OpenAI Key</label>
+                <input type="password" id="settingsKeyOpenAI" class="st-form-input" placeholder="sk-...">
+              </div>
+              <div>
+                <label class="st-form-label" style="font-size:0.8125rem;">Anthropic (Claude) Key</label>
+                <input type="password" id="settingsKeyAnthropic" class="st-form-input" placeholder="sk-ant-...">
+              </div>
+              <div>
+                <label class="st-form-label" style="font-size:0.8125rem;">Groq Key</label>
+                <input type="password" id="settingsKeyGroq" class="st-form-input" placeholder="gsk_...">
+              </div>
+              <div>
+                <label class="st-form-label" style="font-size:0.8125rem;">OpenRouter Key</label>
+                <input type="password" id="settingsKeyOpenRouter" class="st-form-input" placeholder="sk-or-...">
+              </div>
+            </div>
+            <div style="margin-top:1rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="st-btn st-btn-primary" onclick="saveAllSettingsAiKeys()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                Save All Keys at Once
+              </button>
+              <div id="allKeysStatus" style="font-size:0.8125rem; font-weight:600; display:none;"></div>
+            </div>
           </div>
 
           <div class="st-form-row">
             <label for="aiModelSelect" class="st-form-label" style="margin-bottom:0.25rem;">Active AI Model</label>
             <select id="aiModelSelect" class="st-form-select">
-              <option value="">Loading models...</option>
+              <optgroup label="Default Free Engine">
+                <option value="mercury-3">⚡ Mercury-3 (Reasoning)</option>
+              </optgroup>
+              <optgroup label="Google Gemini">
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+              </optgroup>
+              <optgroup label="OpenAI">
+                <option value="gpt-4o">GPT-4o</option>
+                <option value="gpt-4o-mini">GPT-4o Mini</option>
+                <option value="o3-mini">o3-mini</option>
+              </optgroup>
+              <optgroup label="Anthropic">
+                <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
+                <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+              </optgroup>
+              <optgroup label="Groq (Ultra-Fast)">
+                <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
+                <option value="mixtral-8x7b-32768">Mixtral 8x7B (Groq)</option>
+              </optgroup>
+              <optgroup label="OpenRouter">
+                <option value="openrouter/auto">OpenRouter Auto</option>
+                <option value="deepseek/deepseek-r1">DeepSeek R1 (OpenRouter)</option>
+                <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B (OpenRouter)</option>
+              </optgroup>
             </select>
-            <div class="st-form-sublabel" id="aiModelSublabel">Live models from OpenRouter API. Tarika uses verified free models by default.</div>
+            <div class="st-form-sublabel" id="aiModelSublabel">Selected model for Tarika across the entire platform.</div>
           </div>
 
           <div class="st-btn-row" style="margin-top:1.25rem;">

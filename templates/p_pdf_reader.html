@@ -12,28 +12,31 @@
 <title>{{ file_meta.get('file-name', pdf_name) }} — AbhiHub Reader</title>
 <meta name="referrer" content="same-origin">
 <style>
-  /* ── Layout tokens ───────────────────────────────────────── */
-  :root {
+  /* ── Layout tokens (aliased to --sk-* from apple-ds.css) ───── */
+  :root,
+  [data-theme="dark"], .dark {
     --reader-bar-h: 52px;
     --bottom-nav-h: 64px;
-    --blue: #0071E3;
+    --blue: var(--sk-fill-blue);
     --blue-light: rgba(0, 113, 227, 0.10);
-    --surface: #F5F5F7;
-    --card: #FFFFFF;
-    --text: #1D1D1F;
-    --muted: #6E6E73;
-    --border: rgba(0, 0, 0, 0.08);
-    --radius: 980px;
-    --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    --surface: var(--sk-fill-tertiary);
+    --card: var(--sk-fill);
+    --text: var(--sk-body-text-color);
+    --muted: var(--sk-glyph-gray-secondary);
+    --border: var(--sk-fill-gray-tertiary-alpha);
+    --radius: var(--sk-button-border-radius);
+    --shadow: var(--sk-tile-box-shadow);
   }
 
   [data-theme="dark"], .dark {
-    --surface: #000000;
-    --card: #1C1C1E;
-    --text: #F5F5F7;
-    --muted: #8E8E93;
-    --border: rgba(255, 255, 255, 0.12);
-    --shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    --blue: var(--sk-body-link-color);
+    --blue-light: rgba(41, 151, 255, 0.14);
+    --surface: var(--sk-body-background-color);
+    --card: var(--sk-fill-tertiary);
+  }
+
+  @media (max-width: 833px) {
+    :root { --reader-bar-h: 48px; }
   }
 
   /* ── Full-height page layout ─────────────────────────────── */
@@ -72,17 +75,18 @@
     overflow: hidden;
   }
 
-  /* ── Document info bar ──────────────────────────────────── */
+  /* ── Document info bar (#ac-localnav glassmorphism) ──────── */
   .reader-bar {
     flex-shrink: 0;
     height: var(--reader-bar-h);
-    background: var(--card);
+    background: var(--globalnav-background);
+    backdrop-filter: var(--globalnav-backdrop-filter);
+    -webkit-backdrop-filter: var(--globalnav-backdrop-filter);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     padding: 0 1rem;
     gap: .75rem;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
     position: relative;
     z-index: 5;
   }
@@ -94,25 +98,28 @@
     justify-content: center;
     width: 36px;
     height: 36px;
-    border-radius: 10px;
-    background: var(--blue-light);
-    color: var(--blue);
+    border-radius: 50%;
+    background: var(--sk-fill-gray-quaternary);
+    color: var(--sk-glyph-gray-secondary-alpha);
     border: none;
     cursor: pointer;
-    transition: background .18s, transform .18s;
+    transition: background 100ms linear, color 100ms linear, transform 100ms linear;
     text-decoration: none;
   }
 
   .reader-back:hover {
-    background: #bfdbfe;
+    background: var(--sk-fill-gray-tertiary);
+    color: var(--sk-glyph-gray-alpha);
     transform: translateX(-2px);
   }
 
   .reader-title {
     flex: 1;
     min-width: 0;
+    font-family: var(--sk-font-display);
     font-weight: 600;
-    font-size: .95rem;
+    font-size: 19px;
+    letter-spacing: 0.012em;
     color: var(--text);
     white-space: nowrap;
     overflow: hidden;
@@ -302,7 +309,7 @@
 
   .info-panel-title {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
   }
 
@@ -403,7 +410,7 @@
 
   .sys-card-title {
     font-size: 1.35rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
     margin-bottom: .4rem;
   }
@@ -488,7 +495,7 @@
     background: linear-gradient(135deg, var(--blue), #1d4ed8);
     color: #fff;
     border: none;
-    font-weight: 700;
+    font-weight: 600;
     gap: 0.35rem;
   }
 
@@ -520,7 +527,7 @@
     color: #fff;
     border: none;
     border-radius: 12px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -543,7 +550,7 @@
     color: #fff;
     border: none;
     border-radius: 12px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
 
@@ -575,7 +582,7 @@
     border-radius: 50px;
     padding: 0.4rem 0.85rem 0.4rem 0.65rem;
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -626,7 +633,7 @@
 
   .report-modal-title {
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
     margin-bottom: 1rem;
   }
@@ -664,7 +671,7 @@
     border-radius: 12px;
     background: #ef4444;
     color: #fff;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.95rem;
     cursor: pointer;
     transition: background .15s;
@@ -864,7 +871,7 @@
       <!-- AI Model Selector -->
       <div
         style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; background: #f1f5f9; padding: 0.6rem 0.8rem; border-radius: 12px;">
-        <span style="font-size: 0.82rem; font-weight: 700; color: #334155;">🧠 Select AI / OCR Model:</span>
+        <span style="font-size: 0.82rem; font-weight: 600; color: #334155;">🧠 Select AI / OCR Model:</span>
         <select id="pdfAiModelSelect"
           style="flex: 1; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.82rem; font-weight: 600; background: #ffffff; color: #1e293b;">
           <option value="auto" selected>✨ Auto (NVIDIA Llama 3.1 70B & Vision Fallback)</option>
@@ -1049,7 +1056,7 @@
     const overlay = document.getElementById('loadingOverlay');
     const viewport = document.querySelector('.reader-viewport');
     const pdfVersion = {{ (file_meta.get('updated_at') or file_meta.get('file_hash') or '') | tojson }};
-    const pdfUrl = "/api/view-doc/{{ file_meta.get('id', '') }}/document.pdf?v=" + encodeURIComponent(pdfVersion);
+    const pdfUrl = "/api/view-doc/{{ file_meta.get('id', '') }}/stream?v=" + encodeURIComponent(pdfVersion);
     const pdfName = "{{ file_meta.get('file-name', pdf_name) }}";
 
     /* ── Height-fit: measure actual available space ───────── */
@@ -1077,7 +1084,7 @@
         '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:1rem;">' +
         '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' +
         '</svg>' +
-        '<p style="color:#ef4444;font-weight:700;margin-bottom:0.5rem;">Document unavailable</p>' +
+        '<p style="color:#ef4444;font-weight: 600;margin-bottom:0.5rem;">Document unavailable</p>' +
         '<p style="color:#64748b;font-size:0.9rem;margin-bottom:1.5rem;max-width:300px;">' + msg + '</p>' +
         '<!-- Download link REMOVED per anti-piracy rule: no user must be able to download the document -->' +
         '</div>';

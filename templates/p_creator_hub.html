@@ -69,7 +69,7 @@
   }
   .ch-studio-brand {
     font-size: 18px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.3px;
     display: flex;
     align-items: center;
@@ -128,7 +128,7 @@
   }
   .ch-greeting {
     font-size: 26px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.5px;
     margin: 0 0 4px;
   }
@@ -148,7 +148,7 @@
   }
   .ch-card-title {
     font-size: 17px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.2px;
     margin: 0 0 6px;
     color: var(--ch-text-main);
@@ -168,7 +168,7 @@
   }
   .big {
     font-size: 28px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.5px;
     margin: 0;
     color: var(--ch-text-main);
@@ -758,7 +758,7 @@
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        font-weight: 700 !important;
+        font-weight: 600 !important;
         font-size: 13px !important;
         flex-shrink: 0 !important;
       }
@@ -800,7 +800,7 @@
       }
       .ch-supporter-amount {
         font-size: 14px !important;
-        font-weight: 700 !important;
+        font-weight: 600 !important;
         color: var(--ch-text-main) !important;
         letter-spacing: -0.2px !important;
       }
@@ -833,7 +833,7 @@
       border: 1px solid var(--ch-card-border, #e3e6ec);
       color: var(--ch-text-muted, #566070);
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: help;
       margin-left: 4px;
       vertical-align: middle;
@@ -1127,7 +1127,7 @@
                 <td class="r doc-paid-info ch-desktop-only" data-label="Sales" style="font-weight: 600;">
                   {{ p.sales_count }}
                 </td>
-                <td class="r doc-paid-info ch-desktop-only" data-label="Gross Revenue" style="font-weight: 700; color: var(--ch-text-main);">
+                <td class="r doc-paid-info ch-desktop-only" data-label="Gross Revenue" style="font-weight: 600; color: var(--ch-text-main);">
                   ₹{{ '%.2f'|format(p.gross_revenue) }}
                 </td>
                 <td class="r ch-desktop-only" data-label="Action">
@@ -1231,7 +1231,7 @@
               </td>
 
               <!-- Desktop standard columns -->
-              <td class="c ch-desktop-only" data-label="Rank" style="font-weight: 700; color: var(--ch-text-muted);">
+              <td class="c ch-desktop-only" data-label="Rank" style="font-weight: 600; color: var(--ch-text-muted);">
                 {{ (c_page - 1) * 10 + loop.index }}
               </td>
               <td class="ch-desktop-only" data-label="Student">
@@ -1256,7 +1256,7 @@
               <td class="c ch-desktop-only" data-label="Unlocked" style="font-weight: 600;">
                 {{ c.total_notes }} note{{ 's' if c.total_notes != 1 else '' }}
               </td>
-              <td class="r ch-desktop-only" data-label="Contributed" style="font-weight: 700; color: var(--ch-text-main);">
+              <td class="r ch-desktop-only" data-label="Contributed" style="font-weight: 600; color: var(--ch-text-main);">
                 ₹{{ '%.2f'|format(c.total_spent) }}
               </td>
               <td class="r ch-desktop-only" data-label="Last Active" style="font-size: 12.5px; color: var(--ch-text-muted);">
@@ -1332,7 +1332,7 @@
                   <span class="pill wait"><i class="fa-solid fa-hourglass-half"></i> Processing</span>
                 {% endif %}
               </td>
-              <td class="r" data-label="Amount" style="font-weight: 700;">₹{{ '%.2f'|format(po.amount|float) }}</td>
+              <td class="r" data-label="Amount" style="font-weight: 600;">₹{{ '%.2f'|format(po.amount|float) }}</td>
               <td class="r" data-label="UTR / Ref" style="font-size: 12.5px; color: var(--ch-text-muted);">
                 {{ po.transaction_ref or '&ndash;' }}
               </td>
@@ -1374,7 +1374,7 @@
     <section class="ch-dark-banner" id="help">
       <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
         <div style="max-width: 580px;">
-          <h2 style="font-size: 20px; font-weight: 700; margin: 0 0 8px;">Need help? We are here.</h2>
+          <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 8px;">Need help? We are here.</h2>
           <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #D3D8E0;">
             Questions about a payout, fee calculations, or verification? Send us a message or review the creator guide. Typical creator support reply time is under 4 hours.
           </p>

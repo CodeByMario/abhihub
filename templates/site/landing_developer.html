@@ -1,0 +1,120 @@
+{% set audience = 'developer' %}
+{% set seo_title = 'AbhiHub for Developers — Open Source, Architecture & Campus Tech' %}
+{% set seo_description = 'Explore AbhiHub’s open-source stack, search trie, protected PDF streaming, and ways to contribute.' %}
+{% set seo_keywords = 'AbhiHub for developers, open source edtech India, Flask academic platform, protected PDF streaming, campus tech stack, developer contribution' %}
+{% extends 'site/_audience_landing_base.html' %}
+
+{% block aud_hero %}
+<div class="aud-eyebrow">AbhiHub for Developers</div>
+<h1>Built in the open for real campus scale.</h1>
+<p class="aud-hero-sub">Contribute to a live production ed-tech platform—Flask, Supabase, Redis/L1 caching, PDF.js streaming, and AI OCR—used by real students.</p>
+<div class="aud-cta-row">
+  <a href="/open-source" class="aud-btn-primary">Explore Open Source</a>
+  <a href="#pricing" class="aud-btn-secondary">See Contributor Perks</a>
+</div>
+{% endblock %}
+
+{% block aud_story %}
+<div class="aud-sec-head">
+  <h2>Why developers build on AbhiHub.</h2>
+  <p>Skip toy todo apps—ship features that thousands of students use during exam week.</p>
+</div>
+<div class="aud-grid-2">
+  <div class="aud-card">
+    <span class="aud-tag problem">Your Problem Today</span>
+    <h3>Toy projects with zero real users</h3>
+    <ul class="aud-list">
+      <li><strong>Empty portfolios:</strong> Side projects that never face real traffic, edge cases, or security threats.</li>
+      <li><strong>No production mentorship:</strong> Hard to learn caching, anti-piracy streaming, or SEO at scale alone.</li>
+      <li><strong>Slow impact:</strong> Big open-source repos take months just to get a PR reviewed.</li>
+    </ul>
+  </div>
+  <div class="aud-card">
+    <span class="aud-tag solution">How AbhiHub Solves It</span>
+    <h3>Real production stack, fast feedback</h3>
+    <ul class="aud-list">
+      <li><strong>Modern full-stack:</strong> Python/Flask, Supabase Postgres, Trie search, Service Worker PWA, and PDF.js.</li>
+      <li><strong>Hard engineering problems:</strong> Anti-IDM streaming, OCR pipelines, L1/L2 caching, and Apple-grade UI.</li>
+      <li><strong>Direct recognition:</strong> Ship PRs, join the core team, and get credited on <a href="/team" style="color:#0071e3;">Team</a>.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_savings %}
+<div class="aud-sec-head">
+  <h2>What you gain as a developer.</h2>
+  <p>Real-world engineering experience without starting from scratch.</p>
+</div>
+<div class="aud-grid-3">
+  <div class="aud-card">
+    <div class="aud-stat-val">100%</div>
+    <div class="aud-stat-label">Production codebase</div>
+    <p class="aud-stat-desc">Work on real auth, payments, caching, and anti-piracy streaming—not mockups.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">0 → Live</div>
+    <div class="aud-stat-label">Instant user feedback</div>
+    <p class="aud-stat-desc">Watch real students use your UI, search improvements, and performance fixes.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">Verified</div>
+    <div class="aud-stat-label">Portfolio &amp; team credit</div>
+    <p class="aud-stat-desc">Earn contributor badges, team page credit, and real metrics for your resume.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_faq %}
+<div class="aud-sec-head">
+  <h2>Questions answered before you contribute.</h2>
+  <p>Everything you need to know about the stack and joining.</p>
+</div>
+<div class="aud-faq-list">
+  <details class="aud-faq-item" open>
+    <summary>What tech stack does AbhiHub run on?</summary>
+    <p>Backend: Python (Flask), Supabase (PostgreSQL), Firebase/Cloudinary storage, and custom Trie search. Frontend: Jinja2, vanilla JS, Service Worker PWA, and PDF.js.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Is it free to contribute or join?</summary>
+    <p>Yes—100% free and open to student and indie developers. Check <a href="/open-source" style="color:#0071e3;">Open Source</a> or apply via <a href="/join" style="color:#0071e3;">Join Team</a>.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>What kind of tasks can I work on?</summary>
+    <p>UI/UX polish, search relevance, OCR/AI pipelines, performance optimization, automated testing, and security hardening.</p>
+  </details>
+</div>
+{% endblock %}
+
+{% block aud_pricing %}
+<div class="aud-sec-head">
+  <h2>Zero cost. Real upside.</h2>
+  <p>Open collaboration for builders.</p>
+</div>
+<div class="aud-grid-2" style="max-width:760px; margin:0 auto;">
+  <div class="aud-price-card featured">
+    <div class="aud-price-tier">Open Source Contributor</div>
+    <div class="aud-price-amount">₹0</div>
+    <div class="aud-price-note">Open to all developers</div>
+    <ul class="aud-list">
+      <li>Full codebase &amp; issue access</li>
+      <li>PR reviews &amp; architecture feedback</li>
+      <li>Public contributor credit</li>
+      <li>Zero fees, ever</li>
+    </ul>
+    <a href="/open-source" class="aud-btn-primary">View Open Source</a>
+  </div>
+  <div class="aud-price-card">
+    <div class="aud-price-tier">Core Collaborator</div>
+    <div class="aud-price-amount">Invite / Apply</div>
+    <div class="aud-price-note">For active builders &amp; designers</div>
+    <ul class="aud-list">
+      <li>Lead features end-to-end</li>
+      <li>Listed on the AbhiHub Team page</li>
+      <li>Direct product &amp; infra mentorship</li>
+      <li>Free platform Pro perks</li>
+    </ul>
+    <a href="/join" class="aud-btn-secondary">Apply to Join</a>
+  </div>
+</div>
+{% endblock %}

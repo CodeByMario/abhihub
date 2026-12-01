@@ -42,48 +42,33 @@
 }
 </script>
 
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apple-card.css') }}?v=20261128_card">
 <style>
-  :root {
-    --apple-bg: #f5f5f7;
-    --apple-surface: #ffffff;
-    --apple-surface-sub: #fbfbfd;
-    --apple-border: rgba(0, 0, 0, 0.08);
-    --apple-border-hover: rgba(0, 113, 227, 0.35);
-    --apple-text: #1d1d1f;
-    --apple-text-secondary: #6e6e73;
-    --apple-text-muted: #86868b;
-    --apple-blue: #0071E3;
-    --apple-blue-hover: #0077ED;
-    --apple-blue-subtle: rgba(0, 113, 227, 0.08);
-    --apple-amber: #b45309;
-    --apple-amber-bg: rgba(217, 119, 6, 0.08);
-    --apple-emerald: #059669;
-    --apple-emerald-bg: rgba(5, 150, 105, 0.08);
-    --apple-violet: #6366f1;
-    --apple-violet-bg: rgba(99, 102, 241, 0.08);
-    --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-    --radius-card: 18px;
-    --radius-pill: 980px;
-    --radius-doc: 12px;
-    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
-    --card-shadow-hover: 0 16px 36px -8px rgba(0, 0, 0, 0.09), 0 4px 12px rgba(0, 0, 0, 0.03);
+  /* Map legacy --apple-* variables to --sk-* tokens from apple-ds.css */
+  :root,
+  [data-theme="dark"] {
+    --apple-bg: var(--sk-fill-tertiary);
+    --apple-surface: var(--sk-fill);
+    --apple-surface-sub: var(--sk-fill-secondary);
+    --apple-border: var(--sk-fill-gray-tertiary-alpha);
+    --apple-border-hover: var(--sk-body-link-color);
+    --apple-text: var(--sk-body-text-color);
+    --apple-text-secondary: var(--sk-glyph-gray-secondary);
+    --apple-text-muted: var(--sk-glyph-gray-tertiary);
+    --apple-blue: var(--sk-fill-blue);
+    --apple-blue-hover: var(--sk-button-background-hover);
+    --apple-blue-subtle: var(--sk-blue-subtle);
+    --radius-pill: var(--sk-button-border-radius);
+    --radius-card: var(--sk-tile-border-radius-large);
+    --card-shadow: var(--sk-tile-box-shadow);
+    --card-shadow-hover: var(--sk-tile-box-shadow);
   }
 
-  .dark :root, :root[data-theme="dark"] {
-    --apple-bg: #000000;
-    --apple-surface: #1c1c1e;
-    --apple-surface-sub: #2c2c2e;
-    --apple-border: rgba(255, 255, 255, 0.1);
-    --apple-border-hover: rgba(0, 113, 227, 0.45);
-    --apple-text: #f5f5f7;
-    --apple-text-secondary: #a1a1a6;
-    --apple-text-muted: #86868b;
-    --apple-blue-subtle: rgba(0, 113, 227, 0.2);
-    --apple-amber-bg: rgba(245, 158, 11, 0.16);
-    --apple-emerald-bg: rgba(16, 185, 129, 0.16);
-    --apple-violet-bg: rgba(99, 102, 241, 0.16);
-    --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    --card-shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 113, 227, 0.4);
+  [data-theme="dark"] {
+    --apple-bg: var(--sk-body-background-color);
+    --apple-surface: var(--sk-fill-tertiary);
+    --apple-surface-sub: var(--sk-fill-secondary);
+    --apple-blue: var(--sk-body-link-color);
   }
 
   body:has(.arch-catalog-wrap),
@@ -98,22 +83,8 @@
     margin: 0 !important;
   }
 
-  /* Frosted sticky header override for catalog */
-  header {
-    background: rgba(255, 255, 255, 0.85) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-    position: sticky !important;
-    top: var(--strip-h, 0px) !important;
-    z-index: 1000 !important;
-    border-bottom: 1px solid var(--apple-border) !important;
-  }
-  [data-theme="dark"] header {
-    background: rgba(20, 20, 22, 0.85) !important;
-  }
-
   .arch-catalog-wrap {
-    font-family: var(--apple-font);
+    font-family: var(--sk-font-text);
     color: var(--apple-text);
     background-color: var(--apple-bg);
     min-height: 100vh;
@@ -123,9 +94,10 @@
 
   /* ── Apple Showcase Hero ─────────────────────────────────────────── */
   .arch-hero {
-    background: radial-gradient(circle at 50% 0%, rgba(0, 113, 227, 0.08) 0%, transparent 70%);
-    padding: clamp(3rem, 6vw, 4.5rem) 1.5rem 2.25rem;
+    background-color: var(--sk-body-background-color);
+    padding: 64px 22px 48px;
     text-align: center;
+    border-bottom: 1px solid var(--apple-border);
   }
 
   .arch-hero-inner {
@@ -133,45 +105,14 @@
     margin: 0 auto;
   }
 
-  .arch-spec-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--apple-blue);
-    background: var(--apple-blue-subtle);
-    border: 1px solid rgba(0, 113, 227, 0.16);
-    padding: 4px 13px;
-    border-radius: var(--radius-pill);
-    margin-bottom: 1.15rem;
-  }
-
-  .arch-spec-tag .pulse-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--apple-blue);
-    box-shadow: 0 0 8px var(--apple-blue);
-  }
-
   .arch-hero h1 {
-    font-size: clamp(2.2rem, 4.5vw, 3.4rem);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.035em;
-    margin: 0 0 0.75rem;
-    color: var(--apple-text);
+    margin: 8px 0 12px;
   }
 
   .arch-hero p {
-    font-size: clamp(1rem, 1.8vw, 1.15rem);
     color: var(--apple-text-secondary);
     max-width: 580px;
-    line-height: 1.5;
-    margin: 0 auto 2rem;
+    margin: 0 auto 28px;
   }
 
   /* ── Spotlight Search Capsule (macOS / Apple Music style) ────── */
@@ -391,303 +332,6 @@
     }
   }
 
-  /* ── Apple Music & Documents Style Media Card ─────────────── */
-  .arch-apple-card {
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    border-radius: var(--radius-card);
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
-    box-shadow: var(--card-shadow);
-    overflow: hidden;
-    outline: none;
-  }
-
-  .arch-apple-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--card-shadow-hover);
-    border-color: var(--apple-border-hover);
-  }
-
-  .arch-apple-card:focus-visible {
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.45);
-  }
-
-  /* Document Visual Plate / Hero Canvas */
-  .arch-card-plate {
-    position: relative;
-    padding: 1.15rem 1.15rem 0.95rem;
-    border-bottom: 1px solid var(--apple-border);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 94px;
-    transition: background-color 0.2s ease;
-  }
-
-  .arch-apple-card.type-pyq .arch-card-plate {
-    background: linear-gradient(135deg, var(--apple-amber-bg) 0%, rgba(217, 119, 6, 0.02) 100%);
-  }
-
-  .arch-apple-card.type-notes .arch-card-plate {
-    background: linear-gradient(135deg, var(--apple-blue-subtle) 0%, rgba(0, 113, 227, 0.02) 100%);
-  }
-
-  .arch-apple-card.type-practical .arch-card-plate {
-    background: linear-gradient(135deg, var(--apple-violet-bg) 0%, rgba(99, 102, 241, 0.02) 100%);
-  }
-
-  .arch-plate-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .arch-doc-icon-wrap {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--radius-doc);
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-    flex-shrink: 0;
-  }
-
-  .arch-apple-card.type-pyq .arch-doc-icon-wrap { color: var(--apple-amber); }
-  .arch-apple-card.type-notes .arch-doc-icon-wrap { color: var(--apple-blue); }
-  .arch-apple-card.type-practical .arch-doc-icon-wrap { color: var(--apple-violet); }
-
-  .arch-badge-group {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .arch-type-pill {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 3px 8px;
-    border-radius: var(--radius-pill);
-    text-transform: uppercase;
-    line-height: 1;
-  }
-
-  .arch-apple-card.type-pyq .arch-type-pill {
-    background: var(--apple-amber-bg);
-    color: var(--apple-amber);
-    border: 1px solid rgba(217, 119, 6, 0.25);
-  }
-
-  .arch-apple-card.type-notes .arch-type-pill {
-    background: var(--apple-blue-subtle);
-    color: var(--apple-blue);
-    border: 1px solid rgba(0, 113, 227, 0.25);
-  }
-
-  .arch-apple-card.type-practical .arch-type-pill {
-    background: var(--apple-violet-bg);
-    color: var(--apple-violet);
-    border: 1px solid rgba(99, 102, 241, 0.25);
-  }
-
-  .arch-price-tag {
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: var(--radius-pill);
-    line-height: 1;
-    background: var(--apple-emerald-bg);
-    color: var(--apple-emerald);
-    border: 1px solid rgba(5, 150, 105, 0.2);
-  }
-
-  .arch-price-tag.paid {
-    background: var(--apple-blue-subtle);
-    color: var(--apple-blue);
-    border-color: rgba(0, 113, 227, 0.25);
-  }
-
-  .arch-plate-bottom {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 0.75rem;
-    font-size: 11px;
-    color: var(--apple-text-secondary);
-    font-weight: 500;
-  }
-
-  .arch-code-capsule {
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--apple-text);
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    padding: 2px 7px;
-    border-radius: 6px;
-  }
-
-  /* Card Content Details */
-  .arch-card-body {
-    padding: 1.15rem 1.15rem 1.1rem;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-
-  .arch-card-title {
-    font-size: 1.02rem;
-    font-weight: 650;
-    line-height: 1.32;
-    color: var(--apple-text);
-    margin: 0 0 0.5rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    letter-spacing: -0.015em;
-    min-height: 2.65rem;
-  }
-
-  .arch-card-desc {
-    font-size: 12.5px;
-    color: var(--apple-text-secondary);
-    line-height: 1.4;
-    margin-bottom: 1.1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .arch-card-desc svg {
-    flex-shrink: 0;
-    color: var(--apple-text-muted);
-  }
-
-  /* Card Footer (Author & Action Button) */
-  .arch-card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: auto;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--apple-border);
-  }
-
-  .arch-uploader-info {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 135px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--apple-text-secondary);
-  }
-
-  .arch-avatar {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--apple-surface-sub);
-    border: 1px solid var(--apple-border);
-    color: var(--apple-text);
-    font-size: 9.5px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .arch-apple-card:hover .arch-avatar {
-    border-color: var(--apple-blue);
-    color: var(--apple-blue);
-  }
-
-  .arch-verified-icon {
-    color: var(--apple-blue);
-    flex-shrink: 0;
-  }
-
-  .arch-footer-right {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .arch-views-count {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--apple-text-muted);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .arch-search-clear {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--apple-border);
-    color: var(--apple-text-muted);
-    font-size: 11px;
-    text-decoration: none;
-    margin-right: 6px;
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .arch-search-clear:hover {
-    background: var(--apple-text-muted);
-    color: var(--apple-surface);
-  }
-
-  .arch-action-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--apple-blue);
-    background: var(--apple-blue-subtle);
-    padding: 5px 12px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .arch-action-cta svg {
-    transition: transform 0.2s ease;
-  }
-
-  .arch-apple-card:hover .arch-action-cta {
-    background: var(--apple-blue);
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
-  }
-
-  .arch-apple-card:hover .arch-action-cta svg {
-    transform: translateX(2px);
-  }
-
   /* ── Apple Pagination System ────────────────────────────── */
   .arch-pagination {
     display: flex;
@@ -810,7 +454,7 @@
   }
 
   /* ── Responsive Mobile Adjustments ──────────────────────── */
-  @media (max-width: 768px) {
+  @media (max-width: 833px) {
     .arch-hero {
       padding: 2.25rem 1.25rem 1.5rem;
     }
@@ -857,27 +501,21 @@
   <!-- Apple Showcase Hero -->
   <section class="arch-hero">
     <div class="arch-hero-inner">
-      <div class="arch-spec-tag">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        <span>INDEX // {{ _abbr }} · ACADEMIC ARCHIVE</span>
-      </div>
-      <h1>{{ college.name }} Resources</h1>
-      <p>Verified previous year questions, handwritten topper notes, and lab manuals aligned with autonomous syllabus.</p>
+      <span class="typography-section-header-eyebrow sk-text-link">{{ _abbr }} Archive</span>
+      <h1 class="typography-section-header-headline">{{ college.name }}</h1>
+      <p class="typography-promo-subhead">Verified question papers, handwritten notes, and lab manuals.</p>
 
       <!-- Spotlight Search Capsule -->
       <form class="arch-search-form" action="{{ request.path }}" method="get">
         <input type="hidden" name="page" value="1">
         {% if filters.type %}<input type="hidden" name="type" value="{{ filters.type }}">{% endif %}
         {% if filters.branch %}<input type="hidden" name="branch" value="{{ filters.branch }}">{% endif %}
-        <svg class="arch-search-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" name="search" class="arch-search-input" value="{{ filters.search }}" placeholder="Search subjects, course codes (e.g. CS401), or topics...">
+        <svg class="arch-search-ico" width="16" height="16" viewBox="0 14 15 16" fill="currentColor" aria-hidden="true"><path d="M14.298,27.202l-3.87-3.87c0.701-0.929,1.122-2.081,1.122-3.332c0-3.06-2.489-5.55-5.55-5.55c-3.06,0-5.55,2.49-5.55,5.55 c0,3.061,2.49,5.55,5.55,5.55c1.251,0,2.403-0.421,3.332-1.122l3.87,3.87c0.151,0.151,0.35,0.228,0.548,0.228 s0.396-0.076,0.548-0.228C14.601,27.995,14.601,27.505,14.298,27.202z M1.55,20c0-2.454,1.997-4.45,4.45-4.45 c2.454,0,4.45,1.997,4.45,4.45S8.454,24.45,6,24.45C3.546,24.45,1.55,22.454,1.55,20z"/></svg>
+        <input type="text" name="search" class="arch-search-input" style="outline:none;" value="{{ filters.search }}" placeholder="Search subjects, course codes, or topics...">
         {% if filters.search %}
           <a href="{{ request.path }}?{% if filters.type %}type={{ filters.type }}&{% endif %}{% if filters.branch %}branch={{ filters.branch }}&{% endif %}page=1#catalog-results" class="arch-search-clear" aria-label="Clear search" title="Clear search">✕</a>
         {% endif %}
-        <button type="submit" class="arch-search-btn">
-          <span>Search</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-        </button>
+        <button type="submit" class="button">Search</button>
       </form>
     </div>
   </section>

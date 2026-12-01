@@ -113,7 +113,7 @@
 
   .help-hero h1 {
     font-size: clamp(2.2rem, 5vw, 3.4rem);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.15;
     letter-spacing: -0.03em;
     color: var(--apple-dark);
@@ -155,7 +155,7 @@
 
   .faq-section h2 {
     font-size: 1.35rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--apple-dark);
     letter-spacing: -0.02em;
     margin: 0;
@@ -178,7 +178,7 @@
 
   .faq-card h3 {
     font-size: 1.08rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--apple-dark);
     letter-spacing: -0.01em;
     margin: 0 0 0.65rem;
@@ -210,7 +210,53 @@
     text-decoration: underline;
   }
 
-  @media (max-width: 600px) {
+  .help-search-wrap {
+    max-width: 560px;
+    margin: 1.75rem auto 0;
+    position: relative;
+  }
+
+  .help-search-input {
+    width: 100%;
+    padding: 0.8rem 1.1rem 0.8rem 2.65rem;
+    border-radius: 12px;
+    border: 1px solid var(--apple-border);
+    background: var(--apple-surface);
+    color: var(--apple-dark);
+    font-size: 0.95rem;
+    outline: none;
+    box-shadow: var(--apple-shadow);
+    box-sizing: border-box;
+  }
+
+  .help-search-input:focus-visible,
+  .faq-card a:focus-visible {
+    outline: 2px solid var(--apple-blue);
+    outline-offset: 3px;
+  }
+
+  .help-search-icon {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--apple-gray);
+    pointer-events: none;
+  }
+
+  .faq-card ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.2rem;
+    color: var(--apple-gray);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .faq-card li {
+    margin-bottom: 0.35rem;
+  }
+
+  @media (max-width: 734px) {
     .faq-card { padding: 1.35rem 1.25rem; border-radius: 14px; }
     .help-container { padding: 0 1rem; }
     .help-hero { padding: 3rem 1rem 2rem; }
@@ -228,93 +274,114 @@
       </svg>
       <span>Knowledge Base &amp; Support</span>
     </div>
-    <h1>Help Center &amp; FAQs.</h1>
-    <p>Everything you need to know about navigating AbhiHub, finding the best study materials, and contributing to the community.</p>
+    <h1>Help Center &amp; Guides.</h1>
+    <p>Simple answers for students, teachers, colleges, and contributors using AbhiHub.</p>
+
+    <div class="help-search-wrap">
+      <svg class="help-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="search" id="helpFaqSearch" class="help-search-input" placeholder="Search (e.g., student, teacher, college, upload, payment)..." aria-label="Search Help Topics">
+    </div>
   </div>
 
   <div class="help-container">
-    <!-- Finding Resources -->
+    <!-- 1. For Students -->
     <div class="faq-section apple-scroll-reveal">
       <div class="faq-section-header">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path>
         </svg>
-        <h2>Finding Resources</h2>
+        <h2>For Students</h2>
       </div>
 
       <div class="faq-card">
-        <h3>How do I find Previous Year Question Papers (PYQs)?</h3>
-        <p>You can find PYQs by using the <a href="/">Global Search Bar</a> on the homepage. Just type the subject name (e.g., "DBMS PYQ" or "Data Structures") and use the filter chips to narrow down by "College" and "Year".</p>
-        <p>Alternatively, you can browse all papers directly from our dedicated <a href="/pyq">PYQ Landing Page</a>.</p>
+        <h3>Find PYQs, Notes, Syllabi &amp; Practicals Fast</h3>
+        <p>Search by subject name or code on the <a href="/">Home Search</a>, or browse exam papers on the <a href="/pyq">PYQ Page</a>. Filter by your <strong>College</strong>, <strong>Branch</strong>, <strong>Semester</strong>, and <strong>Year</strong>.</p>
       </div>
 
       <div class="faq-card">
-        <h3>Are the study notes and practical files free?</h3>
-        <p>Yes! Absolutely everything on AbhiHub is completely free for students. Our goal is to democratize education by allowing students to share notes, assignments, and practicals freely.</p>
+        <h3>Read Online Without Extra Apps</h3>
+        <p>Every PDF and image note opens right in your browser with Zoom, Search, Fullscreen, and Day/Sepia/Dark reading modes. Downloads are turned off to protect creator content.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3>Free Access, Previews &amp; Study Packs</h3>
+        <ul>
+          <li><strong>Free Resources:</strong> Most community notes, syllabi, and PYQs are free to read.</li>
+          <li><strong>Paid Study Packs:</strong> Premium packs include a free 1-page preview before you unlock via <a href="/payment">Payment</a> or a coupon code.</li>
+          <li><strong>View Limit:</strong> If you hit a short reading cooldown, wait for it to reset or share your referral link to unlock more views.</li>
+        </ul>
+      </div>
+
+      <div class="faq-card">
+        <h3>Save &amp; Study Smarter</h3>
+        <p>Bookmark files to your library, use the built-in AI/OCR study tools on supported papers, and set your college/semester in <a href="/settings">Settings</a> for personalized recommendations.</p>
       </div>
     </div>
 
-    <!-- Uploading & Contributing -->
+    <!-- 2. For Teachers & Faculty -->
     <div class="faq-section apple-scroll-reveal">
       <div class="faq-section-header">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
         </svg>
-        <h2>Uploading &amp; Contributing</h2>
+        <h2>For Teachers &amp; Faculty</h2>
       </div>
 
       <div class="faq-card">
-        <h3>How can I upload my own notes or exam papers?</h3>
-        <p>Uploading is simple and helps thousands of other students. Just visit the <a href="/upload">Upload Page</a>, drag and drop your PDFs or Images, select the correct subject and college, and hit submit. Your files will be immediately available in the AbhiHub database.</p>
+        <h3>Share Verified Lecture Notes &amp; Assignments</h3>
+        <p>Use the <a href="/upload">Upload Page</a> to publish PDFs or handwritten notes once, tagged by subject, unit, and semester—so students always have the latest official copy without broken drive links.</p>
       </div>
 
       <div class="faq-card">
-        <h3>What is the Store Room?</h3>
-        <p>The <a href="/store-room">Store Room</a> is where you can view your pending uploads and correctly label any files that you bulk-uploaded without metadata. Proper labeling ensures your files appear in search results.</p>
+        <h3>Organize Subjects with Channels</h3>
+        <p>Group your course notes, question banks, and lab manuals into a dedicated Channel and share one clean link with your entire class.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3>Track Reach &amp; Optional Paid Packs</h3>
+        <p>See student read counts in <a href="/creator-hub">Creator Hub</a>. Verified educators can also offer curated exam-prep bundles or solved banks and track payouts on <a href="/earnings">Earnings</a>.</p>
       </div>
     </div>
 
-    <!-- Features & Tools -->
+    <!-- 3. For Colleges, Departments & Clubs -->
+    <div class="faq-section apple-scroll-reveal">
+      <div class="faq-section-header">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path>
+        </svg>
+        <h2>For Colleges &amp; Departments</h2>
+      </div>
+
+      <div class="faq-card">
+        <h3>One Searchable Campus Library</h3>
+        <p>Replace scattered WhatsApp groups and expiring links with a permanent, college-tagged archive organized by department, regulation, and semester.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3>Verified Curriculum &amp; Safe Sharing</h3>
+        <p>Approved files are matched to official subject codes and syllabi. Protected streaming prevents bulk scraping while keeping materials easy to read on mobile and desktop.</p>
+      </div>
+    </div>
+
+    <!-- 4. For Contributors, Creators & Support -->
     <div class="faq-section apple-scroll-reveal">
       <div class="faq-section-header">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
         </svg>
-        <h2>Features &amp; Tools</h2>
+        <h2>For Contributors &amp; Support</h2>
       </div>
 
       <div class="faq-card">
-        <h3>How does the AI Chat work on document pages?</h3>
-        <p>When you open an image-based exam paper, you will see an <strong>"Ask AI about this paper"</strong> panel. We automatically extract the text (OCR) from the question paper. You can then click the one-click persona buttons (ChatGPT, Gemini, Claude) to instantly copy an optimized prompt and solve the paper step-by-step!</p>
+        <h3>Bulk Upload, Store Room &amp; Leaderboard</h3>
+        <p>Upload multiple files at once, finish labeling them in the <a href="/store-room">Store Room</a>, and earn contributor XP to climb your college and global <a href="/leaderboard">Leaderboard</a>.</p>
       </div>
 
       <div class="faq-card">
-        <h3>What is the AbhiHub Leaderboard?</h3>
-        <p>We believe contributors should be recognized. Every time you upload a helpful resource, you gain Reputation Points (XP). You can track your rank globally or within your specific college on the <a href="/leaderboard">Leaderboard Page</a>.</p>
-      </div>
-    </div>
-
-    <!-- Account & Settings -->
-    <div class="faq-section apple-scroll-reveal">
-      <div class="faq-section-header">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-        <h2>Account &amp; Settings</h2>
-      </div>
-
-      <div class="faq-card">
-        <h3>How do I update my College or Department?</h3>
-        <p>Simply navigate to your <a href="/account">Account Settings</a> (or Profile). There, you can select your default college and department. This helps us personalize the resources you see on your dashboard.</p>
-      </div>
-
-      <div class="faq-card">
-        <h3>Need more help?</h3>
-        <p>If you encounter a bug, have a feature request, or just want to say hi, feel free to visit our <a href="/contact">Contact Us</a> page. The development team actively reviews all feedback!</p>
+        <h3>Copyright, Bugs &amp; Account Help</h3>
+        <p>Update your profile in <a href="/account">Account</a>, request content removal via <a href="/dmca">DMCA</a>, or message the team on <a href="/contact">Contact Us</a>.</p>
       </div>
     </div>
   </div>
@@ -333,6 +400,21 @@
     document.querySelectorAll('.apple-scroll-reveal').forEach(function(el) {
       obs.observe(el);
     });
+    var searchEl = document.getElementById('helpFaqSearch');
+    if (searchEl) {
+      searchEl.addEventListener('input', function() {
+        var q = searchEl.value.trim().toLowerCase();
+        document.querySelectorAll('.faq-section').forEach(function(sec) {
+          var visible = 0;
+          sec.querySelectorAll('.faq-card').forEach(function(card) {
+            var match = !q || card.textContent.toLowerCase().indexOf(q) !== -1;
+            card.style.display = match ? '' : 'none';
+            if (match) visible++;
+          });
+          sec.style.display = visible ? '' : 'none';
+        });
+      });
+    }
   })();
 </script>
 {% endblock %}

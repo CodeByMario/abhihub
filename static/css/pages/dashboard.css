@@ -10,7 +10,7 @@
     margin: 0 auto 1.75rem;
     padding: 0 1rem;
 }
-@media (max-width: 1024px) {
+@media (max-width: 1068px) {
     .section-layout {
         padding: 0 0.75rem;
     }
@@ -32,7 +32,7 @@
 }
 .count {
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #111827;
 }
 .comment-btn {
@@ -41,7 +41,7 @@
     border: 1px solid rgba(148, 163, 184, 0.3);
     padding: 0.7rem 0.95rem;
     border-radius: 14px;
-    font-weight: 700;
+    font-weight: 600;
     transition: background 0.2s ease, transform 0.2s ease;
 }
 .comment-btn:hover {
@@ -64,7 +64,7 @@
 }
 .file-section h2 {
     font-size: var(--text-xl);
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: var(--space-2);
     color: var(--primary-600);
     letter-spacing: 0.5px;
@@ -115,7 +115,7 @@
 
 .file-card-title {
     font-size: var(--text-lg);
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: var(--space-1);
     color: var(--primary-600);
     word-break: break-all;
@@ -132,7 +132,7 @@
     border-radius: 999px;
     padding: 0.4rem 0.75rem;
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     color: #ffffff;
@@ -179,7 +179,7 @@
     padding: 0.35rem 0.7rem;
     border-radius: 999px;
     font-size: 0.76rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #374151;
     background: rgba(226, 232, 240, 0.85);
 }
@@ -275,7 +275,7 @@
     color: var(--brand-primary);
     border-radius: 12px;
     padding: 0.7rem 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     transition: background 0.2s ease, transform 0.2s ease;
 }
 .view-btn:hover {
@@ -291,7 +291,7 @@
     background: rgba(255, 255, 255, 0.18);
     color: #f8fafc;
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     backdrop-filter: blur(6px);
 }
 .dashboard-welcome-subtitle {
@@ -327,13 +327,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
+    font-weight: 600;
 }
 .mw-step-body {
     flex: 1;
 }
 .mw-step-title {
-    font-weight: 700;
+    font-weight: 600;
     color: #111827;
     margin-bottom: 0.25rem;
 }
@@ -428,11 +428,11 @@
 }
 .carousel-container button:hover { background: rgba(255,255,255,0.3); transform: scale(1.1); }
 
-@media (max-width: 900px) {
+@media (max-width: 833px) {
     .file-list  { flex-direction: column; gap: var(--space-3); }
     .file-card  { min-width: 0; max-width: 100%; width: 100%; padding: var(--space-3); }
 }
-@media (max-width: 768px) {
+@media (max-width: 734px) {
     .file-section       { padding: var(--space-4); border-radius: var(--radius-lg); }
     .updates-carousel   { padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); }
     .carousel-text      { font-size: var(--text-base); }
@@ -497,7 +497,7 @@
 .dashboard-welcome-title {
     color: #fff;
     font-size: 1.5rem;
-    font-weight: 900;
+    font-weight: 600;
     margin: 0 0 .4rem;
     line-height: 1.2;
 }
@@ -547,7 +547,7 @@
     background: linear-gradient(135deg, var(--brand-primary), #7c3aed);
     color: #fff;
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 600;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
     transition: transform .15s, box-shadow .15s;
@@ -566,7 +566,7 @@
     background: linear-gradient(135deg, var(--brand-primary), #7c3aed);
     color: #fff;
     text-decoration: none;
-    font-weight: 700;
+    font-weight: 600;
     transition: transform 0.2s, box-shadow 0.2s;
     box-shadow: 0 4px 18px rgba(37, 99, 235, 0.28);
 }
@@ -583,7 +583,7 @@
     background: rgba(255, 255, 255, 0.92);
     color: #475569;
     border: 1px solid rgba(148, 163, 184, 0.35);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
 }
 .dashboard-cta-secondary:hover {
@@ -632,7 +632,7 @@
     border-radius: 99px;
     padding: .7rem 1.2rem;
     font-size: .88rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     box-shadow: 0 4px 18px rgba(37, 99, 235, 0.35);
     display: flex;
@@ -645,7 +645,7 @@
     transform: translateY(-3px);
     box-shadow: 0 8px 28px rgba(37, 99, 235, 0.45);
 }
-@media (max-width: 768px) {
+@media (max-width: 734px) {
     .dashboard-float-support-btn {
         bottom: 5.5rem; /* Lift above mobile navigation bar */
         right: 1rem;
@@ -678,7 +678,7 @@
     align-items: center;
     justify-content: center;
     color: #1a202c;
-    font-weight: 700;
+    font-weight: 600;
     z-index: 2;
 }
 .mw-aw-header {
@@ -714,7 +714,7 @@
 }
 .mw-aw-header-title {
     font-size: 1.35rem;
-    font-weight: 900;
+    font-weight: 600;
     color: #1a202c;
     margin: 0 0 0.25rem;
     line-height: 1.25;
@@ -739,7 +739,7 @@
     border-radius: 12px;
     padding: 0.6rem 1rem;
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #065f46;
     display: inline-block;
 }
@@ -816,14 +816,14 @@
 }
 .support-us-heart {
     font-size: 2rem;
-    font-weight: bold;
+    font-weight: 600;
     color: #fff;
     animation: supportBounce 1.8s ease-in-out infinite;
 }
 .support-us-text {
     font-size: 0.9rem;
     color: #fff;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.02em;
 }
 @keyframes supportPulse {
@@ -845,7 +845,7 @@
 }
 .dashboard-stat-value {
     font-size: 2rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 .dashboard-stat-label {
     font-size: 0.9rem;
@@ -854,7 +854,7 @@
 }
 .dashboard-stat-role {
     font-size: 1.5rem;
-    font-weight: 800;
+    font-weight: 600;
     margin-bottom: 0.5rem;
     text-transform: capitalize;
 }
@@ -951,7 +951,7 @@
 }
 .mw-card-title {
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #1a202c;
     margin-bottom: 0.2rem;
     display: flex;
@@ -960,7 +960,7 @@
 }
 .mw-badge-new {
     font-size: 0.65rem;
-    font-weight: 700;
+    font-weight: 600;
     background: linear-gradient(135deg,#62EEA8,#FFE769);
     color: #1a202c;
     padding: 2px 8px;
@@ -976,7 +976,7 @@
     color: #62EEA8;
     font-size: 1.4rem;
     flex-shrink: 0;
-    font-weight: 700;
+    font-weight: 600;
 }
 .dashboard-stat-card {
     background: rgba(255, 255, 255, 0.18);
@@ -1033,7 +1033,7 @@
     align-items: center;
     justify-content: center;
     color: #334155;
-    font-weight: 700;
+    font-weight: 600;
     z-index: 2;
 }
 .dashboard-modal-close:hover {
@@ -1046,7 +1046,7 @@
 }
 .dashboard-modal-primary .modal-title {
     font-size: 1.75rem;
-    font-weight: 900;
+    font-weight: 600;
     color: #111827;
     margin: 0 0 0.4rem;
     line-height: 1.1;
@@ -1114,7 +1114,7 @@
     background: linear-gradient(135deg,var(--brand-primary),#7c3aed);
     color: #fff;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
     box-shadow: 0 10px 24px rgba(37,99,235,0.24);
     margin-bottom: 0.75rem;
@@ -1126,7 +1126,7 @@
     border-radius: 16px;
     padding: 0.95rem;
     font-size: 0.93rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #475569;
     cursor: pointer;
     margin-bottom: 0.5rem;
@@ -1172,7 +1172,7 @@
 }
 .dashboard-modal-actions .modal-card strong {
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #111827;
 }
 .dashboard-modal-actions .modal-card small {

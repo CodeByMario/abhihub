@@ -401,13 +401,21 @@ _DOCUMENTS_CACHE: Dict[str, Any] = {
     'documents': [],
     'last_updated': 0
 }
-_DOCUMENTS_TTL = 120  # 2 minutes TTL
+_DOCUMENTS_TTL = 1800  # 30 minutes TTL (invalidated immediately on upload/edit)
+_DOCUMENTS_REFRESHING = [False]
+_CATALOG_VERSION = [int(time.time())]
+
+def get_catalog_version() -> int:
+    return _CATALOG_VERSION[0]
 
 def invalidate_search_cache():
-    """Force refresh of search documents cache."""
+    """Force refresh of search documents cache and bump catalog version."""
     global _DOCUMENTS_CACHE
     with _DOCUMENTS_LOCK:
         _DOCUMENTS_CACHE['last_updated'] = 0
+        _CATALOG_VERSION[0] = int(time.time() * 1000)
+    if hasattr(search_v2_endpoint, '_l1'):
+        search_v2_endpoint._l1.clear()
 
 def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
     """Retrieve approved documents for the public search catalogue."""
@@ -416,11 +424,24 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
     if not force_refresh and _DOCUMENTS_CACHE['last_updated'] > 0 and (now - _DOCUMENTS_CACHE['last_updated']) < _DOCUMENTS_TTL:
         return _DOCUMENTS_CACHE['documents']
 
+    # Stale-while-revalidate: return cached docs immediately and refresh in background
+    if not force_refresh and _DOCUMENTS_CACHE['documents']:
+        if not _DOCUMENTS_REFRESHING[0]:
+            _DOCUMENTS_REFRESHING[0] = True
+            import threading as _threading
+            def _bg_refresh():
+                try:
+                    get_cached_documents(force_refresh=True)
+                finally:
+                    _DOCUMENTS_REFRESHING[0] = False
+            _threading.Thread(target=_bg_refresh, daemon=True).start()
+        return _DOCUMENTS_CACHE['documents']
+
     with _DOCUMENTS_LOCK:
         if not force_refresh and _DOCUMENTS_CACHE['last_updated'] > 0 and (now - _DOCUMENTS_CACHE['last_updated']) < _DOCUMENTS_TTL:
             return _DOCUMENTS_CACHE['documents']
 
-        client = init_supabase_admin() or init_supabase()
+        client = init_supabase()
         if not client or 'example.supabase.co' in str(os.getenv('SUPABASE_URL', '')) or os.getenv('TESTING') == 'true':
             return _DOCUMENTS_CACHE['documents']
 
@@ -448,6 +469,8 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
                 try:
                     page_res = client.table('documents').select(
                         active_select_fields
+                    ).eq(
+                        'status', 'approved'
                     ).order(
                         'created_at', desc=True
                     ).range(page * page_size, (page + 1) * page_size - 1).execute()
@@ -461,15 +484,13 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
                     active_select_fields = fallback_select_fields
                     page_res = client.table('documents').select(
                         active_select_fields
+                    ).eq(
+                        'status', 'approved'
                     ).order(
                         'created_at', desc=True
                     ).range(page * page_size, (page + 1) * page_size - 1).execute()
                 raw_batch = page_res.data or []
-                batch = [
-                    d for d in raw_batch
-                    if str(d.get('status') or '').lower() in ('approved', 'verified')
-                ]
-                docs.extend(batch)
+                docs.extend(raw_batch)
                 if len(raw_batch) < page_size:
                     break
                 page += 1
@@ -1030,9 +1051,9 @@ def execute_search_v3(
                 break
         return out
 
-    # 1. Primary Database-side Tiered Search (Fast, index-driven RPC)
+    # 1. Primary Database-side Tiered Search (only when in-memory index is empty)
     docs_map = {}
-    if query and len(query.strip()) >= 2:
+    if not all_cached_docs and query and len(query.strip()) >= 2:
         try:
             from methods.supabase_helper import search_documents_rpc
             primary_cid = target_college_ids[0] if target_college_ids and len(target_college_ids) == 1 else None
@@ -1339,8 +1360,16 @@ def execute_search_v3(
         counts[tier] += 1
         counts['total'] += 1
 
+        dept = doc.get('departments') or {}
+        _c_abbr = (col.get('abbreviation') or col.get('name') or 'college').lower()
+        _d_abbr = (dept.get('abbreviation') or dept.get('name') or 'dept').lower()
+        _raw_slug = f"{_c_abbr}-{_d_abbr}-{str(subj_name or 'subject').lower()}-{str(doc_title or 'file').lower()}"
+        _slug_prefix = re.sub(r'[^a-z0-9]+', '-', _raw_slug).strip('-')
+        _canon_slug = f"{_slug_prefix}-{doc.get('id')}" if doc.get('id') else ''
+
         results.append({
             'record_id': doc.get('id'),
+            'canonical_slug': _canon_slug,
             'file-name': doc.get('title'),
             'file-path': doc.get('file_url'),
             'type': doc.get('document_category') or 'Papers',
@@ -1687,6 +1716,21 @@ def search_v2_endpoint():
     except Exception:
         sem_int = None
 
+    # Check L1 memory cache before quota/analytics DB overhead
+    import hashlib, time as _time
+    from methods.redis_client import cache_get_json, cache_set_json
+    norm_q = norm_text(q) if q else ""
+    cache_params = f"{norm_q}|{college_id or ''}|{department_id or ''}|{sem_int or ''}|{document_type or ''}|{subject or ''}|{year or ''}|{author or ''}|{sort}"
+    search_cache_key = f"cache:search:{hashlib.sha256(cache_params.encode()).hexdigest()[:16]}"
+
+    _l1 = getattr(search_v2_endpoint, '_l1', None)
+    if _l1 is None:
+        _l1 = {}
+        search_v2_endpoint._l1 = _l1
+    _now = _time.time()
+    if search_cache_key in _l1 and _now - _l1[search_cache_key][0] < 300:
+        return jsonify(_l1[search_cache_key][1])
+
     # Quota enforcement via session counter (avoids synchronous DB hit on every search)
     try:
         from methods.scoring_engine import get_feature_gate
@@ -1708,18 +1752,11 @@ def search_v2_endpoint():
     except Exception as quota_err:
         logger.warning(f"[GATING] search quota check skipped: {quota_err}")
 
-
-    # Search query caching via Redis (TTL 2h)
-    import hashlib
-    from methods.redis_client import cache_get_json, cache_set_json
-    norm_q = norm_text(q) if q else ""
-    cache_params = f"{norm_q}|{college_id or ''}|{department_id or ''}|{sem_int or ''}|{document_type or ''}|{subject or ''}|{year or ''}|{author or ''}|{sort}"
-    search_cache_key = f"cache:search:{hashlib.sha256(cache_params.encode()).hexdigest()[:16]}"
-
     cached_payload = cache_get_json(search_cache_key)
     if cached_payload is not None:
         if isinstance(cached_payload, dict) and 'meta' in cached_payload:
             cached_payload['meta']['cached'] = True
+        _l1[search_cache_key] = (_now, cached_payload)
         return jsonify(cached_payload)
 
     from methods.baseline_telemetry import measure_thread_cpu
@@ -1736,15 +1773,25 @@ def search_v2_endpoint():
             sort=sort
         )
 
+    if isinstance(meta, dict):
+        meta['catalog_version'] = get_catalog_version()
     payload = {
         'success': True,
         'count': len(results),
         'results': results,
         'meta': meta
     }
+    if len(_l1) > 64:
+        _l1.clear()
+    _l1[search_cache_key] = (_now, payload)
     cache_set_json(search_cache_key, payload, ttl_seconds=7200)
 
     return jsonify(payload)
+
+
+def search_version_endpoint():
+    """Lightweight catalog version check so client cache only refreshes on new uploads."""
+    return jsonify({'v': get_catalog_version()})
 
 def search_analytics_endpoint():
     """Log search analytics and zero-result queries for dictionary expansion."""

@@ -361,7 +361,7 @@
     // Auto-meter trial access across document viewing pages
     (function checkDocumentMeter() {
       const p = window.location.pathname;
-      const isDocView = p.startsWith('/resource/') || p.startsWith('/pdf/') || !!window.__CURRENT_DOC__;
+      const isDocView = p.startsWith('/resource/') || p.startsWith('/resources/') || p.startsWith('/pdf/') || !!window.__CURRENT_DOC__;
       if (!isDocView) return;
 
       const docId = (window.__CURRENT_DOC__ && window.__CURRENT_DOC__.id) || p.split('/')[2] || p;

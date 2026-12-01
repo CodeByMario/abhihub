@@ -1,7 +1,7 @@
 {% extends 'p_struct.html' %}
 {% block page_styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-card.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload.css', v='20261130_apple3') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload_status_modal.css') }}">
 {% endblock %}
 {% block content %}
@@ -30,7 +30,7 @@
   <div class="apple-stepper">
     <div class="apple-step active" id="stepIndicator1">
       <span class="step-num">1</span>
-      <span class="step-label">Select &amp; Compress</span>
+      <span class="step-label">Select File</span>
     </div>
     <div class="step-divider" id="stepDivider1"></div>
     <div class="apple-step" id="stepIndicator2">
@@ -51,8 +51,8 @@
     <div id="stepPane1" class="wizard-step-pane">
       <div class="step-card">
         <div class="apple-card-header">
-          <h1 class="apple-card-title">Select &amp; Compress File</h1>
-          <p class="apple-card-subtitle">Upload PDF or images. Large image notes are automatically compressed client-side before uploading.</p>
+          <h1 class="apple-card-title">Select File</h1>
+          <p class="apple-card-subtitle">Upload a PDF or image. Large scans are compressed automatically.</p>
         </div>
 
         <!-- Drop Zone State: Empty/Staging -->
@@ -68,7 +68,7 @@
               <path d="m16 16-4-4-4 4"/>
             </svg>
           </div>
-          <div class="drop-label">Drag &amp; drop file here, or <span class="drop-browse-text">Browse</span></div>
+          <div class="drop-label">Drop file here, or <span class="drop-browse-text">Browse</span></div>
           <div class="drop-hint">PDF, PNG, JPG, WEBP &bull; Max 50 MB</div>
           <input type="file" id="fileInput" name="upload_document" hidden accept="application/pdf,image/*">
           <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
@@ -119,9 +119,9 @@
         </div>
 
         <!-- Two-Sided Paper (Back Side) Option -->
-        <div id="twoSidedPaperCard" style="display: none; margin-top: 1rem; padding: 0.85rem 1rem; border: 1.5px dashed #cbd5e1; border-radius: 12px; background: #f8fafc;">
-          <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.875rem; font-weight: 600; color: #1e293b;">
-            <input type="checkbox" id="hasBackSideCheck" onchange="toggleBackSideSection(this.checked)" style="width: 17px; height: 17px; accent-color: #2563eb; cursor: pointer;">
+        <div id="twoSidedPaperCard" style="display: none; margin-top: 1rem; padding: 0.85rem 1rem; border: 1.5px dashed var(--sk-fill-gray-tertiary); border-radius: 12px; background: var(--sk-fill-tertiary);">
+          <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--sk-headline-text-color);">
+            <input type="checkbox" id="hasBackSideCheck" onchange="toggleBackSideSection(this.checked)" style="width: 17px; height: 17px; accent-color: var(--sk-body-link-color); cursor: pointer;">
             <span>This paper has a back side (Merge both sides side-by-side)</span>
           </label>
           <div id="backSideUploadArea" style="display: none; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0;">
@@ -132,11 +132,11 @@
               <div id="backSideEmptyPrompt" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; color: #64748b; font-size: 0.82rem;">
                 <div style="font-weight: 600; color: #334155;">Capture or select Page 2 (Back Side):</div>
                 <div style="display: flex; gap: 0.6rem; margin-top: 0.25rem;">
-                  <button type="button" onclick="document.getElementById('backSideCameraInput').click()" class="scan-btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                  <button type="button" onclick="document.getElementById('backSideCameraInput').click()" class="scan-btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; background: #eff6ff; color: var(--sk-body-link-color); border: 1px solid #bfdbfe; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                     <span>Camera / Scan</span>
                   </button>
-                  <button type="button" onclick="document.getElementById('backSideInput').click()" class="scan-btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                  <button type="button" onclick="document.getElementById('backSideInput').click()" class="scan-btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 8px; background: var(--sk-fill-tertiary); color: var(--sk-glyph-gray-secondary); border: 1px solid var(--sk-fill-gray-tertiary); cursor: pointer; display: flex; align-items: center; gap: 4px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                     <span>Browse Files</span>
                   </button>
@@ -145,7 +145,7 @@
               
               <div id="backSideSelectedInfo" style="display: none; align-items: center; justify-content: space-between; text-align: left;">
                 <div style="display: flex; align-items: center; gap: 0.6rem;">
-                  <span style="font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #4338ca; padding: 2px 6px; border-radius: 4px;">PAGE 2: BACK</span>
+                  <span style="font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #4338ca; padding: 2px 6px; border-radius: 4px;">PAGE 2: BACK</span>
                   <span id="backSideFileName" style="font-size: 0.82rem; font-weight: 500; color: #334155;">image.jpg</span>
                 </div>
                 <div style="display: flex; gap: 0.4rem;">
@@ -160,13 +160,13 @@
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <span style="display: inline-block; width: 8px; height: 8px; background: #16a34a; border-radius: 50%;"></span>
-                  <span style="font-size: 0.82rem; font-weight: 700; color: #15803d;">Combined Output Preview (Page 1 + Page 2)</span>
+                  <span style="font-size: 0.82rem; font-weight: 600; color: #15803d;">Combined Output Preview (Page 1 + Page 2)</span>
                 </div>
                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                   <button type="button" onclick="updateCombinedOutput()" style="border: 1px solid #86efac; background: #ffffff; color: #166534; font-size: 0.75rem; padding: 2px 7px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-weight: 600;">
                     <span>⚡ Re-Combine</span>
                   </button>
-                  <button type="button" id="swapSidesBtn" onclick="swapSidesOrder()" style="border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 0.75rem; padding: 2px 7px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                  <button type="button" id="swapSidesBtn" onclick="swapSidesOrder()" style="border: 1px solid var(--sk-fill-gray-tertiary); background: #ffffff; color: #334155; font-size: 0.75rem; padding: 2px 7px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                     <span>⇄ Swap Front / Back</span>
                   </button>
                 </div>
@@ -189,7 +189,7 @@
         <!-- Step 1 Actions -->
         <div class="apple-actions-row" style="margin-top: 1.5rem;">
           <button type="button" class="apple-btn-primary" id="goToStep2Btn" disabled>
-            <span>Continue to Details</span>
+            <span>Continue</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
         </div>
@@ -204,9 +204,9 @@
         <div class="step2-doc-ref-pane">
           <div class="ref-pane-header">
             <div class="ref-pane-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Document Reference</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span>
             </div>
-            <button type="button" class="ribbon-change-btn" id="ribbonChangeBtn">Replace File</button>
+            <button type="button" class="ribbon-change-btn" id="ribbonChangeBtn">Replace</button>
           </div>
           
           <div class="ref-doc-img-container">
@@ -217,13 +217,13 @@
               <span class="ref-pdf-size" id="ribbonFileSize">0 KB &bull; PDF</span>
             </div>
           </div>
-          <p class="ref-doc-hint">Look at the cover page or question paper above to verify subject name, exam code, and semester details.</p>
+          <p class="ref-doc-hint">Verify subject, exam code, and semester from your file.</p>
 
           <!-- Generated Title Directly Under Staged File -->
           <div class="ref-title-card">
             <div class="ref-title-header">
               <label class="ref-title-label" for="docTitle">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Real-Time Generated Title</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Title</span>
               </label>
               <button type="button" id="refreshTitleBtn" class="title-sync-btn" title="Auto-regenerate title from details">↻ Refresh</button>
             </div>
@@ -235,27 +235,27 @@
         <!-- RIGHT: Interactive Form with Smart Chips (Ordered by Importance) -->
         <div class="step-card">
           
-          <!-- Smart Subject Selection Block (Completed Exams Only) -->
-          <div class="smart-subject-card" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(248, 250, 252, 0.95) 100%); border: 1.5px solid #3b82f6; border-radius: 12px; padding: 12px 14px; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(59, 130, 246, 0.08);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; background:#2563eb; color:#fff; font-size:11px;">
-                  <i class="fas fa-magic"></i>
+          <!-- Smart Subject Selection Block (Option 1: Quick Auto-Fill) -->
+          <div class="smart-subject-card" style="background: var(--sk-fill-tertiary); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 18px; padding: 14px 16px; margin-bottom: 0.75rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; align-items:center; gap:7px;">
+                <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; background:var(--sk-fill-blue); color:#fff; font-size:11px;">
+                  <i class="fas fa-bolt"></i>
                 </span>
-                <span style="font-size:12.5px; font-weight:700; color:#1e40af; text-transform:uppercase; letter-spacing:0.04em;">
-                  Smart Subject Selection
+                <span style="font-size:13px; font-weight: 600; color:var(--sk-headline-text-color); text-transform:uppercase; letter-spacing:0.04em;">
+                  Quick Auto-Fill
                 </span>
               </div>
-              <span style="font-size:10.5px; font-weight:600; background:#dbeafe; color:#1e40af; padding:2px 7px; border-radius:8px;">
-                Completed Exams Only
+              <span style="font-size:11px; font-weight:600; background:var(--sk-fill-quaternary); color:var(--sk-body-link-color); padding:3px 9px; border-radius:980px;">
+                From Timetable
               </span>
             </div>
 
-            <p style="font-size:11.5px; color:#475569; margin:0 0 8px 0; line-height:1.35;">
-              Choose a completed exam subject from your timetable to automatically populate your college, branch, semester, category, and document title without manual typing.
+            <p style="font-size:12px; color:var(--sk-glyph-gray-secondary); margin:0 0 10px 0; line-height:1.4;">
+              Select a completed exam to auto-fill college, branch, semester, category, and title.
             </p>
 
-            <select id="smartSubjectSelect" class="apple-input" style="font-size:13px; padding:7px 10px; width:100%; cursor:pointer; border:1.5px solid #93c5fd; background:#fff;" onchange="applySmartSubjectSelect(this)">
+            <select id="smartSubjectSelect" class="apple-input" style="font-size:13px; padding:7px 10px; width:100%; cursor:pointer;" onchange="applySmartSubjectSelect(this)">
               <option value="">⚡ Select completed exam subject to auto-fill form...</option>
               {% for ex in (completed_exams or recent_exams or []) %}
               <option value="{{ ex.subject_id }}"
@@ -278,10 +278,27 @@
               {% endfor %}
             </select>
 
-            <div id="smartSubjectSuccessBanner" style="display:none; font-size:11.5px; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:7px; padding:6px 10px; margin-top:8px; font-weight:600;">
-              <i class="fas fa-check-circle" style="color:#10b981; margin-right:4px;"></i>
-              <span id="smartSubjectSuccessMsg">All details filled automatically from your profile!</span>
+            <div id="smartSubjectSuccessBanner" style="display:none; font-size:12px; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:8px 12px; margin-top:10px; font-weight:600;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <i class="fas fa-check-circle" style="color:#10b981; font-size:14px;"></i>
+                  <span id="smartSubjectSuccessMsg">All details filled automatically from your timetable!</span>
+                </div>
+                <button type="button" onclick="clearSmartSubjectAutoFill()" style="background:#fff; border:1px solid var(--sk-fill-gray-tertiary); color:var(--sk-glyph-gray-secondary); font-size:11px; padding:3px 8px; border-radius:6px; cursor:pointer; font-weight:600;">
+                  Clear / Edit Manually
+                </button>
+              </div>
             </div>
+          </div>
+
+          <!-- Divider: Option 2 Fill Manually -->
+          <div style="display: flex; align-items: center; text-align: center; margin: 1.25rem 0 1.25rem 0; color: #94a3b8;">
+            <div style="flex: 1; border-bottom: 1px solid #e2e8f0;"></div>
+            <span style="padding: 4px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sk-glyph-gray-secondary); background: var(--sk-fill-tertiary); border: 1.5px solid var(--sk-fill-gray-tertiary); border-radius: 20px; display: inline-flex; align-items: center; gap: 6px;">
+              <span style="color: var(--sk-body-link-color); font-weight: 600;">OR</span>
+              <span style="color: var(--sk-glyph-gray-secondary);">Option 2: Fill Details Manually Below</span>
+            </span>
+            <div style="flex: 1; border-bottom: 1px solid #e2e8f0;"></div>
           </div>
 
           <!-- Section 1 (Highest Priority): What is this material? -->
@@ -422,7 +439,7 @@
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
                 <label class="apple-label" for="subjectSelect" style="margin: 0; font-weight: 600;">Subject *</label>
                 <button type="button" id="triggerAddSubjectBtn" class="add-subject-pill-btn" title="Create a new subject if not in list">
-                  <span style="font-size: 13px; font-weight: 700;">＋</span>
+                  <span style="font-size: 13px; font-weight: 600;">＋</span>
                   <span>Add New Subject</span>
                 </button>
               </div>
@@ -559,7 +576,7 @@
               <span>Back</span>
             </button>
             <button type="button" class="apple-btn-primary" id="goToStep3Btn">
-              <span>Set Price &amp; Coupon</span>
+              <span>Continue</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </button>
           </div>
@@ -573,10 +590,10 @@
       <div class="step-card">
         <!-- Section: Access & Monetization -->
         <div class="apple-form-section">
-          <div class="apple-section-title">Access &amp; Pricing</div>
+          <div class="apple-section-title">Pricing</div>
           <div class="apple-segmented-pricing" role="tablist">
-            <button type="button" class="apple-pricing-seg active" id="btnAccessFree">Free Access</button>
-            <button type="button" class="apple-pricing-seg" id="btnAccessPaid">Paid (Locked)</button>
+            <button type="button" class="apple-pricing-seg active" id="btnAccessFree">Free</button>
+            <button type="button" class="apple-pricing-seg" id="btnAccessPaid">Paid</button>
           </div>
 
           <div id="paidSettingsPanel" class="apple-paid-panel" style="display: none;">
@@ -600,8 +617,8 @@
         <!-- Section: Classmate Coupon Code Builder (Only visible when Paid) -->
         <div id="couponSection" class="apple-form-section" style="display: none;">
           <div class="apple-hairline-divider" style="margin-bottom: 1.25rem;"></div>
-          <div class="apple-section-title">Friend / Classmate Coupon (Optional)</div>
-          <p class="coupon-subnote">Give your classmates a discount code so they can unlock your study material for less or free.</p>
+          <div class="apple-section-title">Classmate Coupon</div>
+          <p class="coupon-subnote">Share a discount code with classmates.</p>
 
           <div class="coupon-builder-grid">
             <div class="apple-field">
@@ -629,18 +646,24 @@
         <div class="apple-ack-card">
           <label class="apple-ack-label">
             <input type="checkbox" required name="copyright_ack" id="copyrightAck" class="apple-ack-checkbox" checked>
-            <span class="apple-ack-text">I confirm this document is my original study material or university resource, complying with AbhiHub's <a href="{{ url_for('site.dmca') }}" target="_blank">DMCA Policy</a>.</span>
+            <span class="apple-ack-text">I confirm this material complies with the <a href="{{ url_for('site.dmca') }}" target="_blank">DMCA Policy</a>.</span>
           </label>
         </div>
 
-        <!-- Inline Upload Progress Bar -->
-        <div id="uploadProgressContainer" class="apple-progress-container" style="display: none;">
-          <div class="progress-info-row">
-            <span id="uploadStatusText">Uploading document…</span>
-            <span id="uploadPercentText">0%</span>
+        <!-- Inline Upload Progress Bar & Step Pipeline -->
+        <div id="uploadProgressContainer" class="apple-progress-container" style="display: none; background: var(--sk-fill-tertiary); border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span id="uploadStageBadge" style="font-size: 11px; font-weight: 600; background: var(--sk-body-link-color); color: #fff; padding: 2px 7px; border-radius: 10px;">Step 1/4</span>
+              <span id="uploadStatusText" style="font-weight: 600; font-size: 13px; color: var(--sk-headline-text-color);">Preparing document…</span>
+            </div>
+            <span id="uploadPercentText" style="font-size: 13px; font-weight: 600; color: var(--sk-body-link-color); font-family: monospace;">0%</span>
           </div>
-          <div class="apple-progress-bar-track">
-            <div id="uploadProgressBar" class="apple-progress-bar-fill" style="width: 0%;"></div>
+          <div class="apple-progress-bar-track" style="height: 8px; border-radius: 6px; background: #e2e8f0; overflow: hidden; margin-bottom: 6px;">
+            <div id="uploadProgressBar" class="apple-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--sk-body-link-color), #3b82f6); transition: width 0.2s ease;"></div>
+          </div>
+          <div id="uploadSubStatusText" style="font-size: 11.5px; color: #64748b; line-height: 1.35;">
+            Analyzing file structure and optimizing…
           </div>
         </div>
 
@@ -652,7 +675,7 @@
           </button>
           <button type="submit" class="apple-btn-primary" id="submitBtn">
             <span class="btn-spinner" id="btnSpinner" style="display:none;"></span>
-            <span id="submitBtnText">Publish Material</span>
+            <span id="submitBtnText">Publish</span>
             <span class="apple-btn-xp">+25 XP</span>
           </button>
         </div>
@@ -668,7 +691,7 @@
       <div class="apple-history-header">
         <div>
           <h2 class="apple-history-title">Creator Insights</h2>
-          <p class="apple-history-subtitle">Track student views, upvotes, and publication status for all your uploads.</p>
+          <p class="apple-history-subtitle">Views, upvotes, and review status for your uploads.</p>
         </div>
         <button type="button" id="refreshHistoryBtn" onclick="loadUploadHistory()" class="apple-refresh-btn">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Refresh</span>
@@ -716,8 +739,8 @@
       <!-- Empty State -->
       <div id="historyEmpty" style="display:none;text-align:center;padding:3rem 1.5rem;color:#86868b;">
         <div style="margin-bottom:0.5rem; color:#94a3b8;"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
-        <div style="font-weight:700;font-size:1rem;color:#1d1d1f;margin-bottom:0.35rem;">No files uploaded yet</div>
-        <p style="font-size:0.85rem;max-width:360px;margin:0 auto;color:#86868b;">Uploaded study resources, review status, and student views will appear here.</p>
+        <div style="font-weight: 600;font-size:1rem;color:var(--sk-headline-text-color);margin-bottom:0.35rem;">No files uploaded yet</div>
+        <p style="font-size:0.85rem;max-width:360px;margin:0 auto;color:var(--sk-glyph-gray-secondary);">Your uploaded materials and views appear here.</p>
       </div>
 
       <!-- History Items Container -->
@@ -732,8 +755,8 @@
   <div class="popup-card image-editor-card" style="max-width: 720px; width: 95%; max-height: 94vh; display: flex; flex-direction: column; padding: 1.25rem; border-radius: 18px; overflow-y: auto;">
     <div class="image-editor-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
       <div>
-        <h3 id="editorModalTitle" style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #1e293b;">Edit &amp; Enhance Document</h3>
-        <span id="editorSideBadge" style="display: inline-block; font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 9999px; margin-top: 4px;">PAGE 1: FRONT</span>
+        <h3 id="editorModalTitle" style="margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--sk-headline-text-color);">Edit &amp; Enhance Document</h3>
+        <span id="editorSideBadge" style="display: inline-block; font-size: 0.72rem; font-weight: 600; background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 9999px; margin-top: 4px;">PAGE 1: FRONT</span>
       </div>
       <button type="button" onclick="closeImageEditor(false)" class="editor-close-btn" style="border: none; background: #f1f5f9; color: #64748b; width: 36px; height: 36px; min-height: 36px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;" aria-label="Close editor">✕</button>
     </div>
@@ -749,7 +772,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/></svg>
         <span>☀️ Auto-Enhance</span>
       </button>
-      <button type="button" id="presetOriginalBtn" onclick="applyEditorPreset('original')" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; font-weight: 500; background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer;" title="Reset filters to original photo">
+      <button type="button" id="presetOriginalBtn" onclick="applyEditorPreset('original')" style="padding: 0.35rem 0.65rem; font-size: 0.78rem; font-weight: 500; background: var(--sk-fill-tertiary); color: var(--sk-glyph-gray-secondary); border: 1px solid var(--sk-fill-gray-tertiary); border-radius: 8px; cursor: pointer;" title="Reset filters to original photo">
         <span>Original Photo</span>
       </button>
     </div>
@@ -788,29 +811,29 @@
     <div id="cropRatioBar" style="display: none; align-items: center; gap: 0.5rem; margin-top: 0.6rem; padding: 0.4rem 0.6rem; background: #f1f5f9; border-radius: 8px;">
       <span style="font-size: 0.72rem; font-weight: 600; color: #64748b;">RATIO:</span>
       <button type="button" onclick="setCropRatio('free')" id="ratioBtn_free" class="crop-ratio-btn" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid #0071E3; background: #0071E3; color: #fff; cursor: pointer;">Free</button>
-      <button type="button" onclick="setCropRatio('a4')" id="ratioBtn_a4" class="crop-ratio-btn" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer;">A4 Document</button>
-      <button type="button" onclick="setCropRatio('original')" id="ratioBtn_original" class="crop-ratio-btn" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer;">Original</button>
-      <button type="button" onclick="selectAllCrop()" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; margin-left: auto;">Select All</button>
+      <button type="button" onclick="setCropRatio('a4')" id="ratioBtn_a4" class="crop-ratio-btn" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--sk-fill-gray-tertiary); background: #fff; color: #334155; cursor: pointer;">A4 Document</button>
+      <button type="button" onclick="setCropRatio('original')" id="ratioBtn_original" class="crop-ratio-btn" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--sk-fill-gray-tertiary); background: #fff; color: #334155; cursor: pointer;">Original</button>
+      <button type="button" onclick="selectAllCrop()" style="padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; border: 1px solid var(--sk-fill-gray-tertiary); background: #fff; color: #334155; cursor: pointer; margin-left: auto;">Select All</button>
     </div>
 
     <!-- Sliders: Brightness, Contrast & Sharpness -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; padding: 0.6rem 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; padding: 0.6rem 0.8rem; background: var(--sk-fill-tertiary); border: 1px solid #e2e8f0; border-radius: 10px;">
       <div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 2px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 2px;">
           <span>Brightness</span>
           <span id="brightnessValText">0</span>
         </div>
         <input type="range" id="sliderBrightness" min="-50" max="50" value="0" step="1" oninput="onFilterChange()" style="width: 100%; accent-color: #0071E3; cursor: pointer;">
       </div>
       <div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 2px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 2px;">
           <span>Contrast</span>
           <span id="contrastValText">0</span>
         </div>
         <input type="range" id="sliderContrast" min="-50" max="100" value="0" step="1" oninput="onFilterChange()" style="width: 100%; accent-color: #0071E3; cursor: pointer;">
       </div>
       <div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 2px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 2px;">
           <span>Sharpness (OCR Text)</span>
           <span id="sharpnessValText">0%</span>
         </div>
@@ -821,23 +844,23 @@
     <!-- Editing Toolbar Bottom Row -->
     <div class="editor-actions-bar" style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid #e2e8f0;">
       <div class="editor-actions-tools" style="display: flex; gap: 0.4rem; align-items: center;">
-        <button type="button" onclick="rotateEditorImage(-90)" class="apple-btn-secondary" style="padding: 0.4rem 0.65rem; font-size: 0.78rem; background: #f1f5f9; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Rotate 90 degrees counter-clockwise">
+        <button type="button" onclick="rotateEditorImage(-90)" class="apple-btn-secondary" style="padding: 0.4rem 0.65rem; font-size: 0.78rem; background: #f1f5f9; border-radius: 8px; border: 1px solid var(--sk-fill-gray-tertiary); cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Rotate 90 degrees counter-clockwise">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           <span>↺ 90°</span>
         </button>
-        <button type="button" onclick="rotateEditorImage(90)" class="apple-btn-secondary" style="padding: 0.4rem 0.65rem; font-size: 0.78rem; background: #f1f5f9; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Rotate 90 degrees clockwise">
+        <button type="button" onclick="rotateEditorImage(90)" class="apple-btn-secondary" style="padding: 0.4rem 0.65rem; font-size: 0.78rem; background: #f1f5f9; border-radius: 8px; border: 1px solid var(--sk-fill-gray-tertiary); cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Rotate 90 degrees clockwise">
           <span>↻ 90°</span>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
         </button>
-        <button type="button" id="toggleCropBtn" onclick="toggleCropMode()" class="apple-btn-secondary" style="padding: 0.4rem 0.65rem; font-size: 0.78rem; background: #f1f5f9; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Enable or adjust crop boundaries">
+        <button type="button" id="toggleCropBtn" onclick="toggleCropMode()" class="apple-btn-secondary" style="padding: 0.4rem 0.65rem; font-size: 0.78rem; background: #f1f5f9; border-radius: 8px; border: 1px solid var(--sk-fill-gray-tertiary); cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Enable or adjust crop boundaries">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
           <span id="cropBtnLabel">Crop</span>
         </button>
-        <button type="button" onclick="resetEditorImage()" class="apple-btn-secondary" style="padding: 0.4rem 0.6rem; font-size: 0.78rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; color: #64748b; cursor: pointer;" title="Reset all adjustments">Reset</button>
+        <button type="button" onclick="resetEditorImage()" class="apple-btn-secondary" style="padding: 0.4rem 0.6rem; font-size: 0.78rem; background: var(--sk-fill-tertiary); border-radius: 8px; border: 1px solid #e2e8f0; color: #64748b; cursor: pointer;" title="Reset all adjustments">Reset</button>
       </div>
 
       <div class="editor-actions-submit" style="display: flex; gap: 0.5rem; margin-left: auto;">
-        <button type="button" onclick="closeImageEditor(false)" class="apple-btn-secondary" style="padding: 0.45rem 0.85rem; font-size: 0.82rem; background: #f1f5f9; border: none; border-radius: 8px; color: #475569; cursor: pointer;">Cancel</button>
+        <button type="button" onclick="closeImageEditor(false)" class="apple-btn-secondary" style="padding: 0.45rem 0.85rem; font-size: 0.82rem; background: #f1f5f9; border: none; border-radius: 8px; color: var(--sk-glyph-gray-secondary); cursor: pointer;">Cancel</button>
         <button type="button" onclick="applyEditorEdits()" class="apple-btn-primary" style="padding: 0.45rem 1.1rem; font-size: 0.82rem; background: #0071E3; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           <span>Done</span>
@@ -848,13 +871,25 @@
 </div>
 
 <!-- ── Apple Success XP & Share Modal ── -->
+<style>
+  #popupModal.show, #popupModal[style*="display: flex"], #popupModal[style*="display:flex"],
+  #uploadDuplicateModal.show, #uploadDuplicateModal[style*="display: flex"], #uploadDuplicateModal[style*="display:flex"],
+  #uploadErrorModal.show, #uploadErrorModal[style*="display: flex"], #uploadErrorModal[style*="display:flex"] {
+    display: flex !important;
+    z-index: 100000 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+</style>
 <div id="popupModal" class="popup-overlay" style="display:none;" role="dialog" aria-modal="true">
   <div class="popup-card">
     <div id="popupXp">
       <div class="xp-card-header">
-        <div class="xp-emoji"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-        <h2 class="xp-title">Material Published!</h2>
-        <p class="xp-copy">Your document is live in the student repository.</p>
+        <div class="xp-emoji"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--sk-fill-blue, #0071e3)" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div id="uploadStatusBadgeWrap" style="margin-bottom: 6px;"></div>
+        <h2 class="xp-title">Upload Complete</h2>
+        <div id="successDocTitle" style="font-weight: 600; font-size: 14px; line-height: 1.4286; letter-spacing: -0.016em; color: var(--sk-headline-text-color); margin: 4px 0 6px 0; word-break: break-word;"></div>
+        <p class="xp-copy" id="successDocCopy">Your document is verified and live in the repository.</p>
       </div>
 
       <div class="xp-stats-row">
@@ -868,79 +903,114 @@
         </div>
       </div>
 
-      <!-- Action 1: Open / View Resource -->
-      <a href="#" id="viewResourceBtn" target="_blank" class="xp-action-btn primary-btn" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Open / View Material</span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+      <!-- Action 1: Open Material -->
+      <a href="#" id="viewResourceBtn" target="_blank" class="xp-action-btn primary-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Open Material</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
       </a>
 
-      <!-- Action 2: Share with Friends & Coupon -->
+      <!-- Action 2: Share with Classmates -->
       <div class="xp-share-card" id="xpShareCard">
-        <div class="share-card-title">Share with Friends &amp; Coupon</div>
-        <p class="share-card-sub" id="shareCouponSub">Friends get special discount access with your link:</p>
+        <div class="share-card-title">Share with Classmates</div>
+        <p class="share-card-sub" id="shareCouponSub">Direct access link for your classmates:</p>
         
         <div class="share-url-row">
           <input type="text" id="shareCouponUrl" class="share-url-input" readonly>
           <button type="button" id="copyShareUrlBtn" class="share-copy-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
         </div>
 
-        <a href="#" id="shareWhatsappBtn" target="_blank" class="share-whatsapp-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-          <span>Share with Classmates on WhatsApp</span>
-        </a>
+        <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <a href="#" id="shareWhatsappBtn" target="_blank" class="share-whatsapp-btn" style="flex: 1;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+          <button type="button" id="nativeShareBtn" class="share-whatsapp-btn" style="flex: 1; background: var(--sk-fill-blue, #0071e3); color: #fff;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Share</span>
+          </button>
+        </div>
       </div>
 
       <div class="xp-actions" style="margin-top: 1rem;">
-        <button type="button" class="xp-action-btn secondary-btn" id="uploadAnotherBtn">Upload Another Document</button>
+        <button type="button" class="xp-action-btn secondary-btn" id="uploadAnotherBtn">Upload Another</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Notification Permission Request Modal -->
-<div id="notifPermissionModal" class="popup-overlay" style="display:none; z-index:9999;" role="dialog" aria-modal="true">
-  <div class="popup-card" style="max-width: 440px; text-align: center; border-radius: 16px; padding: 1.75rem;">
-    <div style="width: 56px; height: 56px; margin: 0 auto 1rem; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+<div id="notifPermissionModal" class="popup-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="popup-card" style="max-width: 440px; text-align: center;">
+    <div style="width: 48px; height: 48px; margin: 0 auto 1rem; border-radius: 50%; background: var(--sk-fill-tertiary, #f5f5f7); color: var(--sk-fill-blue, #0071e3); display: flex; align-items: center; justify-content: center;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
     </div>
-    <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; color: #1e293b;">Enable Upload Notifications?</h3>
-    <p style="font-size: 0.9rem; color: #64748b; line-height: 1.5; margin-bottom: 1.4rem;">
-      Get notified when your file finishes processing and publishing, or if any error occurs so you don't lose your progress.
+    <h3 style="font-family: var(--sk-font-display); font-size: 24px; line-height: 1.1667; letter-spacing: 0.009em; font-weight: 600; margin: 0 0 0.5rem 0; color: var(--sk-headline-text-color);">Enable Upload Notifications</h3>
+    <p style="font-size: 14px; color: var(--sk-glyph-gray-secondary); line-height: 1.4286; letter-spacing: -0.016em; margin: 0 0 1.4rem 0;">
+      Get notified when your file finishes processing or if an error occurs.
     </p>
     <div style="display: flex; gap: 0.75rem; justify-content: center;">
-      <button type="button" id="allowNotifBtn" class="apple-btn-primary" style="flex: 1; padding: 0.75rem 1rem;">Allow Notifications</button>
-      <button type="button" id="skipNotifBtn" class="apple-btn-secondary" style="flex: 1; padding: 0.75rem 1rem; background: #f1f5f9; color: #475569; border: none; border-radius: 10px; cursor: pointer;">Skip</button>
+      <button type="button" id="allowNotifBtn" class="apple-btn-primary">Allow</button>
+      <button type="button" id="skipNotifBtn" class="apple-btn-secondary" style="flex: 1;">Skip</button>
     </div>
   </div>
 </div>
 
 <!-- Upload Failure Detailed Modal -->
-<div id="uploadErrorModal" class="popup-overlay" style="display:none; z-index:9999;" role="dialog" aria-modal="true">
-  <div class="popup-card" style="max-width: 480px; text-align: left; border-radius: 16px; padding: 1.75rem;">
+<div id="uploadErrorModal" class="popup-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="popup-card" style="max-width: 480px; text-align: left;">
     <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
-      <div style="width: 42px; height: 42px; border-radius: 50%; background: #fee2e2; color: #ef4444; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div style="width: 42px; height: 42px; border-radius: 50%; background: var(--sk-fill-tertiary, #f5f5f7); color: var(--sk-glyph-red, #e30000); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       </div>
       <div>
-        <h3 style="font-size: 1.15rem; font-weight: 700; color: #1e293b; margin: 0;">Upload Failed</h3>
-        <p id="errorModalFilename" style="font-size: 0.8rem; color: #64748b; margin: 0; word-break: break-all;"></p>
+        <h3 style="font-family: var(--sk-font-display); font-size: 21px; font-weight: 600; color: var(--sk-headline-text-color); margin: 0;">Upload Failed</h3>
+        <p id="errorModalFilename" style="font-size: 12px; color: var(--sk-glyph-gray-secondary); margin: 0; word-break: break-all;"></p>
       </div>
     </div>
     
-    <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
-      <div style="font-weight: 600; font-size: 0.85rem; color: #9f1239; margin-bottom: 0.25rem;">Error Details:</div>
-      <div id="errorModalReason" style="font-size: 0.82rem; color: #e11d48; line-height: 1.4;"></div>
+    <div style="background: var(--sk-fill-tertiary, #f5f5f7); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 18px; padding: 0.85rem 1rem; margin-bottom: 1rem;">
+      <div style="font-weight: 600; font-size: 14px; color: var(--sk-glyph-red, #e30000); margin-bottom: 0.25rem;">Error Details</div>
+      <div id="errorModalReason" style="font-size: 14px; color: var(--sk-body-text-color); line-height: 1.4286;"></div>
     </div>
 
     <div style="margin-bottom: 1.4rem;">
-      <div style="font-weight: 700; font-size: 0.88rem; color: #1e293b; margin-bottom: 0.5rem;">What you should try:</div>
-      <ul id="errorModalSuggestions" style="font-size: 0.84rem; color: #475569; line-height: 1.6; padding-left: 1.25rem; margin: 0;">
+      <div style="font-weight: 600; font-size: 14px; color: var(--sk-headline-text-color); margin-bottom: 0.5rem;">Suggested Steps</div>
+      <ul id="errorModalSuggestions" style="font-size: 14px; color: var(--sk-glyph-gray-secondary); line-height: 1.5; padding-left: 1.25rem; margin: 0;">
       </ul>
     </div>
 
     <div style="display: flex; gap: 0.75rem;">
-      <button type="button" id="errorRetryBtn" class="apple-btn-primary" style="flex: 1; padding: 0.75rem 1rem;">Retry Upload</button>
-      <button type="button" id="errorDismissBtn" class="apple-btn-secondary" style="flex: 1; padding: 0.75rem 1rem; background: #f1f5f9; color: #475569; border: none; border-radius: 10px; cursor: pointer;">Dismiss</button>
+      <button type="button" id="errorRetryBtn" class="apple-btn-primary">Retry</button>
+      <button type="button" id="errorDismissBtn" class="apple-btn-secondary" style="flex: 1;">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Duplicate Detected Modal -->
+<div id="uploadDuplicateModal" class="popup-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="popup-card" style="max-width: 480px; text-align: left;">
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+      <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--sk-fill-tertiary, #f5f5f7); color: var(--sk-glyph-orange, #b64400); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div>
+        <h3 style="font-family: var(--sk-font-display); font-size: 21px; font-weight: 600; color: var(--sk-headline-text-color); margin: 0;">Duplicate Material</h3>
+        <p style="font-size: 12px; color: var(--sk-glyph-gray-secondary); margin: 0;">This file already exists in the repository</p>
+      </div>
+    </div>
+    
+    <div style="background: var(--sk-fill-tertiary, #f5f5f7); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 18px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
+      <div id="duplicateModalMsg" style="font-size: 14px; color: var(--sk-body-text-color); line-height: 1.4286;">
+        This document is already published on AbhiHub.
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="#" id="duplicateViewBtn" target="_blank" class="apple-btn-primary" style="text-decoration: none;">
+        <span>View File</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+      </a>
+      <button type="button" id="duplicateDismissBtn" class="apple-btn-secondary" style="flex: 1;">Dismiss</button>
     </div>
   </div>
 </div>
@@ -1684,6 +1754,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const requiredInputs = stepPane2.querySelectorAll('select[required], input[required]');
     let valid = true;
     requiredInputs.forEach(input => {
+      const ts = input.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[input.id]);
+      if (ts && ts.getValue()) {
+        input.value = String(ts.getValue());
+        if (typeof input.setCustomValidity === 'function') input.setCustomValidity('');
+      }
       if (!input.checkValidity()) {
         if (instSectionCollapse && instSectionCollapse.style.display === 'none') {
           instSectionCollapse.style.display = 'block';
@@ -1716,10 +1791,10 @@ document.addEventListener('DOMContentLoaded', function () {
   function saveUploadDraft() {
     try {
       const draft = {
-        title: document.getElementById('docTitleInput')?.value || '',
-        subject: document.getElementById('subjectInput')?.value || '',
-        unit: document.getElementById('unitInput')?.value || '',
-        academicYear: document.getElementById('academicYearSelect')?.value || '',
+        title: document.getElementById('docTitle')?.value || '',
+        subject: document.getElementById('subjectSelect')?.value || '',
+        unit: document.getElementById('unitHiddenInput')?.value || '',
+        academicYear: document.getElementById('docYear')?.value || '',
         timestamp: Date.now()
       };
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -1731,10 +1806,14 @@ document.addEventListener('DOMContentLoaded', function () {
       const saved = localStorage.getItem(DRAFT_KEY);
       if (!saved) return;
       const draft = JSON.parse(saved);
-      if (draft.title && document.getElementById('docTitleInput')) document.getElementById('docTitleInput').value = draft.title;
-      if (draft.subject && document.getElementById('subjectInput')) document.getElementById('subjectInput').value = draft.subject;
-      if (draft.unit && document.getElementById('unitInput')) document.getElementById('unitInput').value = draft.unit;
-      if (draft.academicYear && document.getElementById('academicYearSelect')) document.getElementById('academicYearSelect').value = draft.academicYear;
+      if (draft.title && document.getElementById('docTitle')) document.getElementById('docTitle').value = draft.title;
+      if (draft.subject && document.getElementById('subjectSelect')) {
+        const sEl = document.getElementById('subjectSelect');
+        sEl.value = draft.subject;
+        if (sEl.tomselect) sEl.tomselect.setValue(draft.subject);
+      }
+      if (draft.unit && document.getElementById('unitHiddenInput')) document.getElementById('unitHiddenInput').value = draft.unit;
+      if (draft.academicYear && document.getElementById('docYear')) document.getElementById('docYear').value = draft.academicYear;
     } catch(e) {}
   }
 
@@ -1854,7 +1933,7 @@ document.addEventListener('DOMContentLoaded', function () {
       } else {
         earningsBadge.textContent = 'Standard 70% — You keep ₹' + net.toFixed(2);
         earningsBadge.style.background = '#f1f5f9';
-        earningsBadge.style.color = '#475569';
+        earningsBadge.style.color = 'var(--sk-glyph-gray-secondary)';
       }
     }
   }
@@ -1875,8 +1954,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Server-injected student profile data (Phase 1 immediate populate)
   const SERVER_PROFILE_DATA = {{ profile_data | tojson if profile_data else 'null' }};
+  window.SERVER_PROFILE_DATA = SERVER_PROFILE_DATA;
 
-  function injectAndSelectOption(selectEl, idVal, textVal) {
+  window.injectAndSelectOption = function injectAndSelectOption(selectEl, idVal, textVal, extraMeta) {
     if (!selectEl || !idVal) return;
     const strId = String(idVal);
     const displayText = textVal || strId;
@@ -1890,14 +1970,21 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     opt.selected = true;
     selectEl.value = strId;
+    if (typeof selectEl.setCustomValidity === 'function') {
+      selectEl.setCustomValidity('');
+    }
 
     const ts = selectEl.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[selectEl.id]);
     if (ts) {
-      ts.addOption({ value: strId, text: displayText });
-      ts.setValue(strId, true);
+      const optData = Object.assign({ value: strId, text: displayText }, extraMeta || {});
+      ts.addOption(optData);
+      ts.setValue(strId, false);
+      ts.refreshOptions(false);
     }
-    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-  }
+    if (!window._isSmartFilling) {
+      selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
 
   function applyProfileData(profile) {
     if (!profile) return;
@@ -1991,6 +2078,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const collegeSelectEl = document.getElementById('collegeSelect');
   if (collegeSelectEl) {
     collegeSelectEl.addEventListener('change', () => {
+      if (window._isSmartFilling) return;
       if (window.AbhiHubSelect && typeof window.AbhiHubSelect.loadSubjects === 'function') {
         window.AbhiHubSelect.loadSubjects('subjectSelect');
       }
@@ -2069,22 +2157,26 @@ document.addEventListener('DOMContentLoaded', function () {
   function getErrorSuggestions(msg, status) {
     const list = [];
     const lower = (msg || '').toLowerCase();
-    if (status === 413 || lower.includes('large') || lower.includes('size') || lower.includes('payload')) {
-      list.push('Compress your PDF or images using a PDF compressor tool before uploading.');
-      list.push('Ensure the file size is under 50MB.');
-    } else if (lower.includes('type') || lower.includes('format') || lower.includes('extension')) {
-      list.push('Verify your file format is supported: PDF, PNG, JPG, JPEG, or WEBP.');
-      list.push('Do not rename files with incorrect extensions (e.g., .doc to .pdf).');
-    } else if (lower.includes('subject') || lower.includes('year') || lower.includes('required')) {
-      list.push('Select a valid Subject from the search dropdown.');
-      list.push('Provide a 4-digit academic year (e.g. 2025).');
-    } else if (status === 0 || lower.includes('network') || lower.includes('connection')) {
-      list.push('Check your Wi-Fi or mobile data connection and try again.');
-      list.push('Ensure you do not close or reload this tab during upload.');
+    if (status === 413 || lower.includes('large') || lower.includes('size') || lower.includes('payload') || lower.includes('50mb')) {
+      list.push('Your file exceeds the 50MB storage limit. Use a PDF compression tool (e.g. Adobe or iLovePDF) or upload standard resolution.');
+      list.push('If uploading camera photos, crop margins and use the built-in auto-compressor in Step 1.');
+    } else if (lower.includes('duplicate') || status === 409 || lower.includes('already uploaded')) {
+      list.push('An identical document is already present in the repository. Please verify if your classmates already contributed it.');
+      list.push('If this is a newer edition, different semester, or solved variant, update the title and year accordingly.');
+    } else if (lower.includes('type') || lower.includes('format') || lower.includes('extension') || lower.includes('not allowed')) {
+      list.push('Supported formats: PDF (.pdf) and high-res Images (.jpg, .jpeg, .png, .webp).');
+      list.push('Do not manually rename Word (.docx) or PowerPoint (.pptx) extensions to .pdf without converting first.');
+    } else if (lower.includes('subject') || lower.includes('year') || lower.includes('required') || lower.includes('invalid')) {
+      list.push('Ensure the "Subject" field is selected from the dropdown, or click "+ Add New Subject" if it is not yet cataloged.');
+      list.push('Verify that a valid 4-digit academic exam year is selected (e.g. 2024, 2025, 2026).');
+    } else if (status === 401 || status === 403 || lower.includes('unauthorized') || lower.includes('session') || lower.includes('login')) {
+      list.push('Your login session may have expired. Open AbhiHub in a new tab to sign in, then click Retry Upload here without losing your filled details.');
+    } else if (status === 0 || lower.includes('network') || lower.includes('connection') || lower.includes('offline')) {
+      list.push('Network connection interrupted. Verify your Wi-Fi or mobile data signal.');
+      list.push('Avoid switching tabs, navigating away, or turning off the screen while the progress bar is uploading.');
     } else {
-      list.push('Our system has logged this incident and alerted administrators with diagnostics.');
-      list.push('Wait 10 seconds and click Retry Upload.');
-      list.push('If using image scan enhancements, try uploading the original file.');
+      list.push('Temporary storage service glitch. Wait 10 seconds and click "Retry Upload".');
+      list.push('If the issue persists, test by uploading with standard settings or contact support.');
     }
     return list;
   }
@@ -2102,14 +2194,46 @@ document.addEventListener('DOMContentLoaded', function () {
       const suggestions = getErrorSuggestions(reasonText, status);
       suggEl.innerHTML = suggestions.map(s => '<li>' + s + '</li>').join('');
     }
-    errModal.style.display = 'flex';
+    errModal.classList.add('show');
+    errModal.style.setProperty('display', 'flex', 'important');
   }
 
-  // Wire Error Modal Buttons
+  function showUploadDuplicateModal(msg, dupUrl) {
+    const dupModal = document.getElementById('uploadDuplicateModal');
+    const msgEl = document.getElementById('duplicateModalMsg');
+    const viewBtn = document.getElementById('duplicateViewBtn');
+    if (!dupModal) return;
+
+    if (msgEl && msg) msgEl.textContent = msg;
+    if (viewBtn) {
+      if (dupUrl) {
+        viewBtn.href = dupUrl;
+        viewBtn.style.display = 'inline-flex';
+      } else {
+        viewBtn.style.display = 'none';
+      }
+    }
+    dupModal.classList.add('show');
+    dupModal.style.setProperty('display', 'flex', 'important');
+  }
+
+  // Wire Error & Duplicate Modal Buttons
   const errorDismissBtn = document.getElementById('errorDismissBtn');
   if (errorDismissBtn) errorDismissBtn.addEventListener('click', () => {
     const m = document.getElementById('uploadErrorModal');
-    if (m) m.style.display = 'none';
+    if (m) {
+      m.classList.remove('show');
+      m.style.setProperty('display', 'none', 'important');
+    }
+  });
+
+  const duplicateDismissBtn = document.getElementById('duplicateDismissBtn');
+  if (duplicateDismissBtn) duplicateDismissBtn.addEventListener('click', () => {
+    const m = document.getElementById('uploadDuplicateModal');
+    if (m) {
+      m.classList.remove('show');
+      m.style.setProperty('display', 'none', 'important');
+    }
   });
 
   const errorRetryBtn = document.getElementById('errorRetryBtn');
@@ -2123,43 +2247,92 @@ document.addEventListener('DOMContentLoaded', function () {
   if (uploadForm) {
     let notifPromptShown = false;
 
+    function updatePipelineStatus(badge, mainText, subText, percent) {
+      const badgeEl = document.getElementById('uploadStageBadge');
+      const statusEl = document.getElementById('uploadStatusText');
+      const subEl = document.getElementById('uploadSubStatusText');
+      const pctEl = document.getElementById('uploadPercentText');
+      const barEl = document.getElementById('uploadProgressBar');
+      if (badgeEl && badge) badgeEl.textContent = 'Step ' + badge;
+      if (statusEl && mainText) statusEl.textContent = mainText;
+      if (subEl && subText) subEl.textContent = subText;
+      if (submitBtnText && mainText) submitBtnText.textContent = mainText;
+      if (percent !== undefined && percent !== null) {
+        if (pctEl) pctEl.textContent = percent + '%';
+        if (barEl) barEl.style.width = percent + '%';
+      }
+    }
+
     async function executeUpload() {
+      submitBtn.disabled = true;
+      btnSpinner.style.display = 'inline-block';
+      if (progressContainer) progressContainer.style.display = 'block';
+
       if (document.getElementById('hasBackSideCheck')?.checked && (window._editedBackFile || window._backSideFile) && !window._combinedFile) {
         if (typeof window.updateCombinedOutput === 'function') {
-          submitBtn.disabled = true;
-          submitBtnText.textContent = 'Combining pages…';
+          updatePipelineStatus('1/4', 'Combining & Optimizing Pages…', 'Merging front and back pages into one high-quality document…', 15);
           await window.updateCombinedOutput();
         }
+      } else {
+        updatePipelineStatus('1/4', 'Preparing Document…', 'Verifying file integrity and compression…', 15);
       }
       const uploadFile = window._combinedFile || compressedFile || stagedFile;
       if (!uploadFile) {
         alert('Please select or capture a file to upload.');
+        if (progressContainer) progressContainer.style.display = 'none';
+        submitBtn.disabled = false;
+        btnSpinner.style.display = 'none';
+        submitBtnText.textContent = 'Publish Material';
         setStep(1);
         return;
       }
 
+      uploadForm.querySelectorAll('select[required], input[required]').forEach(input => {
+        const ts = input.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[input.id]);
+        if (ts && ts.getValue()) {
+          input.value = String(ts.getValue());
+          if (typeof input.setCustomValidity === 'function') input.setCustomValidity('');
+        }
+      });
+
       if (!uploadForm.checkValidity()) {
+        if (progressContainer) progressContainer.style.display = 'none';
+        submitBtn.disabled = false;
+        btnSpinner.style.display = 'none';
+        submitBtnText.textContent = 'Publish Material';
         uploadForm.reportValidity();
         return;
       }
 
+      updatePipelineStatus('2/4', 'Standardizing Document Name…', 'Building canonical college, department & exam title…', 30);
       const formData = new FormData(uploadForm);
       formData.set('upload_document', uploadFile, uploadFile.name);
+
+      updatePipelineStatus('2/4', 'Generating Checksum…', 'Computing cryptographic SHA-256 integrity hash to prevent duplicates…', 45);
+      // Client-side SHA-256 for instant duplicate validation
+      try {
+        const arrayBuffer = await uploadFile.arrayBuffer();
+        const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const sha256Hex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        formData.set('file_hash', sha256Hex);
+      } catch (hashErr) {
+        console.warn('[SHA256 Client] Skipped, relying on server digest:', hashErr);
+      }
+
+      const sTs = document.getElementById('subjectSelect')?.tomselect;
+      if (sTs && sTs.getValue()) {
+        const opt = sTs.options[sTs.getValue()];
+        if (opt && opt.text) {
+          formData.set('subject', opt.subject_name || opt.text.replace(/\s*\([^)]*\)\s*$/, '').trim());
+        }
+      }
       if (!window._combinedFile && window._backSideFile && document.getElementById('hasBackSideCheck')?.checked) {
         formData.set('back_side_document', window._backSideFile, window._backSideFile.name);
         formData.set('has_back_side', 'true');
       }
 
-      submitBtn.disabled = true;
-      btnSpinner.style.display = 'inline-block';
-      submitBtnText.textContent = 'Uploading…';
-
-      if (progressContainer) {
-        progressContainer.style.display = 'block';
-        progressBar.style.width = '0%';
-        progressText.textContent = '0%';
-        statusText.textContent = 'Uploading material…';
-      }
+      updatePipelineStatus('3/4', 'Uploading to Cloud Storage…', 'Transferring ' + formatSize(uploadFile.size) + ' to secure repository…', 50);
 
       // Initial progress notification if allowed
       sendBrowserNotification('Uploading Document...', uploadFile.name + ' (' + formatSize(uploadFile.size) + ') is uploading.', '/favicon.ico', 'upload-progress');
@@ -2169,11 +2342,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
       xhr.upload.onprogress = function (event) {
         if (event.lengthComputable && progressContainer) {
-          const percent = Math.round((event.loaded / event.total) * 100);
-          progressBar.style.width = percent + '%';
-          progressText.textContent = percent + '%';
-          if (percent >= 100) {
-            statusText.textContent = 'Saving & verifying…';
+          const rawPercent = Math.round((event.loaded / event.total) * 100);
+          const scaledPercent = Math.min(95, Math.round(50 + (rawPercent * 0.45)));
+          if (rawPercent < 100) {
+            updatePipelineStatus('3/4', 'Uploading (' + rawPercent + '%)…', 'Transferred ' + formatSize(event.loaded) + ' of ' + formatSize(event.total), scaledPercent);
+          } else {
+            updatePipelineStatus('4/4', 'Saving & Indexing Material…', 'Verifying document integrity and publishing to student repository…', 98);
           }
         }
       };
@@ -2185,21 +2359,39 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
           const json = JSON.parse(xhr.responseText);
-          if (xhr.status === 200 && (json.success || !json.error)) {
+
+          if (xhr.status === 409 || json.is_duplicate) {
             if (progressContainer) progressContainer.style.display = 'none';
-            sendBrowserNotification('Upload Successful! 🎉', (docTitle?.value || uploadFile.name) + ' is now published and available.', '/favicon.ico', 'upload-status');
-            showSuccessModal(json);
+            const dupUrl = json.duplicate_url || '';
+            const msg = json.message || 'This document has already been uploaded.';
+            sendBrowserNotification('Duplicate Document ⚠️', msg, '/favicon.ico', 'upload-status');
+            showUploadDuplicateModal(msg, dupUrl);
+            return;
+          }
+
+          if (xhr.status === 200 && (json.success || !json.error)) {
+            updatePipelineStatus('4/4', 'Upload Completed! 🎉', 'File published! Preparing rewards and share links…', 100);
+            setTimeout(() => {
+              if (progressContainer) progressContainer.style.display = 'none';
+              sendBrowserNotification('Upload Successful! 🎉', (docTitle?.value || uploadFile.name) + ' is now published and available.', '/favicon.ico', 'upload-status');
+              showSuccessModal(json);
+            }, 350);
           } else {
+            if (progressContainer) progressContainer.style.display = 'none';
             const errReason = json.message || json.error || 'Server rejected the file. Please verify required fields.';
             sendBrowserNotification('Upload Failed ⚠️', errReason, '/favicon.ico', 'upload-status');
             showUploadErrorModal(uploadFile.name, errReason, xhr.status);
           }
         } catch (err) {
           if (xhr.status === 200) {
-            if (progressContainer) progressContainer.style.display = 'none';
-            sendBrowserNotification('Upload Successful! 🎉', uploadFile.name + ' published successfully.', '/favicon.ico', 'upload-status');
-            showSuccessModal({});
+            updatePipelineStatus('4/4', 'Upload Completed! 🎉', 'Published successfully.', 100);
+            setTimeout(() => {
+              if (progressContainer) progressContainer.style.display = 'none';
+              sendBrowserNotification('Upload Successful! 🎉', uploadFile.name + ' published successfully.', '/favicon.ico', 'upload-status');
+              showSuccessModal({});
+            }, 350);
           } else {
+            if (progressContainer) progressContainer.style.display = 'none';
             const errReason = xhr.status === 413
               ? 'File exceeds the 50MB maximum upload limit.'
               : (xhr.status === 500
@@ -2212,6 +2404,7 @@ document.addEventListener('DOMContentLoaded', function () {
       };
 
       xhr.onerror = function () {
+        if (progressContainer) progressContainer.style.display = 'none';
         submitBtn.disabled = false;
         btnSpinner.style.display = 'none';
         submitBtnText.textContent = 'Publish Material';
@@ -2269,17 +2462,44 @@ document.addEventListener('DOMContentLoaded', function () {
     const viewBtn = document.getElementById('viewResourceBtn');
     const shareUrlInput = document.getElementById('shareCouponUrl');
     const shareWhatsappBtn = document.getElementById('shareWhatsappBtn');
+    const nativeShareBtn = document.getElementById('nativeShareBtn');
     const shareCouponSub = document.getElementById('shareCouponSub');
+    const badgeWrap = document.getElementById('uploadStatusBadgeWrap');
+    const titleEl = document.getElementById('successDocTitle');
+    const copyEl = document.getElementById('successDocCopy');
 
     const resourceId = data.document?.id || data.data?.record_id || data.id || '';
-    const resourceUrl = resourceId ? (window.location.origin + '/resource/' + resourceId) : window.location.origin;
+    const resourceUrl = resourceId ? (window.location.origin + '/resources/' + resourceId) : window.location.origin;
 
     const coupon = (couponCodeInput ? couponCodeInput.value.trim().toUpperCase() : '');
     const discount = couponDiscountSelect ? couponDiscountSelect.value : '50';
     const finalShareUrl = coupon ? (resourceUrl + '?coupon=' + encodeURIComponent(coupon)) : resourceUrl;
+    const resolvedTitle = (data.document && data.document.title) || (docTitle ? docTitle.value.trim() : '') || 'Uploaded Document';
 
     if (xpVal) xpVal.textContent = '+' + (data.contribution?.xp_earned || data.data?.xp_gained || '25');
     if (scoreVal) scoreVal.textContent = data.contribution?.total_xp || data.data?.new_score || '25';
+
+    // Show completion status: Live / Verified vs Pending Moderation
+    const isPending = data.pending_admin || (data.document && data.document.status === 'pending') || (data.status === 'pending');
+    if (badgeWrap) {
+      if (isPending) {
+        badgeWrap.innerHTML = '<span style="display:inline-flex; align-items:center; gap:5px; background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:11.5px; font-weight: 600; padding:3px 10px; border-radius:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Status: Under Review (Pending Moderation)</span>';
+      } else {
+        badgeWrap.innerHTML = '<span style="display:inline-flex; align-items:center; gap:5px; background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; font-size:11.5px; font-weight: 600; padding:3px 10px; border-radius:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Status: Live &amp; Verified</span>';
+      }
+    }
+
+    if (titleEl) {
+      titleEl.textContent = resolvedTitle;
+    }
+
+    if (copyEl) {
+      if (isPending) {
+        copyEl.textContent = 'Your material has been submitted and is currently being verified by our team.';
+      } else {
+        copyEl.textContent = 'Your document is verified and live in the student repository.';
+      }
+    }
 
     if (viewBtn) {
       viewBtn.href = resourceUrl;
@@ -2298,8 +2518,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (shareWhatsappBtn) {
-      const title = docTitle.value.trim() || 'study material';
-      let msg = 'Hey! Check out my uploaded notes on AbhiHub: *' + title + '*.\n';
+      let msg = 'Hey! Check out my uploaded notes on AbhiHub: *' + resolvedTitle + '*.\n';
       if (coupon) {
         msg += 'Use my coupon code *' + coupon + '* to get ' + discount + '% off!\n';
       }
@@ -2307,8 +2526,30 @@ document.addEventListener('DOMContentLoaded', function () {
       shareWhatsappBtn.href = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(msg);
     }
 
-    if (modal) modal.style.display = 'flex';
-        document.body.classList.add('image-editor-open');
+    if (nativeShareBtn) {
+      nativeShareBtn.onclick = function() {
+        const shareText = 'Check out ' + resolvedTitle + ' on AbhiHub!';
+        if (navigator.share) {
+          navigator.share({
+            title: resolvedTitle,
+            text: shareText,
+            url: finalShareUrl
+          }).catch(err => {
+            if (err.name !== 'AbortError') {
+              if (copyShareUrlBtn) copyShareUrlBtn.click();
+            }
+          });
+        } else {
+          if (copyShareUrlBtn) copyShareUrlBtn.click();
+        }
+      };
+    }
+
+    if (modal) {
+      modal.classList.add('show');
+      modal.style.setProperty('display', 'flex', 'important');
+    }
+    document.body.classList.add('image-editor-open');
   }
 
   // Copy share URL button
@@ -2329,7 +2570,12 @@ document.addEventListener('DOMContentLoaded', function () {
   const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
   if (uploadAnotherBtn) {
     uploadAnotherBtn.addEventListener('click', () => {
-      document.getElementById('popupModal').style.display = 'none';
+      const pm = document.getElementById('popupModal');
+      if (pm) {
+        pm.classList.remove('show');
+        pm.style.setProperty('display', 'none', 'important');
+      }
+      document.body.classList.remove('image-editor-open');
       uploadForm.reset();
       resetDropzone();
     });
@@ -2400,7 +2646,7 @@ window.loadUploadHistory = async function () {
           <div class="history-item-row">
             <div class="hist-main-col">
               <div class="hist-title-row">
-                <a href="/resource/${item.id}" target="_blank" class="hist-title-link">${item.title}</a>
+                <a href="/resources/${item.id}" target="_blank" class="hist-title-link">${item.title}</a>
                 <span class="hist-badge ${item.status === 'approved' ? 'status-approved' : 'status-in-review'}">${item.status === 'approved' ? 'Published' : 'Review'}</span>
               </div>
               <div class="hist-meta-row">
@@ -2409,7 +2655,7 @@ window.loadUploadHistory = async function () {
                 <span>• ${item.likes || 0} likes</span>
               </div>
             </div>
-            <a href="/resource/${item.id}" target="_blank" class="hist-action-btn">View ↗</a>
+            <a href="/resources/${item.id}" target="_blank" class="hist-action-btn">View ↗</a>
           </div>
         `).join('');
         list.style.display = 'flex';
@@ -2511,7 +2757,7 @@ window.loadUploadHistory = async function () {
         } else {
           btn.style.background = '#fff';
           btn.style.color = '#334155';
-          btn.style.borderColor = '#cbd5e1';
+          btn.style.borderColor = 'var(--sk-fill-gray-tertiary)';
         }
       }
     });
@@ -3138,62 +3384,128 @@ window.loadUploadHistory = async function () {
     });
   }
 
-  function applySmartSubjectSelect(sel) {
-    const opt = sel.options[sel.selectedIndex];
-    if (!opt || !opt.value) return;
-
-    const subName = opt.getAttribute('data-subname');
-    const subCode = opt.getAttribute('data-subcode');
-    const subId = opt.getAttribute('data-subid');
-    const sem = opt.getAttribute('data-sem');
-    const examType = (opt.getAttribute('data-type') || 'THEORY').toUpperCase();
-    const examDate = opt.getAttribute('data-date');
-    const term = opt.getAttribute('data-term') || 'Winter 2026';
-    const colId = opt.getAttribute('data-collegeid');
-    const colName = opt.getAttribute('data-collegename');
-    const colAbbr = opt.getAttribute('data-collegeabbr');
-    const branchId = opt.getAttribute('data-branchid');
-    const branchName = opt.getAttribute('data-branchname');
-    const branchAbbr = opt.getAttribute('data-branchabbr');
-    const prog = opt.getAttribute('data-program');
-
-    // 1. Auto-fill Subject
-    if (subId && document.getElementById('subjectSelect')) {
-      const sSel = document.getElementById('subjectSelect');
-      const dispText = subCode ? `${subName} (${subCode})` : subName;
-      injectAndSelectOption(sSel, subId, dispText);
+  function applySmartSubjectSelect(selOrVal, explicitData) {
+    let data = explicitData;
+    if (!data) {
+      if (typeof selOrVal === 'string') {
+        const opt = document.querySelector(`#smartSubjectSelect option[value="${selOrVal}"]`);
+        if (opt) {
+          data = {
+            subid: opt.getAttribute('data-subid') || selOrVal,
+            subname: opt.getAttribute('data-subname'),
+            subcode: opt.getAttribute('data-subcode'),
+            sem: opt.getAttribute('data-sem'),
+            type: opt.getAttribute('data-type'),
+            date: opt.getAttribute('data-date'),
+            term: opt.getAttribute('data-term'),
+            collegeid: opt.getAttribute('data-collegeid'),
+            collegename: opt.getAttribute('data-collegename'),
+            collegeabbr: opt.getAttribute('data-collegeabbr'),
+            branchid: opt.getAttribute('data-branchid'),
+            branchname: opt.getAttribute('data-branchname'),
+            branchabbr: opt.getAttribute('data-branchabbr'),
+            program: opt.getAttribute('data-program')
+          };
+        }
+      } else if (selOrVal && selOrVal.options) {
+        const opt = selOrVal.options[selOrVal.selectedIndex];
+        if (!opt || !opt.value) return;
+        data = {
+          subid: opt.getAttribute('data-subid') || opt.value,
+          subname: opt.getAttribute('data-subname'),
+          subcode: opt.getAttribute('data-subcode'),
+          sem: opt.getAttribute('data-sem'),
+          type: opt.getAttribute('data-type'),
+          date: opt.getAttribute('data-date'),
+          term: opt.getAttribute('data-term'),
+          collegeid: opt.getAttribute('data-collegeid'),
+          collegename: opt.getAttribute('data-collegename'),
+          collegeabbr: opt.getAttribute('data-collegeabbr'),
+          branchid: opt.getAttribute('data-branchid'),
+          branchname: opt.getAttribute('data-branchname'),
+          branchabbr: opt.getAttribute('data-branchabbr'),
+          program: opt.getAttribute('data-program')
+        };
+      }
     }
+    if (!data || !data.subname) return;
 
-    // 2. Auto-fill Category (PYQ/Papers for Theory, Practical for Labs)
-    const catVal = (examType === 'PRACTICAL') ? 'practical' : 'papers';
+    window._isSmartFilling = true;
+
+    const subName = data.subname;
+    const subCode = data.subcode || '';
+    const subId = data.subid;
+    const sem = data.sem;
+    const examType = (data.type || 'THEORY').toUpperCase();
+    const isPrac = examType === 'PRACTICAL';
+    const examDate = data.date || '';
+    const term = data.term || 'Winter 2026';
+    const colId = data.collegeid;
+    const colName = data.collegename;
+    const colAbbr = data.collegeabbr;
+    const branchId = data.branchid;
+    const branchName = data.branchname;
+    const branchAbbr = data.branchabbr;
+    const prog = data.program;
+
+    // 1. Auto-fill Category (PYQ/Papers for Theory, Practical for Labs)
+    const catVal = isPrac ? 'practical' : 'papers';
     const catChip = document.querySelector(`.cat-chip-btn[data-val="${catVal}"]`);
     if (catChip) catChip.click();
+    const docCat = document.getElementById('docCategory');
+    if (docCat) docCat.value = catVal;
 
-    // 3. Auto-fill Academic Year
+    // 2. Auto-fill Academic Year
     let examYear = '2026';
     if (examDate && examDate.length >= 4) {
       examYear = examDate.substring(0, 4);
     }
     const yChip = document.querySelector(`.year-chip-btn[data-val="${examYear}"]`);
     if (yChip) yChip.click();
+    const docYear = document.getElementById('docYear');
+    if (docYear) docYear.value = examYear;
 
-    // 4. Auto-fill College and Department from Profile
+    const doInject = window.injectAndSelectOption || function(selectEl, idVal, textVal, extraMeta) {
+      if (!selectEl || !idVal) return;
+      const strId = String(idVal);
+      const displayText = textVal || strId;
+      let opt = selectEl.querySelector('option[value="' + strId + '"]');
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = strId;
+        opt.textContent = displayText;
+        selectEl.appendChild(opt);
+      }
+      opt.selected = true;
+      selectEl.value = strId;
+      if (typeof selectEl.setCustomValidity === 'function') selectEl.setCustomValidity('');
+      const ts = selectEl.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[selectEl.id]);
+      if (ts) {
+        ts.addOption(Object.assign({ value: strId, text: displayText }, extraMeta || {}));
+        ts.setValue(strId, false);
+        ts.refreshOptions(false);
+      }
+    };
+
+    // 3. Auto-fill College and Department from Profile
     if (colId && document.getElementById('collegeSelect')) {
       const colSel = document.getElementById('collegeSelect');
       const colLabel = colAbbr ? (colName ? `${colName} (${colAbbr})` : colAbbr) : (colName || 'My College');
-      injectAndSelectOption(colSel, colId, colLabel);
+      doInject(colSel, colId, colLabel);
     }
     if (branchId && document.getElementById('branchSelect')) {
       const branchSel = document.getElementById('branchSelect');
       const deptLabel = branchAbbr ? (branchName ? `${branchName} (${branchAbbr})` : branchAbbr) : (branchName || 'My Department');
-      injectAndSelectOption(branchSel, branchId, deptLabel);
+      doInject(branchSel, branchId, deptLabel);
     }
 
-    // 5. Auto-fill Program & Semester from Profile
+    // 4. Auto-fill Program & Semester from Profile
     if (prog) {
       const effectiveProg = prog.toLowerCase().replace(/[^a-z.]/g, '');
       const progBtn = document.querySelector(`#programChipGroup button[data-val="${effectiveProg}"]`);
       if (progBtn) progBtn.click();
+      const progInput = document.getElementById('programSelect');
+      if (progInput) progInput.value = effectiveProg;
       if (typeof updateSemestersForProgram === 'function') updateSemestersForProgram(effectiveProg);
     }
 
@@ -3214,23 +3526,51 @@ window.loadUploadHistory = async function () {
       if (semInput) semInput.value = String(semNum);
     }
 
+    // 5. Auto-fill Subject with proper metadata for TomSelect
+    if (subId && document.getElementById('subjectSelect')) {
+      const sSel = document.getElementById('subjectSelect');
+      const dispText = subCode ? `${subName} (${subCode})` : subName;
+      const meta = (window.AbhiHubSelect && window.AbhiHubSelect.getSubjectMeta) ? window.AbhiHubSelect.getSubjectMeta(subName, subCode) : { abbr: '', aliases: '' };
+      doInject(sSel, subId, dispText, {
+        code: subCode || '',
+        subject_type: isPrac ? 'Practical' : 'Theory',
+        college_abbr: colAbbr || 'GHRCE',
+        abbr: meta.abbr,
+        aliases: meta.aliases
+      });
+      sSel.value = String(subId);
+      if (typeof sSel.setCustomValidity === 'function') sSel.setCustomValidity('');
+    }
+
     // 6. Real-Time Generated Title
     const titleInput = document.getElementById('docTitle');
     if (titleInput && subName) {
-      if (examType === 'PRACTICAL') {
-        titleInput.value = `${subName} — Lab Practical Exam / Manual`;
+      const subCodeText = subCode ? ` (${subCode})` : '';
+      const semText = semNum ? ` - Sem ${semNum}` : (sem ? ` - Sem ${sem}` : '');
+      const yrText = ` (${examYear})`;
+      if (isPrac) {
+        titleInput.value = `${subName}${subCodeText} - Lab Practical / Manual${semText}${yrText}`;
       } else {
-        titleInput.value = `${subName} — ${term} Question Paper`;
+        titleInput.value = `${subName}${subCodeText} - PYQ Question Paper${semText}${yrText}`;
+      }
+      if (typeof manualTitleEdited !== 'undefined') {
+        manualTitleEdited = true;
       }
     }
 
-    // 7. Update collapsed summary preview so user sees redundant fields are already set
-    const instSummary = document.getElementById('instSummaryPill');
-    if (instSummary) {
-      instSummary.textContent = `Auto-filled: ${colAbbr || 'College'} • ${branchAbbr || branchName || 'Dept'} • Sem ${semNum || sem || ''} • ${prog || 'B.Tech'}`;
+    // 7. Auto-fill Description if blank
+    const descInput = document.getElementById('docDescription');
+    if (descInput && !descInput.value.trim()) {
+      descInput.value = `Official ${isPrac ? 'lab practical' : 'question paper'} for ${subName}${subCode ? ' (' + subCode + ')' : ''}, Semester ${semNum || sem || ''} (${term}).`;
     }
 
-    // 8. Success Banner
+    // 8. Update collapsed summary preview so user sees redundant fields are already set
+    const instSummary = document.getElementById('instSummaryPill');
+    if (instSummary) {
+      instSummary.textContent = `Auto-filled: ${colAbbr || colName || 'College'} • ${branchAbbr || branchName || 'Dept'} • Sem ${semNum || sem || ''} • ${prog || 'B.Tech'}`;
+    }
+
+    // 9. Success Banner
     const banner = document.getElementById('smartSubjectSuccessBanner') || document.getElementById('quickExamSuccessBanner');
     const msg = document.getElementById('smartSubjectSuccessMsg');
     if (banner) {
@@ -3239,14 +3579,125 @@ window.loadUploadHistory = async function () {
       }
       banner.style.display = 'block';
     }
+
+    setTimeout(() => {
+      window._isSmartFilling = false;
+    }, 400);
   }
 
   function applyQuickExamFill(sel) {
     applySmartSubjectSelect(sel);
   }
 
+  function clearSmartSubjectAutoFill() {
+    const smartEl = document.getElementById('smartSubjectSelect');
+    if (smartEl && smartEl.tomselect) {
+      smartEl.tomselect.clear();
+    } else if (smartEl) {
+      smartEl.value = '';
+    }
+    const banner = document.getElementById('smartSubjectSuccessBanner');
+    if (banner) banner.style.display = 'none';
+    const titleInput = document.getElementById('docTitle');
+    if (titleInput) {
+      titleInput.value = '';
+      if (typeof manualTitleEdited !== 'undefined') manualTitleEdited = false;
+    }
+  }
+
+  function initSmartSubjectSelect() {
+    const smartEl = document.getElementById('smartSubjectSelect');
+    if (!smartEl || smartEl.tomselect || typeof TomSelect === 'undefined') return;
+
+    const itemsData = {};
+    Array.from(smartEl.options).forEach(opt => {
+      if (!opt.value) return;
+      itemsData[opt.value] = {
+        value: opt.value,
+        subid: opt.getAttribute('data-subid') || opt.value,
+        subname: opt.getAttribute('data-subname') || opt.text,
+        subcode: opt.getAttribute('data-subcode') || '',
+        sem: opt.getAttribute('data-sem') || '',
+        type: (opt.getAttribute('data-type') || 'THEORY').toUpperCase(),
+        date: opt.getAttribute('data-date') || '',
+        term: opt.getAttribute('data-term') || 'Winter 2026',
+        collegeid: opt.getAttribute('data-collegeid') || '',
+        collegename: opt.getAttribute('data-collegename') || '',
+        collegeabbr: opt.getAttribute('data-collegeabbr') || '',
+        branchid: opt.getAttribute('data-branchid') || '',
+        branchname: opt.getAttribute('data-branchname') || '',
+        branchabbr: opt.getAttribute('data-branchabbr') || '',
+        program: opt.getAttribute('data-program') || '',
+        text: opt.text
+      };
+    });
+
+    try {
+      new TomSelect(smartEl, {
+        valueField: 'value',
+        labelField: 'text',
+        searchField: ['subname', 'subcode', 'sem', 'branchname', 'branchabbr', 'type', 'date', 'text'],
+        maxOptions: 50,
+        placeholder: '⚡ Select completed exam subject to auto-fill form...',
+        render: {
+          option: function(data, escape) {
+            const d = itemsData[data.value] || data;
+            const isPrac = (d.type || '').toUpperCase() === 'PRACTICAL';
+            const typeBadge = isPrac
+              ? '<span style="font-size:10px; font-weight: 600; text-transform:uppercase; padding:2px 6px; border-radius:4px; background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;">Practical</span>'
+              : '<span style="font-size:10px; font-weight: 600; text-transform:uppercase; padding:2px 6px; border-radius:4px; background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe;">Theory</span>';
+            const semBadge = d.sem ? '<span style="font-size:10px; font-weight:600; padding:2px 5px; border-radius:4px; background:#f1f5f9; color:var(--sk-glyph-gray-secondary); border:1px solid #e2e8f0;">Sem ' + escape(d.sem) + '</span>' : '';
+            const colBadge = d.collegeabbr ? '<span style="font-size:10px; font-weight: 600; padding:2px 5px; border-radius:4px; background:#fef3c7; color:#92400e; border:1px solid #fde68a;">' + escape(d.collegeabbr) + '</span>' : '';
+            const deptText = d.branchabbr || d.branchname ? (d.branchabbr || d.branchname) : '';
+            const dateText = d.date ? ('Completed: ' + escape(d.date)) : '';
+
+            return '<div style="padding: 7px 8px; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 4px;">' +
+                     '<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">' +
+                       '<span style="font-weight: 600; font-size: 13px; color: var(--sk-headline-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' +
+                         escape(d.subname || data.text) +
+                         (d.subcode ? ' <span style="font-weight: 500; color: #64748b; font-size: 12px;">(' + escape(d.subcode) + ')</span>' : '') +
+                       '</span>' +
+                       '<div style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">' +
+                         typeBadge + semBadge + colBadge +
+                       '</div>' +
+                     '</div>' +
+                     '<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b;">' +
+                       '<span>' + escape(deptText) + '</span>' +
+                       '<span style="color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">' +
+                         '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> ' +
+                         dateText +
+                       '</span>' +
+                     '</div>' +
+                   '</div>';
+          },
+          item: function(data, escape) {
+            const d = itemsData[data.value] || data;
+            const isPrac = (d.type || '').toUpperCase() === 'PRACTICAL';
+            const typeBadge = isPrac
+              ? '<span style="font-size:10px; font-weight: 600; padding:1px 5px; border-radius:3px; background:#dcfce7; color:#15803d; margin-left:6px;">Practical</span>'
+              : '<span style="font-size:10px; font-weight: 600; padding:1px 5px; border-radius:3px; background:#dbeafe; color:#1d4ed8; margin-left:6px;">Theory</span>';
+            const semText = d.sem ? ' • Sem ' + escape(d.sem) : '';
+            const colText = d.collegeabbr ? ' • ' + escape(d.collegeabbr) : '';
+            return '<div style="display:inline-flex; align-items:center; font-size:12.5px; font-weight:500; color:var(--sk-headline-text-color);">' +
+                     '<span>' + escape(d.subname || data.text) + (d.subcode ? ' (' + escape(d.subcode) + ')' : '') + semText + colText + '</span>' +
+                     typeBadge +
+                   '</div>';
+          }
+        },
+        onChange: function(val) {
+          if (!val) return;
+          applySmartSubjectSelect(val, itemsData[val]);
+        }
+      });
+    } catch (e) {
+      console.warn('[SmartSubjectSelect] TomSelect init fallback:', e);
+    }
+  }
+
   // Auto-prefill form from timetable / post-exam link
   document.addEventListener('DOMContentLoaded', function() {
+    initSmartSubjectSelect();
+    setTimeout(initSmartSubjectSelect, 150);
     try {
       const params = new URLSearchParams(window.location.search);
       const subId = params.get('subject_id');

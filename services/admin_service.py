@@ -742,6 +742,11 @@ def delete_file_completely(doc_id: str, actor_user: dict, reason: str = "Admin m
 
         # 5. Delete document row
         db.table('documents').delete().eq('id', doc_id).execute()
+        try:
+            from methods.event_queue import emit_event
+            emit_event('document.deleted', {'file_id': doc_id}, idempotency_key=f"doc.deleted:{doc_id}", client=db)
+        except Exception:
+            pass
 
         record_audit_log(
             admin_id=actor_user.get('uid'),
@@ -1108,6 +1113,28 @@ def adjust_user_wallet(actor_user: dict, target_user_id: str, amount: float, rea
         return True, f"Wallet successfully adjusted by ₹{amt:g}."
     except Exception as e:
         return False, str(e)
+
+
+def is_user_actively_blocked(user: Optional[Dict[str, Any]], now_iso: Optional[str] = None) -> bool:
+    """Enforce temporary block expiration at authorization/read time without polling."""
+    if not user or not bool(user.get('is_blocked')):
+        return False
+    blocked_until = user.get('blocked_until')
+    if not blocked_until:
+        return True
+    ref_iso = now_iso or datetime.now(timezone.utc).isoformat()
+    return str(blocked_until) > str(ref_iso)
+
+
+def is_promotion_active(promo: Optional[Dict[str, Any]], now_iso: Optional[str] = None) -> bool:
+    """Determine promotion visibility using expiration timestamps without polling."""
+    if not promo or promo.get('status') != 'active':
+        return False
+    ends_at = promo.get('ends_at')
+    if not ends_at:
+        return True
+    ref_iso = now_iso or datetime.now(timezone.utc).isoformat()
+    return str(ends_at) > str(ref_iso)
 
 
 def auto_unblock_expired_users() -> int:
@@ -1630,15 +1657,22 @@ def list_promotions(slot: Optional[str] = None, status: Optional[str] = None, pa
         return {'success': False, 'promotions': [], 'total': 0}
 
     offset = (max(1, page) - 1) * limit
+    now_iso = datetime.now(timezone.utc).isoformat()
     try:
         q = db.table('promotions').select('*', count='exact')
         if slot:
             q = q.eq('slot', slot.strip().lower())
         if status:
-            q = q.eq('status', status.strip().lower())
+            st = status.strip().lower()
+            q = q.eq('status', st)
+            if st == 'active':
+                q = q.gt('ends_at', now_iso)
 
         res = q.order('priority', desc=True).order('created_at', desc=True).range(offset, offset + limit - 1).execute()
         promos = res.data or []
+        for p in promos:
+            if p.get('status') == 'active' and not is_promotion_active(p, now_iso=now_iso):
+                p['status'] = 'expired'
 
         # Populate document title and category
         doc_ids = [p.get('document_id') for p in promos if p.get('document_id')]
@@ -1708,17 +1742,26 @@ def auto_expire_promotions() -> int:
         return 0
 
 
+_BOOSTS_CACHE = {'data': None, 'ts': 0.0}
+
 def get_active_search_boosts() -> Dict[str, int]:
-    """Return map of document_id -> priority boost for search ranking."""
+    """Return map of document_id -> priority boost for search ranking (5m L1 cache)."""
+    import time as _t
+    now = _t.time()
+    if _BOOSTS_CACHE['data'] is not None and (now - _BOOSTS_CACHE['ts']) < 300:
+        return _BOOSTS_CACHE['data']
     db = get_db()
     if not db:
-        return {}
+        return _BOOSTS_CACHE['data'] or {}
     now_iso = datetime.now(timezone.utc).isoformat()
     try:
         res = db.table('promotions').select('document_id, priority').eq('slot', 'search_boost').eq('status', 'active').gt('ends_at', now_iso).execute()
-        return {r['document_id']: int(r.get('priority', 5)) for r in (res.data or [])}
+        data = {r['document_id']: int(r.get('priority', 5)) for r in (res.data or [])}
+        _BOOSTS_CACHE['data'] = data
+        _BOOSTS_CACHE['ts'] = now
+        return data
     except Exception:
-        return {}
+        return _BOOSTS_CACHE['data'] or {}
 
 
 # ─── Module 1: Comprehensive Dashboard Analytics ─────────────────────────────
@@ -1760,8 +1803,9 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
         # 2. File & Moderation metrics
         total_files_res = db.table('documents').select('id', count='exact').execute()
         total_files = total_files_res.count or 0
-        new_files_res = db.table('documents').select('id', count='exact').gte('created_at', since_date).execute()
+        new_files_res = db.table('documents').select('id, created_at, status', count='exact').gte('created_at', since_date).execute()
         new_files = new_files_res.count or 0
+        period_docs = new_files_res.data or []
         pending_files_res = db.table('documents').select('id', count='exact').eq('status', 'pending').execute()
         pending_files = pending_files_res.count or 0
 
@@ -1796,6 +1840,14 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
             if dt_key in days_map:
                 days_map[dt_key]['revenue'] += float(t.get('amount') or 0)
 
+        for doc in period_docs:
+            dt_key = (doc.get('created_at') or '')[:10]
+            if dt_key in days_map:
+                days_map[dt_key]['uploads'] += 1
+
+        approved_period_files = len([d for d in period_docs if d.get('status') == 'approved'])
+        pending_period_files = len([d for d in period_docs if d.get('status') == 'pending'])
+
         # 6. Conversion Funnel
         views_res = db.table('document_views').select('id', count='exact').gte('accessed_at', since_date).execute()
         total_views = views_res.count or max(1, len(completed_tx) * 12)
@@ -1805,6 +1857,7 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
         sorted_days = sorted(days_map.items())
         chart_labels = [k[5:] for k, v in sorted_days]
         chart_revenue = [round(v['revenue'], 2) for k, v in sorted_days]
+        chart_uploads = [v['uploads'] for k, v in sorted_days]
 
         result = {
             'success': True,
@@ -1827,6 +1880,12 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
             'charts': {
                 'labels': chart_labels,
                 'revenue': chart_revenue,
+                'uploads': chart_uploads,
+                'upload_activity': {
+                    'total': new_files,
+                    'approved': approved_period_files,
+                    'pending': pending_period_files
+                },
                 'funnel': {
                     'views': total_views,
                     'previews': total_previews,
@@ -2941,4 +3000,165 @@ def purge_old_user_activity_events(days: int = 90) -> int:
     except Exception as e:
         log.warning(f"[purge_old_user_activity_events] Purge error: {e}")
         return 0
+
+
+# ============================================================
+# TARGETED AD CAMPAIGNS & POPUP MANAGEMENT
+# ============================================================
+
+def list_ad_campaigns(status: Optional[str] = None, page: int = 1, limit: int = 20) -> Dict[str, Any]:
+    """Fetch paginated targeted advertising popup campaigns with live event metrics."""
+    db = get_db()
+    if not db:
+        return {'success': False, 'campaigns': [], 'total': 0}
+    offset = (max(1, page) - 1) * limit
+    try:
+        q = db.table('ad_campaigns').select('*', count='exact')
+        if status:
+            q = q.eq('status', status.strip().lower())
+        res = q.order('priority', desc=True).order('created_at', desc=True).range(offset, offset + limit - 1).execute()
+        campaigns = res.data or []
+
+        # Populate event metrics (impressions, clicks, leads)
+        camp_ids = [c['id'] for c in campaigns if c.get('id')]
+        if camp_ids:
+            try:
+                ev_res = db.table('ad_events').select('campaign_id, event_type').in_('campaign_id', camp_ids).execute()
+                events = ev_res.data or []
+                stats_map = {}
+                for ev in events:
+                    cid = ev['campaign_id']
+                    etype = ev.get('event_type')
+                    if cid not in stats_map:
+                        stats_map[cid] = {'impressions': 0, 'clicks': 0, 'form_submits': 0, 'dismisses': 0}
+                    if etype == 'impression':
+                        stats_map[cid]['impressions'] += 1
+                    elif etype == 'click':
+                        stats_map[cid]['clicks'] += 1
+                    elif etype == 'form_submit':
+                        stats_map[cid]['form_submits'] += 1
+                    elif etype == 'dismiss':
+                        stats_map[cid]['dismisses'] += 1
+
+                for c in campaigns:
+                    cid = c['id']
+                    s = stats_map.get(cid, {'impressions': 0, 'clicks': 0, 'form_submits': 0, 'dismisses': 0})
+                    c['impressions'] = s['impressions']
+                    c['clicks'] = s['clicks']
+                    c['form_submits'] = s['form_submits']
+                    c['dismisses'] = s['dismisses']
+                    c['ctr'] = round((s['clicks'] / s['impressions'] * 100), 1) if s['impressions'] > 0 else 0.0
+            except Exception as ev_err:
+                log.warning(f"[list_ad_campaigns] Metrics load: {ev_err}")
+
+        return {
+            'success': True,
+            'campaigns': campaigns,
+            'total': res.count or len(campaigns),
+            'page': page,
+            'limit': limit
+        }
+    except Exception as e:
+        log.error(f"[list_ad_campaigns] Error: {e}")
+        return {'success': False, 'campaigns': [], 'total': 0, 'error': str(e)}
+
+
+def save_ad_campaign(campaign_data: dict, actor_user: dict) -> Tuple[bool, str, Optional[dict]]:
+    """Create or update an ad campaign with targeting, content, and delivery rules."""
+    db = get_db()
+    if not db:
+        return False, "Database unavailable", None
+    try:
+        cid = campaign_data.get('id')
+        now_iso = datetime.now(timezone.utc).isoformat()
+        payload = {
+            'title': campaign_data.get('title', 'Untitled Popup').strip(),
+            'status': campaign_data.get('status', 'active').strip().lower(),
+            'banner_type': campaign_data.get('banner_type', 'popup').strip().lower(),
+            'priority': int(campaign_data.get('priority') or 10),
+            'content': campaign_data.get('content') or {},
+            'targeting': campaign_data.get('targeting') or {},
+            'delivery': campaign_data.get('delivery') or {},
+            'updated_at': now_iso
+        }
+        if campaign_data.get('starts_at'):
+            payload['starts_at'] = campaign_data['starts_at']
+        if campaign_data.get('ends_at'):
+            payload['ends_at'] = campaign_data['ends_at']
+
+        if cid:
+            res = db.table('ad_campaigns').update(payload).eq('id', cid).execute()
+            record_audit_log(
+                admin_id=actor_user.get('uid'),
+                admin_email=actor_user.get('email', 'admin'),
+                action='update_ad_campaign',
+                target_type='ad_campaign',
+                target_id=cid,
+                new_value=payload
+            )
+            return True, "Campaign updated successfully.", (res.data[0] if res.data else payload)
+        else:
+            payload['created_by'] = actor_user.get('uid')
+            payload['created_at'] = now_iso
+            res = db.table('ad_campaigns').insert(payload).execute()
+            created = res.data[0] if res.data else payload
+            record_audit_log(
+                admin_id=actor_user.get('uid'),
+                admin_email=actor_user.get('email', 'admin'),
+                action='create_ad_campaign',
+                target_type='ad_campaign',
+                target_id=created.get('id'),
+                new_value=payload
+            )
+            return True, "Campaign created successfully.", created
+    except Exception as e:
+        log.error(f"[save_ad_campaign] Error: {e}")
+        return False, str(e), None
+
+
+def update_ad_campaign_status(campaign_id: str, status: str, actor_user: dict) -> Tuple[bool, str]:
+    """Change campaign status: active, paused, expired, archived."""
+    db = get_db()
+    if not db:
+        return False, "Database unavailable"
+    try:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        db.table('ad_campaigns').update({
+            'status': status.strip().lower(),
+            'updated_at': now_iso
+        }).eq('id', campaign_id).execute()
+
+        record_audit_log(
+            admin_id=actor_user.get('uid'),
+            admin_email=actor_user.get('email', 'admin'),
+            action='update_ad_campaign_status',
+            target_type='ad_campaign',
+            target_id=campaign_id,
+            new_value={'status': status}
+        )
+        return True, f"Campaign status updated to {status}."
+    except Exception as e:
+        log.error(f"[update_ad_campaign_status] Error: {e}")
+        return False, str(e)
+
+
+def get_ad_campaign_leads(campaign_id: str, page: int = 1, limit: int = 50) -> Dict[str, Any]:
+    """Fetch captured form leads for a specific campaign."""
+    db = get_db()
+    if not db:
+        return {'success': False, 'leads': [], 'total': 0}
+    offset = (max(1, page) - 1) * limit
+    try:
+        res = db.table('ad_leads').select('*', count='exact').eq('campaign_id', campaign_id).order('created_at', desc=True).range(offset, offset + limit - 1).execute()
+        return {
+            'success': True,
+            'leads': res.data or [],
+            'total': res.count or len(res.data or []),
+            'page': page,
+            'limit': limit
+        }
+    except Exception as e:
+        log.error(f"[get_ad_campaign_leads] Error: {e}")
+        return {'success': False, 'leads': [], 'total': 0, 'error': str(e)}
+
 

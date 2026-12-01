@@ -20,7 +20,7 @@
   }
   .dash-title {
     font-size: 1.75rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
     letter-spacing: -0.4px;
     display: flex;
@@ -57,12 +57,12 @@
     font-size: 0.78rem;
     color: var(--text-secondary);
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.5px;
   }
   .kpi-value {
     font-size: 1.85rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
     line-height: 1.1;
     margin-top: 0.3rem;
@@ -86,7 +86,7 @@
   }
   .dash-card-header {
     padding: 1rem 1.4rem;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 1.05rem;
     border-bottom: 1px solid var(--border-subtle);
     display: flex;
@@ -134,7 +134,7 @@
   }
   table.admin-table th {
     color: var(--text-secondary);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -150,7 +150,7 @@
     padding: 0.25rem 0.65rem;
     border-radius: var(--radius-full);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .badge-open {
     background: rgba(245, 158, 11, 0.15);
@@ -246,7 +246,7 @@
     gap: 2px;
   }
   .user-name {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-primary);
   }
   .user-email {
@@ -441,7 +441,7 @@ let accessLogsData = [];
 function getAbhiHubDocLink(r) {
   // If doc_id exists, direct canonical resource link
   if (r.doc_id && r.doc_id.length >= 8) {
-    return `/resource/${r.doc_id}`;
+    return `/resources/${r.doc_id}`;
   }
   // If page_url points to a resource page, use local path
   if (r.page_url) {
@@ -594,7 +594,7 @@ function renderReports() {
       <tr>
         <td colspan="6" class="empty-state">
           <i class="far fa-circle-check" style="color:#10b981;"></i>
-          <p style="font-weight:700; color:var(--text-primary);">No reports match your filter criteria.</p>
+          <p style="font-weight: 600; color:var(--text-primary);">No reports match your filter criteria.</p>
           <p style="font-size:0.85rem; color:var(--text-secondary);">Try changing the status dropdown or clearing your search query.</p>
         </td>
       </tr>`;
@@ -657,7 +657,7 @@ function renderReports() {
       <tr>
         <td>${badgeHtml}</td>
         <td>
-          <div style="font-weight:700; color:var(--text-primary); margin-bottom:2px;">
+          <div style="font-weight: 600; color:var(--text-primary); margin-bottom:2px;">
             ${escapeHtml(r.file_name || 'Document')}
           </div>
           <div style="font-size:0.75rem; color:var(--text-muted); display:flex; align-items:center; gap:0.4rem;">
@@ -713,7 +713,7 @@ function renderAccessLogs() {
       <tr>
         <td colspan="5" class="empty-state">
           <i class="far fa-eye-slash"></i>
-          <p style="font-weight:700; color:var(--text-primary);">No file access logs match your search.</p>
+          <p style="font-weight: 600; color:var(--text-primary);">No file access logs match your search.</p>
         </td>
       </tr>`;
     return;
@@ -732,7 +732,7 @@ function renderAccessLogs() {
     // Direct link to material in AbhiHub if doc_id or path exists
     let docLink = null;
     if (l.doc_id && l.doc_id.length >= 8) {
-      docLink = `/resource/${l.doc_id}`;
+      docLink = `/resources/${l.doc_id}`;
     } else if (l.file_path && l.file_path.startsWith('http')) {
       docLink = l.file_path;
     }

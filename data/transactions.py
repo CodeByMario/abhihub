@@ -1,78 +1,111 @@
 """
-Safe Payment Transaction Store.
-Provides resilient local storage + Supabase sync without crashing if schema table is missing.
+Safe Payment Transaction Store backed directly by Supabase credit_transactions.
+Zero local JSON storage dependency.
 """
 
 import os
-import json
+import re
 import logging
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Dict, Any, List
 
-_DATA_DIR = os.path.dirname(__file__)
-TRANSACTIONS_FILE = os.path.join(_DATA_DIR, 'payment_transactions.json')
+UUID_REGEX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.I)
+
+def _get_supabase():
+    try:
+        from methods.supabase_helper import init_supabase_admin, init_supabase
+        client = init_supabase_admin() or init_supabase()
+        if client:
+            return client
+    except Exception:
+        pass
+    try:
+        from data.db import get_client
+        return get_client()
+    except Exception:
+        return None
+
+
+def _clean_payload(order_id: str, record: Dict[str, Any]) -> Dict[str, Any]:
+    valid_cols = {
+        'user_id', 'order_id', 'amount', 'utr', 'status',
+        'client_ip', 'user_agent', 'admin_notes', 'created_at',
+        'updated_at', 'payment_id', 'rzp_sig_hash', 'captured_at',
+        'refunded_at', 'refund_reason', 'refunded_by',
+        'admin_verified_by', 'verified_at', 'rejection_reason'
+    }
+    payload = {k: v for k, v in record.items() if k in valid_cols and v is not None}
+    payload['order_id'] = str(order_id)
+    now_iso = datetime.now(timezone.utc).isoformat()
+    payload['updated_at'] = now_iso
+    if 'created_at' not in payload:
+        payload['created_at'] = now_iso
+
+    raw_user_id = payload.get('user_id')
+    if raw_user_id and not UUID_REGEX.match(str(raw_user_id).strip()):
+        admin_notes = payload.get('admin_notes') or ''
+        payload['admin_notes'] = f"{admin_notes};guest_user_id={raw_user_id}".strip(';')
+        payload['user_id'] = None
+
+    if 'amount' in payload:
+        try:
+            payload['amount'] = float(payload['amount'])
+        except (ValueError, TypeError):
+            payload['amount'] = 0.0
+
+    return payload
 
 
 def save_transaction_record(order_id: str, record: Dict[str, Any]):
-    """Persists transaction to local JSON and attempts sync to Supabase without raising errors."""
+    """Persists transaction directly to Supabase credit_transactions table."""
     if not order_id:
         return
 
-    now_iso = datetime.now(timezone.utc).isoformat()
-    record_with_time = {**record, 'order_id': order_id, 'updated_at': now_iso}
+    supabase = _get_supabase()
+    if not supabase:
+        logging.error("[save_transaction_record] No Supabase client available to save transaction %s", order_id)
+        return
 
-    # 1. Local JSON file persistence
+    payload = _clean_payload(order_id, record)
+
     try:
-        data = {}
-        if os.path.exists(TRANSACTIONS_FILE):
+        check = supabase.table('credit_transactions').select('id, admin_notes').eq('order_id', order_id).limit(1).execute()
+        if check.data:
+            existing = check.data[0]
+            if existing.get('admin_notes') and payload.get('admin_notes'):
+                prev_parts = set(existing['admin_notes'].split(';'))
+                new_parts = payload['admin_notes'].split(';')
+                merged_notes = existing['admin_notes'] + ';' + ';'.join(p for p in new_parts if p not in prev_parts)
+                payload['admin_notes'] = merged_notes.strip(';')
+            supabase.table('credit_transactions').update(payload).eq('order_id', order_id).execute()
+        else:
             try:
-                with open(TRANSACTIONS_FILE, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-            except Exception:
-                data = {}
-        data[order_id] = {**data.get(order_id, {}), **record_with_time}
-        with open(TRANSACTIONS_FILE, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2)
+                supabase.table('credit_transactions').insert(payload).execute()
+            except Exception as fk_err:
+                if 'foreign key' in str(fk_err).lower() or '23503' in str(fk_err):
+                    raw_uid = payload.pop('user_id', None)
+                    admin_notes = payload.get('admin_notes') or ''
+                    payload['admin_notes'] = f"{admin_notes};unlinked_user_id={raw_uid}".strip(';')
+                    supabase.table('credit_transactions').insert(payload).execute()
+                else:
+                    raise fk_err
     except Exception as e:
-        logging.warning(f"[save_transaction_record] Local file warning: {e}")
-
-    # 2. Supabase sync attempt (silent catch for PGRST205 missing table)
-    try:
-        from data.db import get_client
-        supabase = get_client()
-        if supabase:
-            check = supabase.table('credit_transactions').select('id').eq('order_id', order_id).limit(1).execute()
-            if check.data:
-                supabase.table('credit_transactions').update(record).eq('order_id', order_id).execute()
-            else:
-                supabase.table('credit_transactions').insert({**record, 'order_id': order_id}).execute()
-    except Exception as e:
-        # Expected if credit_transactions table is not in database yet
-        logging.debug(f"[save_transaction_record] Supabase credit_transactions note: {e}")
+        logging.error("[save_transaction_record] Supabase save error for %s: %s", order_id, e)
 
 
 def get_transaction_record(order_id: str) -> Dict[str, Any]:
-    """Retrieves transaction record by order_id."""
+    """Retrieves transaction record by order_id from Supabase."""
     if not order_id:
         return {}
+    supabase = _get_supabase()
+    if not supabase:
+        return {}
     try:
-        if os.path.exists(TRANSACTIONS_FILE):
-            with open(TRANSACTIONS_FILE, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-                if order_id in data:
-                    return data[order_id]
-    except Exception:
-        pass
-
-    try:
-        from data.db import get_client
-        supabase = get_client()
-        if supabase:
-            res = supabase.table('credit_transactions').select('*').eq('order_id', order_id).limit(1).execute()
-            if res.data:
-                return res.data[0]
-    except Exception:
-        pass
+        res = supabase.table('credit_transactions').select('*').eq('order_id', order_id).limit(1).execute()
+        if res.data:
+            return res.data[0]
+    except Exception as e:
+        logging.warning("[get_transaction_record] Query error for %s: %s", order_id, e)
     return {}
 
 
@@ -82,37 +115,17 @@ def is_order_completed(order_id: str) -> bool:
     return rec.get('status') in ['completed', 'verified']
 
 
-def get_user_transactions(user_id: str = '', limit: int = 50) -> list:
-    """Returns sorted list of recent transactions for a given user."""
-    results = {}
-
-    # 1. From local store
+def get_user_transactions(user_id: str = '', limit: int = 50) -> List[Dict[str, Any]]:
+    """Returns sorted list of recent transactions for a given user from Supabase."""
+    supabase = _get_supabase()
+    if not supabase:
+        return []
     try:
-        if os.path.exists(TRANSACTIONS_FILE):
-            with open(TRANSACTIONS_FILE, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-                for oid, tx in data.items():
-                    if user_id and tx.get('user_id') == user_id:
-                        results[oid] = tx
-                    elif not user_id:
-                        results[oid] = tx
+        query = supabase.table('credit_transactions').select('*')
+        if user_id and UUID_REGEX.match(str(user_id).strip()):
+            query = query.eq('user_id', user_id)
+        res = query.order('created_at', desc=True).limit(limit).execute()
+        return res.data or []
     except Exception as e:
-        logging.warning(f"[get_user_transactions] Error reading local file: {e}")
-
-    # 2. From Supabase (if available)
-    if user_id:
-        try:
-            from data.db import get_client
-            supabase = get_client()
-            if supabase:
-                res = supabase.table('credit_transactions').select('*').eq('user_id', user_id).order('created_at', desc=True).limit(limit).execute()
-                for row in (res.data or []):
-                    oid = row.get('order_id')
-                    if oid:
-                        results[oid] = {**results.get(oid, {}), **row}
-        except Exception:
-            pass
-
-    tx_list = list(results.values())
-    tx_list.sort(key=lambda x: x.get('updated_at') or x.get('created_at') or '', reverse=True)
-    return tx_list[:limit]
+        logging.warning("[get_user_transactions] Query error: %s", e)
+        return []

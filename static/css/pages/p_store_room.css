@@ -48,7 +48,7 @@
 .page-title {
   font-family: var(--dash-font-family, system-ui, -apple-system, sans-serif);
   font-size: var(--type-large-title-size, 1.75rem);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--brand-navy-600, #1B3A6B);
   margin: 0 0 0.25rem;
@@ -120,7 +120,7 @@
 
 .stat-number {
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--dash-text-primary, #0F172A);
   letter-spacing: -0.02em;
 }
@@ -171,7 +171,7 @@
   position: fixed;
   z-index: 999999;
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #F59E0B;
   background: rgba(15, 23, 42, 0.9);
   border: 1.5px solid #F59E0B;
@@ -364,7 +364,7 @@
 
 .queue-badge {
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 4px;
@@ -439,7 +439,7 @@
 
 .preview-file-badge {
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--dash-text-primary, #0F172A);
   white-space: nowrap;
   overflow: hidden;
@@ -448,7 +448,7 @@
 
 .preview-format-pill {
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   background: #E2E8F0;
   color: #334155;
   padding: 2px 6px;
@@ -592,7 +592,7 @@
 
 .form-main-title {
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-navy-600, #1B3A6B);
   margin: 0;
 }
@@ -627,7 +627,7 @@
 
 .nav-counter {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--dash-text-muted, #64748B);
 }
 
@@ -640,7 +640,7 @@
 /* Meta Form Elements (Reused from p_upload.css) */
 .meta-section-label {
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--dash-text-primary, #0F172A);
   display: flex;
   align-items: center;
@@ -741,7 +741,7 @@
   background: var(--brand-red-600, #E8262A);
   color: #FFFFFF;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(232, 38, 42, 0.3);
   transition: all 0.2s ease;
@@ -762,14 +762,14 @@
 }
 
 /* ── 5. Responsive Breakpoints ── */
-@media (max-width: 1080px) {
+@media (max-width: 1068px) {
   .studio-grid {
     grid-template-columns: 240px 1fr 340px;
     gap: 1rem;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 833px) {
   .studio-mobile-tabs {
     display: flex;
   }

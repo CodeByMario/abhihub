@@ -11,8 +11,57 @@ import atexit
 
 logging.basicConfig(level=logging.INFO)
 
-# Global scheduler instance
+# Global scheduler instance and cross-process leader lock
 scheduler = None
+_SCHEDULER_LOCK_FH = None
+
+
+def _acquire_scheduler_lock() -> bool:
+    """Ensure only one OS process per host runs the APScheduler instance."""
+    global _SCHEDULER_LOCK_FH
+    if _SCHEDULER_LOCK_FH is not None:
+        return True
+    import os
+    import tempfile
+    lock_path = os.path.join(tempfile.gettempdir(), 'abhihub_scheduler.lock')
+    try:
+        fh = open(lock_path, 'a+')
+        if os.name == 'nt':
+            import msvcrt
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _SCHEDULER_LOCK_FH = fh
+        return True
+    except Exception:
+        try:
+            fh.close()
+        except Exception:
+            pass
+        return False
+
+
+def _release_scheduler_lock() -> None:
+    global _SCHEDULER_LOCK_FH
+    if _SCHEDULER_LOCK_FH is None:
+        return
+    import os
+    try:
+        if os.name == 'nt':
+            import msvcrt
+            _SCHEDULER_LOCK_FH.seek(0)
+            msvcrt.locking(_SCHEDULER_LOCK_FH.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(_SCHEDULER_LOCK_FH.fileno(), fcntl.LOCK_UN)
+    except Exception:
+        pass
+    try:
+        _SCHEDULER_LOCK_FH.close()
+    except Exception:
+        pass
+    _SCHEDULER_LOCK_FH = None
 
 
 def init_scheduler(app=None):
@@ -33,10 +82,17 @@ def init_scheduler(app=None):
     if os.environ.get('DISABLE_BACKGROUND_SCHEDULER', '').lower() in ('true', '1', 'yes'):
         logging.info('Background scheduler explicitly disabled by environment variable')
         return None
+    if os.environ.get('ENABLE_SCHEDULER', 'true').lower() in ('false', '0', 'no'):
+        logging.info('Background scheduler disabled (ENABLE_SCHEDULER=false)')
+        return None
     
     if scheduler is not None:
         logging.warning("Scheduler already initialized")
         return scheduler
+
+    if not _acquire_scheduler_lock():
+        logging.info("Skipping scheduler initialization: another worker already holds the scheduler lock")
+        return None
     
     logging.info("Initializing background task scheduler...")
     
@@ -58,37 +114,32 @@ def init_scheduler(app=None):
 
 def setup_jobs(scheduler):
     """
-    Set up all scheduled jobs.
-    
-    Args:
-        scheduler: APScheduler instance
+    Set up essential low-frequency reconciliation & maintenance jobs.
+    High-frequency polling jobs (search_indexer, upload_notifications, search_trie_rebuilder,
+    auto_unblock_users, auto_expire_promotions) have been migrated to event-driven execution.
     """
-    # Import here to avoid circular imports
-    from methods.upload_notifier import process_upload_notifications
-    from methods.indexer import process_pending_documents
     from methods.analytics_analyzer import analyze_search_metrics
-    
-    # Job 1: Check for upload notifications every 10 minutes
+
+    # Job 1: Outbox reconciler for failed/retryable events after worker restarts (every 15 minutes)
+    def _reconcile_outbox():
+        try:
+            from methods.event_queue import consume_outbox_batch
+            stats = consume_outbox_batch(limit=50)
+            if stats.get('processed', 0) > 0:
+                logging.info(f"[OUTBOX] Reconciled batch: {stats}")
+        except Exception as e:
+            logging.error(f"[OUTBOX] Reconciler error: {e}")
+
     scheduler.add_job(
-        func=process_upload_notifications,
-        trigger=IntervalTrigger(minutes=10),
-        id='upload_notifications',
-        name='Process upload notifications',
+        func=_reconcile_outbox,
+        trigger=IntervalTrigger(minutes=15),
+        id='outbox_reconciler',
+        name='Reconcile pending/failed outbox events',
         replace_existing=True
     )
-    logging.info("📅 Scheduled job: Upload notifications (every 10 minutes)")
+    logging.info("📅 Scheduled job: Outbox Reconciler (every 15 minutes)")
 
-    # Job 2: Process pending search index documents every 2 minutes
-    scheduler.add_job(
-        func=process_pending_documents,
-        trigger=IntervalTrigger(minutes=2),
-        id='search_indexer',
-        name='Process search index queue',
-        replace_existing=True
-    )
-    logging.info("📅 Scheduled job: Search Indexer (every 2 minutes)")
-
-    # Job 3: Analytics Analyzer every 24 hours
+    # Job 2: Analytics Analyzer every 24 hours
     scheduler.add_job(
         func=analyze_search_metrics,
         trigger=IntervalTrigger(hours=24),
@@ -98,7 +149,7 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Analytics Analyzer (every 24 hours)")
 
-    # Job 4: Nightly rolling-score recalculation (AbhiHub Score, CCR, access level)
+    # Job 3: Nightly rolling-score recalculation (AbhiHub Score, CCR, access level)
     def _recalc_scores():
         from methods.scoring_engine import recalculate_user_scores
         result = recalculate_user_scores()
@@ -113,7 +164,7 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Score Recalculator (every 24 hours)")
 
-    # Job 5: Reconcile 30-day mature wallet earnings + auto-payout trigger
+    # Job 4: Reconcile 30-day mature wallet earnings + auto-payout trigger
     def _reconcile_wallets():
         try:
             from methods.wallet_service import unlock_eligible_entries
@@ -129,7 +180,6 @@ def setup_jobs(scheduler):
             from methods.supabase_helper import init_supabase_admin
             db = init_supabase_admin()
             if db:
-                # Find creators who have an 'available' wallet entry (i.e. were just unlocked or already eligible)
                 rows = db.table('creator_wallets') \
                     .select('user_id, withdrawable_balance') \
                     .gte('withdrawable_balance', 10.0) \
@@ -152,7 +202,7 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Wallet Maturity Unlocker (every 24 hours)")
 
-    # Job 6: Hourly Tarika model catalog sync
+    # Job 5: Hourly Tarika model catalog sync
     def _sync_model_catalog():
         try:
             import asyncio
@@ -176,64 +226,7 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Tarika Catalog Sync (every 1 hour)")
 
-    # Job 7: Periodic search Trie rebuild (every 30 minutes)
-    def _rebuild_search_trie():
-        try:
-            from jobs.build_search_trie import build_search_indexes
-            build_search_indexes()
-        except Exception as e:
-            logging.error(f"[TRIE] Search index rebuild error: {e}")
-
-    scheduler.add_job(
-        func=_rebuild_search_trie,
-        trigger=IntervalTrigger(minutes=30),
-        id='search_trie_rebuilder',
-        name='Rebuild Autocomplete Trie & Inverted Index',
-        replace_existing=True
-    )
-    logging.info("📅 Scheduled job: Autocomplete Trie Rebuilder (every 30 minutes)")
-
-
-
-    # Job 8: Auto-unblock expired user blocks every 15 minutes
-    def _run_auto_unblock():
-        try:
-            from services.admin_service import auto_unblock_expired_users
-            unblocked = auto_unblock_expired_users()
-            if unblocked > 0:
-                logging.info(f"[ADMIN_SCHEDULER] Auto-unblocked {unblocked} users with expired blocks.")
-        except Exception as e:
-            logging.error(f"[ADMIN_SCHEDULER] Auto-unblock error: {e}")
-
-    scheduler.add_job(
-        func=_run_auto_unblock,
-        trigger=IntervalTrigger(minutes=15),
-        id='auto_unblock_users',
-        name='Auto-unblock expired temporary user blocks',
-        replace_existing=True
-    )
-    logging.info("📅 Scheduled job: Auto-unblock expired user blocks (every 15 minutes)")
-
-    # Job 9: Auto-expire promotions past ends_at every 30 minutes
-    def _run_auto_expire_promotions():
-        try:
-            from services.admin_service import auto_expire_promotions
-            expired = auto_expire_promotions()
-            if expired > 0:
-                logging.info(f"[ADMIN_SCHEDULER] Auto-expired {expired} promotions.")
-        except Exception as e:
-            logging.error(f"[ADMIN_SCHEDULER] Auto-expire promotions error: {e}")
-
-    scheduler.add_job(
-        func=_run_auto_expire_promotions,
-        trigger=IntervalTrigger(minutes=30),
-        id='auto_expire_promotions',
-        name='Auto-expire completed promotions past ends_at',
-        replace_existing=True
-    )
-    logging.info("📅 Scheduled job: Auto-expire promotions (every 30 minutes)")
-
-    # Job 10: Purge user activity events older than 90 days (daily)
+    # Job 6: Purge user activity events older than 90 days (daily)
     def _run_purge_activity_events():
         try:
             from services.admin_service import purge_old_user_activity_events
@@ -252,7 +245,7 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Purge old user activity events (daily)")
 
-    # Job 11: Exam countdown reminders at 14, 7, and 3 days (daily)
+    # Job 7: Exam countdown reminders at 14, 7, and 3 days (daily)
     def _run_exam_countdown_reminders():
         try:
             from services.recommendation_service import dispatch_exam_countdown_reminders
@@ -281,6 +274,7 @@ def shutdown_scheduler():
         logging.info("Shutting down background scheduler...")
         scheduler.shutdown()
         scheduler = None
+        _release_scheduler_lock()
         logging.info("✅ Scheduler shut down successfully")
 
 

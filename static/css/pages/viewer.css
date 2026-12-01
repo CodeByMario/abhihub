@@ -1467,7 +1467,7 @@
  
      #findMsg {
        &[data-status="notFound"] {
-         font-weight: bold;
+         font-weight: 600;
        }
      }
  
@@ -1490,7 +1490,7 @@
      }
    }
  
-   @media all and (max-width: 690px) {
+   @media all and (max-width: 734px) {
      & {
        inset-inline-start: 34px;
      }
@@ -1559,7 +1559,7 @@
    display: none !important;
  }
  
- @media all and (max-width: 900px) {
+ @media all and (max-width: 833px) {
    #toolbarViewerMiddle {
      display: table;
      margin: auto;
@@ -1569,7 +1569,7 @@
    }
  }
  
- @media all and (max-width: 840px) {
+ @media all and (max-width: 833px) {
    #sidebarContainer {
      background-color: var(--sidebar-narrow-bg-color);
    }
@@ -1578,7 +1578,7 @@
    }
  }
  
- @media all and (max-width: 750px) {
+ @media all and (max-width: 734px) {
    :root {
      --editor-toolbar-base-offset: 40px;
    }
@@ -1590,7 +1590,7 @@
    }
  }
  
- @media all and (max-width: 690px) {
+ @media all and (max-width: 734px) {
    .hiddenSmallView,
    .hiddenSmallView * {
      display: none !important;
@@ -1600,7 +1600,7 @@
    }
  }
  
- @media all and (max-width: 560px) {
+ @media all and (max-width: 734px) {
    #scaleSelectContainer {
      display: none;
    }

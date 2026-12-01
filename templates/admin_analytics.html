@@ -24,7 +24,7 @@
     padding-bottom: 1rem; border-bottom: 1px solid var(--dash-border);
   }
   
-  .dash-title { font-size: 1.65rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; }
+  .dash-title { font-size: 1.65rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
   
   .dash-controls { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
   
@@ -65,11 +65,11 @@
   .kpi-card:hover { transform: translateY(-2px); }
   
   .kpi-label { font-size: 0.75rem; color: var(--dash-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-  .kpi-value { font-size: 1.85rem; font-weight: 800; margin-top: 0.25rem; }
+  .kpi-value { font-size: 1.85rem; font-weight: 600; margin-top: 0.25rem; }
   .kpi-sub { font-size: 0.75rem; margin-top: 0.25rem; color: var(--dash-muted); }
   
   .section-title {
-    font-size: 1.15rem; font-weight: 700; margin: 2rem 0 1rem;
+    font-size: 1.15rem; font-weight: 600; margin: 2rem 0 1rem;
     display: flex; align-items: center; justify-content: space-between;
   }
 
@@ -89,7 +89,7 @@
   }
   
   .chart-title {
-    font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem;
+    font-size: 0.95rem; font-weight: 600; margin-bottom: 1rem;
     color: var(--dash-text); display: flex; align-items: center; justify-content: space-between;
   }
   .chart-container { position: relative; height: 260px; }
@@ -428,9 +428,9 @@
           <td><strong>${doc.title || 'Untitled'}</strong></td>
           <td><span class="badge badge-blue">${doc.subject || 'General'}</span></td>
           <td>${formatNumber(doc.views)}</td>
-          <td><span style="color: #34d399; font-weight: bold;"><i class="fa-solid fa-heart" style="color:#ec4899;"></i> ${doc.likes}</span></td>
+          <td><span style="color: #34d399; font-weight: 600;"><i class="fa-solid fa-heart" style="color:#ec4899;"></i> ${doc.likes}</span></td>
           <td><span class="badge badge-loved">${doc.like_ratio}%</span></td>
-          <td><a href="/resource/${doc.id}" target="_blank" class="action-link">View ↗</a></td>
+          <td><a href="/resources/${doc.id}" target="_blank" class="action-link">View ↗</a></td>
         </tr>
       `).join('');
     } else {
@@ -447,7 +447,7 @@
           <td>${formatNumber(doc.views)}</td>
           <td><span style="color: #f87171;"><i class="fa-solid fa-heart-crack" style="color:#f43f5e;"></i> 0</span></td>
           <td><span class="badge badge-warn">${doc.status_note}</span></td>
-          <td><a href="/resource/${doc.id}" target="_blank" class="action-link">Inspect ↗</a></td>
+          <td><a href="/resources/${doc.id}" target="_blank" class="action-link">Inspect ↗</a></td>
         </tr>
       `).join('');
     } else {

@@ -16,7 +16,8 @@ from methods.channel_service import (
     increment_channel_views,
     get_channel_notes,
     sanitize_handle,
-    get_preview_notes
+    get_preview_notes,
+    get_featured_channels
 )
 
 channels_bp = Blueprint('channels', __name__)
@@ -29,6 +30,14 @@ def educator_preview(slug=None):
     real_notes = get_preview_notes(slug)
     return render_template('educator_preview.html', slug=slug, real_notes=real_notes)
 
+
+
+@channels_bp.route('/channels')
+def channels_directory():
+    """Directory of all available creator channels."""
+    user_college_id = (session.get('profile') or {}).get('college_id')
+    channels = get_featured_channels(limit=50, user_college_id=user_college_id)
+    return render_template('channels_list.html', channels=channels)
 
 
 @channels_bp.route('/c/<handle>')

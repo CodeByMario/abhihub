@@ -87,12 +87,6 @@ def payment_status_api():
     }), 200
 
 
-@payments_bp.route('/api/payment/phonepe/initiate', methods=['POST'])
-@auth_required
-def phonepe_initiate_api():
-    """Deprecated PhonePe endpoint — forwarded to Razorpay order creation."""
-    return initiate_payment()
-
 
 @payments_bp.route('/api/payments/plans', methods=['GET'])
 def get_premium_plans():
@@ -110,7 +104,7 @@ def get_premium_plans():
 @auth_required
 def initiate_payment():
     """Initiates a Razorpay standard checkout order."""
-    from methods.payment_plans import is_payments_feature_enabled
+    from methods.payment_plans import PREMIUM_PLANS, is_payments_feature_enabled
     if not is_payments_feature_enabled():
         return jsonify({
             'success': False,
@@ -123,6 +117,7 @@ def initiate_payment():
 
     data = request.get_json(silent=True) or {}
     doc_id = str(data.get('doc_id', '')).strip()
+    plan_id = str(data.get('plan_id', '')).strip()
     purpose = str(data.get('purpose', '')).strip()
     pack_size = int(data.get('pack', 0) or 0)
     user = session.get('user', {})
@@ -158,8 +153,16 @@ def initiate_payment():
     if not doc_id and 'Document-' in purpose:
         doc_id = purpose.split('Document-')[-1].strip()
 
+    # 0. Premium subscription plan_id (server-side authoritative pricing)
+    if plan_id and plan_id in PREMIUM_PLANS:
+        plan = PREMIUM_PLANS[plan_id]
+        price = float(plan['amount_inr'])
+        currency = 'INR'
+        admin_notes_parts.append(f"plan_id={plan_id}")
+        if not purpose:
+            purpose = f"Plan-{plan_id}"
     # 1. Credit packs (prioritize pack purchases over doc_id)
-    if pack_size or 'credits-' in purpose.lower() or ('view' in purpose.lower() and 'document' not in purpose.lower()):
+    elif pack_size or 'credits-' in purpose.lower() or ('view' in purpose.lower() and 'document' not in purpose.lower()):
         if not pack_size and 'Credits-' in purpose:
             try: pack_size = int(purpose.split('Credits-')[1].split('-')[0].strip())
             except Exception: pack_size = 50
@@ -224,6 +227,7 @@ def initiate_payment():
             receipt_id=receipt_id,
             notes={
                 'doc_id': doc_id,
+                'plan_id': plan_id,
                 'user_id': user_id or 'guest',
                 'purpose': purpose or (f"Document {doc_id}" if doc_id else "Payment")
             }
@@ -282,13 +286,23 @@ def verify_payment():
 
     rec = get_transaction_record(rzp_order_id)
     doc_id = rec.get('doc_id', '')
-    if not doc_id:
-        notes = rec.get('admin_notes', '')
-        for part in notes.split(';'):
-            if part.startswith('doc_id='):
-                doc_id = part.replace('doc_id=', '').strip()
+    plan_id = ''
+    notes = rec.get('admin_notes', '')
+    for part in notes.split(';'):
+        if not doc_id and part.startswith('doc_id='):
+            doc_id = part.replace('doc_id=', '').strip()
+        elif part.startswith('plan_id='):
+            plan_id = part.replace('plan_id=', '').strip()
 
     if is_order_completed(rzp_order_id):
+        uid = rec.get('user_id') or session.get('user', {}).get('uid', '')
+        if plan_id and uid:
+            from methods.payment_plans import fulfill_premium_subscription
+            fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=uid, plan_id=plan_id)
+            if isinstance(session.get('user'), dict):
+                session['user']['is_premium'] = True
+                session['user']['tier'] = 'premium'
+                session.modified = True
         return jsonify({
             'success': True,
             'message': 'Payment already verified',
@@ -314,6 +328,13 @@ def verify_payment():
     amount = float(rec.get('amount', 0))
     user_id = rec.get('user_id') or session.get('user', {}).get('uid', '')
     fulfill_order_transaction(rzp_order_id, amount, doc_id=doc_id, user_id=user_id, source='razorpay_verify')
+    if plan_id and user_id:
+        from methods.payment_plans import fulfill_premium_subscription
+        fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=user_id, plan_id=plan_id)
+        if isinstance(session.get('user'), dict):
+            session['user']['is_premium'] = True
+            session['user']['tier'] = 'premium'
+            session.modified = True
 
 
     try:

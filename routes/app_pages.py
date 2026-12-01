@@ -38,6 +38,7 @@ def home():
     # 1. Fetch user profile & college
     user_data = None
     file_history = []
+    bookmarked_files = []
     college_name = ''
 
     if 'user' in session:
@@ -156,6 +157,29 @@ def home():
                             cache.l1.set(purch_c_key, purchased_files, ttl=300)
                 except Exception as e:
                     logging.warning(f"[Dashboard] Error fetching purchased files: {e}")
+
+        bm_c_key = f"home:bookmarks:{user_id}"
+        cached_bm, _ = cache.l1.get(bm_c_key) if cache else (None, False)
+        if cached_bm is not None:
+            bookmarked_files = cached_bm
+        elif user_id:
+            try:
+                client = init_supabase()
+                if client:
+                    bm_res = client.table('bookmarks').select('document_id').eq('user_id', user_id).limit(8).execute()
+                    bm_ids = [r['document_id'] for r in (bm_res.data or []) if r.get('document_id')]
+                    if bm_ids:
+                        b_docs = client.table('documents').select(
+                            'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(abbreviation)'
+                        ).in_('id', bm_ids).execute()
+                        for p in (b_docs.data or []):
+                            np = dict(p)
+                            np.update({'record_id': p.get('id'), 'document_id': p.get('id'), 'file-name': p.get('title'), 'file_name': p.get('title'), 'price_inr': p.get('price', 0)})
+                            bookmarked_files.append(np)
+                    if cache:
+                        cache.l1.set(bm_c_key, bookmarked_files, ttl=300)
+            except Exception as e:
+                logging.warning(f"[Dashboard] Error fetching bookmarked files: {e}")
 
         try:
             profile_data = session.get('profile')
@@ -455,6 +479,7 @@ def home():
         file_history=file_history,
         recently_viewed_files=recently_viewed_files,
         purchased_files=purchased_files,
+        bookmarked_files=bookmarked_files,
         user_uploads=user_files,
         recommended_files=recommended_files,
         upcoming_exams=upcoming_exams,
@@ -964,6 +989,8 @@ def app_shell():
 
     if path_only in ('/', '/landing'):
         return redirect('/')
+    if path_only == '/upload' or path_only.startswith('/upload/') or path_only == '/upload-gate':
+        return redirect(target_path)
 
     blocked_prefixes = (
         '/app-shell', '/login', '/signup', '/logout', '/auth',
@@ -1297,9 +1324,12 @@ def upload():
     if not app.validate_file_content(file, file.filename):
         return jsonify(success=False, message="File type not allowed or invalid file content. Allowed types: PDF, PNG, JPG, JPEG, WEBP, GIF"), 400
 
-    file.seek(0, os.SEEK_END)
-    file_size = file.tell()
+    import hashlib
     file.seek(0)
+    file_bytes = file.read()
+    file.seek(0)
+    file_size = len(file_bytes)
+    computed_file_hash = hashlib.sha256(file_bytes).hexdigest()
 
     if file_size > app.MAX_FILE_SIZE:
         return jsonify(success=False, message=f"File too large. Maximum size is {app.MAX_FILE_SIZE // (1024*1024)}MB"), 400
@@ -1319,7 +1349,7 @@ def upload():
         from cache_manager import get_cache
 
         user_info = session.get('user', {})
-        user_id = user_info.get('uid', '')
+        user_id = user_info.get('uid') or user_info.get('id') or ''
         user_email = user_info.get('email', '')
         user_name = user_info.get('name', '')
 
@@ -1330,6 +1360,15 @@ def upload():
         college_id = request.form.get('college_id', '').strip() or user_info.get('college_id') or (user_info.get('user_metadata') or {}).get('college_id', '')
         branch_id = request.form.get('branch_id', '').strip()
         subject_id = request.form.get('subject_id', '').strip()
+        if not subject and subject_id:
+            try:
+                _sb = init_supabase()
+                if _sb:
+                    _s_res = _sb.table('subjects').select('name').eq('id', subject_id).limit(1).execute()
+                    if _s_res.data:
+                        subject = _s_res.data[0].get('name', '')
+            except Exception:
+                pass
         semester_raw = request.form.get('semester', '').strip()
         semester = int(semester_raw) if semester_raw.isdigit() and 1 <= int(semester_raw) <= 8 else 1
         title_val = (request.form.get('title') or subject or '').strip()
@@ -1338,8 +1377,44 @@ def upload():
         unit = request.form.get('unit', '').strip()
         exam_type = request.form.get('exam_type', '').strip()
         subject_code = request.form.get('subject_code', '').strip().upper()
-        file_hash = request.form.get('file_hash', '').strip() or None
+        file_hash = request.form.get('file_hash', '').strip() or computed_file_hash
         material_request_id = request.form.get('material_request_id')
+
+        # Duplicate Document Prevention
+        client_sb = init_supabase()
+        if client_sb:
+            if file_hash:
+                try:
+                    dup_res = client_sb.table('documents').select('id, title, status').eq('file_hash', file_hash).limit(1).execute()
+                    if dup_res.data:
+                        dup = dup_res.data[0]
+                        dup_id = dup.get('id')
+                        dup_title = dup.get('title') or 'Identical document'
+                        return jsonify({
+                            'success': False,
+                            'is_duplicate': True,
+                            'duplicate_id': dup_id,
+                            'duplicate_url': f"/resources/{dup_id}" if dup_id else None,
+                            'message': f"This exact document has already been uploaded as '{dup_title}'. Duplicate uploads are not permitted."
+                        }), 409
+                except Exception as dup_err:
+                    logging.warning(f"[Duplicate Hash Check] {dup_err}")
+
+            if user_id and subject_id and year and doc_type:
+                try:
+                    u_dup_res = client_sb.table('documents').select('id, title').eq('uploader_id', user_id).eq('subject_id', subject_id).eq('year', str(year)).eq('document_category', doc_type.lower()).limit(1).execute()
+                    if u_dup_res.data:
+                        dup = u_dup_res.data[0]
+                        dup_id = dup.get('id')
+                        return jsonify({
+                            'success': False,
+                            'is_duplicate': True,
+                            'duplicate_id': dup_id,
+                            'duplicate_url': f"/resources/{dup_id}" if dup_id else None,
+                            'message': f"You have already uploaded this {doc_type} document for this subject & academic year."
+                        }), 409
+                except Exception as u_dup_err:
+                    logging.warning(f"[User Duplicate Check] {u_dup_err}")
 
         # Pricing data
         price_raw = request.form.get('price', '').strip()
@@ -1622,7 +1697,7 @@ def upload():
                 if trigger_fn:
                     trigger_fn([
                         f"https://{getattr(app, 'BASE_DOMAIN', 'www.abhihub.edu.eu.org')}/pyq",
-                        f"https://{getattr(app, 'BASE_DOMAIN', 'www.abhihub.edu.eu.org')}/resource/{d_id}" if d_id else None,
+                        f"https://{getattr(app, 'BASE_DOMAIN', 'www.abhihub.edu.eu.org')}/resources/{d_id}" if d_id else None,
                     ])
             except Exception:
                 pass
@@ -1656,7 +1731,7 @@ def upload():
             document={
                 'id': doc_id,
                 'title': title_val,
-                'url': f"/resource/{doc_id}" if doc_id else upload_result['secure_url'],
+                'url': f"/resources/{doc_id}" if doc_id else upload_result['secure_url'],
                 'subject': subject,
                 'semester': semester,
                 'document_type': cat
@@ -1669,7 +1744,7 @@ def upload():
             data={
                 'record_id': doc_id,
                 'resource_id': doc_id,
-                'resource_url': f"/resource/{doc_id}" if doc_id else None,
+                'resource_url': f"/resources/{doc_id}" if doc_id else None,
                 'url': upload_result['secure_url'],
                 'title': title_val,
                 'subject': subject,

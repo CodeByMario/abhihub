@@ -71,6 +71,8 @@
 
 <!-- 5. Open Graph Tags -->
 <meta property="og:site_name" content="AbhiHub">
+<meta property="og:locale" content="en_IN">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:type" content="{{ og_type | default('website') }}">
 <meta property="og:title" content="{{ (og_title | default(seo_title | default("AbhiHub - Engineering PYQs, Notes & Practicals"))) | trim | striptags }}">
 <meta property="og:description" content="{{ (og_description | default(seo_description | default("AbhiHub is a student-powered academic platform providing engineering previous year question papers, handwritten notes, practicals and college-specific study resources."))) | trim | striptags }}">
@@ -86,7 +88,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ (twitter_title | default(og_title | default(seo_title | default('AbhiHub - Engineering PYQs, Notes & Practicals')))) | trim | striptags }}">
 <meta name="twitter:description" content="{{ (twitter_description | default(og_description | default(seo_description | default('AbhiHub is a student-powered academic platform providing engineering previous year question papers, handwritten notes, practicals and college-specific study resources.')))) | trim | striptags }}">
-<meta name="twitter:image" content="{{ twitter_image | default(og_image | default(url_for('static', filename='premium/icons/icon-512x512.png', _external=True))) }}">
+<meta name="twitter:image" content="{{ twitter_image | default(og_image | default(url_for('static', filename='images/android-chrome-512x512.png', _external=True))) }}">
 
 <!-- 7. Structured Data (JSON-LD) -->
 
@@ -100,7 +102,20 @@
   "alternateName": ["Abhi Hub"],
   "url": "{{ canonical_domain }}/",
   "logo": "{{ canonical_domain }}/static/images/apple-touch-icon.png",
-  "description": "AbhiHub is a student-powered academic platform providing engineering previous year question papers, handwritten notes, practicals and college-specific study resources.",
+  "description": "AbhiHub is an academic platform for students, colleges, coaching institutes, and developers providing verified engineering PYQs, handwritten notes, lab practicals, and protected study resources.",
+  "knowsAbout": [
+    "Engineering Previous Year Question Papers",
+    "College Lecture Notes and Practicals",
+    "Coaching Institute Protected Study Material",
+    "Semester and Competitive Exam Preparation",
+    "Open Source Academic Technology"
+  ],
+  "audience": [
+    { "@type": "EducationalAudience", "educationalRole": "student" },
+    { "@type": "EducationalAudience", "educationalRole": "teacher" },
+    { "@type": "Audience", "audienceType": "Coaching Institutes" },
+    { "@type": "Audience", "audienceType": "Developers" }
+  ],
   "sameAs": [
     "https://www.instagram.com/_abhihub_",
     "https://www.linkedin.com/company/abhihub"
@@ -108,8 +123,8 @@
 }
 </script>
 
-{% if request.path == '/' %}
-<!-- Google Site Names: WebSite Structured Data (Homepage Only) -->
+{% if request.path == '/' and not audience %}
+<!-- Google Site Names & App Rich Result (Homepage Only) -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -118,7 +133,7 @@
   "name": "AbhiHub",
   "alternateName": ["Abhi Hub"],
   "url": "{{ canonical_domain }}/",
-  "description": "AbhiHub is a student-powered academic platform providing engineering previous year question papers, handwritten notes, practicals and college-specific study resources.",
+  "description": "AbhiHub is an academic platform for students, colleges, coaching institutes, and developers providing engineering PYQs, handwritten notes, practicals, and protected study resources.",
   "publisher": {
     "@id": "{{ canonical_domain }}/#organization"
   },
@@ -129,6 +144,44 @@
       "urlTemplate": "{{ canonical_domain }}/college?q={search_term_string}"
     },
     "query-input": "required name=search_term_string"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "AbhiHub",
+  "url": "{{ canonical_domain }}/",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Web, Android, iOS",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "INR"
+  },
+  "publisher": {
+    "@id": "{{ canonical_domain }}/#organization"
+  }
+}
+</script>
+{% endif %}
+
+{% if audience %}
+<!-- Audience-Specific Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": {{ (seo_title | default("AbhiHub")) | tojson }},
+  "description": {{ (seo_description | default("")) | tojson }},
+  "url": "{{ current_canonical }}",
+  "isPartOf": {
+    "@id": "{{ canonical_domain }}/#website"
+  },
+  "audience": {
+    "@type": "Audience",
+    "audienceType": {{ ({'student': 'College & Engineering Students', 'coaching': 'Coaching Institutes & Educators', 'college': 'Colleges & Universities', 'developer': 'Software Developers & Contributors'}.get(audience, 'Students')) | tojson }}
   }
 }
 </script>

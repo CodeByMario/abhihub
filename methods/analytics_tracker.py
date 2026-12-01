@@ -45,7 +45,15 @@ def get_user_profile_data():
     
     profile['isAuthenticated'] = True
     profile['role'] = user.get('provider', 'email')
-    
+
+    try:
+        import cache_manager
+        cached_p = cache_manager.get_cached(f"analytics_prof:{user_id}", level=cache_manager.L1, ttl=300)
+        if isinstance(cached_p, dict):
+            return dict(cached_p)
+    except Exception:
+        cache_manager = None
+
     # Fetch extended profile from Supabase
     try:
         from methods.supabase_helper import get_student_profile
@@ -77,7 +85,13 @@ def get_user_profile_data():
                         profile['branch'] = dept['data'].get('name', '')
         except Exception as e:
             logging.warning(f"[Analytics] Fallback profile fetch failed: {e}")
-    
+
+    try:
+        if cache_manager:
+            cache_manager.set_cached(f"analytics_prof:{user_id}", profile, ttl=300)
+    except Exception:
+        pass
+
     return profile
 
 

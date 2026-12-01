@@ -513,11 +513,16 @@ def apply_security_and_cache_headers(response):
 
     # Performance / Cache-Control
     if request.path.startswith('/static/'):
-        response.headers['Cache-Control'] = 'public, max-age=31536000, must-revalidate'
+        if request.args.get('v'):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        else:
+            response.headers['Cache-Control'] = 'public, max-age=31536000, must-revalidate'
         if request.path.startswith('/static/js/ai/'):
             response.headers['Cross-Origin-Resource-Policy'] = 'cross-origin'
     elif request.path.startswith('/api/og/'):
         response.headers.setdefault('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000')
+    elif request.path in ('/api/colleges', '/api/branches', '/api/departments', '/api/subjects') and request.method == 'GET':
+        response.headers.setdefault('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
     elif request.path.startswith('/api/'):
         if 'Cache-Control' not in response.headers:
             response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -569,6 +574,17 @@ def inject_seo_globals():
         'IS_DEVELOPER': is_developer,
         'APP_ENV': env_name,
         'APP_VERSION': APP_VERSION,
+        'SITE_INFO': {
+            'name': 'AbhiHub',
+            'email': 'info@abhihub.edu.eu.org',
+            'year': 2026,
+            'founder': 'Abhijeet Ashok Shende',
+            'offer_royalty': '90%',
+            'standard_royalty': '70%',
+            'offer_days': 90,
+            'offer_cutoff_date': '2 Nov 2026',
+            'payout_schedule': 'T+9',
+        },
         'GOOGLE_SITE_VERIFICATION': os.getenv('GOOGLE_SITE_VERIFICATION', ''),
         'BING_SITE_VERIFICATION': os.getenv('BING_SITE_VERIFICATION', '')
     }
@@ -919,13 +935,23 @@ def redirect_to_new_domain():
 
 init_push_api(app)
 
-# Initialize background scheduler for upload notifications
+# Initialize background scheduler (skip Werkzeug reloader parent process when run via `python app.py`)
 try:
     import os
-    if not os.environ.get("VERCEL") and (os.environ.get("WERKZEUG_RUN_MAIN") == "true" or not app.debug):
+    _is_reloader_parent = (__name__ == '__main__' and os.environ.get("WERKZEUG_RUN_MAIN") != "true")
+    if not os.environ.get("VERCEL") and not _is_reloader_parent and (os.environ.get("WERKZEUG_RUN_MAIN") == "true" or not app.debug):
         from scheduled_tasks import init_scheduler
         init_scheduler(app)
         logging.info("✅ Background task scheduler initialized")
+        import threading as _th
+        def _warm_search_cache():
+            try:
+                from methods.search_api import get_taxonomy, get_cached_documents
+                get_taxonomy()
+                get_cached_documents()
+            except Exception:
+                pass
+        _th.Thread(target=_warm_search_cache, daemon=True).start()
     else:
         logging.info("ℹ️ Skipping scheduler in Werkzeug watcher process")
 except ImportError as e:
@@ -1734,40 +1760,70 @@ def send_upload_notifications_command():
 
 
 
-# Error Handlers
+# Unified Error Handlers (single p_error.html + full logging)
+def _render_unified_error(status_code, title, message, exc=None):
+    import secrets
+    from werkzeug.exceptions import HTTPException
+    error_id = secrets.token_hex(4).upper()
+    path = request.path or '/'
+    method = request.method or 'GET'
+
+    if status_code >= 500:
+        logging.error(f"[ERROR:{error_id}] {status_code} {method} {path}: {exc}", exc_info=exc)
+        try:
+            from observability.alerts import report_critical_incident
+            report_critical_incident(f"Server {status_code} Error", f"[{error_id}] {method} {path}: {exc}", route=path)
+        except Exception:
+            pass
+    elif status_code == 413:
+        logging.warning(f"[ERROR:{error_id}] 413 Payload Too Large on {method} {path}")
+        try:
+            from observability.alerts import report_critical_incident
+            report_critical_incident("Upload Payload Exceeded", f"[{error_id}] File size exceeded on {path}", route=path)
+        except Exception:
+            pass
+    else:
+        logging.warning(f"[ERROR:{error_id}] {status_code} {title} on {method} {path}")
+
+    if path.lower().startswith('/api/') or path.lower() in ('/upload', '/upload-gate') or request.is_json or 'application/json' in request.headers.get('Accept', ''):
+        return jsonify(success=False, error=title, message=message, status_code=status_code, error_id=error_id), status_code
+
+    return render_template(
+        'p_error.html',
+        status_code=status_code,
+        error=title,
+        error_message=message,
+        error_id=error_id,
+        request_path=path
+    ), status_code
+
+
 @app.errorhandler(404)
 def page_not_found(e):
     path = (request.path or '').lower()
     if any(path.startswith(prefix) for prefix in ['/resources/', '/resource/', '/file/']):
-        from routes.library import report_resource_404, render_resource_404
-        report_resource_404(request.path, reason="404 Route Not Found")
-        return render_resource_404(slug=request.path)
-    return render_template('p_error.html', error="Page Not Found"), 404
+        try:
+            from routes.library import report_resource_404
+            report_resource_404(request.path, reason="404 Route Not Found")
+        except Exception:
+            pass
+    return _render_unified_error(404, "Page Not Found", "The requested page or resource could not be found.", e)
+
 
 @app.errorhandler(413)
 def request_entity_too_large(e):
-    path = (request.path or '').lower()
-    if path.startswith('/api/') or path in ('/upload', '/upload-gate') or request.is_json or 'json' in request.headers.get('Accept', ''):
-        try:
-            from observability.alerts import report_critical_incident
-            report_critical_incident("Upload Payload Exceeded", f"File size exceeded maximum limit on {request.path}", route=request.path)
-        except Exception:
-            pass
-        return jsonify(success=False, error="Payload Too Large", message="File too large. Maximum size is 50MB"), 413
-    return render_template('p_error.html', error="File Too Large"), 413
+    return _render_unified_error(413, "File Too Large", "The uploaded file exceeds the 50 MB limit.", e)
 
 
-@app.errorhandler(500)
-def internal_server_error(e):
-    path = (request.path or '').lower()
-    if path.startswith('/api/') or path in ('/upload', '/upload-gate') or request.is_json or 'json' in request.headers.get('Accept', ''):
-        try:
-            from observability.alerts import report_critical_incident
-            report_critical_incident("Server 500 Error", f"Unhandled 500 error on {request.path}: {str(e)}", route=request.path)
-        except Exception:
-            pass
-        return jsonify(success=False, error="Internal Server Error", message=str(e)), 500
-    return render_template('p_error.html', error="Internal Server Error"), 500
+@app.errorhandler(Exception)
+def handle_any_error(e):
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        code = e.code or 500
+        title = e.name or "Request Error"
+        msg = e.description or "Unable to process this request."
+        return _render_unified_error(code, title, msg, e)
+    return _render_unified_error(500, "Internal Server Error", "Something went wrong on our end. The issue has been logged.", e)
 
 
 
@@ -2247,6 +2303,5 @@ except Exception as e:
 
 
 if __name__ == '__main__':
-    debug_mode = os.getenv('FLASK_ENV') != 'production'
     port = int(os.getenv('PORT', 5000))
-    socketio.run(app, host='0.0.0.0', port=port, debug=debug_mode)
+    socketio.run(app, host='0.0.0.0', port=port, debug=True)

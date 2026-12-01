@@ -28,699 +28,291 @@
 </script>
 
 <style>
-  :root {
-    --apple-bg: #fbfbfd;
-    --apple-surface: #ffffff;
-    --apple-surface-sub: #f5f5f7;
-    --apple-border: rgba(0, 0, 0, 0.08);
-    --apple-border-strong: rgba(0, 0, 0, 0.14);
-    --apple-text: #1d1d1f;
-    --apple-text-muted: #86868b;
-    --apple-blue: #0071E3;
-    --apple-blue-hover: #0077ED;
-    --apple-amber: #d97706;
-    --apple-emerald: #059669;
-    --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  }
-
-  .dark :root, :root[data-theme="dark"] {
-    --apple-bg: #000000;
-    --apple-surface: #141416;
-    --apple-surface-sub: #1c1c1e;
-    --apple-border: rgba(255, 255, 255, 0.1);
-    --apple-border-strong: rgba(255, 255, 255, 0.2);
-    --apple-text: #f5f5f7;
-    --apple-text-muted: #86868b;
-  }
-
-  body:has(.pyq-page-wrap),
-  body:has(.pyq-page-wrap) .app-shell,
-  body:has(.pyq-page-wrap) main {
-    background-color: var(--apple-bg) !important;
-  }
-
-  body:has(.pyq-page-wrap) main {
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  .pyq-page-wrap {
-    font-family: var(--apple-font);
-    color: var(--apple-text);
-    background-color: var(--apple-bg);
-    min-height: 100vh;
-  }
-
-  /* Apple Hero */
+  /* Reuse --sk-* tokens & .sk-page/.sk-container/.button/.typography-* from apple-ds.css */
   .pyq-hero {
-    position: relative;
-    padding: 5rem 1.5rem 4rem;
+    padding: 56px 0 48px;
     text-align: center;
-    background: linear-gradient(180deg, rgba(0, 113, 227, 0.04) 0%, transparent 100%);
-    border-bottom: 1px solid var(--apple-border);
+    background: var(--sk-fill-tertiary);
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
-  .pyq-hero-inner {
-    max-width: 980px;
-    margin: 0 auto;
-  }
-
-  .pyq-chip-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: rgba(0, 113, 227, 0.08);
-    border: 1px solid rgba(0, 113, 227, 0.18);
-    padding: 0.4rem 1.15rem;
-    border-radius: 980px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--apple-blue);
-    margin-bottom: 1.5rem;
-    letter-spacing: -0.01em;
-  }
-
-  .pyq-headline {
-    font-size: clamp(2.4rem, 5.5vw, 4rem);
-    font-weight: 700;
-    line-height: 1.05;
-    margin: 0 auto 1.25rem;
-    max-width: 860px;
-    letter-spacing: -0.03em;
-    color: var(--apple-text);
-  }
-
+  .pyq-hero-inner { max-width: 820px; margin: 0 auto; }
   .pyq-subtext {
-    font-size: 1.15rem;
-    color: var(--apple-text-muted);
-    max-width: 660px;
-    margin: 0 auto 2.25rem;
-    line-height: 1.55;
-  }
-
-  /* Metric Chips */
-  .metric-bar {
-    display: flex;
-    justify-content: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-bottom: 2.5rem;
-  }
-
-  .metric-chip {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    padding: 0.5rem 1.25rem;
-    border-radius: 980px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--apple-text);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-  }
-
-  /* Apple Pill Search */
-  .search-container {
     max-width: 580px;
-    margin: 0 auto;
-    position: relative;
+    margin: 12px auto 24px;
+    color: var(--sk-glyph-gray-secondary);
   }
-
+  .search-container { max-width: 580px; margin: 0 auto; }
   .search-input-wrap {
-    position: relative;
-    background: var(--apple-surface);
-    border-radius: 980px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-    padding: 0.4rem 0.75rem 0.4rem 1.35rem;
+    background: var(--sk-fill);
+    border-radius: var(--sk-button-border-radius);
+    padding: 6px 16px;
     display: flex;
     align-items: center;
-    border: 1px solid var(--apple-border-strong);
-    min-height: 50px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    gap: 10px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    min-height: 48px;
+    transition: border-color 150ms linear, box-shadow 150ms linear;
   }
-
   .search-input-wrap:focus-within {
-    border-color: var(--apple-blue);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    border-color: var(--sk-focus-color);
+    box-shadow: var(--sk-pill-focus-ring);
   }
-
   .search-input-wrap input {
     width: 100%;
-    border: none;
-    outline: none;
-    font-size: 15px;
-    font-family: inherit;
-    color: var(--apple-text);
+    border: 0;
+    outline: 0;
+    font: 400 17px/1.4706 var(--sk-font-text);
+    letter-spacing: -0.022em;
+    color: var(--sk-body-text-color);
     background: transparent;
-    font-weight: 500;
-    padding: 0.5rem 0;
   }
-
-  .search-input-wrap input::placeholder {
-    color: var(--apple-text-muted);
-  }
-
-  /* Quick Shortcut Tags */
+  .search-input-wrap input::placeholder { color: var(--sk-glyph-gray-secondary); }
   .shortcut-tags {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
     flex-wrap: wrap;
-    margin-top: 1.25rem;
-    font-size: 13px;
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--sk-glyph-gray-secondary);
   }
-
-  .shortcut-tags span {
-    color: var(--apple-text-muted);
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
   .shortcut-btn {
-    background: var(--apple-surface-sub);
-    color: var(--apple-text);
-    border: 1px solid var(--apple-border);
-    border-radius: 980px;
-    padding: 0.3rem 0.85rem;
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: var(--sk-button-border-radius);
+    padding: 4px 12px;
     cursor: pointer;
     font-size: 12px;
     font-weight: 600;
-    transition: all 0.15s ease;
+    transition: background 100ms linear, color 100ms linear, border-color 100ms linear;
   }
-
   .shortcut-btn:hover {
-    background: var(--apple-text);
-    color: var(--apple-bg);
-    border-color: var(--apple-text);
+    background: var(--sk-fill-gray);
+    color: var(--sk-fill);
+    border-color: var(--sk-fill-gray);
   }
-
-  /* Section Body */
-  .pyq-content-wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 3rem 1.5rem 5rem;
-  }
-
-  /* Tabbed Filters */
+  .pyq-content-wrap { padding-top: 40px; padding-bottom: 72px; }
   .filter-controls {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 2rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--apple-border);
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
   .filter-tabs {
     display: flex;
-    gap: 0.4rem;
-    background: var(--apple-surface-sub);
-    padding: 0.35rem;
-    border-radius: 980px;
-    border: 1px solid var(--apple-border);
+    gap: 4px;
+    background: var(--sk-fill-tertiary);
+    padding: 4px;
+    border-radius: var(--sk-button-border-radius);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
   }
-
   .filter-tab-btn {
-    border: none;
+    border: 0;
     background: transparent;
-    padding: 0.45rem 1.15rem;
-    border-radius: 980px;
+    padding: 6px 14px;
+    border-radius: var(--sk-button-border-radius);
     font-weight: 600;
-    font-size: 13px;
-    color: var(--apple-text-muted);
+    font-size: 12px;
+    color: var(--sk-glyph-gray-secondary);
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    transition: background 100ms linear, color 100ms linear;
   }
-
   .filter-tab-btn.active {
-    background: var(--apple-surface);
-    color: var(--apple-text);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   }
-
-  .results-count {
-    font-size: 13px;
-    color: var(--apple-text-muted);
-    font-weight: 500;
-  }
-  /* ─── Apple Campus Card (Apple Music & Documents Style) ─── */
+  .results-count { font-size: 12px; color: var(--sk-glyph-gray-secondary); }
   .college-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 1.35rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: var(--sk-cssgrid-column-gutter-inner);
   }
-
+  .pyq-empty {
+    display: none;
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--sk-glyph-gray-secondary);
+    font-size: 15px;
+  }
   .college-card {
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    border-radius: 18px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
+    box-shadow: var(--sk-tile-box-shadow);
     text-decoration: none;
-    color: var(--apple-text);
+    color: var(--sk-body-text-color);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    height: 100%;
+    padding: 24px;
+    transition: transform 0.3s var(--sk-ease-card), border-color 150ms linear;
   }
-
   .college-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.09), 0 4px 12px rgba(0, 0, 0, 0.03);
-    border-color: rgba(0, 113, 227, 0.35);
+    transform: translateY(-3px);
+    border-color: var(--sk-body-link-color);
   }
-
-  /* Visual Hero Plate */
-  .college-card-plate {
-    padding: 1.15rem 1.25rem 1rem;
-    border-bottom: 1px solid var(--apple-border);
-    background: linear-gradient(135deg, rgba(0, 113, 227, 0.08) 0%, rgba(0, 113, 227, 0.01) 100%);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  .card-eyebrow {
+    font-size: 12px;
+    line-height: 1.3334;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--sk-glyph-gray-secondary);
+    margin-bottom: 6px;
   }
-
-  .card-waitlist .college-card-plate {
-    background: linear-gradient(135deg, rgba(217, 119, 6, 0.08) 0%, rgba(217, 119, 6, 0.01) 100%);
-  }
-
-  .college-plate-left {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .college-icon-box {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: var(--apple-surface);
-    color: var(--apple-blue);
-    border: 1px solid var(--apple-border);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 750;
-    font-size: 1.05rem;
-    flex-shrink: 0;
-  }
-
-  .card-waitlist .college-icon-box {
-    color: var(--apple-amber);
-  }
-
-  .college-badge-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .badge-top-campus {
-    background: rgba(0, 113, 227, 0.08);
-    color: var(--apple-blue);
-    border: 1px solid rgba(0, 113, 227, 0.2);
-    padding: 3px 9px;
-    border-radius: 980px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-  }
-
-  .badge-verified-campus {
-    background: rgba(5, 150, 105, 0.08);
-    color: var(--apple-emerald);
-    border: 1px solid rgba(5, 150, 105, 0.2);
-    padding: 3px 9px;
-    border-radius: 980px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-  }
-
-  .badge-waitlist-campus {
-    background: rgba(217, 119, 6, 0.08);
-    color: var(--apple-amber);
-    border: 1px solid rgba(217, 119, 6, 0.2);
-    padding: 3px 9px;
-    border-radius: 980px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-  }
-
-  .pill-city {
-    color: var(--apple-text-muted);
-    font-size: 11.5px;
-    font-weight: 500;
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    padding: 2.5px 8px;
-    border-radius: 980px;
-  }
-
-  /* Card Body */
-  .college-card-body {
-    padding: 1.25rem 1.25rem 1.15rem;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-
+  .card-waitlist .card-eyebrow { color: var(--sk-glyph-orange); }
   .card-abbr {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--apple-text);
-    line-height: 1.2;
-    margin-bottom: 0.3rem;
-    letter-spacing: -0.02em;
+    font-family: var(--sk-font-display);
+    font-size: 21px;
+    line-height: 1.1905;
+    font-weight: 600;
+    letter-spacing: 0.011em;
+    color: var(--sk-headline-text-color);
+    margin-bottom: 4px;
   }
-
   .card-title {
-    font-size: 13px;
-    color: var(--apple-text-muted);
-    line-height: 1.45;
-    margin-bottom: 1.15rem;
+    font-size: 14px;
+    line-height: 1.4286;
+    letter-spacing: -0.016em;
+    color: var(--sk-glyph-gray-secondary);
+    margin-bottom: 20px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 2.6rem;
+    min-height: 40px;
   }
-
-  .card-meta-row {
+  .college-card-footer {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.15rem;
-  }
-
-  .pill-papers {
-    background: rgba(5, 150, 105, 0.08);
-    color: var(--apple-emerald);
-    padding: 3px 9px;
-    border-radius: 6px;
-    font-size: 11.5px;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    font-size: 13px;
     font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 1px solid rgba(5, 150, 105, 0.2);
+    letter-spacing: -0.01em;
   }
-
-  .pill-tarika {
-    background: rgba(0, 113, 227, 0.08);
-    color: var(--apple-blue);
-    padding: 3px 9px;
-    border-radius: 6px;
-    font-size: 11.5px;
-    font-weight: 600;
+  .card-count { color: var(--sk-body-text-color); }
+  .card-waitlist .card-count { color: var(--sk-glyph-gray-secondary); }
+  .card-cta {
+    color: var(--sk-body-link-color);
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    border: 1px solid rgba(0, 113, 227, 0.2);
   }
-
-  .pill-waitlist {
-    background: rgba(217, 119, 6, 0.08);
-    color: #b45309;
-    padding: 3px 9px;
-    border-radius: 6px;
-    font-size: 11.5px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 1px solid rgba(217, 119, 6, 0.2);
-  }
-
-  /* Card Footer / Apple Action CTA */
-  .college-card-footer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    margin-top: auto;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--apple-border);
-  }
-
-  .card-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--apple-blue);
-    background: rgba(0, 113, 227, 0.08);
-    padding: 5px 14px;
-    border-radius: 980px;
-    border: 1px solid transparent;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .card-btn svg {
-    transition: transform 0.2s ease;
-  }
-
-  .college-card:hover .card-btn {
-    background: var(--apple-blue);
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
-  }
-
-  .college-card:hover .card-btn svg {
-    transform: translateX(2px);
-  }
-
-  .card-waitlist .card-btn {
-    color: var(--apple-amber);
-    background: rgba(217, 119, 6, 0.08);
-  }
-
-  .card-waitlist:hover .card-btn {
-    background: var(--apple-amber);
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
-  }
-
-  /* FAQ Accordion */
-  .faq-wrap {
-    max-width: 820px;
-    margin: 5rem auto 0;
-  }
-
-  .faq-header {
-    text-align: center;
-    margin-bottom: 2rem;
-  }
-
-  .faq-header h2 {
-    font-size: clamp(1.8rem, 3.5vw, 2.4rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--apple-text);
-  }
-
-  .faq-card {
-    background: var(--apple-surface);
-    border: 1px solid var(--apple-border);
-    border-radius: 14px;
-    margin-bottom: 0.85rem;
-    overflow: hidden;
-  }
-
-  .faq-trigger {
-    width: 100%;
-    padding: 1.25rem;
-    background: none;
-    border: none;
-    text-align: left;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--apple-text);
-    cursor: pointer;
-  }
-
-  .faq-content {
-    display: none;
-    padding: 0 1.25rem 1.25rem;
-    color: var(--apple-text-muted);
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .faq-content.open {
-    display: block;
-  }
-
-  /* Contributor CTA */
-  .creator-strip {
-    background: linear-gradient(135deg, #0071E3, #0077ED);
-    color: #ffffff;
-    border-radius: 20px;
-    padding: 3rem 2rem;
-    text-align: center;
-    margin-top: 5rem;
-    box-shadow: 0 12px 36px rgba(0, 113, 227, 0.25);
-  }
-
-  /* Apple Pagination System */
+  .college-card:hover .card-cta { text-decoration: underline; }
   .apple-pagination-wrap {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 0.6rem;
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--apple-border);
+    gap: 8px;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
     flex-wrap: wrap;
   }
-
-  .apple-page-btn {
-    min-height: 42px;
-    padding: 0 1.25rem;
-    border-radius: 980px;
-    border: 1px solid var(--apple-border);
-    background: var(--apple-surface);
-    color: var(--apple-text);
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
-  }
-
-  .apple-page-btn:hover:not(:disabled) {
-    border-color: var(--apple-blue);
-    color: var(--apple-blue);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.12);
-  }
-
-  .apple-page-btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-    pointer-events: none;
-    transform: none;
-    box-shadow: none;
-  }
-
-  .apple-page-numbers {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-
+  .apple-page-numbers { display: flex; align-items: center; gap: 6px; }
   .apple-page-num {
-    min-width: 38px;
-    height: 38px;
-    padding: 0 6px;
-    border-radius: 980px;
-    border: 1px solid var(--apple-border);
-    background: var(--apple-surface);
-    color: var(--apple-text);
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: var(--sk-button-border-radius);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
     font-weight: 600;
-    font-size: 13px;
+    font-size: 12px;
     cursor: pointer;
-    display: inline-flex;
+    transition: border-color 100ms linear, color 100ms linear;
+  }
+  .apple-page-num:hover:not(.active) { border-color: var(--sk-body-link-color); color: var(--sk-body-link-color); }
+  .apple-page-num.active { background: var(--sk-fill-gray); color: var(--sk-fill); border-color: var(--sk-fill-gray); }
+  .apple-page-ellipsis { color: var(--sk-glyph-gray-secondary); padding: 0 4px; user-select: none; }
+  .faq-wrap { max-width: 820px; margin: 64px auto 0; }
+  .faq-header { text-align: center; margin-bottom: 24px; }
+  .faq-item { border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+  .faq-item:first-of-type { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+  .faq-trigger {
+    width: 100%;
+    padding: 18px 4px;
+    background: none;
+    border: 0;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    font: 600 17px/1.4706 var(--sk-font-text);
+    letter-spacing: -0.022em;
+    color: var(--sk-body-text-color);
+    cursor: pointer;
   }
-
-  .apple-page-num:hover:not(.active) {
-    border-color: var(--apple-blue);
-    color: var(--apple-blue);
+  .faq-trigger svg { transition: transform 240ms var(--sk-ease-ui); flex-shrink: 0; }
+  .faq-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .faq-content {
+    display: none;
+    padding: 0 4px 18px;
+    color: var(--sk-glyph-gray-secondary);
+    font-size: 14px;
+    line-height: 1.4286;
+    letter-spacing: -0.016em;
   }
-
-  .apple-page-num.active {
-    background: var(--apple-text);
-    color: var(--apple-bg);
-    border-color: var(--apple-text);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  .faq-content.open { display: block; }
+  .shortcut-btn:focus-visible,
+  .filter-tab-btn:focus-visible,
+  .faq-trigger:focus-visible,
+  .apple-page-num:focus-visible {
+    outline: 2px solid var(--sk-focus-color);
+    outline-offset: 3px;
   }
-
-  .apple-page-ellipsis {
-    color: var(--apple-text-muted);
-    font-weight: 600;
-    padding: 0 4px;
-    user-select: none;
+  @media (max-width: 1068px) {
+    .pyq-hero { padding: 48px 0 40px; }
+    .pyq-content-wrap { padding-top: 32px; padding-bottom: 56px; }
   }
-
+  @media (max-width: 833px) {
+    .filter-controls { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .filter-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .filter-tabs::-webkit-scrollbar { display: none; }
+  }
+  @media (max-width: 734px) {
+    .pyq-hero { padding: 36px 0 32px; }
+    .pyq-content-wrap { padding-top: 24px; padding-bottom: 48px; }
+    .college-grid { grid-template-columns: 1fr; }
+    .college-card { padding: 20px; }
+    .faq-wrap { margin-top: 48px; }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="pyq-page-wrap">
-  <!-- HERO WITH STATS & SMART SEARCH -->
+<div class="sk-page">
+  <!-- HERO WITH SMART SEARCH -->
   <section class="pyq-hero">
-    <div class="pyq-hero-inner">
-      <div class="pyq-chip-tag">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-        <span>Verified Autonomous &amp; University Question Papers</span>
-      </div>
-
-      <h1 class="pyq-headline">
-        Previous Year Papers &amp; Notes.<br/>
-        <span style="color: var(--apple-blue);">
-          Organized by Your College.
-        </span>
+    <div class="sk-container pyq-hero-inner">
+      <h1 class="typography-section-header-headline">
+        Previous Year Papers.<br/>
+        <span style="color: var(--sk-body-link-color);">By College.</span>
       </h1>
 
-      <p class="pyq-subtext">
-        Browse verified question papers, study toppers' handwritten solutions, or use AI Co-founder Tarika to break down solutions step-by-step.
+      <p class="typography-promo-subhead pyq-subtext">
+        Verified papers, solutions, and step-by-step guides.
       </p>
-
-      <div class="metric-bar">
-        <div class="metric-chip">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          <span>Authentic Marking Schemes</span>
-        </div>
-        <div class="metric-chip">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0071E3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5m-4 0h4"></path></svg>
-          <span>Autonomous Institutes</span>
-        </div>
-        <div class="metric-chip">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-          <span>Instant AI Solutions</span>
-        </div>
-      </div>
 
       <div class="search-container">
         <div class="search-input-wrap">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:0.75rem; color: var(--apple-text-muted); flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="text" id="collegeFilterInput" placeholder="Search college name, short code or city (e.g. GHRCE, Nagpur)..." oninput="applyFilters()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--sk-glyph-gray-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="collegeFilterInput" placeholder="Search college, code, or city" oninput="applyFilters()">
         </div>
 
         <div class="shortcut-tags">
-          <span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            Popular:
-          </span>
+          <span>Popular:</span>
           <button class="shortcut-btn" onclick="quickSelect('GHRCE')">GHRCE</button>
           <button class="shortcut-btn" onclick="quickSelect('RCOEM')">RCOEM</button>
           <button class="shortcut-btn" onclick="quickSelect('VNIT')">VNIT</button>
@@ -732,22 +324,16 @@
   </section>
 
   <!-- MAIN DIRECTORY & TAB FILTERS -->
-  <div class="pyq-content-wrap">
+  <div class="sk-container pyq-content-wrap">
     <div class="filter-controls">
       <div class="filter-tabs">
-        <button class="filter-tab-btn active" id="tabAll" onclick="setTab('all')">All Colleges</button>
-        <button class="filter-tab-btn" id="tabActive" onclick="setTab('active')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-          Active PYQs
-        </button>
-        <button class="filter-tab-btn" id="tabWaitlist" onclick="setTab('waitlist')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          Waitlist Open
-        </button>
+        <button class="filter-tab-btn active" data-tab="all" onclick="setTab('all')">All</button>
+        <button class="filter-tab-btn" data-tab="active" onclick="setTab('active')">Available</button>
+        <button class="filter-tab-btn" data-tab="waitlist" onclick="setTab('waitlist')">Waitlist</button>
       </div>
 
       <div class="results-count" id="resultsCount">
-        Showing {{ colleges|length }} colleges (sorted by papers)
+        {{ colleges|length }} colleges
       </div>
     </div>
 
@@ -755,110 +341,81 @@
     <div class="college-grid" id="collegeGrid">
       {% for college in colleges %}
       {% set is_empty = not college.doc_count or college.doc_count < 1 %}
-      <div class="college-card-wrapper" 
+      {% set slug = (college.abbreviation or college.name) | lower | replace(' ', '-') %}
+      <div class="college-card-wrapper"
            data-count="{{ college.doc_count or 0 }}"
-           data-waitlist="{{ college.waitlist_count or 0 }}"
            data-search="{{ (college.name or '') | lower }} {{ (college.abbreviation or '') | lower }} {{ (college.popular_name or '') | lower }} {{ (college.city or '') | lower }}">
-        <a href="{% if is_empty %}/college/{{ (college.abbreviation or college.name) | lower | replace(' ', '-') }}{% else %}/college/{{ (college.abbreviation or college.name) | lower | replace(' ', '-') }}/files?page=1{% endif %}" 
-           class="college-card {% if is_empty %}card-waitlist{% endif %}">
-          
-          <!-- Visual Hero Plate (Apple Documents / Music Style) -->
-          <div class="college-card-plate">
-            <div class="college-plate-left">
-              <div class="college-icon-box" aria-hidden="true">
-                {{ (college.abbreviation or college.name)[:2] | upper }}
-              </div>
-              <div class="college-badge-group">
-                {% if college.doc_count and college.doc_count >= 500 %}
-                  <span class="badge-top-campus">Top Vault</span>
-                {% elif college.doc_count and college.doc_count > 0 %}
-                  <span class="badge-verified-campus">Verified</span>
-                {% else %}
-                  <span class="badge-waitlist-campus">Waitlist Open</span>
-                {% endif %}
-                {% if college.city %}
-                  <span class="pill-city">{{ college.city }}</span>
-                {% endif %}
-              </div>
-            </div>
+        <a href="/college/{{ slug }}{% if not is_empty %}/files?page=1{% endif %}"
+           class="sk-card college-card{% if is_empty %} card-waitlist{% endif %}">
+          <div class="card-eyebrow">
+            {% if is_empty %}
+              {{ (college.city ~ ' · ' if college.city else '') }}Waitlist
+            {% else %}
+              {{ college.city or 'Campus' }}
+            {% endif %}
           </div>
+          <div class="card-abbr">{{ college.abbreviation or college.name[:10] }}</div>
+          <div class="card-title" title="{{ college.name }}">{{ college.name }}</div>
 
-          <!-- Card Body Content -->
-          <div class="college-card-body">
-            <div class="card-abbr">{{ college.abbreviation or college.name[:10] }}</div>
-            <div class="card-title" title="{{ college.name }}">{{ college.name }}</div>
-
-            <div class="card-meta-row">
+          <div class="college-card-footer">
+            <span class="card-count">
               {% if is_empty %}
-                <span class="pill-waitlist">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                  <span>{{ college.waitlist_count or 0 }} Waiting</span>
-                </span>
+                {{ college.waitlist_count or 0 }} waiting
               {% else %}
-                <span class="pill-papers">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                  <span>{{ college.doc_count }} Papers</span>
-                </span>
-                <span class="pill-tarika">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                  <span>AI Solvable</span>
-                </span>
+                {{ college.doc_count }} {{ 'paper' if college.doc_count == 1 else 'papers' }}
               {% endif %}
-            </div>
-
-            <!-- Card Footer: Apple Pill Button -->
-            <div class="college-card-footer">
-              <div class="card-btn">
-                {% if is_empty %}
-                  <span>Join Waitlist</span>
-                {% else %}
-                  <span>Open Archive</span>
-                {% endif %}
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-              </div>
-            </div>
+            </span>
+            <span class="card-cta">
+              {% if is_empty %}Join waitlist{% else %}View{% endif %}
+              <span aria-hidden="true">›</span>
+            </span>
           </div>
         </a>
       </div>
       {% endfor %}
     </div>
 
+    <div class="pyq-empty" id="pyqEmptyState">
+      No colleges match your search.
+      <button class="button button-secondary button-reduced" style="margin-left: 8px;" onclick="quickSelect(''); setTab('all')">Reset</button>
+    </div>
+
     <!-- Apple Capsule Pagination Controls -->
     <nav class="apple-pagination-wrap" id="collegePagination" aria-label="Campus Directory Navigation">
-      <button class="apple-page-btn" id="prevPageBtn" onclick="changePage(currentPage - 1)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      <button class="button button-secondary button-reduced" id="prevPageBtn" onclick="changePage(currentPage - 1)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
         <span>Previous</span>
       </button>
 
       <div class="apple-page-numbers" id="pageNumberPills"></div>
 
-      <button class="apple-page-btn" id="nextPageBtn" onclick="changePage(currentPage + 1)">
+      <button class="button button-secondary button-reduced" id="nextPageBtn" onclick="changePage(currentPage + 1)">
         <span>Next</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
       </button>
     </nav>
 
     <!-- FAQ Accordion -->
     <div class="faq-wrap">
       <div class="faq-header">
-        <h2>Frequently Asked Questions</h2>
+        <h2 class="typography-promo-headline">Common questions.</h2>
       </div>
-      <div class="faq-card">
-        <button class="faq-trigger" onclick="toggleFaq(this)">
-          <span>Are the previous year papers verified and official?</span>
+      <div class="faq-item">
+        <button class="faq-trigger" aria-expanded="false" onclick="toggleFaq(this)">
+          <span>Are these papers verified?</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         <div class="faq-content">
-          Yes! Papers are contributed by top scoring students and verified by academic moderators against official university curriculum standards before being approved.
+          Papers are submitted by students and checked against university syllabi before listing.
         </div>
       </div>
-      <div class="faq-card">
-        <button class="faq-trigger" onclick="toggleFaq(this)">
-          <span>Can I access question papers for free?</span>
+      <div class="faq-item">
+        <button class="faq-trigger" aria-expanded="false" onclick="toggleFaq(this)">
+          <span>Are question papers free?</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         <div class="faq-content">
-          All question papers, semester schemes, and department syllabus lists are 100% free to view, search, and download without any subscription paywalls.
+          Question papers, schemes, and syllabi are free to view and download.
         </div>
       </div>
     </div>
@@ -866,126 +423,75 @@
 </div>
 
 <script>
-  let activeTab = 'all';
-  let currentPage = 1;
+  let activeTab = 'all', currentPage = 1, filteredCards = [];
   const PAGE_SIZE = 12;
-  let filteredCards = [];
+  const cards = Array.from(document.querySelectorAll('.college-card-wrapper'));
+  const searchInput = document.getElementById('collegeFilterInput');
 
   function setTab(tab) {
     activeTab = tab;
     currentPage = 1;
-    document.querySelectorAll('.filter-tab-btn').forEach(btn => btn.classList.remove('active'));
-    if (tab === 'all') document.getElementById('tabAll').classList.add('active');
-    if (tab === 'active') document.getElementById('tabActive').classList.add('active');
-    if (tab === 'waitlist') document.getElementById('tabWaitlist').classList.add('active');
+    document.querySelectorAll('.filter-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     applyFilters();
   }
 
   function quickSelect(code) {
-    document.getElementById('collegeFilterInput').value = code;
+    searchInput.value = code;
     currentPage = 1;
     applyFilters();
   }
 
   function applyFilters() {
-    const query = (document.getElementById('collegeFilterInput').value || '').toLowerCase().trim();
-    const cards = Array.from(document.querySelectorAll('.college-card-wrapper'));
-    
-    // First, filter matching cards
+    const query = (searchInput.value || '').toLowerCase().trim();
     filteredCards = cards.filter(card => {
-      const searchData = card.getAttribute('data-search') || '';
-      const docCount = parseInt(card.getAttribute('data-count') || '0', 10);
-      const matchesSearch = !query || searchData.includes(query);
-      let matchesTab = true;
-
-      if (activeTab === 'active') {
-        matchesTab = docCount > 0;
-      } else if (activeTab === 'waitlist') {
-        matchesTab = docCount === 0;
-      }
-
+      const docCount = parseInt(card.dataset.count || '0', 10);
+      const matchesSearch = !query || (card.dataset.search || '').includes(query);
+      const matchesTab = activeTab === 'all' || (activeTab === 'active' ? docCount > 0 : docCount === 0);
       return matchesSearch && matchesTab;
     });
 
-    const totalMatches = filteredCards.length;
-    const totalPages = Math.ceil(totalMatches / PAGE_SIZE) || 1;
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
+    const total = filteredCards.length;
+    const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
+    currentPage = Math.min(Math.max(currentPage, 1), totalPages);
 
-    // Render current page visibility
-    const startIdx = (currentPage - 1) * PAGE_SIZE;
-    const endIdx = startIdx + PAGE_SIZE;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const end = start + PAGE_SIZE;
+    const visible = new Set(filteredCards.slice(start, end));
+    cards.forEach(c => { c.style.display = visible.has(c) ? '' : 'none'; });
 
-    cards.forEach(card => card.style.display = 'none');
-    const gridEl = document.getElementById('collegeGrid');
-    filteredCards.slice(startIdx, endIdx).forEach(card => {
-      card.style.display = '';
-      if (gridEl) gridEl.appendChild(card);
-    });
-
-    const resultsEl = document.getElementById('resultsCount');
-    if (resultsEl) {
-      resultsEl.textContent = `Showing ${Math.min(startIdx + 1, totalMatches)}–${Math.min(endIdx, totalMatches)} of ${totalMatches} colleges`;
-    }
+    document.getElementById('resultsCount').textContent = total
+      ? `Showing ${start + 1}–${Math.min(end, total)} of ${total} colleges`
+      : '0 colleges found';
+    document.getElementById('pyqEmptyState').style.display = total ? 'none' : 'block';
 
     renderPaginationControls(totalPages);
   }
 
   function renderPaginationControls(totalPages) {
     const nav = document.getElementById('collegePagination');
-    if (!nav) return;
-
-    if (filteredCards.length <= PAGE_SIZE) {
-      nav.style.display = 'none';
-      return;
-    }
+    if (filteredCards.length <= PAGE_SIZE) { nav.style.display = 'none'; return; }
     nav.style.display = 'flex';
+    document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+    document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
 
-    const prevBtn = document.getElementById('prevPageBtn');
-    const nextBtn = document.getElementById('nextPageBtn');
-    if (prevBtn) prevBtn.disabled = currentPage <= 1;
-    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+    const pills = document.getElementById('pageNumberPills');
+    pills.innerHTML = '';
 
-    const pillsContainer = document.getElementById('pageNumberPills');
-    if (!pillsContainer) return;
-    pillsContainer.innerHTML = '';
+    let start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, start + 4);
+    start = Math.max(1, end - 4);
 
-    // Generate responsive Apple page numbers with ellipsis
-    const maxVisibleButtons = 5;
-    let startPage = Math.max(1, currentPage - 2);
-    let endPage = Math.min(totalPages, startPage + maxVisibleButtons - 1);
-    if (endPage - startPage < maxVisibleButtons - 1) {
-      startPage = Math.max(1, endPage - maxVisibleButtons + 1);
-    }
+    const push = (tag, cls, text, page) => {
+      const el = document.createElement(tag);
+      el.className = cls;
+      el.textContent = text;
+      if (page) el.onclick = () => changePage(page);
+      pills.appendChild(el);
+    };
 
-    if (startPage > 1) {
-      addPageNumBtn(1, pillsContainer);
-      if (startPage > 2) addEllipsis(pillsContainer);
-    }
-
-    for (let p = startPage; p <= endPage; p++) {
-      addPageNumBtn(p, pillsContainer);
-    }
-
-    if (endPage < totalPages) {
-      if (endPage < totalPages - 1) addEllipsis(pillsContainer);
-      addPageNumBtn(totalPages, pillsContainer);
-    }
-  }
-
-  function addPageNumBtn(pageNum, container) {
-    const btn = document.createElement('button');
-    btn.className = `apple-page-num ${pageNum === currentPage ? 'active' : ''}`;
-    btn.textContent = pageNum;
-    btn.onclick = () => changePage(pageNum);
-    container.appendChild(btn);
-  }
-
-  function addEllipsis(container) {
-    const span = document.createElement('span');
-    span.className = 'apple-page-ellipsis';
-    span.textContent = '…';
-    container.appendChild(span);
+    if (start > 1) { push('button', 'apple-page-num', 1, 1); if (start > 2) push('span', 'apple-page-ellipsis', '…'); }
+    for (let p = start; p <= end; p++) push('button', `apple-page-num${p === currentPage ? ' active' : ''}`, p, p);
+    if (end < totalPages) { if (end < totalPages - 1) push('span', 'apple-page-ellipsis', '…'); push('button', 'apple-page-num', totalPages, totalPages); }
   }
 
   function changePage(newPage) {
@@ -993,23 +499,14 @@
     if (newPage < 1 || newPage > totalPages) return;
     currentPage = newPage;
     applyFilters();
-
-    const gridEl = document.getElementById('collegeGrid');
-    if (gridEl) {
-      const topOffset = gridEl.getBoundingClientRect().top + window.scrollY - 80;
-      window.scrollTo({ top: topOffset, behavior: 'smooth' });
-    }
+    const grid = document.getElementById('collegeGrid');
+    if (grid) window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
   }
 
   function toggleFaq(btn) {
-    const content = btn.nextElementSibling;
-    content.classList.toggle('open');
+    btn.setAttribute('aria-expanded', btn.nextElementSibling.classList.toggle('open') ? 'true' : 'false');
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyFilters);
-  } else {
-    applyFilters();
-  }
+  applyFilters();
 </script>
 {% endblock %}

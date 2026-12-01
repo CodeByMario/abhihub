@@ -9,13 +9,13 @@
   .ads-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; align-items: end; }
   .ads-grid label { display: flex; flex-direction: column; gap: .35rem; color: var(--text-secondary); font-size: .85rem; font-weight: 600; }
   .ads-grid input, .ads-grid select { padding: .7rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); }
-  .ads-btn { border: 0; border-radius: 8px; padding: .7rem 1rem; cursor: pointer; font-weight: 700; }
+  .ads-btn { border: 0; border-radius: 8px; padding: .7rem 1rem; cursor: pointer; font-weight: 600; }
   .ads-btn-primary { background: var(--accent-indigo); color: white; }
   .ads-btn-danger { background: var(--accent-rose); color: white; }
   .ads-table { width: 100%; border-collapse: collapse; }
   .ads-table th, .ads-table td { text-align: left; padding: .75rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-primary); }
-  .ads-status-on { color: var(--accent-emerald); font-weight: 800; }
-  .ads-status-off { color: var(--accent-rose); font-weight: 800; }
+  .ads-status-on { color: var(--accent-emerald); font-weight: 600; }
+  .ads-status-off { color: var(--accent-rose); font-weight: 600; }
   #adsMessage { min-height: 1.3rem; margin-top: .75rem; color: var(--text-secondary); }
 </style>
 
@@ -29,7 +29,7 @@
           Configure global ad density levels on waiting screens. Auto-guard throttles ads if abandonment spikes.
         </p>
       </div>
-      <div id="throttleBanner" style="display:none;background:rgba(244,63,94,0.15);border:1px solid #f43f5e;color:#f43f5e;padding:8px 14px;border-radius:10px;font-weight:700;font-size:0.85rem;">
+      <div id="throttleBanner" style="display:none;background:rgba(244,63,94,0.15);border:1px solid #f43f5e;color:#f43f5e;padding:8px 14px;border-radius:10px;font-weight: 600;font-size:0.85rem;">
         ⚠️ Auto-Guard Active: Ads throttled by -1 level due to abandonment &gt;35%
       </div>
     </div>
@@ -38,19 +38,19 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:12px;margin:1.5rem 0;">
       <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:12px;text-align:center;">
         <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;">Today's Waited</div>
-        <div id="stat-waited" style="font-size:1.6rem;font-weight:800;color:var(--text-primary);margin-top:4px;">0</div>
+        <div id="stat-waited" style="font-size:1.6rem;font-weight: 600;color:var(--text-primary);margin-top:4px;">0</div>
       </div>
       <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:12px;text-align:center;">
         <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;">Abandonment</div>
-        <div id="stat-abandoned" style="font-size:1.6rem;font-weight:800;color:var(--accent-rose);margin-top:4px;">0 (0%)</div>
+        <div id="stat-abandoned" style="font-size:1.6rem;font-weight: 600;color:var(--accent-rose);margin-top:4px;">0 (0%)</div>
       </div>
       <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:12px;text-align:center;">
         <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;">Ads Shown</div>
-        <div id="stat-screens" style="font-size:1.6rem;font-weight:800;color:var(--accent-indigo);margin-top:4px;">0</div>
+        <div id="stat-screens" style="font-size:1.6rem;font-weight: 600;color:var(--accent-indigo);margin-top:4px;">0</div>
       </div>
       <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:12px;text-align:center;">
         <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;">Upsell Clicks</div>
-        <div id="stat-upsells" style="font-size:1.6rem;font-weight:800;color:var(--accent-amber);margin-top:4px;">0</div>
+        <div id="stat-upsells" style="font-size:1.6rem;font-weight: 600;color:var(--accent-amber);margin-top:4px;">0</div>
       </div>
     </div>
 

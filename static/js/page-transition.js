@@ -9,6 +9,7 @@
 
   let progressTimer = null;
   let slowNoticeTimer = null;
+  let overlayTimer = null;
   let isNavigating = false;
   let currentCard = null;
 
@@ -29,11 +30,13 @@
         cardEl.setAttribute('aria-busy', 'true');
       }
 
-      // 2. Activate Full-Screen Branded Overlay (Option 1)
-      const overlay = document.getElementById('abhihub-loading-overlay');
-      if (overlay) {
-        overlay.classList.add('is-visible');
-      }
+      // 2. Activate Full-Screen Overlay only if navigation takes > 350ms
+      clearTimeout(overlayTimer);
+      overlayTimer = setTimeout(() => {
+        if (!isNavigating) return;
+        const overlay = document.getElementById('abhihub-loading-overlay');
+        if (overlay) overlay.classList.add('is-visible');
+      }, 350);
 
       // 3. Announce to Screen Readers
       const announcer = document.getElementById('abhihub-live-announcer');
@@ -79,6 +82,7 @@
     finish() {
       clearInterval(progressTimer);
       clearTimeout(slowNoticeTimer);
+      clearTimeout(overlayTimer);
 
       const overlay = document.getElementById('abhihub-loading-overlay');
       if (overlay) {
@@ -173,6 +177,7 @@
   // ── Dismiss if user leaves / navigates away or cancels ──
   window.addEventListener('pagehide', function() {
     clearTimeout(slowNoticeTimer);
+    clearTimeout(overlayTimer);
     clearInterval(progressTimer);
   });
 })();

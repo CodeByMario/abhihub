@@ -628,6 +628,21 @@ function loadAiSettings() {
     });
   }
 
+  // Populate all AI keys from localStorage
+  try {
+    const allKeys = JSON.parse(localStorage.getItem('tarika_ai_keys') || '{}');
+    if (document.getElementById('settingsKeyGemini')) document.getElementById('settingsKeyGemini').value = allKeys.gemini || '';
+    if (document.getElementById('settingsKeyOpenAI')) document.getElementById('settingsKeyOpenAI').value = allKeys.openai || '';
+    if (document.getElementById('settingsKeyAnthropic')) document.getElementById('settingsKeyAnthropic').value = allKeys.anthropic || '';
+    if (document.getElementById('settingsKeyGroq')) document.getElementById('settingsKeyGroq').value = allKeys.groq || '';
+    if (document.getElementById('settingsKeyOpenRouter')) document.getElementById('settingsKeyOpenRouter').value = allKeys.openrouter || '';
+  } catch(e) {}
+
+  const savedPreferredModel = localStorage.getItem('tarika_preferred_model') || localStorage.getItem('ai_preferred_model');
+  if (savedPreferredModel && mSelect) {
+    mSelect.value = savedPreferredModel;
+  }
+
   const devDetails = document.getElementById('aiDevOptionsSection');
   if (devDetails && savedProvider !== 'openrouter') {
     devDetails.open = true;
@@ -662,6 +677,39 @@ function loadAiSettings() {
       const badge = document.getElementById('aiPlanBadge');
       if (badge) badge.textContent = 'Free Tier (Standard)';
     });
+}
+
+function saveAllSettingsAiKeys() {
+  const keys = {
+    gemini: (document.getElementById('settingsKeyGemini')?.value || '').trim(),
+    openai: (document.getElementById('settingsKeyOpenAI')?.value || '').trim(),
+    anthropic: (document.getElementById('settingsKeyAnthropic')?.value || '').trim(),
+    groq: (document.getElementById('settingsKeyGroq')?.value || '').trim(),
+    openrouter: (document.getElementById('settingsKeyOpenRouter')?.value || '').trim()
+  };
+  localStorage.setItem('tarika_ai_keys', JSON.stringify(keys));
+  const model = document.getElementById('aiModelSelect')?.value;
+  if (model) {
+    localStorage.setItem('tarika_preferred_model', model);
+    localStorage.setItem('ai_preferred_model', model);
+  }
+  const statusEl = document.getElementById('allKeysStatus');
+  if (statusEl) {
+    statusEl.style.display = 'inline-block';
+    statusEl.style.color = '#16a34a';
+    statusEl.textContent = '✓ All AI keys and model preferences saved successfully!';
+    setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+  }
+  showStToast('All AI keys saved successfully!');
+  for (const [p, k] of Object.entries(keys)) {
+    if (k) {
+      fetch('/api/ai/key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: p, api_key: k })
+      }).catch(() => {});
+    }
+  }
 }
 
 function saveAiSettings() {
@@ -1545,7 +1593,7 @@ async function loadTransactionHistory(force = false) {
           html += '    <a href="' + t.receipt_url + '" target="_blank" rel="noopener" class="st-btn st-btn-outline" style="padding:0.25rem 0.75rem;font-size:0.74rem;min-height:30px;border-radius:980px;">Receipt ↗</a>';
         }
         if (t.doc_id && isSuccess) {
-          html += '    <a href="/resource/' + t.doc_id + '" class="st-btn st-btn-primary" style="padding:0.25rem 0.75rem;font-size:0.74rem;min-height:30px;border-radius:980px;">Open Doc ↗</a>';
+          html += '    <a href="/resources/' + t.doc_id + '" class="st-btn st-btn-primary" style="padding:0.25rem 0.75rem;font-size:0.74rem;min-height:30px;border-radius:980px;">Open Doc ↗</a>';
         }
         html += '  </div>';
       }

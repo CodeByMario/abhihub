@@ -1096,6 +1096,18 @@ def save_file_record(
                     invalidate_search_cache()
                 except Exception as search_cache_err:
                     logging.debug(f"[Supabase] Search cache invalidation skipped: {search_cache_err}")
+                try:
+                    from methods.event_queue import emit_event
+                    emit_event('document.updated', {
+                        'file_id': existing['id'],
+                        'title': data.get('title', ''),
+                        'subject_id': sub_id,
+                        'college_id': c_id,
+                        'department_id': d_id,
+                        'semester': semester,
+                    }, idempotency_key=f"doc.updated:{existing['id']}:{data.get('updated_at', '')}", client=client)
+                except Exception:
+                    pass
                 logging.info(f"[Supabase] Completed metadata for existing document: {existing['id']}")
                 return {'success': True, 'message': 'Existing file metadata updated', 'data': update_res.data[0]}
             return {'success': False, 'message': 'Failed to update existing file record'}
@@ -1114,9 +1126,10 @@ def save_file_record(
             doc_id = res.data[0].get('id')
             logging.info("[Supabase] Document record saved")
             
-            # --- Push to new Background Search Queue (Phase 2 Migration) ---
+            # --- Event-Driven Search Indexing & Upload Notification ---
             try:
-                client.table('search_documents').insert({
+                from methods.event_queue import emit_event
+                emit_event('document.created', {
                     'file_id': doc_id,
                     'source': 'uploads',
                     'subject_id': sub_id,
@@ -1124,12 +1137,18 @@ def save_file_record(
                     'department_id': d_id,
                     'semester': semester,
                     'normalized_title': _normalize(search_text) if '_normalize' in globals() else search_text.lower(),
-                    'status': 'pending'
-                }).execute()
-                logging.info("[Supabase] Document queued for background search indexing")
+                }, idempotency_key=f"doc.created:{doc_id}", client=client)
+                if u_id:
+                    emit_event('upload.completed', {
+                        'file_id': doc_id,
+                        'user_id': u_id,
+                        'user_email': user_email,
+                        'file_name': data.get('title', ''),
+                        'doc_type': data.get('document_category', 'File'),
+                    }, idempotency_key=f"upload.completed:{doc_id}", client=client)
             except Exception as search_q_err:
                 logging.error(
-                    "[Supabase] Could not queue document for indexing (error_type=%s)",
+                    "[Supabase] Could not emit document events (error_type=%s)",
                     type(search_q_err).__name__,
                 )
             try:
@@ -1796,7 +1815,14 @@ def delete_file_record(record_id: str, user_email: str) -> Dict:
         u_id = p_res.data[0]['id']
         
         res = client.table('documents').delete().eq('id', record_id).eq('uploader_id', u_id).execute()
-        return {'success': True} if res.data else {'success': False}
+        if res.data:
+            try:
+                from methods.event_queue import emit_event
+                emit_event('document.deleted', {'file_id': record_id}, idempotency_key=f"doc.deleted:{record_id}", client=client)
+            except Exception:
+                pass
+            return {'success': True}
+        return {'success': False}
     except Exception as e:
         log.error(f'delete_file_record error: {e}')
         return {'success': False}

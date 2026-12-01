@@ -5,6 +5,98 @@ const AbhiHubSelect = {
     instances: {},
     apiCache: {},
     
+    getSubjectMeta(name, code) {
+        if (!name) return { abbr: '', aliases: '' };
+        const cleanName = name.toLowerCase().trim();
+        const words = cleanName.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+        const stops = new Set(['and', 'of', 'the', 'in', 'for', 'to', 'with', 'on', 'at', 'a', 'an', '&']);
+        const acrMain = words.filter(w => !stops.has(w)).map(w => w[0]).join('');
+        const acrAll = words.map(w => w[0]).join('');
+        const ALIAS_MAP = {
+            'data structures and algorithms': ['dsa', 'ds'],
+            'data structures & algorithms': ['dsa', 'ds'],
+            'data structures': ['ds', 'dsa'],
+            'design and analysis of algorithms': ['daa', 'algo', 'algorithms'],
+            'design & analysis of algorithms': ['daa', 'algo', 'algorithms'],
+            'database management systems': ['dbms', 'db'],
+            'database management system': ['dbms', 'db'],
+            'operating systems': ['os'],
+            'operating system': ['os'],
+            'computer networks': ['cn', 'networks'],
+            'computer network': ['cn', 'networks'],
+            'theory of computation': ['toc', 'automata', 'flat'],
+            'formal languages and automata theory': ['flat', 'toc', 'automata'],
+            'formal languages & automata theory': ['flat', 'toc', 'automata'],
+            'computer organization and architecture': ['coa', 'cao'],
+            'computer organization & architecture': ['coa', 'cao'],
+            'computer architecture and organization': ['cao', 'coa'],
+            'object oriented programming': ['oop', 'oops', 'java'],
+            'object oriented programming using java': ['oop', 'oops', 'java'],
+            'software engineering': ['se'],
+            'compiler design': ['cd'],
+            'digital logic design': ['dld', 'de'],
+            'digital electronics': ['de', 'dld'],
+            'artificial intelligence': ['ai'],
+            'machine learning': ['ml'],
+            'web technology': ['wt', 'webtech'],
+            'web technologies': ['wt', 'webtech'],
+            'microprocessor and microcontroller': ['mpmc', 'mp', 'mc'],
+            'microprocessors': ['mp', 'up'],
+            'microcontrollers': ['mc'],
+            'universal human values': ['uhv'],
+            'engineering mathematics i': ['m1', 'maths1', 'math1'],
+            'engineering mathematics ii': ['m2', 'maths2', 'math2'],
+            'engineering mathematics iii': ['m3', 'maths3', 'math3'],
+            'mathematics i': ['m1', 'maths1'],
+            'mathematics ii': ['m2', 'maths2'],
+            'mathematics iii': ['m3', 'maths3'],
+            'engineering physics': ['physics', 'phy'],
+            'engineering chemistry': ['chem', 'chemistry']
+        };
+        const extraAliases = [];
+        for (const [k, v] of Object.entries(ALIAS_MAP)) {
+            if (cleanName.includes(k) || k.includes(cleanName)) {
+                extraAliases.push(...v);
+            }
+        }
+        return {
+            abbr: `${acrMain} ${acrAll}`.trim(),
+            aliases: extraAliases.join(' ')
+        };
+    },
+
+    detectSubjectType(name, code) {
+        const nl = (name || '').toLowerCase();
+        const cu = (code || '').toUpperCase();
+        if (nl.includes('lab') || nl.includes('practical') || nl.includes('laboratory') || nl.includes('workshop') || nl.includes('studio') || nl.includes('viva')) {
+            return 'Practical';
+        }
+        if (/[A-Z]P\d|LAB|PRAC|\(P\)/.test(cu) || (cu.endsWith('P') && cu.length >= 4)) {
+            return 'Practical';
+        }
+        return 'Theory';
+    },
+
+    getActiveCollegeAbbr() {
+        const tsCol = this.instances && this.instances['collegeSelect'];
+        if (tsCol && tsCol.getValue()) {
+            const opt = tsCol.options[tsCol.getValue()];
+            if (opt && opt.text) {
+                const match = opt.text.match(/\(([^)]+)\)/);
+                if (match && match[1]) return match[1].trim();
+                return opt.text.trim();
+            }
+        }
+        const colSelect = document.getElementById('collegeSelect');
+        if (colSelect && colSelect.selectedIndex >= 0) {
+            const text = colSelect.options[colSelect.selectedIndex]?.text || '';
+            const match = text.match(/\(([^)]+)\)/);
+            if (match && match[1]) return match[1].trim();
+            if (text && text !== 'Select College' && !text.includes('All colleges')) return text.trim();
+        }
+        return (window.SERVER_PROFILE_DATA && (window.SERVER_PROFILE_DATA.college_abbr || window.SERVER_PROFILE_DATA.college_abbreviation)) || 'GHRCE';
+    },
+    
     init() {
         document.querySelectorAll('select.abhihub-select').forEach(el => {
             if (el.tomselect) return;
@@ -23,7 +115,7 @@ const AbhiHubSelect = {
             const ts = new TomSelect(el, {
                 valueField: 'value',
                 labelField: 'text',
-                searchField: ['text', 'code'],
+                searchField: isSubject ? ['text', 'code', 'abbr', 'aliases'] : ['text', 'code'],
                 maxOptions: 100,
                 loadThrottle: 200,
                 shouldLoad: function(query) {
@@ -42,12 +134,18 @@ const AbhiHubSelect = {
                         .then(r => r.json())
                         .then(json => {
                             const items = json.subjects || json.data || [];
+                            const activeCol = AbhiHubSelect.getActiveCollegeAbbr();
                             const results = items.map(s => {
                                 const code = s.subject_code ? ` (${s.subject_code})` : '';
+                                const meta = AbhiHubSelect.getSubjectMeta(s.name, s.subject_code);
                                 return {
                                     value: s.id,
                                     text: `${s.name}${code}`,
                                     code: s.subject_code || '',
+                                    subject_type: s.subject_type || AbhiHubSelect.detectSubjectType(s.name, s.subject_code),
+                                    college_abbr: s.college_abbr || activeCol,
+                                    abbr: meta.abbr,
+                                    aliases: meta.aliases,
                                     department_id: s.department_id,
                                     semester: s.semester
                                 };
@@ -70,6 +168,42 @@ const AbhiHubSelect = {
                     },
                     no_results: function(data, escape) {
                         return '<div class="no-results">No matching ' + escape(entity) + ' found.</div>';
+                    },
+                    option: function(data, escape) {
+                        if (!isSubject) {
+                            return '<div>' + escape(data.text) + '</div>';
+                        }
+                        const subType = data.subject_type || AbhiHubSelect.detectSubjectType(data.text, data.code);
+                        const colAbbr = data.college_abbr || AbhiHubSelect.getActiveCollegeAbbr();
+                        const isPrac = subType === 'Practical';
+                        const typeBadge = isPrac
+                            ? '<span style="font-size:10px; font-weight:600; text-transform:uppercase; padding:1px 6px; border-radius:4px; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Practical</span>'
+                            : '<span style="font-size:10px; font-weight:600; text-transform:uppercase; padding:1px 6px; border-radius:4px; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe;">Theory</span>';
+                        const colBadge = colAbbr
+                            ? '<span style="font-size:10px; font-weight:600; text-transform:uppercase; padding:1px 6px; border-radius:4px; background:#fef3c7; color:#92400e; border:1px solid #fde68a; margin-left:4px;">' + escape(colAbbr) + '</span>'
+                            : '';
+                        return '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:8px;">' +
+                               '<span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escape(data.text) + '</span>' +
+                               '<div style="display:inline-flex; align-items:center; flex-shrink:0;">' + typeBadge + colBadge + '</div>' +
+                               '</div>';
+                    },
+                    item: function(data, escape) {
+                        if (!isSubject) {
+                            return '<div>' + escape(data.text) + '</div>';
+                        }
+                        const subType = data.subject_type || AbhiHubSelect.detectSubjectType(data.text, data.code);
+                        const colAbbr = data.college_abbr || AbhiHubSelect.getActiveCollegeAbbr();
+                        const isPrac = subType === 'Practical';
+                        const typeBadge = isPrac
+                            ? '<span style="font-size:10px; font-weight:600; text-transform:uppercase; padding:1px 5px; border-radius:3px; background:#f0fdf4; color:#166534; margin-left:5px;">Practical</span>'
+                            : '<span style="font-size:10px; font-weight:600; text-transform:uppercase; padding:1px 5px; border-radius:3px; background:#eff6ff; color:#1e40af; margin-left:5px;">Theory</span>';
+                        const colBadge = colAbbr
+                            ? '<span style="font-size:10px; font-weight:600; text-transform:uppercase; padding:1px 5px; border-radius:3px; background:#fef3c7; color:#92400e; margin-left:4px;">' + escape(colAbbr) + '</span>'
+                            : '';
+                        return '<div style="display:inline-flex; align-items:center;">' +
+                               '<span>' + escape(data.text) + '</span>' +
+                               typeBadge + colBadge +
+                               '</div>';
                     }
                 },
                 onItemAdd: function() {
@@ -251,9 +385,19 @@ const AbhiHubSelect = {
             }
             const items = json.subjects || json.data || [];
             ts.clearOptions();
+            const activeCol = AbhiHubSelect.getActiveCollegeAbbr();
             items.forEach(s => {
                 const text = s.subject_code ? `${s.name} (${s.subject_code})` : s.name;
-                ts.addOption({ value: String(s.id), text: text });
+                const meta = AbhiHubSelect.getSubjectMeta(s.name, s.subject_code);
+                ts.addOption({
+                    value: String(s.id),
+                    text: text,
+                    code: s.subject_code || '',
+                    subject_type: s.subject_type || AbhiHubSelect.detectSubjectType(s.name, s.subject_code),
+                    college_abbr: s.college_abbr || activeCol,
+                    abbr: meta.abbr,
+                    aliases: meta.aliases
+                });
                 if (el && !el.querySelector(`option[value="${s.id}"]`)) {
                     const opt = document.createElement('option');
                     opt.value = String(s.id);
@@ -271,6 +415,7 @@ const AbhiHubSelect = {
     },
     
     async handleParentChange(selectId, parentValue, parentEl) {
+        if (window._isSmartFilling) return;
         const el = document.getElementById(selectId);
         const ts = this.instances[selectId];
         if (!el || !ts) return;

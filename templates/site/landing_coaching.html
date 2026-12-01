@@ -1,0 +1,126 @@
+{% set audience = 'coaching' %}
+{% set seo_title = 'AbhiHub for Coaching Institutes — Protect & Monetize Your Notes' %}
+{% set seo_description = 'Stop PDF piracy on Telegram. Deliver watermarked, non-downloadable notes and monetize study packs with AbhiHub.' %}
+{% set seo_keywords = 'AbhiHub for coaching, coaching notes protection, anti-piracy PDF viewer, sell coaching study material, watermarked notes, educator monetization India' %}
+{% extends 'site/_audience_landing_base.html' %}
+
+{% block aud_hero %}
+<div class="aud-eyebrow">AbhiHub for Coaching Institutes</div>
+<h1>Share your notes. Stop Telegram piracy.</h1>
+<p class="aud-hero-sub">Deliver watermarked, view-only PDFs to your batches, organize everything in one Channel, and sell curated test packs without building an app.</p>
+<div class="aud-cta-row">
+  <a href="/creator-hub" class="aud-btn-primary">Open Creator Hub</a>
+  <a href="#pricing" class="aud-btn-secondary">See Institute Pricing</a>
+</div>
+{% endblock %}
+
+{% block aud_story %}
+<div class="aud-sec-head">
+  <h2>Why coaching institutes move to AbhiHub.</h2>
+  <p>Your best faculty notes shouldn't leak to non-paying students in 5 minutes.</p>
+</div>
+<div class="aud-grid-2">
+  <div class="aud-card">
+    <span class="aud-tag problem">Your Problem Today</span>
+    <h3>Leaked PDFs &amp; high app costs</h3>
+    <ul class="aud-list">
+      <li><strong>Instant piracy:</strong> Send one PDF on WhatsApp and it's forwarded across every Telegram group.</li>
+      <li><strong>Expensive custom apps:</strong> Paying ₹15,000–₹50,000/year for white-label apps students hate installing.</li>
+      <li><strong>Messy distribution:</strong> Updating a sheet means re-sending files to every batch manually.</li>
+    </ul>
+  </div>
+  <div class="aud-card">
+    <span class="aud-tag solution">How AbhiHub Solves It</span>
+    <h3>Protected streaming + instant monetization</h3>
+    <ul class="aud-list">
+      <li><strong>Anti-piracy viewer:</strong> Masked streaming, download-manager blocking, and dynamic student watermarks.</li>
+      <li><strong>Zero app needed:</strong> Students open a single link in any browser—desktop or mobile.</li>
+      <li><strong>Built-in checkout:</strong> Free 1-page preview, coupon codes, and instant unlock tracking.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_savings %}
+<div class="aud-sec-head">
+  <h2>What your institute saves.</h2>
+  <p>Keep your content safe while cutting software overhead.</p>
+</div>
+<div class="aud-grid-3">
+  <div class="aud-card">
+    <div class="aud-stat-val">₹30,000+</div>
+    <div class="aud-stat-label">Saved yearly on apps</div>
+    <p class="aud-stat-desc">Skip custom LMS/app retainers and server hosting—publish directly on AbhiHub.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">5 min</div>
+    <div class="aud-stat-label">Setup to first sale</div>
+    <p class="aud-stat-desc">Upload your PDF, set price or coupon, and share your Channel link with your batch.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">100%</div>
+    <div class="aud-stat-label">Browser-protected</div>
+    <p class="aud-stat-desc">Download buttons, print, and download managers like IDM are blocked automatically.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_faq %}
+<div class="aud-sec-head">
+  <h2>Questions answered before you start.</h2>
+  <p>Clear answers for institute owners and faculty.</p>
+</div>
+<div class="aud-faq-list">
+  <details class="aud-faq-item" open>
+    <summary>How does AbhiHub stop students from downloading or sharing my PDFs?</summary>
+    <p>Files never expose raw storage URLs. PDFs stream in-memory with a per-user watermark (email + student ID), disabled print/save controls, and download-manager protection.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Can I give my enrolled batch free access while charging outsiders?</summary>
+    <p>Yes. Generate 100% discount coupon codes for your enrolled students while outsiders pay your listed pack price.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Do I need a developer to set this up?</summary>
+    <p>No. Upload from your browser, manage pricing and coupons in Creator Hub, and track reads and payouts in your Earnings dashboard.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>How much does it cost vs. building or renting a custom app?</summary>
+    <p>Custom coaching apps cost ₹15,000–₹50,000/year. AbhiHub starts at ₹499/month (or ₹1,499/month for unlimited batches &amp; paid pack sales)—covering secure streaming while saving you 80%+.</p>
+  </details>
+</div>
+{% endblock %}
+
+{% block aud_pricing %}
+<div class="aud-sec-head">
+  <h2>Profitable, transparent institute pricing.</h2>
+  <p>A fraction of custom app costs (₹15,000–₹50,000/yr), sized to keep streaming fast and protected.</p>
+</div>
+<div class="aud-grid-2" style="max-width:760px; margin:0 auto;">
+  <div class="aud-price-card">
+    <div class="aud-price-tier">Starter Batch</div>
+    <div class="aud-price-amount"><span class="aud-anchor">₹2,500</span> ₹499 <span style="font-size:15px; font-weight:400; color:var(--sk-glyph-gray-secondary);">/ mo</span></div>
+    <div class="aud-unit-reframe">Only ₹4.99 / student / month</div>
+    <div class="aud-price-note">Up to 100 students · 1 pack sale covers the month</div>
+    <ul class="aud-list">
+      <li>Protected anti-IDM PDF/image streaming</li>
+      <li>Dynamic per-student watermarks</li>
+      <li>Dedicated Channel for your batch</li>
+      <li>Read analytics &amp; student view logs</li>
+    </ul>
+    <a href="/contact?plan=Starter%20Batch" class="aud-btn-secondary">Start Batch Plan</a>
+  </div>
+  <div class="aud-price-card featured">
+    <div class="aud-price-tier">Institute Pro · Best Value</div>
+    <div class="aud-price-amount"><span class="aud-anchor">₹4,999</span> ₹1,499 <span style="font-size:15px; font-weight:400; color:var(--sk-glyph-gray-secondary);">/ mo</span></div>
+    <div class="aud-unit-reframe">80% cheaper than custom LMS apps</div>
+    <div class="aud-price-note">+ 10% platform fee on paid pack sales</div>
+    <ul class="aud-list">
+      <li>Unlimited students &amp; study packs</li>
+      <li>Automatic 1-page sample previews</li>
+      <li>10%–100% batch coupon codes</li>
+      <li>Live payout tracking in Earnings</li>
+    </ul>
+    <a href="/creator-hub" class="aud-btn-primary">Open Creator Hub</a>
+  </div>
+</div>
+{% endblock %}

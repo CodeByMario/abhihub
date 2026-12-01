@@ -1,63 +1,438 @@
 {% extends 'admin/base.html' %}
 
-{% block title %}Promotions & Featured Content{% endblock %}
+{% block title %}Promotions & Targeted Advertising{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<!-- Sub-Navigation Header -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Promotions & Featured Slots</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Boost high-quality documents across homepage banners, category tops, search results, and recommended strips.</p>
+        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Promotions & Targeted Campaigns</h1>
+        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Manage featured document slots and targeted advertising popups across departments, semesters, and routes.</p>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <button class="btn-action primary" onclick="openCreatePromoModal()"><i class="fas fa-plus"></i> Promote File</button>
-        <button class="btn-action" onclick="loadPromotions()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i></button>
-    </div>
-</div>
-
-<div class="filter-card">
-    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-        <select id="promoSlotFilter" class="form-control" style="width:auto;" onchange="loadPromotions()">
-            <option value="">All Slots</option>
-            <option value="homepage_banner">Homepage Banner</option>
-            <option value="category_top">Category Top</option>
-            <option value="search_boost">Search Boost</option>
-            <option value="recommended">Recommended Strip</option>
-        </select>
-        <select id="promoStatusFilter" class="form-control" style="width:auto;" onchange="loadPromotions()">
-            <option value="active">Active</option>
-            <option value="paused">Paused</option>
-            <option value="expired">Expired</option>
-            <option value="">All Statuses</option>
-        </select>
+    <div style="display:flex; gap:0.5rem; align-items:center;">
+        <button type="button" id="tabPromosBtn" class="btn-action primary" onclick="switchSection('promos')">
+            <i class="fas fa-file-lines"></i> Document Slots
+        </button>
+        <button type="button" id="tabPopupsBtn" class="btn-action" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);" onclick="switchSection('popups')">
+            <i class="fas fa-window-restore"></i> Targeted Ad Popups
+        </button>
     </div>
 </div>
 
-<div class="table-responsive">
-    <table class="admin-table">
-        <thead>
-            <tr>
-                <th>Document</th>
-                <th>Slot</th>
-                <th>Priority</th>
-                <th>Type</th>
-                <th>Performance</th>
-                <th>Expires</th>
-                <th>Status</th>
-                <th style="text-align:right;">Actions</th>
-            </tr>
-        </thead>
-        <tbody id="promotionsTableBody">
-            <tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading promotions...</td></tr>
-        </tbody>
-    </table>
+<!-- ======================================================== -->
+<!-- SECTION 1: DOCUMENT FEATURED SLOTS                       -->
+<!-- ======================================================== -->
+<div id="sectionPromos">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
+        <div class="filter-card" style="margin:0; padding:0.5rem 0.75rem;">
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                <select id="promoSlotFilter" class="form-control" style="width:auto;" onchange="loadPromotions()">
+                    <option value="">All Slots</option>
+                    <option value="homepage_banner">Homepage Banner</option>
+                    <option value="category_top">Category Top</option>
+                    <option value="search_boost">Search Boost</option>
+                    <option value="recommended">Recommended Strip</option>
+                </select>
+                <select id="promoStatusFilter" class="form-control" style="width:auto;" onchange="loadPromotions()">
+                    <option value="active">Active</option>
+                    <option value="paused">Paused</option>
+                    <option value="expired">Expired</option>
+                    <option value="">All Statuses</option>
+                </select>
+            </div>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <button class="btn-action primary" onclick="openCreatePromoModal()"><i class="fas fa-plus"></i> Promote File</button>
+            <button class="btn-action" onclick="loadPromotions()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i></button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Slot</th>
+                    <th>Priority</th>
+                    <th>Type</th>
+                    <th>Performance</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="promotionsTableBody">
+                <tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading promotions...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
+        <div style="font-size:0.82rem; color:var(--text-secondary);" id="promotionsPaginationSummary"></div>
+        <div style="display:flex; gap:0.4rem;" id="promotionsPaginationBtns"></div>
+    </div>
 </div>
-<div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
-    <div style="font-size:0.82rem; color:var(--text-secondary);" id="promotionsPaginationSummary"></div>
-    <div style="display:flex; gap:0.4rem;" id="promotionsPaginationBtns"></div>
+
+<!-- ======================================================== -->
+<!-- SECTION 2: TARGETED ADVERTISING POPUPS                    -->
+<!-- ======================================================== -->
+<div id="sectionPopups" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
+        <div class="filter-card" style="margin:0; padding:0.5rem 0.75rem;">
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                <select id="campStatusFilter" class="form-control" style="width:auto;" onchange="loadCampaigns()">
+                    <option value="active">Active Campaigns</option>
+                    <option value="paused">Paused</option>
+                    <option value="expired">Expired</option>
+                    <option value="">All Statuses</option>
+                </select>
+            </div>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <button class="btn-action primary" onclick="openCampaignModal()"><i class="fas fa-plus"></i> Create Targeted Popup</button>
+            <button class="btn-action" onclick="loadCampaigns()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i></button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Popup Campaign</th>
+                    <th>Targeting Rules</th>
+                    <th>Delivery Timing</th>
+                    <th>Type & Action</th>
+                    <th>Performance</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="campaignsTableBody">
+                <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading ad campaigns...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
+        <div style="font-size:0.82rem; color:var(--text-secondary);" id="campaignsPaginationSummary"></div>
+        <div style="display:flex; gap:0.4rem;" id="campaignsPaginationBtns"></div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- CAMPAIGN BUILDER MODAL (APPLE HIG REDESIGN)               -->
+<!-- ======================================================== -->
+<div class="modal-backdrop" id="campaignModal" style="display:none; overflow-y:auto; padding:2.5rem 1rem; backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); background:rgba(15,23,42,0.45); z-index:1050;">
+    <div class="confirm-modal apple-modal" style="max-width:680px; width:100%; border-radius:22px; margin:auto; background:var(--bg-surface, #ffffff); border:1px solid rgba(0,0,0,0.08); box-shadow:0 30px 70px -15px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.05); overflow:hidden; font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;">
+        
+        <!-- Apple Modal Header -->
+        <div style="padding:1.25rem 1.5rem 1rem 1.5rem; display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border-subtle);">
+            <div style="display:flex; align-items:center; gap:0.85rem;">
+                <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, #0071e3 0%, #47a3ff 100%); color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:1.15rem; box-shadow:0 4px 12px rgba(0,113,227,0.28);">
+                    <i class="fas fa-bullhorn"></i>
+                </div>
+                <div>
+                    <h3 id="campaignModalTitle" style="font-size:1.18rem; font-weight:700; color:var(--text-primary); margin:0; letter-spacing:-0.02em;">Create Targeted Advertising Popup</h3>
+                    <p style="font-size:0.78rem; color:var(--text-secondary); margin:2px 0 0 0;">Configure presentation, rules, and promotional creative</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeCampaignModal()" style="width:30px; height:30px; border-radius:50%; background:var(--bg-card, rgba(0,0,0,0.05)); border:1px solid var(--border-subtle); color:var(--text-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s ease;" onmouseover="this.style.background='rgba(0,0,0,0.1)'" onmouseout="this.style.background='var(--bg-card, rgba(0,0,0,0.05))'">
+                <i class="fas fa-times" style="font-size:0.82rem;"></i>
+            </button>
+        </div>
+        
+        <form id="campaignForm" onsubmit="saveCampaign(event)">
+            <input type="hidden" id="campEditId" value="">
+            <div class="confirm-modal-body" style="padding:1.25rem 1.5rem; max-height:68vh; overflow-y:auto;">
+                
+                <!-- Section 1: General Details -->
+                <div style="background:var(--bg-card, rgba(0,0,0,0.02)); border:1px solid var(--border-subtle); border-radius:16px; padding:1.1rem; margin-bottom:1rem;">
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);"><i class="fas fa-info-circle" style="color:#0071e3; margin-right:4px;"></i> General Details</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 140px; gap:0.85rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Campaign Title *</label>
+                            <input type="text" id="campTitle" class="form-control apple-input" required placeholder="e.g. Winter Exam Fast-Track Notes" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Priority (1-100)</label>
+                            <input type="number" id="campPriority" class="form-control apple-input" value="10" min="1" max="100" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Audience Targeting -->
+                <div style="background:var(--bg-card, rgba(0,0,0,0.02)); border:1px solid var(--border-subtle); border-radius:16px; padding:1.1rem; margin-bottom:1rem;">
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);"><i class="fas fa-crosshairs" style="color:#6366f1; margin-right:4px;"></i> Audience Targeting</span>
+                    </div>
+                    
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.85rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Target Pages</label>
+                            <input type="text" id="campTargetPaths" class="form-control apple-input" value="*" placeholder="* or /resource/* or /" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                            <span style="font-size:0.72rem; color:var(--text-muted); margin-top:4px; display:block;">Use * for all pages, or /resource/*</span>
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Target Semesters</label>
+                            <input type="text" id="campSemesters" class="form-control apple-input" placeholder="e.g. 1, 2, 3 (empty = all)" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                            <span style="font-size:0.72rem; color:var(--text-muted); margin-top:4px; display:block;">Target specific student years / sems</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Delivery & Frequency -->
+                <div style="background:var(--bg-card, rgba(0,0,0,0.02)); border:1px solid var(--border-subtle); border-radius:16px; padding:1.1rem; margin-bottom:1rem;">
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);"><i class="fas fa-clock" style="color:#f59e0b; margin-right:4px;"></i> Delivery & Frequency</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Delay</label>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <input type="number" id="campDelaySec" class="form-control apple-input" value="5" min="0" max="120" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 10px; font-size:0.88rem;">
+                                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:500;">sec</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Max Views</label>
+                            <input type="number" id="campMaxViews" class="form-control apple-input" value="2" min="1" max="50" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 10px; font-size:0.88rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Cooldown</label>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <input type="number" id="campCooldownHrs" class="form-control apple-input" value="24" min="1" max="168" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 10px; font-size:0.88rem;">
+                                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:500;">hrs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Visuals, Creative & Promotion Image -->
+                <div style="background:var(--bg-card, rgba(0,0,0,0.02)); border:1px solid var(--border-subtle); border-radius:16px; padding:1.1rem; margin-bottom:0.5rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);"><i class="fas fa-palette" style="color:#10b981; margin-right:4px;"></i> Visuals & Action</span>
+                        <span style="display:inline-flex; align-items:center; gap:4px; font-size:0.72rem; font-weight:600; padding:2px 8px; border-radius:9999px; background:rgba(0,113,227,0.1); color:#0071e3;">
+                            <i class="fas fa-tag"></i> Category: Promotion
+                        </span>
+                    </div>
+
+                    <!-- Apple Segmented Control for Background -->
+                    <div style="margin-bottom:1rem;">
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:6px;">Background Style</label>
+                        <input type="hidden" id="campBgType" value="color">
+                        <div class="apple-segmented" style="display:flex; background:rgba(0,0,0,0.06); padding:3px; border-radius:12px; gap:4px;">
+                            <button type="button" id="segBgColorBtn" onclick="selectBgSegment('color')" style="flex:1; border:none; padding:7px 12px; font-size:0.82rem; font-weight:600; border-radius:9px; cursor:pointer; transition:all 0.18s ease; background:#ffffff; color:#0071e3; box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+                                <i class="fas fa-fill-drip" style="margin-right:4px;"></i> Solid Color
+                            </button>
+                            <button type="button" id="segBgImageBtn" onclick="selectBgSegment('image')" style="flex:1; border:none; padding:7px 12px; font-size:0.82rem; font-weight:500; border-radius:9px; cursor:pointer; transition:all 0.18s ease; background:transparent; color:var(--text-secondary);">
+                                <i class="fas fa-image" style="margin-right:4px;"></i> Promotional Image
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Color Picker Section -->
+                    <div id="campBgColorWrap" style="margin-bottom:1rem;">
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Background Tint</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="color" id="campBgColorPick" value="#ffffff" onchange="document.getElementById('campBgColor').value = this.value" style="width:40px; height:38px; padding:0; border:1px solid var(--border-subtle); border-radius:10px; cursor:pointer; background:none;">
+                            <input type="text" id="campBgColor" class="form-control apple-input" value="#ffffff" style="flex:1; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                        </div>
+                    </div>
+
+                    <!-- Promotion Image Upload / URL Section -->
+                    <div id="campBgImageWrap" style="display:none; margin-bottom:1rem;">
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:6px;">
+                            Promotion Creative Image
+                            <span style="font-size:0.74rem; font-weight:normal; color:var(--text-muted); margin-left:4px;">(Saved to Category: Promotion)</span>
+                        </label>
+
+                        <!-- Apple Drag & Drop Zone -->
+                        <div id="campDropZone" onclick="document.getElementById('campImageFileInput').click()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" style="border:1.5px dashed rgba(0,113,227,0.4); border-radius:14px; background:rgba(0,113,227,0.03); padding:1.25rem 1rem; text-align:center; cursor:pointer; transition:all 0.2s ease;">
+                            <input type="file" id="campImageFileInput" accept="image/*" onchange="handleImageFileSelect(this)" style="display:none;">
+                            <div id="campUploadDefault">
+                                <div style="width:38px; height:38px; border-radius:50%; background:rgba(0,113,227,0.1); color:#0071e3; margin:0 auto 8px auto; display:flex; align-items:center; justify-content:center; font-size:1rem;">
+                                    <i class="fas fa-cloud-arrow-up"></i>
+                                </div>
+                                <div style="font-size:0.86rem; font-weight:600; color:var(--text-primary);">Click or Drag to Upload Promotion Image</div>
+                                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">PNG, JPG, WebP, GIF up to 10MB • Tagged as Promotion</div>
+                            </div>
+                            <div id="campUploadProgress" style="display:none;">
+                                <i class="fas fa-spinner fa-spin" style="font-size:1.5rem; color:#0071e3; margin-bottom:6px;"></i>
+                                <div style="font-size:0.82rem; font-weight:600; color:#0071e3;">Uploading & Saving to Category: Promotion…</div>
+                            </div>
+                        </div>
+
+                        <!-- Image Preview Box -->
+                        <div id="campImagePreviewWrap" style="display:none; margin-top:0.75rem; padding:0.65rem 0.85rem; border-radius:12px; background:var(--bg-surface); border:1px solid var(--border-subtle); align-items:center; justify-content:space-between;">
+                            <div style="display:flex; align-items:center; gap:0.75rem; overflow:hidden;">
+                                <img id="campImagePreviewImg" src="" alt="Promotion Preview" style="width:48px; height:48px; object-fit:cover; border-radius:8px; border:1px solid var(--border-subtle);">
+                                <div style="min-width:0;">
+                                    <div style="display:flex; align-items:center; gap:6px;">
+                                        <span style="font-size:0.82rem; font-weight:600; color:var(--text-primary); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">Creative Live</span>
+                                        <span style="font-size:0.68rem; font-weight:700; background:rgba(16,185,129,0.15); color:#10b981; padding:1px 6px; border-radius:9999px;">Category: Promotion</span>
+                                    </div>
+                                    <div id="campImagePreviewUrl" style="font-size:0.72rem; color:var(--text-muted); text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:320px;"></div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="removePromotionImage(event)" style="border:none; background:rgba(239,68,68,0.1); color:#ef4444; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;" title="Remove Image">
+                                <i class="fas fa-trash-alt" style="font-size:0.75rem;"></i>
+                            </button>
+                        </div>
+
+                        <!-- Fallback / Direct Image URL -->
+                        <div style="margin-top:0.6rem;">
+                            <input type="url" id="campBgImageUrl" class="form-control apple-input" placeholder="Or paste Cloudinary / Direct image URL (https://...)" oninput="syncPreviewFromUrl(this.value)" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:7px 11px; font-size:0.8rem;">
+                        </div>
+                    </div>
+
+                    <!-- Headline & Body -->
+                    <div style="margin-bottom:0.85rem;">
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Headline *</label>
+                        <input type="text" id="campHeadline" class="form-control apple-input" required placeholder="e.g. Exclusive PYQ Question Bank Live!" oninput="onFormInputLiveUpdate()" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                    </div>
+
+                    <div style="margin-bottom:0.85rem;">
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Body Text</label>
+                        <textarea id="campBody" class="form-control apple-input" rows="2" placeholder="Brief announcement details or offer summary..." oninput="onFormInputLiveUpdate()" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem; resize:vertical;"></textarea>
+                    </div>
+
+                    <!-- Realtime Layout & Style Controls (Text Position, Button Style, Image Layout) -->
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.85rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Text Position</label>
+                            <input type="hidden" id="campTextAlign" value="left">
+                            <div class="apple-segmented" style="display:flex; background:rgba(0,0,0,0.06); padding:3px; border-radius:10px; gap:2px;">
+                                <button type="button" id="segAlignLeftBtn" onclick="selectTextAlign('left')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:600; border-radius:8px; cursor:pointer; background:#fff; color:#0071e3; box-shadow:0 1px 2px rgba(0,0,0,0.08);"><i class="fas fa-align-left"></i> Left</button>
+                                <button type="button" id="segAlignCenterBtn" onclick="selectTextAlign('center')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:500; border-radius:8px; cursor:pointer; background:transparent; color:var(--text-secondary);"><i class="fas fa-align-center"></i> Center</button>
+                                <button type="button" id="segAlignRightBtn" onclick="selectTextAlign('right')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:500; border-radius:8px; cursor:pointer; background:transparent; color:var(--text-secondary);"><i class="fas fa-align-right"></i> Right</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Button Style</label>
+                            <input type="hidden" id="campBtnStyle" value="pill">
+                            <div class="apple-segmented" style="display:flex; background:rgba(0,0,0,0.06); padding:3px; border-radius:10px; gap:2px;">
+                                <button type="button" id="segBtnPill" onclick="selectBtnStyle('pill')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:600; border-radius:8px; cursor:pointer; background:#fff; color:#0071e3; box-shadow:0 1px 2px rgba(0,0,0,0.08);">Pill</button>
+                                <button type="button" id="segBtnSquircle" onclick="selectBtnStyle('squircle')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:500; border-radius:8px; cursor:pointer; background:transparent; color:var(--text-secondary);">Rounded</button>
+                                <button type="button" id="segBtnGradient" onclick="selectBtnStyle('gradient')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:500; border-radius:8px; cursor:pointer; background:transparent; color:var(--text-secondary);">Gradient</button>
+                                <button type="button" id="segBtnOutline" onclick="selectBtnStyle('outline')" style="flex:1; border:none; padding:6px 0; font-size:0.78rem; font-weight:500; border-radius:8px; cursor:pointer; background:transparent; color:var(--text-secondary);">Outline</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Apple Segmented Control for Action Type -->
+                    <div style="margin-bottom:0.85rem;">
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:6px;">Interaction Model</label>
+                        <input type="hidden" id="campActionType" value="cta">
+                        <div class="apple-segmented" style="display:flex; background:rgba(0,0,0,0.06); padding:3px; border-radius:12px; gap:4px;">
+                            <button type="button" id="segActionCtaBtn" onclick="selectActionSegment('cta')" style="flex:1; border:none; padding:7px 12px; font-size:0.82rem; font-weight:600; border-radius:9px; cursor:pointer; transition:all 0.18s ease; background:#ffffff; color:#0071e3; box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+                                <i class="fas fa-arrow-up-right-from-square" style="margin-right:4px;"></i> Button Click (Redirect URL)
+                            </button>
+                            <button type="button" id="segActionFormBtn" onclick="selectActionSegment('form')" style="flex:1; border:none; padding:7px 12px; font-size:0.82rem; font-weight:500; border-radius:9px; cursor:pointer; transition:all 0.18s ease; background:transparent; color:var(--text-secondary);">
+                                <i class="fas fa-address-card" style="margin-right:4px;"></i> Lead Capture Form (WhatsApp)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="campCtaWrap" style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Button Text</label>
+                            <input type="text" id="campCtaText" class="form-control apple-input" value="Learn More" oninput="onFormInputLiveUpdate()" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:5px;">Target URL</label>
+                            <input type="text" id="campCtaUrl" class="form-control apple-input" placeholder="https://... or /resource/..." oninput="onFormInputLiveUpdate()" style="width:100%; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); padding:8px 12px; font-size:0.88rem;">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Apple Modal Footer -->
+            <div style="border-top:1px solid var(--border-subtle); padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; background:var(--bg-card, rgba(0,0,0,0.015));">
+                <div>
+                    <button type="button" onclick="previewCurrentForm()" style="border-radius:9999px; background:rgba(0,113,227,0.1); color:#0071e3; border:1px solid rgba(0,113,227,0.25); font-size:0.85rem; font-weight:600; padding:8px 18px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:all 0.15s ease;">
+                        <i class="fas fa-eye"></i> Live Preview
+                    </button>
+                </div>
+                <div style="display:flex; gap:0.65rem;">
+                    <button type="button" onclick="closeCampaignModal()" style="border-radius:9999px; background:var(--bg-surface, rgba(0,0,0,0.06)); color:var(--text-primary); border:1px solid var(--border-subtle); font-size:0.85rem; font-weight:500; padding:8px 18px; cursor:pointer; transition:background 0.15s ease;">Cancel</button>
+                    <button type="submit" id="campSaveBtn" style="border-radius:9999px; background:#0071e3; color:#ffffff; border:none; font-size:0.85rem; font-weight:600; padding:8px 22px; cursor:pointer; box-shadow:0 3px 10px rgba(0,113,227,0.3); transition:all 0.15s ease;">Save & Activate Popup</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- LEADS VIEWER MODAL                                       -->
+<!-- ======================================================== -->
+<div class="modal-backdrop" id="leadsModal" style="display:none; overflow-y:auto; padding:2rem 1rem;">
+    <div class="confirm-modal" style="max-width:850px; width:100%; border-radius:18px; margin:auto;">
+        <div class="confirm-modal-header" style="border-bottom:1px solid var(--border-subtle); padding-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                <div class="confirm-modal-icon" style="background:rgba(16,185,129,0.15); color:#10b981;"><i class="fas fa-users"></i></div>
+                <div>
+                    <h3 class="confirm-modal-title" style="margin:0;">Captured Student Leads</h3>
+                    <div id="leadsCampSubtitle" style="font-size:0.78rem; color:var(--text-secondary);">Campaign Responses</div>
+                </div>
+            </div>
+            <button type="button" class="btn-action" onclick="closeLeadsModal()" style="background:var(--border-subtle); color:var(--text-primary);"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="confirm-modal-body" style="padding:1.25rem 0;">
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Lead Details</th>
+                            <th>Page Route</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leadsTableBody">
+                        <tr><td colspan="3" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading leads...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
+let currentSection = 'promos';
 let currentPromoPage = 1;
+let currentCampPage = 1;
+
+function switchSection(sec) {
+    currentSection = sec;
+    const tabPromosBtn = document.getElementById('tabPromosBtn');
+    const tabPopupsBtn = document.getElementById('tabPopupsBtn');
+    const secPromos = document.getElementById('sectionPromos');
+    const secPopups = document.getElementById('sectionPopups');
+
+    if (sec === 'popups') {
+        tabPopupsBtn.className = 'btn-action primary';
+        tabPopupsBtn.style.background = '';
+        tabPopupsBtn.style.color = '';
+        tabPromosBtn.className = 'btn-action';
+        tabPromosBtn.style.background = 'var(--bg-card)';
+        tabPromosBtn.style.color = 'var(--text-primary)';
+        secPromos.style.display = 'none';
+        secPopups.style.display = 'block';
+        loadCampaigns();
+    } else {
+        tabPromosBtn.className = 'btn-action primary';
+        tabPromosBtn.style.background = '';
+        tabPromosBtn.style.color = '';
+        tabPopupsBtn.className = 'btn-action';
+        tabPopupsBtn.style.background = 'var(--bg-card)';
+        tabPopupsBtn.style.color = 'var(--text-primary)';
+        secPromos.style.display = 'block';
+        secPopups.style.display = 'none';
+        loadPromotions();
+    }
+}
+
+// ─── Document Promotions Functions ──────────────────────────────────────────
 async function loadPromotions(page = 1) {
     currentPromoPage = page;
     const slot = document.getElementById('promoSlotFilter').value;
@@ -124,10 +499,10 @@ async function loadPromotions(page = 1) {
                     </td>
                     <td style="text-align:right;">
                         ${isActive ? `
-                            <button class="btn-action" onclick="updateStatus('${p.id}', 'paused')" style="background:var(--border-subtle); color:var(--text-primary); font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-pause"></i> Pause</button>
-                            <button class="btn-action danger" onclick="updateStatus('${p.id}', 'expired')" style="font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-stop"></i> Expire</button>
+                            <button class="btn-action" onclick="updatePromoStatus('${p.id}', 'paused')" style="background:var(--border-subtle); color:var(--text-primary); font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-pause"></i> Pause</button>
+                            <button class="btn-action danger" onclick="updatePromoStatus('${p.id}', 'expired')" style="font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-stop"></i> Expire</button>
                         ` : `
-                            <button class="btn-action success" onclick="updateStatus('${p.id}', 'active')" style="font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-play"></i> Activate</button>
+                            <button class="btn-action success" onclick="updatePromoStatus('${p.id}', 'active')" style="font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-play"></i> Activate</button>
                         `}
                     </td>
                 </tr>
@@ -135,6 +510,25 @@ async function loadPromotions(page = 1) {
         }).join('');
     } catch (e) {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--accent-rose);">Error loading promotions: ${e.message}</td></tr>`;
+    }
+}
+
+async function updatePromoStatus(promoId, status) {
+    try {
+        const res = await fetch(`/api/admin/promotions/${promoId}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showAdminToast(data.message, 'success');
+            loadPromotions();
+        } else {
+            showAdminToast(data.error || 'Status update failed', 'error');
+        }
+    } catch (e) {
+        showAdminToast('Network error updating promotion status', 'error');
     }
 }
 
@@ -172,9 +566,116 @@ function openCreatePromoModal(prefilledDocId = '') {
     });
 }
 
-async function updateStatus(promoId, status) {
+// ─── Targeted Ad Popups Functions ───────────────────────────────────────────
+let cachedCampaigns = [];
+
+async function loadCampaigns(page = 1) {
+    currentCampPage = page;
+    const status = document.getElementById('campStatusFilter').value;
+    const params = new URLSearchParams({ page, limit: 12 });
+    if (status) params.append('status', status);
+
+    const tbody = document.getElementById('campaignsTableBody');
+    const summary = document.getElementById('campaignsPaginationSummary');
+    const btns = document.getElementById('campaignsPaginationBtns');
+
     try {
-        const res = await fetch(`/api/admin/promotions/${promoId}/status`, {
+        const res = await fetch(`/api/admin/ad-campaigns?${params.toString()}`);
+        const data = await res.json();
+        cachedCampaigns = data.campaigns || [];
+        const total = data.total || cachedCampaigns.length;
+        const totalPages = Math.ceil(total / 12);
+
+        if (summary) summary.textContent = total > 0 ? `Showing ${(page - 1) * 12 + 1}-${Math.min(page * 12, total)} of ${total}` : '';
+        if (btns) {
+            if (totalPages <= 1) {
+                btns.innerHTML = '';
+            } else {
+                let bHtml = '';
+                if (page > 1) {
+                    bHtml += `<button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="loadCampaigns(${page - 1})"><i class="fas fa-chevron-left"></i> Prev</button>`;
+                }
+                bHtml += `<span style="font-size:0.82rem; color:var(--text-secondary); padding:0.4rem 0.6rem;">Page ${page} of ${totalPages}</span>`;
+                if (page < totalPages) {
+                    bHtml += `<button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="loadCampaigns(${page + 1})">Next <i class="fas fa-chevron-right"></i></button>`;
+                }
+                btns.innerHTML = bHtml;
+            }
+        }
+
+        if (!cachedCampaigns.length) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--text-muted);">No ad popup campaigns found. Click "Create Targeted Popup" to launch one.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = cachedCampaigns.map(c => {
+            const isActive = c.status === 'active';
+            const tgt = c.targeting || {};
+            const del = c.delivery || {};
+            const cont = c.content || {};
+
+            const semStr = (tgt.semesters && tgt.semesters.length) ? `Sem ${tgt.semesters.join(', ')}` : 'All Sems';
+            const pathStr = (tgt.target_paths && tgt.target_paths.length) ? tgt.target_paths.join(', ') : '*';
+
+            return `
+                <tr>
+                    <td>
+                        <div style="font-weight:700; color:var(--text-primary); font-size:0.92rem;">${c.title}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">${c.id.slice(0, 13)}... • Priority ${c.priority}</div>
+                    </td>
+                    <td>
+                        <div style="font-size:0.82rem; color:var(--text-primary); font-weight:600;"><i class="fas fa-graduation-cap" style="color:var(--accent-indigo); margin-right:4px;"></i> ${semStr}</div>
+                        <div style="font-size:0.75rem; color:var(--text-secondary); font-family:var(--font-mono);"><i class="fas fa-link"></i> ${pathStr}</div>
+                    </td>
+                    <td>
+                        <div style="font-size:0.8rem; color:var(--text-primary);"><i class="fas fa-hourglass-start" style="color:var(--accent-amber);"></i> After ${del.delay_seconds || 5}s</div>
+                        <div style="font-size:0.75rem; color:var(--text-secondary);"><i class="fas fa-eye"></i> Max ${del.max_views_per_user || 2}x / user</div>
+                    </td>
+                    <td>
+                        ${cont.has_form ? `
+                            <span class="role-badge" style="background:rgba(16,185,129,0.15); color:#10b981;"><i class="fas fa-clipboard-list"></i> Lead Form</span>
+                        ` : `
+                            <span class="role-badge" style="background:rgba(59,130,246,0.15); color:#3b82f6;"><i class="fas fa-arrow-up-right-from-square"></i> CTA Button</span>
+                        `}
+                        <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${cont.headline || ''}</div>
+                    </td>
+                    <td>
+                        <div style="font-size:0.82rem; font-family:var(--font-mono); line-height:1.4;">
+                            <div><i class="fas fa-eye" style="color:var(--text-muted);"></i> <strong>${c.impressions || 0}</strong> views</div>
+                            <div><i class="fas fa-mouse-pointer" style="color:var(--accent-indigo);"></i> <strong>${c.clicks || 0}</strong> clicks (${c.ctr || 0}%)</div>
+                            ${cont.has_form ? `<div style="color:var(--accent-emerald);"><i class="fas fa-user-check"></i> <strong>${c.form_submits || 0}</strong> leads</div>` : ''}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="role-badge ${isActive ? 'admin' : (c.status === 'expired' ? 'student' : 'moderator')}">
+                            ${c.status}
+                        </span>
+                    </td>
+                    <td style="text-align:right;">
+                        <div style="display:inline-flex; gap:0.35rem; align-items:center;">
+                            <button class="btn-action" onclick="previewCampaign('${c.id}')" title="Preview Student Popup" style="background:rgba(0,113,227,0.12); color:#0071e3; font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-eye"></i></button>
+                            ${cont.has_form ? `
+                                <button class="btn-action" onclick="viewLeads('${c.id}', '${c.title}')" style="background:rgba(16,185,129,0.15); color:#10b981; font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-users"></i> Leads</button>
+                            ` : ''}
+                            ${isActive ? `
+                                <button class="btn-action" onclick="updateCampaignStatus('${c.id}', 'paused')" style="background:var(--border-subtle); color:var(--text-primary); font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-pause"></i></button>
+                            ` : `
+                                <button class="btn-action success" onclick="updateCampaignStatus('${c.id}', 'active')" style="font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-play"></i></button>
+                            `}
+                            <button class="btn-action" onclick="editCampaign('${c.id}')" style="background:var(--border-subtle); color:var(--text-primary); font-size:0.75rem; padding:0.25rem 0.5rem;"><i class="fas fa-edit"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--accent-rose);">Error loading ad campaigns: ${e.message}</td></tr>`;
+    }
+}
+
+async function updateCampaignStatus(campId, status) {
+    try {
+        const res = await fetch(`/api/admin/ad-campaigns/${campId}/status`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
             body: JSON.stringify({ status })
@@ -182,13 +683,721 @@ async function updateStatus(promoId, status) {
         const data = await res.json();
         if (data.success) {
             showAdminToast(data.message, 'success');
-            loadPromotions();
+            loadCampaigns();
         } else {
             showAdminToast(data.error || 'Status update failed', 'error');
         }
     } catch (e) {
-        showAdminToast('Network error updating promotion status', 'error');
+        showAdminToast('Network error updating campaign status', 'error');
     }
+}
+
+function openCampaignModal(camp = null) {
+    const modal = document.getElementById('campaignModal');
+    const titleEl = document.getElementById('campaignModalTitle');
+    const form = document.getElementById('campaignForm');
+    form.reset();
+
+    if (camp) {
+        titleEl.textContent = 'Edit Targeted Popup: ' + camp.title;
+        document.getElementById('campEditId').value = camp.id || '';
+        document.getElementById('campTitle').value = camp.title || '';
+        document.getElementById('campPriority').value = camp.priority || 10;
+
+        const tgt = camp.targeting || {};
+        const del = camp.delivery || {};
+        const cont = camp.content || {};
+
+        document.getElementById('campTargetPaths').value = (tgt.target_paths || ['*']).join(', ');
+        document.getElementById('campSemesters').value = (tgt.semesters || []).join(', ');
+
+        document.getElementById('campDelaySec').value = del.delay_seconds || 5;
+        document.getElementById('campMaxViews').value = del.max_views_per_user || 2;
+        document.getElementById('campCooldownHrs').value = del.cooldown_hours || 24;
+
+        document.getElementById('campBgType').value = cont.bg_type || 'color';
+        selectBgSegment(cont.bg_type || 'color');
+        document.getElementById('campBgColor').value = cont.bg_color || '#ffffff';
+        document.getElementById('campBgColorPick').value = cont.bg_color || '#ffffff';
+        document.getElementById('campBgImageUrl').value = cont.bg_image_url || '';
+        syncPreviewFromUrl(cont.bg_image_url || '');
+
+        document.getElementById('campHeadline').value = cont.headline || '';
+        document.getElementById('campBody').value = cont.body || '';
+
+        selectTextAlign(cont.text_align || 'left');
+        selectBtnStyle(cont.btn_style || 'pill');
+
+        document.getElementById('campActionType').value = cont.has_form ? 'form' : 'cta';
+        selectActionSegment(cont.has_form ? 'form' : 'cta');
+        document.getElementById('campCtaText').value = cont.cta_text || 'Learn More';
+        document.getElementById('campCtaUrl').value = cont.cta_url || '';
+    } else {
+        titleEl.textContent = 'Create Targeted Advertising Popup';
+        document.getElementById('campEditId').value = '';
+        selectBgSegment('color');
+        selectActionSegment('cta');
+        selectTextAlign('left');
+        selectBtnStyle('pill');
+        document.getElementById('campBgImageUrl').value = '';
+        syncPreviewFromUrl('');
+    }
+
+    modal.style.display = 'flex';
+}
+
+function closeCampaignModal() {
+    document.getElementById('campaignModal').style.display = 'none';
+}
+
+function selectBgSegment(val) {
+    document.getElementById('campBgType').value = val;
+    const isColor = (val === 'color');
+    document.getElementById('campBgColorWrap').style.display = isColor ? 'block' : 'none';
+    document.getElementById('campBgImageWrap').style.display = isColor ? 'none' : 'block';
+
+    const colorBtn = document.getElementById('segBgColorBtn');
+    const imageBtn = document.getElementById('segBgImageBtn');
+    if (colorBtn && imageBtn) {
+        if (isColor) {
+            colorBtn.style.background = '#ffffff';
+            colorBtn.style.color = '#0071e3';
+            colorBtn.style.fontWeight = '600';
+            colorBtn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+
+            imageBtn.style.background = 'transparent';
+            imageBtn.style.color = 'var(--text-secondary)';
+            imageBtn.style.fontWeight = '500';
+            imageBtn.style.boxShadow = 'none';
+        } else {
+            imageBtn.style.background = '#ffffff';
+            imageBtn.style.color = '#0071e3';
+            imageBtn.style.fontWeight = '600';
+            imageBtn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+
+            colorBtn.style.background = 'transparent';
+            colorBtn.style.color = 'var(--text-secondary)';
+            colorBtn.style.fontWeight = '500';
+            colorBtn.style.boxShadow = 'none';
+        }
+    }
+}
+
+function selectActionSegment(val) {
+    document.getElementById('campActionType').value = val;
+    const isCta = (val === 'cta');
+    document.getElementById('campCtaWrap').style.display = isCta ? 'grid' : 'none';
+
+    const ctaBtn = document.getElementById('segActionCtaBtn');
+    const formBtn = document.getElementById('segActionFormBtn');
+    if (ctaBtn && formBtn) {
+        if (isCta) {
+            ctaBtn.style.background = '#ffffff';
+            ctaBtn.style.color = '#0071e3';
+            ctaBtn.style.fontWeight = '600';
+            ctaBtn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+
+            formBtn.style.background = 'transparent';
+            formBtn.style.color = 'var(--text-secondary)';
+            formBtn.style.fontWeight = '500';
+            formBtn.style.boxShadow = 'none';
+        } else {
+            formBtn.style.background = '#ffffff';
+            formBtn.style.color = '#0071e3';
+            formBtn.style.fontWeight = '600';
+            formBtn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+
+            ctaBtn.style.background = 'transparent';
+            ctaBtn.style.color = 'var(--text-secondary)';
+            ctaBtn.style.fontWeight = '500';
+            ctaBtn.style.boxShadow = 'none';
+        }
+    }
+}
+
+function toggleBgType(val) {
+    selectBgSegment(val);
+}
+
+function toggleActionType(val) {
+    selectActionSegment(val);
+}
+
+function selectTextAlign(val) {
+    document.getElementById('campTextAlign').value = val;
+    ['left', 'center', 'right'].forEach(align => {
+        const btn = document.getElementById('segAlign' + align.charAt(0).toUpperCase() + align.slice(1) + 'Btn');
+        if (btn) {
+            const isActive = (align === val);
+            btn.style.background = isActive ? '#fff' : 'transparent';
+            btn.style.color = isActive ? '#0071e3' : 'var(--text-secondary)';
+            btn.style.fontWeight = isActive ? '600' : '500';
+            btn.style.boxShadow = isActive ? '0 1px 2px rgba(0,0,0,0.08)' : 'none';
+        }
+    });
+    onFormInputLiveUpdate();
+}
+
+function selectBtnStyle(val) {
+    document.getElementById('campBtnStyle').value = val;
+    ['pill', 'squircle', 'gradient', 'outline'].forEach(styleKey => {
+        const btn = document.getElementById('segBtn' + styleKey.charAt(0).toUpperCase() + styleKey.slice(1));
+        if (btn) {
+            const isActive = (styleKey === val);
+            btn.style.background = isActive ? '#fff' : 'transparent';
+            btn.style.color = isActive ? '#0071e3' : 'var(--text-secondary)';
+            btn.style.fontWeight = isActive ? '600' : '500';
+            btn.style.boxShadow = isActive ? '0 1px 2px rgba(0,0,0,0.08)' : 'none';
+        }
+    });
+    onFormInputLiveUpdate();
+}
+
+function onFormInputLiveUpdate() {
+    const previewOverlay = document.getElementById('abhihub-preview-ad-overlay');
+    if (previewOverlay && typeof renderCurrentPreviewDevice === 'function') {
+        renderCurrentPreviewDevice();
+    }
+}
+
+// ─── Apple Promotion Image Drag, Drop & Upload ──────────────────────────────
+function handleDragOver(e) {
+    e.preventDefault();
+    const zone = document.getElementById('campDropZone');
+    if (zone) {
+        zone.style.borderColor = '#0071e3';
+        zone.style.background = 'rgba(0,113,227,0.08)';
+    }
+}
+
+function handleDragLeave(e) {
+    e.preventDefault();
+    const zone = document.getElementById('campDropZone');
+    if (zone) {
+        zone.style.borderColor = 'rgba(0,113,227,0.4)';
+        zone.style.background = 'rgba(0,113,227,0.03)';
+    }
+}
+
+function handleDrop(e) {
+    e.preventDefault();
+    handleDragLeave(e);
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        uploadPromotionImageFile(e.dataTransfer.files[0]);
+    }
+}
+
+function handleImageFileSelect(input) {
+    if (input.files && input.files.length) {
+        uploadPromotionImageFile(input.files[0]);
+    }
+}
+
+async function uploadPromotionImageFile(file) {
+    if (!file) return;
+    const progressEl = document.getElementById('campUploadProgress');
+    const defaultEl = document.getElementById('campUploadDefault');
+    if (progressEl && defaultEl) {
+        progressEl.style.display = 'block';
+        defaultEl.style.display = 'none';
+    }
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+        const res = await fetch('/api/admin/promotions/upload-image', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: formData
+        });
+        const data = await res.json();
+        if (data.success && data.url) {
+            document.getElementById('campBgImageUrl').value = data.url;
+            syncPreviewFromUrl(data.url);
+            showAdminToast('Creative image saved to Category: Promotion', 'success');
+        } else {
+            showAdminToast(data.error || 'Failed to upload promotional image', 'error');
+        }
+    } catch (err) {
+        showAdminToast('Network error uploading promotional image', 'error');
+    } finally {
+        if (progressEl && defaultEl) {
+            progressEl.style.display = 'none';
+            defaultEl.style.display = 'block';
+        }
+    }
+}
+
+function syncPreviewFromUrl(url) {
+    const wrap = document.getElementById('campImagePreviewWrap');
+    const img = document.getElementById('campImagePreviewImg');
+    const urlText = document.getElementById('campImagePreviewUrl');
+    const trimmed = (url || '').trim();
+
+    if (trimmed) {
+        img.src = trimmed;
+        urlText.textContent = trimmed;
+        wrap.style.display = 'flex';
+    } else {
+        img.src = '';
+        urlText.textContent = '';
+        wrap.style.display = 'none';
+    }
+}
+
+function removePromotionImage(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('campBgImageUrl').value = '';
+    const fileInput = document.getElementById('campImageFileInput');
+    if (fileInput) fileInput.value = '';
+    syncPreviewFromUrl('');
+}
+
+// ─── Live Multi-Device Promotion Visualizer (Laptop & Mobile) ───────────────
+window.__previewState = {
+    device: 'laptop',
+    camp: null
+};
+
+function showPopupPreview(camp) {
+    const old = document.getElementById('abhihub-preview-ad-overlay');
+    if (old) old.remove();
+
+    window.__previewState.camp = camp || null;
+    if (!window.__previewState.device) window.__previewState.device = 'laptop';
+
+    const overlay = document.createElement('div');
+    overlay.id = 'abhihub-preview-ad-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:9999999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;animation:fadeIn 0.2s ease-out;font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;';
+
+    // Toolbar Header (Device Switcher + Realtime Layout & Button Style Controls)
+    const toolbar = document.createElement('div');
+    toolbar.id = 'previewToolbar';
+    toolbar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;max-width:880px;background:rgba(255,255,255,0.14);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.22);border-radius:18px;padding:8px 16px;margin-bottom:12px;box-shadow:0 8px 32px rgba(0,0,0,0.3);flex-wrap:wrap;gap:8px;';
+
+    toolbar.innerHTML = `
+        <!-- Device Switcher -->
+        <div style="display:flex; align-items:center; gap:4px; background:rgba(0,0,0,0.25); padding:3px; border-radius:12px;">
+            <button type="button" id="prevDevLaptopBtn" onclick="switchPreviewDevice('laptop')" style="border:none; padding:6px 14px; font-size:0.78rem; font-weight:600; border-radius:9px; cursor:pointer; transition:all 0.15s ease; background:#ffffff; color:#0f172a; display:flex; align-items:center; gap:6px;">
+                <i class="fas fa-laptop"></i> Laptop
+            </button>
+            <button type="button" id="prevDevMobileBtn" onclick="switchPreviewDevice('mobile')" style="border:none; padding:6px 14px; font-size:0.78rem; font-weight:500; border-radius:9px; cursor:pointer; transition:all 0.15s ease; background:transparent; color:#ffffff; display:flex; align-items:center; gap:6px;">
+                <i class="fas fa-mobile-screen"></i> Mobile (iPhone)
+            </button>
+        </div>
+
+        <!-- Realtime Controls: Text Position & Button Style -->
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:5px;">
+                <span style="font-size:0.74rem; font-weight:600; color:rgba(255,255,255,0.85);"><i class="fas fa-align-left"></i> Position:</span>
+                <div style="display:flex; background:rgba(0,0,0,0.25); padding:2px; border-radius:9px; gap:2px;">
+                    <button type="button" id="prevAlignLeft" onclick="quickUpdatePreviewAlign('left')" style="border:none; background:rgba(255,255,255,0.25); color:#fff; border-radius:7px; padding:4px 8px; font-size:0.72rem; cursor:pointer;" title="Left"><i class="fas fa-align-left"></i></button>
+                    <button type="button" id="prevAlignCenter" onclick="quickUpdatePreviewAlign('center')" style="border:none; background:transparent; color:rgba(255,255,255,0.7); border-radius:7px; padding:4px 8px; font-size:0.72rem; cursor:pointer;" title="Center"><i class="fas fa-align-center"></i></button>
+                    <button type="button" id="prevAlignRight" onclick="quickUpdatePreviewAlign('right')" style="border:none; background:transparent; color:rgba(255,255,255,0.7); border-radius:7px; padding:4px 8px; font-size:0.72rem; cursor:pointer;" title="Right"><i class="fas fa-align-right"></i></button>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:5px;">
+                <span style="font-size:0.74rem; font-weight:600; color:rgba(255,255,255,0.85);"><i class="fas fa-shapes"></i> Button:</span>
+                <div style="display:flex; background:rgba(0,0,0,0.25); padding:2px; border-radius:9px; gap:2px;">
+                    <button type="button" id="prevBtnPill" onclick="quickUpdatePreviewBtn('pill')" style="border:none; background:rgba(255,255,255,0.25); color:#fff; border-radius:7px; padding:4px 9px; font-size:0.72rem; font-weight:600; cursor:pointer;">Pill</button>
+                    <button type="button" id="prevBtnSquircle" onclick="quickUpdatePreviewBtn('squircle')" style="border:none; background:transparent; color:rgba(255,255,255,0.7); border-radius:7px; padding:4px 9px; font-size:0.72rem; font-weight:500; cursor:pointer;">Rounded</button>
+                    <button type="button" id="prevBtnGradient" onclick="quickUpdatePreviewBtn('gradient')" style="border:none; background:transparent; color:rgba(255,255,255,0.7); border-radius:7px; padding:4px 9px; font-size:0.72rem; font-weight:500; cursor:pointer;">Gradient</button>
+                    <button type="button" id="prevBtnOutline" onclick="quickUpdatePreviewBtn('outline')" style="border:none; background:transparent; color:rgba(255,255,255,0.7); border-radius:7px; padding:4px 9px; font-size:0.72rem; font-weight:500; cursor:pointer;">Outline</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Close Button -->
+        <button type="button" onclick="document.getElementById('abhihub-preview-ad-overlay').remove()" style="border:none; background:rgba(255,255,255,0.2); color:#ffffff; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s ease;" title="Close Preview">
+            <i class="fas fa-times" style="font-size:0.85rem;"></i>
+        </button>
+    `;
+
+    // Canvas Stage Container
+    const stage = document.createElement('div');
+    stage.id = 'previewStage';
+    stage.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;max-width:880px;height:calc(85vh - 70px);position:relative;';
+
+    overlay.appendChild(toolbar);
+    overlay.appendChild(stage);
+
+    overlay.onclick = function(e) {
+        if (e.target === overlay) overlay.remove();
+    };
+
+    document.body.appendChild(overlay);
+
+    renderCurrentPreviewDevice();
+}
+
+function switchPreviewDevice(dev) {
+    window.__previewState.device = dev;
+    const lapBtn = document.getElementById('prevDevLaptopBtn');
+    const mobBtn = document.getElementById('prevDevMobileBtn');
+    if (lapBtn && mobBtn) {
+        if (dev === 'laptop') {
+            lapBtn.style.background = '#ffffff';
+            lapBtn.style.color = '#0f172a';
+            lapBtn.style.fontWeight = '600';
+            mobBtn.style.background = 'transparent';
+            mobBtn.style.color = '#ffffff';
+            mobBtn.style.fontWeight = '500';
+        } else {
+            mobBtn.style.background = '#ffffff';
+            mobBtn.style.color = '#0f172a';
+            mobBtn.style.fontWeight = '600';
+            lapBtn.style.background = 'transparent';
+            lapBtn.style.color = '#ffffff';
+            lapBtn.style.fontWeight = '500';
+        }
+    }
+    renderCurrentPreviewDevice();
+}
+
+function quickUpdatePreviewAlign(align) {
+    selectTextAlign(align);
+    syncToolbarControls();
+    renderCurrentPreviewDevice();
+}
+
+function quickUpdatePreviewBtn(btnStyle) {
+    selectBtnStyle(btnStyle);
+    syncToolbarControls();
+    renderCurrentPreviewDevice();
+}
+
+function syncToolbarControls() {
+    const align = document.getElementById('campTextAlign') ? document.getElementById('campTextAlign').value : 'left';
+    ['left', 'center', 'right'].forEach(a => {
+        const b = document.getElementById('prevAlign' + a.charAt(0).toUpperCase() + a.slice(1));
+        if (b) {
+            const isActive = (a === align);
+            b.style.background = isActive ? 'rgba(255,255,255,0.3)' : 'transparent';
+            b.style.color = isActive ? '#fff' : 'rgba(255,255,255,0.7)';
+        }
+    });
+
+    const btnStyle = document.getElementById('campBtnStyle') ? document.getElementById('campBtnStyle').value : 'pill';
+    ['pill', 'squircle', 'gradient', 'outline'].forEach(s => {
+        const b = document.getElementById('prevBtn' + s.charAt(0).toUpperCase() + s.slice(1));
+        if (b) {
+            const isActive = (s === btnStyle);
+            b.style.background = isActive ? 'rgba(255,255,255,0.3)' : 'transparent';
+            b.style.color = isActive ? '#fff' : 'rgba(255,255,255,0.7)';
+        }
+    });
+}
+
+function getActivePopupContent() {
+    // If user opened preview from modal or editing, read live inputs; otherwise use camp object
+    const isModalOpen = document.getElementById('campaignModal') && document.getElementById('campaignModal').style.display !== 'none';
+    if (isModalOpen || !window.__previewState.camp) {
+        return {
+            headline: (document.getElementById('campHeadline').value || '').trim() || 'Exclusive PYQ Question Bank Live!',
+            body: (document.getElementById('campBody').value || '').trim() || 'Access semester-wise solved question papers and verified topper handwritten notes.',
+            bg_type: document.getElementById('campBgType').value || 'color',
+            bg_color: document.getElementById('campBgColor').value || '#ffffff',
+            bg_image_url: (document.getElementById('campBgImageUrl').value || '').trim(),
+            has_form: document.getElementById('campActionType').value === 'form',
+            cta_text: (document.getElementById('campCtaText').value || '').trim() || 'Learn More',
+            cta_url: (document.getElementById('campCtaUrl').value || '').trim() || '/resources',
+            text_align: document.getElementById('campTextAlign').value || 'left',
+            btn_style: document.getElementById('campBtnStyle').value || 'pill'
+        };
+    }
+    const c = (window.__previewState.camp && window.__previewState.camp.content) || {};
+    return {
+        headline: c.headline || 'Special Campus Announcement',
+        body: c.body || 'Verified academic resources and exam preparation packs for students.',
+        bg_type: c.bg_type || 'color',
+        bg_color: c.bg_color || '#ffffff',
+        bg_image_url: c.bg_image_url || '',
+        has_form: !!c.has_form,
+        cta_text: c.cta_text || 'Learn More',
+        cta_url: c.cta_url || '/resources',
+        text_align: c.text_align || 'left',
+        btn_style: c.btn_style || 'pill'
+    };
+}
+
+function renderCurrentPreviewDevice() {
+    const stage = document.getElementById('previewStage');
+    if (!stage) return;
+
+    syncToolbarControls();
+
+    const dev = window.__previewState.device || 'laptop';
+    const c = getActivePopupContent();
+
+    const isImage = (c.bg_type === 'image' && c.bg_image_url);
+    const textColor = isImage ? '#ffffff' : '#1e293b';
+    const textAlign = c.text_align || 'left';
+    const btnStyle = c.btn_style || 'pill';
+
+    let btnRadius = '9999px';
+    let btnBg = '#0071e3';
+    let btnBorder = 'none';
+    let btnColor = '#ffffff';
+    let btnShadow = '0 4px 14px rgba(0,113,227,0.35)';
+
+    if (btnStyle === 'squircle') {
+        btnRadius = '12px';
+        btnBg = '#0f172a';
+        btnShadow = '0 4px 12px rgba(15,23,42,0.25)';
+    } else if (btnStyle === 'gradient') {
+        btnRadius = '9999px';
+        btnBg = 'linear-gradient(135deg, #0071e3 0%, #a855f7 100%)';
+        btnShadow = '0 4px 16px rgba(168,85,247,0.4)';
+    } else if (btnStyle === 'outline') {
+        btnRadius = '12px';
+        btnBg = 'transparent';
+        btnBorder = '2px solid #0071e3';
+        btnColor = '#0071e3';
+        btnShadow = 'none';
+    }
+
+    const bgCss = isImage
+        ? `background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.85)), url('${c.bg_image_url}') center/cover no-repeat;`
+        : `background: ${c.bg_color || '#ffffff'};`;
+
+    if (dev === 'laptop') {
+        // LAPTOP / DESKTOP VIEWPORT SIMULATOR
+        stage.innerHTML = `
+            <div style="width:100%; max-width:760px; height:460px; border-radius:16px; background:#0f172a; box-shadow:0 25px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); overflow:hidden; display:flex; flex-direction:column; position:relative;">
+                <!-- macOS Window Chrome Top Bar -->
+                <div style="background:#1e293b; padding:9px 14px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,0.08);">
+                    <div style="display:flex; gap:6px;">
+                        <span style="width:11px; height:11px; border-radius:50%; background:#ff5f56; display:inline-block;"></span>
+                        <span style="width:11px; height:11px; border-radius:50%; background:#ffbd2e; display:inline-block;"></span>
+                        <span style="width:11px; height:11px; border-radius:50%; background:#27c93f; display:inline-block;"></span>
+                    </div>
+                    <div style="flex:1; max-width:340px; margin:0 auto; background:rgba(0,0,0,0.3); border-radius:6px; padding:3px 10px; font-size:0.72rem; color:#94a3b8; display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        <i class="fas fa-lock" style="font-size:0.65rem; color:#10b981;"></i> https://abhihub.com/resources
+                    </div>
+                    <div style="font-size:0.72rem; color:#64748b; font-weight:600;"><i class="fas fa-desktop"></i> 1440 × 900</div>
+                </div>
+
+                <!-- Simulated Page Background (Academic Library Dashboard Mock) -->
+                <div style="flex:1; position:relative; background:#f8fafc; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                    <!-- Dummy page background content -->
+                    <div style="position:absolute; inset:0; opacity:0.18; pointer-events:none; padding:18px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:14px;">
+                            <div style="width:110px; height:18px; background:#0071e3; border-radius:4px;"></div>
+                            <div style="width:200px; height:18px; background:#94a3b8; border-radius:4px;"></div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+                            <div style="height:80px; background:#cbd5e1; border-radius:8px;"></div>
+                            <div style="height:80px; background:#cbd5e1; border-radius:8px;"></div>
+                            <div style="height:80px; background:#cbd5e1; border-radius:8px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Dimmed Backdrop Overlay -->
+                    <div style="position:absolute; inset:0; background:rgba(15,23,42,0.6); backdrop-filter:blur(3px);"></div>
+
+                    <!-- Targeted Ad Popup Card (Laptop View) -->
+                    <div style="position:relative; z-index:10; width:100%; max-width:420px; border-radius:22px; padding:24px 22px; color:${textColor}; text-align:${textAlign}; ${bgCss} box-shadow:0 25px 50px -12px rgba(0,0,0,0.5); animation:scaleUp 0.2s ease;">
+                        <div style="position:absolute; top:12px; right:14px; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,0.25); color:${textColor}; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer;" onclick="document.getElementById('abhihub-preview-ad-overlay').remove()">✕</div>
+                        <h3 style="font-size:1.25rem; font-weight:800; margin:0 0 10px 0; line-height:1.3; padding-right:26px;">${c.headline}</h3>
+                        <p style="font-size:0.9rem; line-height:1.55; margin:0 0 18px 0; opacity:0.92;">${c.body}</p>
+
+                        ${c.has_form ? `
+                            <div style="display:flex; flex-direction:column; gap:9px;">
+                                <input type="text" placeholder="Full Name" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,0.4); font-size:0.88rem; background:#fff; color:#0f172a; outline:none;">
+                                <input type="tel" placeholder="WhatsApp Number" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,0.4); font-size:0.88rem; background:#fff; color:#0f172a; outline:none;">
+                                <button type="button" style="padding:11px 16px; border-radius:${btnRadius}; border:${btnBorder}; font-size:0.92rem; font-weight:700; background:${btnBg}; color:${btnColor}; box-shadow:${btnShadow}; cursor:pointer; margin-top:2px;">${c.cta_text || 'Submit'}</button>
+                            </div>
+                        ` : `
+                            <a href="#" onclick="event.preventDefault()" style="display:block; text-align:center; padding:11px 18px; border-radius:${btnRadius}; border:${btnBorder}; font-size:0.92rem; font-weight:700; text-decoration:none; background:${btnBg}; color:${btnColor}; box-shadow:${btnShadow}; cursor:pointer;">${c.cta_text || 'Learn More'}</a>
+                        `}
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        // MOBILE / iPHONE VIEWPORT SIMULATOR
+        stage.innerHTML = `
+            <div style="width:330px; height:540px; border-radius:38px; background:#020617; border:5px solid #1e293b; box-shadow:0 30px 70px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.1); overflow:hidden; display:flex; flex-direction:column; position:relative;">
+                <!-- iPhone Dynamic Island -->
+                <div style="height:28px; background:#020617; display:flex; align-items:center; justify-content:center; position:relative; z-index:20;">
+                    <div style="width:82px; height:18px; background:#000000; border-radius:9999px;"></div>
+                </div>
+
+                <!-- Simulated Mobile Page Screen -->
+                <div style="flex:1; position:relative; background:#f8fafc; overflow:hidden; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:12px;">
+                    <!-- Dummy mobile page elements -->
+                    <div style="position:absolute; top:0; left:0; right:0; height:42px; background:#ffffff; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; padding:0 12px; opacity:0.3;">
+                        <span style="font-size:0.8rem; font-weight:700; color:#0071e3;">AbhiHub</span>
+                        <i class="fas fa-bars" style="font-size:0.8rem; color:#64748b;"></i>
+                    </div>
+
+                    <!-- Dimmed Backdrop Overlay -->
+                    <div style="position:absolute; inset:0; background:rgba(15,23,42,0.65); backdrop-filter:blur(3px);"></div>
+
+                    <!-- Targeted Ad Popup Card (Mobile View) -->
+                    <div style="position:relative; z-index:10; width:100%; border-radius:18px; padding:18px 16px; color:${textColor}; text-align:${textAlign}; ${bgCss} box-shadow:0 20px 40px rgba(0,0,0,0.5); animation:scaleUp 0.2s ease;">
+                        <div style="position:absolute; top:10px; right:10px; width:24px; height:24px; border-radius:50%; background:rgba(0,0,0,0.28); color:${textColor}; display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer;" onclick="document.getElementById('abhihub-preview-ad-overlay').remove()">✕</div>
+                        <h4 style="font-size:1.05rem; font-weight:800; margin:0 0 8px 0; line-height:1.25; padding-right:20px;">${c.headline}</h4>
+                        <p style="font-size:0.82rem; line-height:1.5; margin:0 0 14px 0; opacity:0.92;">${c.body}</p>
+
+                        ${c.has_form ? `
+                            <div style="display:flex; flex-direction:column; gap:7px;">
+                                <input type="text" placeholder="Full Name" style="padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.4); font-size:0.82rem; background:#fff; color:#0f172a; outline:none;">
+                                <input type="tel" placeholder="WhatsApp Number" style="padding:8px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.4); font-size:0.82rem; background:#fff; color:#0f172a; outline:none;">
+                                <button type="button" style="padding:9px 12px; border-radius:${btnRadius}; border:${btnBorder}; font-size:0.86rem; font-weight:700; background:${btnBg}; color:${btnColor}; box-shadow:${btnShadow}; cursor:pointer;">${c.cta_text || 'Submit'}</button>
+                            </div>
+                        ` : `
+                            <a href="#" onclick="event.preventDefault()" style="display:block; text-align:center; padding:10px 14px; border-radius:${btnRadius}; border:${btnBorder}; font-size:0.86rem; font-weight:700; text-decoration:none; background:${btnBg}; color:${btnColor}; box-shadow:${btnShadow}; cursor:pointer;">${c.cta_text || 'Learn More'}</a>
+                        `}
+                    </div>
+                </div>
+
+                <!-- iPhone Home Indicator -->
+                <div style="height:18px; background:#020617; display:flex; align-items:center; justify-content:center;">
+                    <div style="width:100px; height:4px; background:#ffffff; border-radius:9999px; opacity:0.8;"></div>
+                </div>
+            </div>
+        `;
+    }
+}
+
+function previewCurrentForm() {
+    showPopupPreview(null);
+}
+
+function previewCampaign(campId) {
+    const camp = cachedCampaigns.find(c => c.id === campId);
+    if (camp) {
+        showPopupPreview(camp);
+    }
+}
+
+function editCampaign(campId) {
+    const camp = cachedCampaigns.find(c => c.id === campId);
+    if (camp) openCampaignModal(camp);
+}
+
+async function saveCampaign(e) {
+    e.preventDefault();
+    const saveBtn = document.getElementById('campSaveBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+
+    const campId = document.getElementById('campEditId').value;
+    const pathsRaw = document.getElementById('campTargetPaths').value;
+    const target_paths = pathsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+    const semsRaw = document.getElementById('campSemesters').value;
+    const semesters = semsRaw.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+
+    const bg_type = document.getElementById('campBgType').value;
+    const has_form = document.getElementById('campActionType').value === 'form';
+
+    const payload = {
+        id: campId || undefined,
+        title: document.getElementById('campTitle').value.trim(),
+        priority: parseInt(document.getElementById('campPriority').value) || 10,
+        status: 'active',
+        targeting: {
+            target_paths: target_paths.length ? target_paths : ['*'],
+            semesters: semesters
+        },
+        delivery: {
+            delay_seconds: parseInt(document.getElementById('campDelaySec').value) || 5,
+            max_views_per_user: parseInt(document.getElementById('campMaxViews').value) || 2,
+            cooldown_hours: parseInt(document.getElementById('campCooldownHrs').value) || 24
+        },
+        content: {
+            headline: document.getElementById('campHeadline').value.trim(),
+            body: document.getElementById('campBody').value.trim(),
+            bg_type: bg_type,
+            bg_color: document.getElementById('campBgColor').value || '#ffffff',
+            bg_image_url: document.getElementById('campBgImageUrl').value.trim(),
+            text_color: bg_type === 'image' ? '#ffffff' : '#1e293b',
+            text_align: document.getElementById('campTextAlign').value || 'left',
+            btn_style: document.getElementById('campBtnStyle').value || 'pill',
+            has_form: has_form,
+            form_fields: has_form ? [
+                { name: 'name', label: 'Full Name', type: 'text', required: true },
+                { name: 'phone', label: 'WhatsApp Number', type: 'tel', required: true }
+            ] : [],
+            cta_text: document.getElementById('campCtaText').value.trim() || 'Learn More',
+            cta_url: document.getElementById('campCtaUrl').value.trim(),
+            category: 'promotion'
+        }
+    };
+
+    try {
+        const res = await fetch('/api/admin/ad-campaigns', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save & Activate Popup';
+
+        if (data.success) {
+            showAdminToast(data.message, 'success');
+            closeCampaignModal();
+            loadCampaigns();
+        } else {
+            showAdminToast(data.error || 'Failed saving campaign', 'error');
+        }
+    } catch (err) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save & Activate Popup';
+        showAdminToast('Network error saving campaign', 'error');
+    }
+}
+
+// ─── Leads Viewer Functions ─────────────────────────────────────────────────
+async function viewLeads(campId, campTitle) {
+    const modal = document.getElementById('leadsModal');
+    document.getElementById('leadsCampSubtitle').textContent = campTitle;
+    const tbody = document.getElementById('leadsTableBody');
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading leads...</td></tr>`;
+    modal.style.display = 'flex';
+
+    try {
+        const res = await fetch(`/api/admin/ad-campaigns/${campId}/leads`);
+        const data = await res.json();
+        const leads = data.leads || [];
+
+        if (!leads.length) {
+            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:2rem; color:var(--text-muted);">No form submissions recorded yet.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = leads.map(l => {
+            const fd = l.form_data || {};
+            const details = Object.keys(fd).map(k => `<strong>${k}:</strong> ${fd[k]}`).join(' | ');
+            return `
+                <tr>
+                    <td style="font-size:0.78rem; font-family:var(--font-mono); color:var(--text-secondary); white-space:nowrap;">
+                        ${(l.created_at || '').replace('T', ' ').slice(0, 19)}
+                    </td>
+                    <td>
+                        <div style="font-size:0.85rem; color:var(--text-primary);">${details || 'No data'}</div>
+                        ${(l.user_college || l.user_branch) ? `<div style="font-size:0.75rem; color:var(--text-muted);">${l.user_college} • ${l.user_branch}</div>` : ''}
+                    </td>
+                    <td style="font-size:0.78rem; font-family:var(--font-mono); color:var(--text-secondary);">
+                        ${l.page_path || '/'}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:2rem; color:var(--accent-rose);">Error loading leads: ${e.message}</td></tr>`;
+    }
+}
+
+function closeLeadsModal() {
+    document.getElementById('leadsModal').style.display = 'none';
 }
 
 document.addEventListener('DOMContentLoaded', () => {

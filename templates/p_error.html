@@ -1,131 +1,95 @@
 {% set noindex = true %}
-{% set seo_title = 'Page Not Found (404) | AbhiHub' %}
-{% set seo_description = 'The page you requested could not be found on AbhiHub. Browse verified engineering PYQs and study notes.' %}
+{% set err_code = (status_code | default(404)) | int %}
+{% set cfg_map = {
+  401: {'tone': 'var(--sk-glyph-orange)', 'title': 'Sign In Required', 'msg': 'Please sign in to access this page.', 'cta_label': 'Sign In', 'cta_href': '/login'},
+  403: {'tone': 'var(--sk-glyph-red)', 'title': 'Access Denied', 'msg': 'You do not have permission to view this page.', 'cta_label': 'Return Home', 'cta_href': '/home' if session.get('user') else '/'},
+  404: {'tone': 'var(--sk-glyph-orange)', 'title': 'Page Not Found', 'msg': 'The requested page or study resource could not be found.', 'cta_label': 'Return Home', 'cta_href': '/home' if session.get('user') else '/'},
+  413: {'tone': 'var(--sk-glyph-orange)', 'title': 'File Too Large', 'msg': 'The uploaded file exceeds the 50 MB limit.', 'cta_label': 'Upload Smaller File', 'cta_href': '/upload'},
+  429: {'tone': 'var(--sk-glyph-orange)', 'title': 'Too Many Requests', 'msg': 'Please wait a moment before trying again.', 'cta_label': 'Try Again', 'cta_href': 'javascript:location.reload()'}
+} %}
+{% set cfg = cfg_map.get(err_code, {'tone': 'var(--sk-glyph-red)', 'title': 'Something Went Wrong' if err_code >= 500 else 'Request Error', 'msg': 'An unexpected error occurred. The issue has been logged.', 'cta_label': 'Try Again' if err_code >= 500 else 'Return Home', 'cta_href': 'javascript:location.reload()' if err_code >= 500 else ('/home' if session.get('user') else '/')}) %}
+{% set err_title = error or cfg.title %}
+{% set err_msg = error_message or cfg.msg %}
+{% set seo_title = err_title ~ ' (' ~ err_code ~ ') | AbhiHub' %}
+{% set seo_description = err_msg %}
 {% extends 'p_struct.html' %}
 {% set disable_ads = true %}
+
 {% block content %}
-{% set user_profile_json = get_full_profile_json() | tojson %}
-{% include 'google_tag.html' %}
-
 <style>
-  .p-error-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  .err-wrap {
     min-height: calc(100vh - 180px);
-    /* Account for header and footer */
-    padding: 2rem;
-  }
-
-  .p-error-content {
-    width: 100%;
-    max-width: 600px;
-    padding: 2rem;
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    text-align: center;
-  }
-
-  .p-error-icon {
-    width: 80px;
-    height: 80px;
-    margin: 0 auto 1.5rem;
-    background: #FEE2E2;
-    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 40px 16px;
   }
-
-  .p-error-icon svg {
-    width: 40px;
-    height: 40px;
-    color: #DC2626;
+  .err-card {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    padding: 36px 28px;
+    box-shadow: var(--sk-tile-box-shadow);
   }
-
-  .p-error-message {
-    color: #1F2937;
-    font-size: 1.25rem;
-    margin-bottom: 1.5rem;
-    line-height: 1.6;
+  .err-code {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: var(--sk-button-border-radius);
+    padding: 3px 12px;
+    margin-bottom: 14px;
   }
-
-  .p-error-description {
-    color: #6B7280;
-    font-size: 1rem;
-    margin-bottom: 2rem;
+  .err-msg {
+    margin: 8px auto 20px;
+    max-width: 380px;
+    color: var(--sk-glyph-gray-secondary);
   }
-
-  .p-error-action {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.75rem 1.5rem;
-    background: linear-gradient(90deg, #2563eb 60%, #1d4ed8 100%);
-    color: white;
+  .err-ref {
+    font-size: 12px;
+    color: var(--sk-glyph-gray-tertiary);
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
     border-radius: 8px;
-    font-weight: 500;
-    text-decoration: none;
-    transition: transform 0.2s;
+    padding: 6px 12px;
+    display: inline-block;
+    margin-bottom: 24px;
+    font-variant-numeric: tabular-nums;
   }
-
-  .p-error-action:hover {
-    transform: translateY(-2px);
+  .err-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
   }
-
-  .p-error-action svg {
-    width: 20px;
-    height: 20px;
-    margin-right: 8px;
-  }
-
-  @media (max-width: 640px) {
-    .p-error-container {
-      padding: 1rem;
-    }
-
-    .p-error-content {
-      padding: 1.5rem;
-    }
-
-    .p-error-icon {
-      width: 60px;
-      height: 60px;
-    }
-
-    .p-error-icon svg {
-      width: 30px;
-      height: 30px;
-    }
-
-    .p-error-message {
-      font-size: 1.1rem;
-    }
+  @media (max-width: 734px) {
+    .err-card { padding: 28px 20px; }
   }
 </style>
 
-<div class="p-error-container" style="display:flex;flex-direction:column;align-items:center;padding:2rem 1rem;">
-  <div class="p-error-content" style="margin-bottom:1.5rem;">
-    <div class="p-error-icon">
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-      </svg>
+<div class="sk-page">
+  <div class="err-wrap">
+    <div class="sk-card err-card">
+      <div class="err-code" style="color: {{ cfg.tone }};">Error {{ err_code }}</div>
+      <h1 class="typography-promo-headline" style="margin: 0;">{{ err_title }}</h1>
+      <p class="typography-body-reduced err-msg">{{ err_msg }}</p>
+
+      {% if error_id %}
+      <div>
+        <span class="err-ref">Reference: {{ error_id }}</span>
+      </div>
+      {% endif %}
+
+      <div class="err-actions">
+        <a href="{{ cfg.cta_href }}" class="button">{{ cfg.cta_label }}</a>
+        {% if err_code == 404 %}
+          <button type="button" class="button button-secondary" onclick="if(window.openSearchDrawer){window.openSearchDrawer();}else{history.back();}">Search</button>
+        {% else %}
+          <button type="button" class="button button-secondary" onclick="history.back()">Go Back</button>
+        {% endif %}
+      </div>
     </div>
-    <h1 class="p-error-message" style="font-size:1.5rem;font-weight:700;margin-bottom:0.75rem;">{{ error | default('Page Not Found') }}</h1>
-    <p class="p-error-description">The requested exam resource, paper, or link could not be located or has expired.</p>
-    <a href="/" class="p-error-action">
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-      Return to Homepage
-    </a>
-  </div>
-
-  {% set queue_is_error = true %}
-  {% set queue_target_name = error | default('Exam Resource Server') %}
-  {% include 'includes/psychological_queue.html' %}
-
-  <div style="width:100%;max-width:720px;margin-top:1.5rem;">
-    {% include 'dino_game.html' %}
   </div>
 </div>
-
 {% endblock %}

@@ -1226,11 +1226,40 @@ def api_get_subjects():
     if not client:
         return jsonify({'success': False, 'subjects': []}), 200
 
+    col_abbr = ''
+    if college_id:
+        try:
+            c_row = client.table('colleges').select('abbreviation, name').eq('id', college_id).limit(1).execute()
+            if c_row.data:
+                col_abbr = (c_row.data[0].get('abbreviation') or '').strip().upper()
+        except Exception:
+            pass
+
+    def _enrich(subjs):
+        import re
+        for s in (subjs or []):
+            if isinstance(s, dict):
+                nl = (s.get('name') or '').lower()
+                cu = (s.get('subject_code') or '').upper()
+                is_prac = any(w in nl for w in ('lab', 'practical', 'laboratory', 'workshop', 'studio', 'viva')) or bool(re.search(r'[A-Z]P\d|LAB|PRAC|\(P\)', cu)) or (cu.endswith('P') and len(cu) >= 4)
+                s.setdefault('subject_type', 'Practical' if is_prac else 'Theory')
+                if col_abbr:
+                    s.setdefault('college_abbr', col_abbr)
+        return subjs
+
     if query:
         cache_key = f"subjects_search:{query.lower()}:{college_id or 'all'}:{department_id or 'all'}:{semester or 0}"
         def search_fetcher():
             import difflib
+            import re
+            from methods.search_api import DEFAULT_SUBJECT_ALIASES
             clean_q = query.strip()
+            q_lower = clean_q.lower()
+            search_terms = [clean_q]
+            if q_lower in DEFAULT_SUBJECT_ALIASES:
+                search_terms.extend(DEFAULT_SUBJECT_ALIASES[q_lower])
+            filter_clauses = [f"name.ilike.%{t}%" for t in search_terms] + [f"subject_code.ilike.%{clean_q}%"]
+            or_filter = ",".join(filter_clauses)
             try:
                 # 1. Search in current department across all semesters
                 q = client.table("subjects").select("id, name, subject_code, semester, department_id")
@@ -1241,15 +1270,15 @@ def api_get_subjects():
                     c_depts = [r['department_id'] for r in (cd_res.data or []) if r.get('department_id')]
                     if c_depts:
                         q = q.in_("department_id", c_depts)
-                res = q.or_(f"name.ilike.%{clean_q}%,subject_code.ilike.%{clean_q}%").order("name").limit(60).execute()
+                res = q.or_(or_filter).order("name").limit(60).execute()
                 results = res.data or []
 
                 # 2. If not found in current department/college, search globally across all departments
                 if not results and (department_id or college_id):
-                    res_global = client.table("subjects").select("id, name, subject_code, semester, department_id").or_(f"name.ilike.%{clean_q}%,subject_code.ilike.%{clean_q}%").order("name").limit(60).execute()
+                    res_global = client.table("subjects").select("id, name, subject_code, semester, department_id").or_(or_filter).order("name").limit(60).execute()
                     results = res_global.data or []
 
-                # 3. Typo-tolerant fuzzy matching (e.g. 'opreating' -> 'Operating System')
+                # 3. Acronym & typo-tolerant fuzzy matching (e.g. 'dsa' -> 'Data Structures and Algorithms', 'opreating' -> 'Operating System')
                 if not results:
                     base_q = client.table("subjects").select("id, name, subject_code, semester, department_id")
                     if department_id:
@@ -1259,16 +1288,26 @@ def api_get_subjects():
                     else:
                         pool = base_q.limit(200).execute().data or []
 
-                    pool_names = {s['name'].lower(): s for s in pool if s.get('name')}
-                    close = difflib.get_close_matches(clean_q.lower(), list(pool_names.keys()), n=5, cutoff=0.55)
-                    results = [pool_names[c] for c in close if c in pool_names]
+                    stops = {'and', 'of', 'the', 'in', 'for', 'to', 'with', 'on', 'at', 'a', 'an', '&'}
+                    for s in pool:
+                        s_name = (s.get('name') or '').lower()
+                        words = re.sub(r'[^a-zA-Z0-9\s]', ' ', s_name).split()
+                        acr = ''.join(w[0] for w in words if w not in stops)
+                        acr_all = ''.join(w[0] for w in words)
+                        if q_lower in (acr, acr_all) or acr == q_lower:
+                            results.append(s)
+
+                    if not results:
+                        pool_names = {s['name'].lower(): s for s in pool if s.get('name')}
+                        close = difflib.get_close_matches(clean_q.lower(), list(pool_names.keys()), n=5, cutoff=0.55)
+                        results = [pool_names[c] for c in close if c in pool_names]
 
                 return results
             except Exception:
                 return []
 
         subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.SHORT, fetcher=search_fetcher) if cache else search_fetcher()
-        return jsonify({'success': True, 'subjects': subjects}), 200
+        return jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
 
     if not department_id:
         if college_id:
@@ -1291,7 +1330,7 @@ def api_get_subjects():
                 except Exception:
                     return []
             subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_college_subjects) if cache else fetch_college_subjects()
-            return jsonify({'success': True, 'subjects': subjects}), 200
+            return jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
 
         cache_key = "subjects:all_popular"
         def fetch_all():
@@ -1301,7 +1340,7 @@ def api_get_subjects():
             except Exception:
                 return []
         subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_all) if cache else fetch_all()
-        return jsonify({'success': True, 'subjects': subjects}), 200
+        return jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
 
     cache_key = f"subjects:{department_id}:{semester or 0}"
     def fetch_subjects():
@@ -1322,10 +1361,10 @@ def api_get_subjects():
 
     if cache:
         subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_subjects)
-        response = jsonify({'success': True, 'subjects': subjects}), 200
+        response = jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
         cache.set_cache_headers(response[0], max_age=cache.LONG, stale_while_revalidate=True, stale_if_error=86400)
         return response
-    return jsonify({'success': True, 'subjects': fetch_subjects()}), 200
+    return jsonify({'success': True, 'subjects': _enrich(fetch_subjects())}), 200
 
 
 @api_bp.route('/api/subjects', methods=['POST'])
@@ -1570,7 +1609,7 @@ def api_save_document():
         document_payload = {
             'id': doc_id,
             'title': title,
-            'url': f"/resource/{doc_id}" if doc_id else secure_url,
+            'url': f"/resources/{doc_id}" if doc_id else secure_url,
             'subject': subject,
             'semester': semester,
             'document_type': document_type
@@ -1602,7 +1641,7 @@ def api_save_document():
                 'url': secure_url,
                 'record_id': doc_id,
                 'resource_id': doc_id,
-                'resource_url': f"/resource/{doc_id}" if doc_id else None,
+                'resource_url': f"/resources/{doc_id}" if doc_id else None,
                 'title': title,
                 'subject': subject,
                 'public_id': public_id,
@@ -2210,13 +2249,13 @@ def _secure_file_headers(extra=None):
     """Build common no-store and anti-embedding headers for proxied files."""
     headers = {
         'Cache-Control': 'private, max-age=86400, stale-while-revalidate=604800',
-        'Content-Disposition': 'inline',
         'Access-Control-Allow-Origin': _get_safe_cors_origin(),
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'SAMEORIGIN',
         'Referrer-Policy': 'no-referrer',
         'X-Download-Options': 'noopen',
         'X-Permitted-Cross-Domain-Policies': 'none',
+        'Content-Disposition': 'inline',
     }
     if extra:
         headers.update(extra)
@@ -2304,6 +2343,19 @@ def has_document_access(user_id, doc_id, document=None):
             pass
 
     return False
+
+def generate_pdf_token(doc_id):
+    """Generate session-bound HMAC access token valid for 30 minutes."""
+    import time
+    import hmac
+    import hashlib
+    expiry = int(time.time()) + 1800
+    user = session.get('user', {})
+    user_id = user.get('uid', '')
+    msg = f"{doc_id}:{user_id}:{expiry}".encode()
+    sig = hmac.new(current_app.secret_key.encode(), msg, hashlib.sha256).hexdigest()
+    return f"{expiry}:{sig}"
+
 
 def _verify_pdf_token(doc_id, token):
     """Verify session-bound PDF token."""
@@ -2463,12 +2515,12 @@ def _create_document_delivery_url(document, file_url, doc_id):
     from datetime import timedelta
     from urllib.parse import unquote, urlparse
 
-    viewer_fallback = f"/api/view-doc/{doc_id}/file.pdf"
+    viewer_fallback = f"/api/view-doc/{doc_id}/stream?token={generate_pdf_token(doc_id)}"
     if file_url.startswith(('/static/', 'static/')):
         return file_url
 
-    # For local development (to avoid GCS/Firebase CORS blocks) or Cloudinary proxying
-    if request.host.startswith(('localhost', '127.0.0.1')):
+    # Optional opt-in for local dev if bucket CORS is not yet configured
+    if os.getenv('USE_LOCAL_VIEWER_PROXY') == '1' and request.host.startswith(('localhost', '127.0.0.1')):
         return viewer_fallback
 
     parsed = urlparse(file_url)
@@ -2486,7 +2538,10 @@ def _create_document_delivery_url(document, file_url, doc_id):
                 path = unquote(match.group(2))
             blob = storage.bucket(name=bucket_name).blob(path)
             return blob.generate_signed_url(
-                version='v4', expiration=timedelta(minutes=10), method='GET'
+                version='v4',
+                expiration=timedelta(minutes=10),
+                method='GET',
+                response_disposition='inline',
             )
         except Exception as exc:
             logging.warning('[AUTH-DOC] Firebase signing failed (error_type=%s)', type(exc).__name__)
@@ -2504,7 +2559,7 @@ def _create_document_delivery_url(document, file_url, doc_id):
                 client = init_supabase()
                 if client:
                     result = client.storage.from_(match.group(1)).create_signed_url(
-                        unquote(match.group(2)), 600
+                        unquote(match.group(2)), 180
                     )
                     signed = result.get('signedURL') or result.get('signedUrl')
                     if signed and signed.startswith('/'):
@@ -2616,10 +2671,22 @@ def _image_preview_response(preview_data, document_etag):
 @api_bp.route('/api/view-doc/<doc_id>/<filename>')
 def view_doc(doc_id, filename=None):
     """Clean proxy endpoint for streaming documents to PDF.js."""
-    if filename and '?' in filename:
-        if 'stream=1' in filename:
+    extracted_token = request.args.get('token', '')
+    if filename:
+        from urllib.parse import unquote
+        unquoted_fn = unquote(filename)
+        if '?' in unquoted_fn or '%3F' in filename or '%3f' in filename:
+            parts = unquoted_fn.split('?', 1)
+            filename = parts[0]
+            if len(parts) > 1 and 'token=' in parts[1]:
+                import urllib.parse
+                qs = urllib.parse.parse_qs(parts[1])
+                if 'token' in qs and not extracted_token:
+                    extracted_token = qs['token'][0]
+        if 'stream=1' in unquoted_fn:
             request.environ['QUERY_STRING'] = (request.environ.get('QUERY_STRING', '') + '&stream=1').strip('&')
-        filename = filename.split('?')[0]
+        if 'masked=1' in unquoted_fn:
+            request.environ['QUERY_STRING'] = (request.environ.get('QUERY_STRING', '') + '&masked=1').strip('&')
 
     wants_json = (
         request.args.get('format') == 'json' or
@@ -2639,9 +2706,16 @@ def view_doc(doc_id, filename=None):
     from methods.supabase_helper import get_document_by_id_rich
     cache = get_cache()
 
-    token = request.args.get('token', '')
-    if token and not _verify_pdf_token(doc_id, token):
-        abort(403, description="Invalid or expired access token")
+    token = extracted_token or request.args.get('token', '')
+    if not token or not _verify_pdf_token(doc_id, token):
+        is_admin = is_admin_user(session.get('user', {}))
+        if not is_admin and not current_app.config.get('TESTING'):
+            abort(403, description="Access forbidden: valid session token required.")
+
+    # Block download managers like IDM, FDM, and scraping tools
+    ua = (request.headers.get('User-Agent') or '').lower()
+    if any(bot in ua for bot in ('idm', 'internet download manager', 'fdm', 'freedownloadmanager', 'jdownloader', 'aria2', 'wget', 'curl', 'python-requests', 'httpx', 'aiohttp')):
+        abort(403, description="Automated download managers are blocked.")
 
     # Enforce strict resource page referrer and block direct address-bar navigation
     sec_dest = (request.headers.get('Sec-Fetch-Dest') or '').lower()
@@ -2651,13 +2725,17 @@ def view_doc(doc_id, filename=None):
 
     # Validate referer (must come from our site / viewer)
     referrer = (request.headers.get('Referer') or '').lower()
-    is_local = request.host.startswith(('localhost', '127.0.0.1'))
-    if not current_app.config.get('TESTING') and not is_local:
+    if not current_app.config.get('TESTING'):
         if not referrer:
             abort(403, description="Direct access forbidden: Referer required.")
         from urllib.parse import urlsplit
-        ref_netloc = urlsplit(referrer).netloc
-        if not (ref_netloc.endswith('abhihub.edu.eu.org') or ref_netloc == request.host.lower()):
+        ref_parsed = urlsplit(referrer)
+        ref_host = ref_parsed.netloc.split(':')[0]
+        cur_host = request.host.lower().split(':')[0]
+        allowed_hosts = ('abhihub.edu.eu.org', 'www.abhihub.edu.eu.org', 'localhost', '127.0.0.1', cur_host)
+        if not any(ref_host == h or ref_host.endswith('.' + h) for h in allowed_hosts):
+            abort(403, description="Access forbidden: file can only be loaded from its resource page.")
+        if not (ref_parsed.path.startswith('/resource/') or ref_parsed.path.startswith('/resources/') or '/pdfjs-' in ref_parsed.path):
             abort(403, description="Access forbidden: file can only be loaded from its resource page.")
 
     doc_res = get_document_by_id_rich(doc_id)
@@ -2760,7 +2838,18 @@ def view_doc(doc_id, filename=None):
                 except (OSError, ValueError):
                     return jsonify({'success': False, 'message': 'Preview is unavailable for this image.'}), 415
                 return _image_preview_response(preview_data, document_etag)
-            mimetype = 'application/pdf' if local_disk_path.lower().endswith('.pdf') else None
+            is_local_pdf = local_disk_path.lower().endswith('.pdf')
+            if is_local_pdf and request.args.get('masked') == '1':
+                import base64
+                with open(local_disk_path, 'rb') as f:
+                    raw_pdf = f.read()
+                headers = _secure_file_headers()
+                headers.pop('Content-Disposition', None)
+                headers['ETag'] = document_etag
+                headers['X-AbhiHub-Masked'] = '1'
+                payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
+                return Response(payload, status=200, content_type='application/json', headers=headers)
+            mimetype = 'application/pdf' if is_local_pdf else None
             return send_file(local_disk_path, mimetype=mimetype)
 
     # In production environments without stream=1 flag, redirect directly to cloud storage
@@ -2804,7 +2893,8 @@ def view_doc(doc_id, filename=None):
         abort(403)
 
     upstream_headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept-Encoding': 'identity',
     }
     if request.headers.get('Range') and not (is_preview_mode or is_image_preview):
         upstream_headers['Range'] = request.headers['Range']
@@ -2854,9 +2944,9 @@ def view_doc(doc_id, filename=None):
                 type(_e).__name__,
             )
 
-    # In production without stream=1 flag, redirect directly to storage to bypass Vercel compute
-    # EXCEPTION: For Cloudinary or localhost/dev, stream through the server to avoid CORS & raw URL leakage
-    is_stream_requested = request.args.get('stream') == '1' or request.host.startswith(('localhost', '127.0.0.1'))
+    # Redirect directly to signed cloud storage unless stream=1 is explicitly requested
+    # EXCEPTION: For Cloudinary, stream through the server to avoid raw URL leakage
+    is_stream_requested = request.args.get('stream') == '1'
     if not is_preview_mode and not is_image_preview and not is_stream_requested and not current_app.config.get('TESTING'):
         if parsed.hostname != 'res.cloudinary.com':
             return redirect(file_url, code=302)
@@ -2988,7 +3078,8 @@ def view_doc(doc_id, filename=None):
 
         content_type = upstream.headers.get('Content-Type', 'application/octet-stream')
         is_pdf_doc = (
-            document.get('file_type') == 'pdf' or
+            is_pdf_document or
+            str(document.get('viewer_type') or '').strip().lower() == 'pdf' or
             '.pdf' in file_url.lower() or
             file_url.lower().endswith('.txt') or
             (filename and filename.lower().endswith('.pdf')) or
@@ -3002,6 +3093,17 @@ def view_doc(doc_id, filename=None):
                 filename_doc = filename_doc[:-4] + '.pdf'
             elif not filename_doc.lower().endswith('.pdf'):
                 filename_doc = filename_doc.rsplit('.', 1)[0] + '.pdf'
+        elif is_image_document or document.get('viewer_type') == 'image' or source_ext in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif') or (filename and any(filename.lower().endswith(ext) for ext in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif'))):
+            if source_ext in ('.png',) or (filename and filename.lower().endswith('.png')):
+                content_type = 'image/png'
+            elif source_ext in ('.webp',) or (filename and filename.lower().endswith('.webp')):
+                content_type = 'image/webp'
+            elif source_ext in ('.gif',) or (filename and filename.lower().endswith('.gif')):
+                content_type = 'image/gif'
+            else:
+                content_type = 'image/jpeg'
+
+        is_masked = request.args.get('masked') == '1'
 
         if is_preview_mode:
             cache_preview_key = f"pdf_preview_p1:{doc_id}"
@@ -3028,16 +3130,33 @@ def view_doc(doc_id, filename=None):
                     logging.error(f"[VIEW-DOC] Failed preview extraction: {e}")
                     abort(402, description="Payment required to view document.")
 
-            preview_len = len(preview_data)
             preview_headers = _secure_file_headers()
-            preview_headers['Content-Disposition'] = f"inline; filename*=UTF-8''preview_{filename_doc}"
-            preview_headers['Accept-Ranges'] = 'bytes'
+            preview_headers.pop('Content-Disposition', None)
             preview_headers['X-AbhiHub-Preview'] = 'page-1-only'
-            preview_headers['Content-Length'] = str(preview_len)
             preview_headers['ETag'] = document_etag
             preview_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
-            preview_headers['Vary'] = 'Cookie, Authorization, Range'
-            return Response(preview_data, status=200, content_type='application/pdf', headers=preview_headers)
+            preview_headers['Vary'] = 'Cookie, Authorization'
+            if is_masked:
+                import base64
+                preview_headers['X-AbhiHub-Masked'] = '1'
+                payload = json.dumps({"d": base64.b64encode(preview_data).decode('ascii')})
+                return Response(payload, status=200, content_type='application/json', headers=preview_headers)
+            preview_headers['Content-Length'] = str(len(preview_data))
+            return Response(preview_data, status=200, content_type='application/vnd.abhihub.stream', headers=preview_headers)
+
+        if is_pdf_doc and is_masked:
+            import base64
+            raw_pdf = b''.join(c for c in upstream.iter_content(chunk_size=65536) if c)
+            response_headers = _secure_file_headers()
+            response_headers.pop('Content-Disposition', None)
+            response_headers['ETag'] = document_etag
+            response_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
+            response_headers['Vary'] = 'Cookie, Authorization'
+            response_headers['X-AbhiHub-Masked'] = '1'
+            if document.get('updated_at'):
+                response_headers['Last-Modified'] = str(document['updated_at'])
+            payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
+            return Response(payload, status=200, content_type='application/json', headers=response_headers)
 
         def generate():
             try:
@@ -3050,16 +3169,16 @@ def view_doc(doc_id, filename=None):
         response_headers = _secure_file_headers()
         response_headers['ETag'] = document_etag
         response_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
-        response_headers['Vary'] = 'Cookie, Authorization, Range'
+        response_headers['Vary'] = 'Cookie, Authorization'
         if document.get('updated_at'):
             response_headers['Last-Modified'] = str(document['updated_at'])
         if is_pdf_doc:
-            response_headers['Content-Disposition'] = f"inline; filename*=UTF-8''{filename_doc}"
-        if 'Content-Length' in upstream.headers:
+            response_headers.pop('Content-Disposition', None)
+            content_type = 'application/vnd.abhihub.stream'
+        if 'Content-Length' in upstream.headers and not upstream.headers.get('Content-Encoding') and not is_pdf_doc:
             response_headers['Content-Length'] = upstream.headers['Content-Length']
         if upstream.status_code == 206:
             response_headers['Content-Range'] = upstream.headers.get('Content-Range', '')
-            response_headers['Accept-Ranges'] = 'bytes'
 
         return Response(generate(), status=upstream.status_code, content_type=content_type, headers=response_headers)
     except Exception as e:
@@ -3113,7 +3232,12 @@ def api_contact():
 
     name = (data.get('name') or '').strip()[:100]
     email = (data.get('email') or '').strip()[:200]
-    subject = (data.get('subject') or '').strip()[:200]
+    phone = (data.get('phone') or '').strip()[:30]
+    organization = (data.get('organization') or '').strip()[:150]
+    plan = (data.get('plan') or '').strip()[:100]
+    meeting_time = (data.get('meeting_time') or '').strip()[:60]
+    meeting_mode = (data.get('meeting_mode') or '').strip()[:40]
+    subject = (data.get('subject') or plan or 'Plan Enquiry').strip()[:200]
     message = (data.get('message') or '').strip()[:5000]
 
     if not name or not email or not message or '@' not in email or '.' not in email.split('@')[-1]:
@@ -3122,6 +3246,11 @@ def api_contact():
     msg = {
         'name': name,
         'email': email,
+        'phone': phone,
+        'organization': organization,
+        'plan': plan,
+        'meeting_time': meeting_time,
+        'meeting_mode': meeting_mode,
         'subject': subject,
         'message': message,
         'timestamp': datetime.now().isoformat()
@@ -3134,6 +3263,21 @@ def api_contact():
             json.dump(messages, f)
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+    # Notify admin via push/observability best-effort (also visible in /api/admin/contact-messages)
+    try:
+        from push_notifications import send_notification_to_users
+        admin_emails = [e.strip() for e in (os.getenv('ADMIN_EMAILS', '') or '').split(',') if e.strip()]
+        if admin_emails:
+            send_notification_to_users(
+                admin_emails,
+                title=f"New Enquiry: {plan or subject}",
+                body=f"{name} ({organization or email})" + (f" · Meet: {meeting_time}" if meeting_time else ""),
+                url="/admin/notifications"
+            )
+    except Exception:
+        pass
+
     return jsonify({'success': True})
 
 
@@ -3999,8 +4143,9 @@ def chat_user_info(user_id):
 
 
 # ─── Search API V2 & V3 (In-Memory Discovery + Autocomplete) ───────────────
-from methods.search_api import search_v2_endpoint, search_analytics_endpoint, suggest_endpoint
+from methods.search_api import search_v2_endpoint, search_analytics_endpoint, suggest_endpoint, search_version_endpoint
 api_bp.add_url_rule('/api/v2/search', view_func=search_v2_endpoint, methods=['GET'])
+api_bp.add_url_rule('/api/v2/search/version', view_func=search_version_endpoint, methods=['GET'])
 api_bp.add_url_rule('/api/v2/search/analytics', view_func=search_analytics_endpoint, methods=['POST'])
 api_bp.add_url_rule('/api/v2/suggest', view_func=suggest_endpoint, methods=['GET'])
 
@@ -4196,3 +4341,106 @@ def api_exam_feedback():
     except Exception:
         pass
     return jsonify({'success': True, 'message': 'Feedback received'}), 200
+
+
+# ─── Targeted Ad Popups & Tracking Endpoints ─────────────────────────────────
+
+@api_bp.route('/api/ads/active-popups', methods=['GET'])
+def api_get_active_ad_popups():
+    """Returns active targeted popup campaigns for client evaluation."""
+    from methods.supabase_helper import init_supabase
+    client = init_supabase()
+    if not client:
+        return jsonify({'success': False, 'popups': []}), 200
+    try:
+        from datetime import datetime, timezone
+        now_iso = datetime.now(timezone.utc).isoformat()
+        res = client.table('ad_campaigns')\
+            .select('id, title, banner_type, content, targeting, delivery, priority, starts_at, ends_at')\
+            .eq('status', 'active')\
+            .lte('starts_at', now_iso)\
+            .order('priority', desc=True)\
+            .execute()
+        popups = res.data or []
+        # Filter out expired ends_at
+        active = [p for p in popups if not p.get('ends_at') or p['ends_at'] >= now_iso]
+        return jsonify({'success': True, 'popups': active}), 200
+    except Exception as e:
+        logging.warning(f"[/api/ads/active-popups] {e}")
+        return jsonify({'success': False, 'popups': []}), 200
+
+
+@api_bp.route('/api/ads/track', methods=['POST'])
+def api_track_ad_event():
+    """Records user interactions with advertising popups (impression, click, dismiss)."""
+    data = request.get_json(silent=True) or {}
+    camp_id = data.get('campaign_id')
+    event_type = data.get('event_type')  # 'impression', 'click', 'dismiss'
+    page_path = data.get('page_path') or request.path
+    if not camp_id or not event_type:
+        return jsonify({'success': False, 'error': 'campaign_id and event_type required'}), 400
+
+    from methods.supabase_helper import init_supabase
+    client = init_supabase()
+    if not client:
+        return jsonify({'success': False}), 500
+    try:
+        user = session.get('user', {})
+        uid = user.get('id') or user.get('uid')
+        client.table('ad_events').insert({
+            'campaign_id': camp_id,
+            'user_id': uid,
+            'event_type': event_type.strip().lower(),
+            'page_path': page_path[:250],
+            'metadata': data.get('metadata') or {}
+        }).execute()
+        return jsonify({'success': True}), 200
+    except Exception as e:
+        logging.warning(f"[/api/ads/track] {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@api_bp.route('/api/ads/lead-submit', methods=['POST'])
+def api_submit_ad_lead():
+    """Captures interactive form responses from targeted popups."""
+    data = request.get_json(silent=True) or {}
+    camp_id = data.get('campaign_id')
+    form_data = data.get('form_data') or {}
+    page_path = data.get('page_path') or request.path
+    if not camp_id or not form_data:
+        return jsonify({'success': False, 'error': 'campaign_id and form_data required'}), 400
+
+    from methods.supabase_helper import init_supabase
+    client = init_supabase()
+    if not client:
+        return jsonify({'success': False}), 500
+    try:
+        user = session.get('user', {})
+        profile = session.get('profile', {})
+        uid = user.get('id') or user.get('uid')
+        user_college = profile.get('college_name') or form_data.get('college') or ''
+        user_branch = profile.get('branch_name') or form_data.get('branch') or ''
+
+        client.table('ad_leads').insert({
+            'campaign_id': camp_id,
+            'user_id': uid,
+            'form_data': form_data,
+            'page_path': page_path[:250],
+            'user_college': str(user_college)[:250],
+            'user_branch': str(user_branch)[:250]
+        }).execute()
+
+        # Also record a form_submit event in ad_events
+        client.table('ad_events').insert({
+            'campaign_id': camp_id,
+            'user_id': uid,
+            'event_type': 'form_submit',
+            'page_path': page_path[:250],
+            'metadata': {'fields_count': len(form_data)}
+        }).execute()
+
+        return jsonify({'success': True, 'message': 'Lead received'}), 200
+    except Exception as e:
+        logging.warning(f"[/api/ads/lead-submit] {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+

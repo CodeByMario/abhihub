@@ -1,5 +1,5 @@
 """
-ai_ocr.py — Free image-to-text OCR, transcription repair, and Supabase caching.
+ai_ocr.py — Image-to-text OCR, PDF text extraction, and persistent Supabase caching.
 """
 from __future__ import annotations
 
@@ -11,23 +11,19 @@ import requests
 log = logging.getLogger(__name__)
 
 
-def convert_image_to_text(file_url: str) -> str:
-    """Download image, call Gemini Vision to transcribe & fix OCR errors, return clean text."""
+def transcribe_image_bytes(image_bytes: bytes, mime_type: str = "image/jpeg") -> str:
+    """Call Gemini Vision on raw image bytes to transcribe & return clean text."""
     gemini_key = os.getenv("GEMINI_API", "").strip().strip("'\"") or os.getenv("GEMINI_API_KEY", "").strip().strip("'\"")
-    if not gemini_key or not file_url:
+    if not gemini_key or not image_bytes:
         return ""
     try:
-        resp = requests.get(file_url, timeout=15, headers={"User-Agent": "AbhiHub-OCR/1.0"})
-        if not resp.ok:
-            return ""
+        clean_mime = (mime_type or "image/jpeg").lower()
+        if ";" in clean_mime:
+            clean_mime = clean_mime.split(";")[0]
+        if not clean_mime.startswith("image/"):
+            clean_mime = "image/jpeg"
 
-        content_type = resp.headers.get("Content-Type", "image/jpeg").lower()
-        if ";" in content_type:
-            content_type = content_type.split(";")[0]
-        if not content_type.startswith("image/"):
-            content_type = "image/jpeg"
-
-        b64 = base64.b64encode(resp.content).decode("ascii")
+        b64 = base64.b64encode(image_bytes).decode("ascii")
         prompt = (
             "Transcribe all text from this study/exam image verbatim. "
             "Correct OCR errors, broken words, missing punctuation, and irregular spacing. "
@@ -35,13 +31,18 @@ def convert_image_to_text(file_url: str) -> str:
             "Return ONLY the cleaned transcribed text."
         )
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={gemini_key}"
+        models = [
+            "gemini-2.5-flash",
+            "gemini-2.0-flash-lite",
+            "gemini-1.5-flash"
+        ]
+
         payload = {
             "contents": [{
                 "role": "user",
                 "parts": [
                     {"text": prompt},
-                    {"inlineData": {"mimeType": content_type, "data": b64}}
+                    {"inlineData": {"mimeType": clean_mime, "data": b64}}
                 ]
             }],
             "generationConfig": {
@@ -49,46 +50,133 @@ def convert_image_to_text(file_url: str) -> str:
                 "temperature": 0.1
             }
         }
-        res = requests.post(url, json=payload, timeout=25)
-        if not res.ok:
-            log.warning(f"[ai_ocr] Gemini API responded with HTTP {res.status_code}")
-            return ""
 
-        data = res.json()
-        candidates = data.get("candidates") or []
-        if candidates:
-            parts = candidates[0].get("content", {}).get("parts", [])
-            return "".join(p.get("text", "") for p in parts).strip()
+        for model in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
+            try:
+                res = requests.post(url, json=payload, timeout=25)
+                if res.ok:
+                    data = res.json()
+                    candidates = data.get("candidates") or []
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts", [])
+                        text = "".join(p.get("text", "") for p in parts).strip()
+                        if text:
+                            return text
+            except Exception as model_err:
+                log.debug("[ai_ocr] Model %s failed: %s", model, model_err)
+
     except Exception as e:
-        log.warning(f"[ai_ocr] convert_image_to_text error: {e}")
+        log.warning(f"[ai_ocr] transcribe_image_bytes error: {e}")
     return ""
 
 
-def get_or_create_image_alt(doc_id: str | None, file_url: str, doc_meta: dict | None = None) -> str:
-    """Check Supabase for cached image_alt. If missing, transcribe via AI and persist."""
+def convert_image_to_text(file_url: str) -> str:
+    """Download image from URL and transcribe via Gemini Vision."""
+    if not file_url:
+        return ""
+    try:
+        resp = requests.get(file_url, timeout=15, headers={"User-Agent": "AbhiHub-OCR/1.0"})
+        if resp.ok and resp.content:
+            mime = resp.headers.get("Content-Type", "image/jpeg")
+            return transcribe_image_bytes(resp.content, mime)
+    except Exception as e:
+        log.warning(f"[ai_ocr] convert_image_to_text download error: {e}")
+    return ""
+
+
+def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_meta: dict | None = None) -> tuple[str, str | None]:
+    """
+    1. Check Supabase for cached OCR/extracted text (image_alt). If present, return it immediately.
+    2. If missing, extract text from PDF or transcribe image via Gemini Vision.
+    3. Persist extracted text to Supabase `documents.image_alt` for permanent instant reuse.
+    Returns (extracted_text, fallback_image_url).
+    """
     from methods.supabase_helper import init_supabase
 
     meta = doc_meta or {}
     cached_alt = (meta.get("image_alt") or "").strip()
-    if cached_alt:
-        return cached_alt
+    if cached_alt and len(cached_alt) > 10:
+        return cached_alt, None
 
     client = init_supabase()
     if client and doc_id:
         try:
-            r = client.table("documents").select("image_alt").eq("id", str(doc_id)).limit(1).execute()
-            if r.data and (r.data[0].get("image_alt") or "").strip():
-                return r.data[0]["image_alt"].strip()
-        except Exception:
-            pass
+            r = client.table("documents").select("image_alt, file_url").eq("id", str(doc_id)).limit(1).execute()
+            if r.data:
+                row = r.data[0]
+                text = (row.get("image_alt") or "").strip()
+                if text and len(text) > 10:
+                    if meta is not None:
+                        meta["image_alt"] = text
+                    return text, None
+                if not file_url and row.get("file_url"):
+                    file_url = str(row["file_url"])
+        except Exception as q_err:
+            log.warning(f"[ai_ocr] Supabase lookup error for {doc_id}: {q_err}")
 
-    # No alt cached -> Convert image into text via Gemini Free Vision
-    cleaned_text = convert_image_to_text(file_url)
-    if cleaned_text and client and doc_id:
-        try:
-            client.table("documents").update({"image_alt": cleaned_text}).eq("id", str(doc_id)).execute()
-            log.info(f"[ai_ocr] Saved new image_alt for doc {doc_id} to Supabase")
-        except Exception as err:
-            log.warning(f"[ai_ocr] Failed updating image_alt in Supabase: {err}")
+    if not file_url:
+        return "", None
 
-    return cleaned_text or ""
+    extracted_text = ""
+    fallback_image_url = None
+
+    try:
+        from routes.ai import _resolve_signed_url, extract_pdf_info, _looks_like_pdf
+        resolved_url = _resolve_signed_url(file_url, log_tag="AI_OCR") if file_url.startswith(('http', '/', 'gs:')) else file_url
+        if not resolved_url:
+            resolved_url = file_url
+
+        resp = requests.get(resolved_url, timeout=20, headers={"User-Agent": "AbhiHub-AI/1.0"})
+        if not resp.ok or not resp.content:
+            return "", None
+
+        content_bytes = resp.content
+        content_type = resp.headers.get("Content-Type", "").split(";")[0].lower()
+        is_pdf = _looks_like_pdf(content_type, resolved_url, content_bytes) or resolved_url.lower().endswith(".pdf") or content_bytes.startswith(b"%PDF")
+
+        if is_pdf:
+            pdf_text, pdf_img_bytes, pdf_img_mime = extract_pdf_info(content_bytes)
+            if pdf_text and len(pdf_text.strip()) > 30:
+                extracted_text = pdf_text.strip()
+            elif pdf_img_bytes:
+                extracted_text = transcribe_image_bytes(pdf_img_bytes, pdf_img_mime or "image/png")
+                if not extracted_text:
+                    b64 = base64.b64encode(pdf_img_bytes).decode("ascii")
+                    fallback_image_url = f"data:{pdf_img_mime or 'image/png'};base64,{b64}"
+        elif content_type.startswith("image/") or any(resolved_url.lower().endswith(ext) for ext in (".jpg", ".jpeg", ".png", ".webp")):
+            extracted_text = transcribe_image_bytes(content_bytes, content_type or "image/jpeg")
+            if not extracted_text:
+                fallback_image_url = resolved_url
+        elif "text/" in content_type or resolved_url.lower().endswith((".txt", ".csv", ".json", ".md")):
+            extracted_text = content_bytes.decode("utf-8", errors="ignore").strip()
+
+        # Save to Supabase for permanent instant reuse
+        if extracted_text and client and doc_id:
+            try:
+                client.table("documents").update({"image_alt": extracted_text}).eq("id", str(doc_id)).execute()
+                log.info(f"[ai_ocr] Persisted extracted text ({len(extracted_text)} chars) for doc {doc_id} to Supabase")
+            except Exception as upd_err:
+                log.warning(f"[ai_ocr] Failed updating image_alt in Supabase: {upd_err}")
+
+        if meta is not None and extracted_text:
+            meta["image_alt"] = extracted_text
+
+        # Update Redis cache
+        if extracted_text and doc_id:
+            try:
+                from methods.redis_client import get_redis_client
+                get_redis_client().setex(f"cache:ocr:{doc_id}", 86400 * 30, extracted_text)
+            except Exception:
+                pass
+
+    except Exception as e:
+        log.warning(f"[ai_ocr] Text extraction failed for doc {doc_id}: {e}")
+
+    return extracted_text, fallback_image_url
+
+
+def get_or_create_image_alt(doc_id: str | None, file_url: str, doc_meta: dict | None = None) -> str:
+    """Backwards-compatible wrapper around get_or_extract_document_text."""
+    text, _ = get_or_extract_document_text(doc_id, file_url, doc_meta)
+    return text

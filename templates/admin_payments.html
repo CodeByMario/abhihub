@@ -21,7 +21,7 @@
 
   .pay-header h1 {
     font-size: 1.85rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
     display: flex;
     align-items: center;
@@ -59,7 +59,7 @@
 
   .metric-label {
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: uppercase;
     color: var(--text-muted);
     letter-spacing: 0.5px;
@@ -70,7 +70,7 @@
 
   .metric-value {
     font-size: 1.8rem;
-    font-weight: 800;
+    font-weight: 600;
     margin-top: 0.4rem;
     color: var(--text-primary);
   }
@@ -142,7 +142,7 @@
 
   .panel-header h2 {
     font-size: 1.2rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-primary);
     margin: 0;
     display: flex;
@@ -235,7 +235,7 @@
     padding: 0.75rem 0.85rem;
     background: var(--pill-bg);
     color: var(--text-muted);
-    font-weight: 700;
+    font-weight: 600;
     border-bottom: 1px solid var(--border-subtle);
     white-space: nowrap;
   }
@@ -255,7 +255,7 @@
     padding: 0.25rem 0.65rem;
     border-radius: 999px;
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: uppercase;
     display: inline-flex;
     align-items: center;
@@ -354,7 +354,7 @@
     flex: 1;
   }
   .incident-title {
-    font-weight: 700;
+    font-weight: 600;
     color: #f87171;
     font-size: 0.92rem;
     margin-bottom: 0.15rem;
@@ -465,10 +465,10 @@
       <i class="fas fa-briefcase"></i> Creator Wallets
     </button>
     <button type="button" class="tab-btn" onclick="switchPayTab('kyc', this)">
-      <i class="fas fa-id-card"></i> KYC Verification (<span id="kpiPendingKycCount" style="color:#f59e0b; font-weight:700;">0</span>)
+      <i class="fas fa-id-card"></i> KYC Verification (<span id="kpiPendingKycCount" style="color:#f59e0b; font-weight: 600;">0</span>)
     </button>
     <button type="button" class="tab-btn" onclick="switchPayTab('manual-utr', this)">
-      <i class="fas fa-shield-check"></i> Manual UTR Review (<span id="kpiPendingUtrBadge" style="color:#fb7185; font-weight:700;">0</span>)
+      <i class="fas fa-shield-check"></i> Manual UTR Review (<span id="kpiPendingUtrBadge" style="color:#fb7185; font-weight: 600;">0</span>)
     </button>
   </div>
 
@@ -765,7 +765,7 @@
         <tr>
           <td><span style="font-family:var(--font-mono); font-size:0.8rem;">${(tx.created_at || '').slice(0, 16).replace('T', ' ')}</span></td>
           <td><span style="font-family:var(--font-mono); font-weight:600;">${tx.order_id || '—'}</span></td>
-          <td><span style="font-family:var(--font-mono); font-weight:700; color:#818cf8;">${tx.utr || '—'}</span></td>
+          <td><span style="font-family:var(--font-mono); font-weight: 600; color:#818cf8;">${tx.utr || '—'}</span></td>
           <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${(tx.user_id || '—').slice(0, 8)}...</span></td>
           <td><strong>₹${parseFloat(tx.amount || 0).toFixed(2)}</strong></td>
           <td><span style="font-size:0.8rem; color:var(--text-secondary);">${tx.admin_notes || '—'}</span></td>
@@ -912,8 +912,8 @@
           <tr>
             <td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td>
             <td style="font-family:monospace; font-size:0.8rem;">${p.creator_id}</td>
-            <td style="font-weight:700; color:var(--text-primary);">₹${parseFloat(p.amount).toFixed(2)}</td>
-            <td style="text-transform:uppercase; font-size:0.75rem; font-weight:700;">${p.payout_method}</td>
+            <td style="font-weight: 600; color:var(--text-primary);">₹${parseFloat(p.amount).toFixed(2)}</td>
+            <td style="text-transform:uppercase; font-size:0.75rem; font-weight: 600;">${p.payout_method}</td>
             <td>
               <div style="display:flex; align-items:center; gap:0.4rem;">
                 <code style="background:var(--pill-bg); padding:2px 6px; border-radius:4px; font-size:0.8rem;">${detailStr}</code>
@@ -1019,9 +1019,9 @@
       return `
         <tr>
           <td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td>
-          <td style="font-family:monospace; font-weight:700;">${t.order_id || '-'}</td>
+          <td style="font-family:monospace; font-weight: 600;">${t.order_id || '-'}</td>
           <td style="font-family:monospace; font-size:0.8rem;">${t.user_id || '-'}</td>
-          <td style="font-weight:700; color:var(--accent-emerald);">₹${parseFloat(t.amount || 0).toFixed(2)}</td>
+          <td style="font-weight: 600; color:var(--accent-emerald);">₹${parseFloat(t.amount || 0).toFixed(2)}</td>
           <td style="font-size:0.82rem; color:var(--text-secondary); max-width:200px; overflow:hidden; text-overflow:ellipsis;">${t.admin_notes || t.item_name || '-'}</td>
           <td style="font-family:monospace; font-size:0.8rem;">${t.utr || '-'}</td>
           <td>${statusBadge}</td>
@@ -1128,22 +1128,22 @@
       return `
         <tr>
           <td>
-            <div style="font-weight:700; color:var(--text-primary); font-size:0.9rem;">${w.full_name || 'Student'}</div>
+            <div style="font-weight: 600; color:var(--text-primary); font-size:0.9rem;">${w.full_name || 'Student'}</div>
             <div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">${w.email || w.user_id}</div>
           </td>
           <td>
-            <span style="font-weight:700; color:#38bdf8;"><i class="far fa-eye"></i> ${quota}</span>
+            <span style="font-weight: 600; color:#38bdf8;"><i class="far fa-eye"></i> ${quota}</span>
           </td>
           <td>
-            <div style="font-weight:700; color:#6366f1;">₹${viewEarn.toFixed(2)}</div>
+            <div style="font-weight: 600; color:#6366f1;">₹${viewEarn.toFixed(2)}</div>
             <div style="font-size:0.72rem; color:var(--text-muted);">${totalViews.toLocaleString()} views</div>
           </td>
           <td>
-            <div style="color:var(--accent-emerald); font-weight:800; font-size:0.95rem;">₹${withBal.toFixed(2)}</div>
+            <div style="color:var(--accent-emerald); font-weight: 600; font-size:0.95rem;">₹${withBal.toFixed(2)}</div>
             <div style="font-size:0.72rem; color:var(--text-muted);">Sales: ₹${salesBal.toFixed(2)}</div>
           </td>
-          <td style="color:var(--accent-amber); font-weight:700;">₹${parseFloat(w.pending_balance || 0).toFixed(2)}</td>
-          <td style="color:var(--text-muted); font-weight:700;">₹${parseFloat(w.total_withdrawn || 0).toFixed(2)}</td>
+          <td style="color:var(--accent-amber); font-weight: 600;">₹${parseFloat(w.pending_balance || 0).toFixed(2)}</td>
+          <td style="color:var(--text-muted); font-weight: 600;">₹${parseFloat(w.total_withdrawn || 0).toFixed(2)}</td>
           <td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td>
           <td style="text-align:right;">
             <button type="button" class="pay-btn pay-btn-outline" style="padding:0.3rem 0.65rem; font-size:0.75rem;" onclick="openWalletAdjModal('${w.user_id}')">
@@ -1236,11 +1236,11 @@
           ? `Acc: ${k.account_number ? ('****' + k.account_number.slice(-4)) : 'N/A'}<br><span style="font-size:0.7rem; color:#64748b;">${k.bank_name || ''} (${k.ifsc_code || ''})</span>`
           : `UPI: <code>${k.upi_id || 'N/A'}</code>`;
 
-        let statusBadge = '<span style="color:#d97706; font-weight:700;">Pending Review</span>';
+        let statusBadge = '<span style="color:#d97706; font-weight: 600;">Pending Review</span>';
         if (k.is_verified) {
-          statusBadge = '<span style="color:#16a34a; font-weight:700;">Verified</span>';
+          statusBadge = '<span style="color:#16a34a; font-weight: 600;">Verified</span>';
         } else if (k.rejection_reason) {
-          statusBadge = `<span style="color:#dc2626; font-weight:700;" title="${k.rejection_reason}">Rejected</span>`;
+          statusBadge = `<span style="color:#dc2626; font-weight: 600;" title="${k.rejection_reason}">Rejected</span>`;
         }
 
         const dateStr = k.submitted_at ? new Date(k.submitted_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : 'N/A';
@@ -1255,8 +1255,8 @@
         return `
           <tr>
             <td style="font-weight:600;">${k.full_name || 'Anonymous'}<br><code style="font-size:0.7rem; color:#64748b;">${k.user_id}</code></td>
-            <td style="font-family:monospace; font-weight:700;">${maskedPan}</td>
-            <td style="text-transform:uppercase; font-size:0.8rem; font-weight:700;">${k.preferred_method || 'UPI'}</td>
+            <td style="font-family:monospace; font-weight: 600;">${maskedPan}</td>
+            <td style="text-transform:uppercase; font-size:0.8rem; font-weight: 600;">${k.preferred_method || 'UPI'}</td>
             <td style="font-size:0.82rem;">${details}</td>
             <td style="font-size:0.78rem; color:#64748b;">${dateStr}</td>
             <td>${statusBadge}</td>

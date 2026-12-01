@@ -57,7 +57,7 @@
 }
 
 /* ── Mobile Responsive Overrides (< 768px) ── */
-@media (max-width: 768px) {
+@media (max-width: 734px) {
   .ch-wrapper {
     padding-bottom: 6rem;
   }
@@ -228,7 +228,7 @@
     border-radius: 999px;
     box-shadow: 0 8px 24px rgba(47, 75, 192, 0.4);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     align-items: center;
     gap: 8px;
     text-decoration: none;
@@ -241,7 +241,7 @@
 }
 
 /* ── Laptop Multi-Column Enhancements (≥ 1024px) ── */
-@media (min-width: 1024px) {
+@media (min-width: 1068px) {
   .ch-main {
     max-width: 1240px;
     padding: 32px 24px 64px;

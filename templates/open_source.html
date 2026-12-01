@@ -26,10 +26,10 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
   display: inline-block; background: rgba(255,255,255,.15);
   border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px);
   padding: .4rem 1.2rem; border-radius: 99px; font-size: .85rem;
-  font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2rem;
+  font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2rem;
 }
 .os-title {
-  font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 900; line-height: 1.05;
+  font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 600; line-height: 1.05;
   margin: 0 0 1.5rem; text-shadow: 0 10px 40px rgba(0,0,0,.3); max-width: 900px;
 }
 .os-title span { background: linear-gradient(90deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
@@ -40,7 +40,7 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
 .os-cta { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
 .os-btn {
   padding: .85rem 2rem; border-radius: 16px; font-size: 1rem;
-  font-weight: 700; text-decoration: none; transition: all .2s;
+  font-weight: 600; text-decoration: none; transition: all .2s;
 }
 .os-btn--white { background: #fff; color: var(--p); box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 .os-btn--white:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(0,0,0,.2); }
@@ -71,7 +71,7 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
   border-radius: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9);
   border: 1px solid var(--border); min-width: 140px;
 }
-.stat-card .num { font-size: 2rem; font-weight: 900; color: var(--p); }
+.stat-card .num { font-size: 2rem; font-weight: 600; color: var(--p); }
 .stat-card .lbl { font-size: .85rem; color: var(--muted); font-weight: 600; margin-top: .25rem; }
 
 /* ── FEATURE ROWS ── */
@@ -82,16 +82,16 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
 .fs-pill {
   display: inline-flex; align-items: center; gap: .5rem;
   padding: .35rem 1rem; border-radius: 99px; font-size: .8rem;
-  font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 1.25rem;
+  font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 1.25rem;
 }
-.fs-title { font-size: clamp(1.8rem, 3.5vw, 2.5rem); font-weight: 900; color: var(--txt); margin: 0 0 1rem; line-height: 1.2; }
+.fs-title { font-size: clamp(1.8rem, 3.5vw, 2.5rem); font-weight: 600; color: var(--txt); margin: 0 0 1rem; line-height: 1.2; }
 .fs-desc { font-size: 1.05rem; color: var(--muted); line-height: 1.7; font-weight: 500; margin: 0 0 1.5rem; }
 .fs-checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
 .fs-checks li { display: flex; align-items: flex-start; gap: .75rem; font-size: .95rem; color: var(--txt); font-weight: 600; }
 .fs-checks li::before {
   content: '✓'; background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff;
   width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center;
-  justify-content: center; font-size: .7rem; font-weight: 900; flex-shrink: 0; margin-top: .15rem;
+  justify-content: center; font-size: .7rem; font-weight: 600; flex-shrink: 0; margin-top: .15rem;
 }
 .emoji-card {
   width: 240px; height: 240px; border-radius: 32px; display: flex;
@@ -115,7 +115,7 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
 }
 .stack-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.08); }
 .stack-icon { font-size: 1.75rem; flex-shrink: 0; }
-.stack-info .name { font-weight: 800; color: var(--txt); font-size: .95rem; }
+.stack-info .name { font-weight: 600; color: var(--txt); font-size: .95rem; }
 .stack-info .role { font-size: .8rem; color: var(--muted); font-weight: 600; }
 
 /* ── HOW TO CONTRIBUTE ── */
@@ -127,9 +127,9 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
 .step-num {
   width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
   background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff;
-  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .9rem;
+  display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: .9rem;
 }
-.step-body .step-title { font-weight: 800; color: var(--txt); margin-bottom: .25rem; }
+.step-body .step-title { font-weight: 600; color: var(--txt); margin-bottom: .25rem; }
 .step-body .step-desc { font-size: .9rem; color: var(--muted); font-weight: 500; }
 .step-body code {
   background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px;
@@ -145,12 +145,12 @@ body { background: #f8fafc; font-family: 'Kanit', sans-serif; margin: 0; overflo
   content: ''; position: absolute; inset: 0; opacity: .06;
   background: radial-gradient(circle at 50% 0%, #fff 0%, transparent 60%);
 }
-.os-final h2 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 900; color: #fff; margin: 0 0 1rem; }
+.os-final h2 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; color: #fff; margin: 0 0 1rem; }
 .os-final p { font-size: 1.1rem; color: rgba(255,255,255,.8); max-width: 500px; margin: 0 auto 3rem; font-weight: 500; }
 .final-btns { display: flex; flex-wrap: wrap; gap: 1.25rem; justify-content: center; }
 .final-btn {
   display: inline-flex; align-items: center; gap: .75rem; padding: .85rem 1.75rem;
-  border-radius: 16px; font-weight: 700; font-size: 1rem; text-decoration: none;
+  border-radius: 16px; font-weight: 600; font-size: 1rem; text-decoration: none;
   transition: all .25s; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); color: #fff;
 }
 .final-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0,0,0,.2); }

@@ -460,7 +460,7 @@ def admin_get_top_incidents():
 def admin_get_payment_transactions():
     """Fetch recent payment transaction records for admin audit."""
     try:
-        res = supabase.table('credit_transactions').select('*').order('created_at', desc=True).limit(50).execute()
+        res = supabase.table('credit_transactions').select('*, profiles(email, full_name)').order('created_at', desc=True).limit(100).execute()
         return jsonify({'success': True, 'transactions': res.data or []})
     except Exception as e:
         return jsonify({'success': False, 'error': 'An internal error occurred.'}), 500
@@ -1676,6 +1676,7 @@ def admin_get_user_stats(user_id):
         kyc_res = client.table('user_kyc_details').select('id, user_id, full_name, is_verified, submitted_at, verified_at, rejection_reason').eq('user_id', user_id).limit(1).execute()
         kyc_info = kyc_res.data[0] if kyc_res.data else None
 
+        from services.admin_service import is_user_actively_blocked
         return jsonify({
             'success': True,
             'id': user_id,
@@ -1688,7 +1689,7 @@ def admin_get_user_stats(user_id):
             'token_version': prof_data.get('token_version', 1),
             'paper_quota': paper_quota,
             'wallet_balance': wallet_balance,
-            'is_blocked': bool(prof_data.get('is_blocked', False)),
+            'is_blocked': is_user_actively_blocked(prof_data),
             'is_banned': bool(prof_data.get('is_banned', False)),
             'blocked_until': prof_data.get('blocked_until'),
             'block_reason': prof_data.get('blocked_reason') or prof_data.get('block_reason'),
@@ -3372,6 +3373,125 @@ def admin_update_promotion_status(promo_id):
     if not ok:
         return jsonify({'success': False, 'error': msg}), 400
     return jsonify({'success': True, 'message': msg})
+
+
+# ─── Targeted Advertising Popups API ─────────────────────────────────────────
+
+@admin_bp.route('/api/admin/ad-campaigns', methods=['GET'])
+@auth_required
+@admin_required
+def admin_get_ad_campaigns():
+    """Fetch paginated targeted popup campaigns with view/click/lead counts."""
+    status = request.args.get('status')
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = min(max(1, request.args.get('limit', 12, type=int)), 100)
+    from services.admin_service import list_ad_campaigns
+    return jsonify(list_ad_campaigns(status=status, page=page, limit=limit))
+
+
+@admin_bp.route('/api/admin/ad-campaigns', methods=['POST'])
+@auth_required
+@admin_required
+def admin_save_ad_campaign():
+    """Create or update a targeted popup campaign."""
+    data = request.get_json(silent=True) or {}
+    admin_user = session.get('user', {})
+    from services.admin_service import save_ad_campaign
+    ok, msg, created = save_ad_campaign(data, admin_user)
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    return jsonify({'success': True, 'message': msg, 'campaign': created})
+
+
+@admin_bp.route('/api/admin/promotions/upload-image', methods=['POST'])
+@auth_required
+@admin_required
+def admin_upload_promotion_image():
+    """Upload an image categorized under 'promotion' to Cloudinary & register in storage assets."""
+    file = request.files.get('image') or request.files.get('file')
+    if not file or not file.filename:
+        return jsonify({'success': False, 'error': 'No image file provided'}), 400
+
+    allowed_exts = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'}
+    ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+    if ext not in allowed_exts:
+        return jsonify({'success': False, 'error': f'Unsupported format .{ext}. Allowed: {", ".join(sorted(allowed_exts))}'}), 400
+
+    try:
+        import cloudinary
+        import cloudinary.uploader
+        file_bytes = file.read()
+        admin_user = session.get('user', {})
+        uid = str(admin_user.get('uid') or admin_user.get('id') or 'admin')
+        timestamp = int(time.time())
+        public_id = f"promo_{uid}_{timestamp}"
+
+        upload_res = cloudinary.uploader.upload(
+            file_bytes,
+            public_id=public_id,
+            folder='promotions',
+            resource_type='image',
+            quality='auto:good',
+            fetch_format='auto',
+            tags=['promotion', 'ad_campaign']
+        )
+        secure_url = upload_res.get('secure_url') or upload_res.get('url')
+
+        try:
+            from methods.supabase_helper import init_supabase
+            sb = init_supabase()
+            if sb:
+                sb.table('storage_assets').upsert({
+                    'provider': 'cloudinary',
+                    'provider_public_id': upload_res.get('public_id', public_id),
+                    'filename': file.filename,
+                    'public_url': secure_url,
+                    'mime': upload_res.get('format', ext),
+                    'category': 'promotion',
+                    'status': 'ACTIVE'
+                }, on_conflict='provider,provider_public_id', ignore_duplicates=True).execute()
+        except Exception as db_err:
+            logging.debug(f"[promo_image] Asset catalog insert: {db_err}")
+
+        return jsonify({
+            'success': True,
+            'url': secure_url,
+            'public_id': upload_res.get('public_id'),
+            'category': 'promotion',
+            'message': 'Image successfully uploaded and tagged as Promotion category.'
+        })
+    except Exception as e:
+        logging.error(f"[admin_upload_promotion_image] Error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/admin/ad-campaigns/<camp_id>/status', methods=['POST'])
+@auth_required
+@admin_required
+def admin_set_ad_campaign_status(camp_id):
+    """Update status of a popup campaign (active, paused, expired, archived)."""
+    data = request.get_json(silent=True) or {}
+    status = str(data.get('status', '')).strip().lower()
+    if not status:
+        return jsonify({'success': False, 'error': 'Status is required'}), 400
+    admin_user = session.get('user', {})
+    from services.admin_service import update_ad_campaign_status
+    ok, msg = update_ad_campaign_status(camp_id, status, admin_user)
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    return jsonify({'success': True, 'message': msg})
+
+
+@admin_bp.route('/api/admin/ad-campaigns/<camp_id>/leads', methods=['GET'])
+@auth_required
+@admin_required
+def admin_get_ad_campaign_leads(camp_id):
+    """Retrieve captured form leads for a specific popup campaign."""
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = min(max(1, request.args.get('limit', 50, type=int)), 200)
+    from services.admin_service import get_ad_campaign_leads
+    return jsonify(get_ad_campaign_leads(camp_id, page=page, limit=limit))
+
 
 
 @admin_bp.route('/api/admin/insights', methods=['GET'])

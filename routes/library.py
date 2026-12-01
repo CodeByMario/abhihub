@@ -159,12 +159,9 @@ def leaderboard():
                     'message': 'Rate limit exceeded. Please wait a moment and try again.',
                     'retry_after': retry_after
                 }), 429, {'Retry-After': str(retry_after)}
-            resp = make_response(render_template(
-                'p_error.html',
-                error_message="Too Many Requests",
-                error_description=f"Please wait {retry_after} seconds before refreshing the leaderboard."
-            ))
-            resp.status_code = 429
+            from app import _render_unified_error
+            body, code = _render_unified_error(429, "Too Many Requests", f"Please wait {retry_after} seconds before refreshing the leaderboard.")
+            resp = make_response(body, code)
             resp.headers['Retry-After'] = str(retry_after)
             return resp
     except Exception:
@@ -251,7 +248,6 @@ def pyq_landing():
         clean = []
         for c in items:
             clean.append({
-                'id': c.get('id'),
                 'name': c.get('name'),
                 'abbreviation': c.get('abbreviation') or '',
                 'popular_name': c.get('popular_name') or '',
@@ -356,7 +352,7 @@ def pyq_college_legacy_redirect(college_slug):
 @library_bp.route('/college/<college_slug>/files')
 def college_files(college_slug):
     """College files listing with filters, search, and pagination."""
-    client = init_supabase_admin() or init_supabase()
+    client = init_supabase()
     if not client:
         abort(500, description='Database client unavailable')
 
@@ -548,7 +544,7 @@ def report_resource_404(slug, doc_id=None, reason="404 Not Found"):
             for k in expired:
                 _reported_404_cache.pop(k, None)
 
-        client = init_supabase_admin() or init_supabase()
+        client = init_supabase()
         if not client:
             return
 
@@ -579,13 +575,10 @@ def report_resource_404(slug, doc_id=None, reason="404 Not Found"):
 
 
 def render_resource_404(slug=None, doc_id=None, is_unapproved=False):
-    """Render the redesigned 404 page specifically for study resources / files."""
-    return render_template(
-        'resource_not_found.html',
-        slug=slug,
-        doc_id=doc_id,
-        is_unapproved=is_unapproved
-    ), 404
+    """Route resource 404s through the unified error page."""
+    from app import _render_unified_error
+    msg = "This resource is pending review." if is_unapproved else "The requested study resource could not be found or has been archived."
+    return _render_unified_error(404, "Resource Not Found", msg)
 
 
 @library_bp.route('/api/og/resource/<path:doc_id>')
@@ -702,7 +695,8 @@ def resource_landing(slug):
         report_resource_404(slug, doc_id=doc_id, reason="Document ID not found in database")
         return render_resource_404(slug=slug, doc_id=doc_id)
 
-    document = dict(doc_res.get('data') or {})
+    import copy
+    document = copy.deepcopy(doc_res.get('data') or {})
     if str(document.get('status') or '').strip().lower() != 'approved':
         viewer = session.get('user', {})
         viewer_id = viewer.get('uid') or viewer.get('id')
@@ -785,15 +779,53 @@ def resource_landing(slug):
         except Exception:
             ai_chat_allowed = False
 
-    client = init_supabase_admin() or init_supabase()
+    client = init_supabase()
+    if not can_manage:
+        from methods.referral_cooling import check_resource_access, record_resource_view_and_start_cooling
+
+        user_profile = {}
+        referral_code = ''
+        if current_user_id and client:
+            try:
+                p_res = client.table('profiles').select(
+                    'referral_count, referral_code, subscription_tier, subscription_expires_at'
+                ).eq('id', current_user_id).limit(1).execute()
+                if p_res.data:
+                    user_profile = p_res.data[0]
+                    referral_code = user_profile.get('referral_code') or ''
+            except Exception:
+                pass
+        if current_user_id and not referral_code:
+            try:
+                from methods.supabase_helper import ensure_referral_code
+                referral_code = ensure_referral_code(current_user_id)
+            except Exception:
+                referral_code = ''
+
+        viewer_key = current_user_id or f"anon:{request.remote_addr or 'local'}"
+        if not user_profile.get('is_premium') and session.get('user', {}).get('is_premium'):
+            user_profile['is_premium'] = True
+            user_profile['tier'] = session.get('user', {}).get('tier', 'premium')
+        gate = check_resource_access(viewer_key, profile=user_profile)
+        if gate.get('locked'):
+            resp = app.make_response(app.render_template(
+                'resource_locked.html',
+                document=document,
+                gate=gate,
+                referral_code=referral_code,
+            ))
+            resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+        record_resource_view_and_start_cooling(viewer_key, profile=user_profile)
+
     if current_user_id and client:
         try:
-            like_check = client.table('document_votes').select('document_id').eq('document_id', doc_id).eq('user_id', current_user_id).execute()
+            like_check = client.table('document_votes').select('document_id').eq('document_id', doc_id).eq('user_id', current_user_id).limit(1).execute()
             document['is_liked'] = bool(like_check.data)
         except Exception:
             pass
         try:
-            bm_check = client.table('bookmarks').select('document_id').eq('document_id', doc_id).eq('user_id', current_user_id).execute()
+            bm_check = client.table('bookmarks').select('document_id').eq('document_id', doc_id).eq('user_id', current_user_id).limit(1).execute()
             document['is_bookmarked'] = bool(bm_check.data)
         except Exception:
             pass
@@ -830,12 +862,26 @@ def resource_landing(slug):
         except Exception as v_err:
             logging.warning(f"[resource_landing] Could not fetch viewers: {v_err}")
 
-    log_document_view(
-        file_name=title,
-        file_url=document.get('file_url'),
-        record_id=doc_id,
-        file_type=document.get('file_type'),
-    )
+    try:
+        import threading
+        from flask import copy_current_request_context
+
+        @copy_current_request_context
+        def _bg_log_view():
+            try:
+                log_document_view(
+                    file_name=title,
+                    file_url=document.get('file_url'),
+                    record_id=doc_id,
+                    file_type=document.get('file_type'),
+                    uploader_id=document.get('uploader_id'),
+                )
+            except Exception:
+                pass
+
+        threading.Thread(target=_bg_log_view, daemon=True).start()
+    except Exception:
+        pass
 
     suggested_docs = []
     store_room_docs = []
@@ -854,13 +900,13 @@ def resource_landing(slug):
                 'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified)'
             )
             if subj_id and client:
-                sug_res = client.table('documents').select(select_rich_fields).eq('subject_id', subj_id).neq('id', doc_id).limit(4).execute()
+                sug_res = client.table('documents').select(select_rich_fields).eq('status', 'approved').eq('subject_id', subj_id).neq('id', doc_id).limit(4).execute()
                 suggested_docs = sug_res.data or []
 
             # If fewer than 4 suggestions, complement with documents from the same college
             if len(suggested_docs) < 4 and client:
                 col_id = document.get('college_id')
-                q = client.table('documents').select(select_rich_fields).neq('id', doc_id)
+                q = client.table('documents').select(select_rich_fields).eq('status', 'approved').neq('id', doc_id)
                 if col_id:
                     q = q.eq('college_id', col_id)
                 fb_res = q.order('created_at', desc=True).limit(4 - len(suggested_docs)).execute()
@@ -875,31 +921,8 @@ def resource_landing(slug):
         except Exception as e:
             logging.error(f"[Supabase] Error fetching suggestions: {e}")
 
-    # Fetch recent files (user session recent trail + latest campus uploads)
+    # Recent files section is hidden on resource.html; skip extra DB queries
     recent_files = []
-    try:
-        recent_view_ids = [str(i) for i in session.get('recent_views', []) if str(i) != str(doc_id)]
-        if recent_view_ids and client:
-            rv_res = client.table('documents').select(
-                'id, title, document_category, file_type, file_url, price, is_paid, view_count, '
-                'subjects(name, subject_code), colleges(name, abbreviation), '
-                'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified)'
-            ).in_('id', recent_view_ids[:4]).execute()
-            recent_files = rv_res.data or []
-
-        if len(recent_files) < 4 and client:
-            rf_res = client.table('documents').select(
-                'id, title, document_category, file_type, file_url, price, is_paid, view_count, '
-                'subjects(name, subject_code), colleges(name, abbreviation), '
-                'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified)'
-            ).neq('id', doc_id).order('created_at', desc=True).limit(4 - len(recent_files)).execute()
-            seen_r_ids = {d['id'] for d in recent_files}
-            for rd in (rf_res.data or []):
-                if rd['id'] not in seen_r_ids:
-                    recent_files.append(rd)
-                    seen_r_ids.add(rd['id'])
-    except Exception as e_rf:
-        logging.debug(f"[RESOURCE] Recent files fetch note: {e_rf}")
 
     # Track doc_id in session recent_views
     try:
@@ -953,18 +976,17 @@ def resource_landing(slug):
     is_uploader_verified = is_creator_verified(document.get('uploader_id'))
     view_earnings = round(recorded_views * 0.20, 2) if is_uploader_verified else 0.0
 
-    direct_pdf_url = None
-    if has_access and document.get('viewer_type') in {'pdf', 'image'}:
-        try:
-            from routes.api import authorize_document_access
-            auth_payload, auth_status = authorize_document_access(doc_id)
-            if auth_status == 200 and auth_payload and auth_payload.get('file_url'):
-                direct_pdf_url = auth_payload.get('file_url')
-        except Exception as auth_err:
-            logging.warning(
-                "[resource_landing] Could not pre-authorize direct PDF URL (error_type=%s)",
-                type(auth_err).__name__,
-            )
+    from routes.api import generate_pdf_token, _create_document_delivery_url
+    pdf_access_token = generate_pdf_token(doc_id)
+    raw_file_url = document.get('file_url', '')
+    if isinstance(raw_file_url, (list, tuple)):
+        raw_file_url = raw_file_url[0] if raw_file_url else ''
+    is_paid_preview = bool(pricing and pricing.get('is_paid') and not has_access)
+    is_pdf_viewer = document.get('viewer_type') == 'pdf'
+    if not is_paid_preview and not is_pdf_viewer and raw_file_url and isinstance(raw_file_url, str) and not raw_file_url.startswith('/api/view-doc/'):
+        direct_pdf_url = _create_document_delivery_url(document, raw_file_url, doc_id)
+    else:
+        direct_pdf_url = f"/api/view-doc/{doc_id}/stream?token={pdf_access_token}&stream=1"
 
     # Format user-friendly display title: "<Subject Name>: <Category> (<Specifics>)"
     subject_display = ''
@@ -994,70 +1016,11 @@ def resource_landing(slug):
     else:
         display_title = f"{clean_cat_part} - {doc_raw_title}"
 
-    # Fetch syllabus catalog data & reference books for this subject
+    # Syllabus section is hidden on resource.html; skip 8 sequential syllabus queries
     syllabus_data = None
     syllabus_units = []
     syllabus_outcomes = []
     syllabus_references = []
-    if client:
-        try:
-            cs_data = None
-            if subj_id:
-                cs_res = client.table('college_subjects').select(
-                    'id, subject_id, subject_name, subject_code, semester, semester_no, credits, regulation, academic_year, syllabus_text'
-                ).eq('subject_id', subj_id).limit(1).execute()
-                if cs_res and cs_res.data:
-                    cs_data = cs_res.data[0]
-
-            if not cs_data and subject_display:
-                cs_res = client.table('college_subjects').select(
-                    'id, subject_id, subject_name, subject_code, semester, semester_no, credits, regulation, academic_year, syllabus_text'
-                ).ilike('subject_name', f"%{subject_display.strip()}%").limit(1).execute()
-                if cs_res and cs_res.data:
-                    cs_data = cs_res.data[0]
-
-            if cs_data:
-                syllabus_data = cs_data
-                matched_sid = cs_data.get('subject_id') or subj_id
-                matched_csid = cs_data.get('id')
-
-                # Units
-                if matched_csid:
-                    u_res = client.table('subject_units').select('unit_number, title, contents, hours').eq('college_subject_id', matched_csid).order('unit_number').execute()
-                    syllabus_units = u_res.data or []
-                if not syllabus_units and matched_sid:
-                    u_res = client.table('subject_units').select('unit_number, title, contents, hours').eq('subject_id', matched_sid).order('unit_number').execute()
-                    syllabus_units = u_res.data or []
-
-                # Outcomes
-                if matched_csid:
-                    co_res = client.table('subject_outcomes').select('co_code, description').eq('college_subject_id', matched_csid).order('co_code').execute()
-                    syllabus_outcomes = co_res.data or []
-                if not syllabus_outcomes and matched_sid:
-                    co_res = client.table('subject_outcomes').select('co_code, description').eq('subject_id', matched_sid).order('co_code').execute()
-                    syllabus_outcomes = co_res.data or []
-
-                # References
-                if matched_csid:
-                    ref_res = client.table('subject_references').select('reference_type, details').eq('college_subject_id', matched_csid).execute()
-                    syllabus_references = ref_res.data or []
-                if not syllabus_references and matched_sid:
-                    ref_res = client.table('subject_references').select('reference_type, details').eq('subject_id', matched_sid).execute()
-                    syllabus_references = ref_res.data or []
-
-                # Fallback parse from markdown if references table is empty
-                if not syllabus_references and cs_data.get('syllabus_text') and '## Textbooks & References' in cs_data['syllabus_text']:
-                    ref_sec = cs_data['syllabus_text'].split('## Textbooks & References')[1].strip()
-                    for line in ref_sec.splitlines():
-                        line = line.strip()
-                        if line.startswith('-'):
-                            raw_line = line.lstrip('- ').strip()
-                            r_type = 'TEXTBOOK' if raw_line.startswith('[TEXTBOOK]') else 'REFERENCE'
-                            c_detail = raw_line.replace('[TEXTBOOK]', '').replace('[REFERENCE]', '').strip()
-                            if c_detail:
-                                syllabus_references.append({'reference_type': r_type, 'details': c_detail})
-        except Exception as e_syl:
-            logging.debug(f"[RESOURCE] Syllabus resolution notice: {e_syl}")
 
     # Auto-populate recommended books from syllabus references if not custom curated
     if not custom_recommendations.get('books') and syllabus_references:
@@ -1080,6 +1043,7 @@ def resource_landing(slug):
         document=document,
         display_title=display_title,
         direct_pdf_url=direct_pdf_url,
+        pdf_access_token=pdf_access_token,
         pricing=pricing,
         has_access=has_access,
         can_manage=can_manage,
@@ -1217,6 +1181,11 @@ def api_edit_document(doc_id):
                 pass
 
             client.table('documents').delete().eq('id', doc_id).execute()
+            try:
+                from methods.event_queue import emit_event
+                emit_event('document.deleted', {'file_id': doc_id}, idempotency_key=f"doc.deleted:{doc_id}", client=client)
+            except Exception:
+                pass
 
             try:
                 import app
@@ -1472,6 +1441,18 @@ def api_edit_document(doc_id):
             invalidate_search_cache()
         except Exception as cache_err:
             logging.warning(f"[api_edit_document] Search cache invalidation failed: {cache_err}")
+        try:
+            from methods.event_queue import emit_event
+            emit_event('document.updated', {
+                'file_id': doc_id,
+                'title': doc_update_clean.get('title', ''),
+                'subject_id': doc_update_clean.get('subject_id'),
+                'college_id': doc_update_clean.get('college_id'),
+                'department_id': doc_update_clean.get('department_id'),
+                'semester': doc_update_clean.get('semester'),
+            }, idempotency_key=f"doc.updated:{doc_id}:{doc_update_clean.get('updated_at', '')}", client=client)
+        except Exception:
+            pass
 
         # Notify owner if edited by admin
         if is_admin and notify_owner and doc.get('uploader_id'):
@@ -1490,7 +1471,7 @@ def api_edit_document(doc_id):
                     'document_admin_edit',
                     f"Admin Edit: {(update_payload.get('title') or doc.get('title') or 'Document')[:30]}",
                     notif_msg,
-                    url=f"/resource/{doc_id}"
+                    url=f"/resources/{doc_id}"
                 )
             except Exception as ne:
                 logging.warning(f"Failed to notify owner of edit: {ne}")
@@ -1670,3 +1651,79 @@ def api_save_document_recommendations(doc_id):
         pass
 
     return jsonify({'success': True, 'recommendations': clean_recs})
+
+
+@library_bp.route('/api/documents/<doc_id>/suggest-meta', methods=['POST'])
+def api_suggest_document_metadata(doc_id):
+    """Crowdsource missing document metadata; auto-updates Supabase once >= 4 users agree."""
+    import os
+    from collections import Counter
+    data = request.get_json(silent=True) or {}
+    allowed = ('subject', 'exam_type', 'year', 'semester')
+    submitted = {k: str(data.get(k) or '').strip()[:100] for k in allowed if str(data.get(k) or '').strip()}
+    if not submitted:
+        return jsonify({'success': False, 'message': 'Provide at least one field.'}), 400
+
+    voter = str((session.get('user') or {}).get('uid') or request.remote_addr or 'anon')
+    votes_path = os.path.join('data', 'metadata_votes.json')
+    try:
+        store = json.load(open(votes_path, 'r', encoding='utf-8')) if os.path.exists(votes_path) else {}
+    except Exception:
+        store = {}
+
+    doc_votes = store.setdefault(str(doc_id), {})
+    counts = {}
+    winners = {}
+    for field, val in submitted.items():
+        field_votes = doc_votes.setdefault(field, {})
+        field_votes[voter] = val
+        tallies = Counter(v.lower() for v in field_votes.values())
+        best_norm, best_cnt = tallies.most_common(1)[0]
+        counts[field] = best_cnt
+        if best_cnt >= 4:
+            winners[field] = next(v for v in field_votes.values() if v.lower() == best_norm)
+
+    os.makedirs('data', exist_ok=True)
+    with open(votes_path, 'w', encoding='utf-8') as f:
+        json.dump(store, f)
+
+    updated_fields = []
+    if winners:
+        client = init_supabase()
+        if client:
+            res = client.table('documents').select('id, title, description, exam_type').eq('id', doc_id).limit(1).execute()
+            if res.data:
+                row = res.data[0]
+                raw_d = row.get('description')
+                try:
+                    desc = json.loads(raw_d) if isinstance(raw_d, str) and raw_d.strip().startswith('{') else (dict(raw_d) if isinstance(raw_d, dict) else {})
+                except Exception:
+                    desc = {}
+                patch = {}
+                if 'subject' in winners:
+                    desc['subject'] = winners['subject']
+                    updated_fields.append('subject')
+                if 'year' in winners:
+                    desc['year'] = winners['year']
+                    updated_fields.append('year')
+                if 'semester' in winners:
+                    desc['semester'] = winners['semester']
+                    updated_fields.append('semester')
+                if 'exam_type' in winners:
+                    patch['exam_type'] = winners['exam_type']
+                    updated_fields.append('exam_type')
+                patch['description'] = json.dumps(desc)
+                client.table('documents').update(patch).eq('id', doc_id).execute()
+                for field in updated_fields:
+                    doc_votes.pop(field, None)
+                with open(votes_path, 'w', encoding='utf-8') as f:
+                    json.dump(store, f)
+                try:
+                    import app
+                    c = getattr(app, 'cache', None)
+                    if c:
+                        c.invalidate(f"doc_rich:{doc_id}")
+                except Exception:
+                    pass
+
+    return jsonify({'success': True, 'counts': counts, 'threshold': 4, 'updated_fields': updated_fields})

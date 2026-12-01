@@ -272,11 +272,18 @@ FEATURE_GATES = {
 }
 
 
+_GATE_L1_CACHE: Dict[str, tuple] = {}
+
+
 def get_feature_gate(user_id: Optional[str] = None) -> Dict:
     """Feature limits for the user's access level. Anonymous = explorer tier."""
     try:
         if not user_id:
             return dict(FEATURE_GATES["explorer"], level="explorer")
+        now_ts = time.time()
+        cached = _GATE_L1_CACHE.get(user_id)
+        if cached and (now_ts - cached[0]) < 300:
+            return dict(cached[1])
         client = _get_client()
         res = (
             client.table("profiles")
@@ -288,7 +295,10 @@ def get_feature_gate(user_id: Optional[str] = None) -> Dict:
         level = (res.data or [{}])[0].get("access_level") or "explorer"
         gate = dict(FEATURE_GATES.get(level, FEATURE_GATES["explorer"]))
         gate["level"] = level
-        return gate
+        if len(_GATE_L1_CACHE) > 2000:
+            _GATE_L1_CACHE.clear()
+        _GATE_L1_CACHE[user_id] = (now_ts, gate)
+        return dict(gate)
     except Exception as e:
         logging.warning(f"[ScoringEngine] feature gate failed, defaulting: {e}")
         return dict(FEATURE_GATES["explorer"], level="explorer")

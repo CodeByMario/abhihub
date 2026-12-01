@@ -1,0 +1,138 @@
+{% set audience = 'student' %}
+{% set seo_title = 'AbhiHub for Students — PYQs, Notes & Exam Prep in One Place' %}
+{% set seo_description = 'Stop hunting WhatsApp groups for PYQs and notes. Read verified college papers, practicals, and study packs on AbhiHub.' %}
+{% set seo_keywords = 'AbhiHub for students, engineering PYQs, college question papers, handwritten notes, practical files, semester exam preparation, BTech study material' %}
+{% extends 'site/_audience_landing_base.html' %}
+
+{% block aud_hero %}
+<div class="aud-eyebrow">AbhiHub for Students</div>
+<h1>Stop hunting for notes. Start scoring higher.</h1>
+<p class="aud-hero-sub">Every PYQ, handwritten note, practical, and syllabus for your exact college and semester—organized and ready to read in seconds.</p>
+<div class="aud-cta-row">
+  <a href="/pyq" class="aud-btn-primary">Browse PYQs Free</a>
+  <a href="#pricing" class="aud-btn-secondary">See Student Pricing</a>
+</div>
+{% endblock %}
+
+{% block aud_story %}
+<div class="aud-sec-head">
+  <h2>Why students switch to AbhiHub.</h2>
+  <p>Exam week is hard enough without chasing broken Google Drive links.</p>
+</div>
+<div class="aud-grid-2">
+  <div class="aud-card">
+    <span class="aud-tag problem">Your Problem Today</span>
+    <h3>Hours lost before every exam</h3>
+    <ul class="aud-list">
+      <li><strong>Scattered files:</strong> Notes buried across 10 WhatsApp groups and expired Drive links.</li>
+      <li><strong>Wrong syllabus:</strong> Generic online PDFs that don't match your college's unit or subject code.</li>
+      <li><strong>Expensive guides:</strong> Buying ₹400–₹800 printed question banks for a single semester.</li>
+    </ul>
+  </div>
+  <div class="aud-card">
+    <span class="aud-tag solution">How AbhiHub Solves It</span>
+    <h3>One clean, verified library</h3>
+    <ul class="aud-list">
+      <li><strong>Instant search:</strong> Filter by your exact college, branch, semester, and subject code.</li>
+      <li><strong>Read anywhere:</strong> Fast built-in PDF &amp; image reader with Day, Sepia, Dark, and Zen modes.</li>
+      <li><strong>AI &amp; OCR ready:</strong> Copy clean prompts from exam papers to revise faster.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_savings %}
+<div class="aud-sec-head">
+  <h2>What you save every semester.</h2>
+  <p>Real time and money back in your pocket.</p>
+</div>
+<div class="aud-grid-3">
+  <div class="aud-card">
+    <div class="aud-stat-val">10+ hrs</div>
+    <div class="aud-stat-label">Saved per exam week</div>
+    <p class="aud-stat-desc">No more asking seniors or scrolling chat history—find the exact paper in 10 seconds.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">₹1,500+</div>
+    <div class="aud-stat-label">Saved per semester</div>
+    <p class="aud-stat-desc">Skip overpriced photocopy bundles and printed guides with free &amp; low-cost digital packs.</p>
+  </div>
+  <div class="aud-card">
+    <div class="aud-stat-val">1 Click</div>
+    <div class="aud-stat-label">Bookmark &amp; resume</div>
+    <p class="aud-stat-desc">Keep all your semester subjects saved in one place across phone and laptop.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block aud_faq %}
+<div class="aud-sec-head">
+  <h2>Questions answered before you decide.</h2>
+  <p>Everything clear upfront—no hidden rules.</p>
+</div>
+<div class="aud-faq-list">
+  <details class="aud-faq-item" open>
+    <summary>Is AbhiHub really free for students?</summary>
+    <p>Yes. Most community notes, PYQs, practicals, and syllabi are 100% free. Only optional creator-curated study packs have a small one-time unlock fee.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>What happens if I see a "view cooldown" message?</summary>
+    <p>Free accounts have a short cooldown after reading several files in a row. You can wait for it to reset, invite a classmate with your referral link for instant extra access, or unlock unlimited reading.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Can I preview a paid study pack before paying?</summary>
+    <p>Yes. Every paid PDF includes a free 1-page sample preview so you can check handwriting, clarity, and syllabus match first.</p>
+  </details>
+  <details class="aud-faq-item">
+    <summary>Can I also earn by uploading my notes?</summary>
+    <p>Yes! Upload your clean notes or solved papers to earn Leaderboard XP—and verified creators earn on qualifying reads and study-pack unlocks.</p>
+  </details>
+</div>
+{% endblock %}
+
+{% block aud_pricing %}
+<div class="aud-sec-head">
+  <h2>Simple student pricing.</h2>
+  <p>Start free today. Pay only if you want a curated pack.</p>
+</div>
+<div class="aud-grid-3">
+  <div class="aud-price-card">
+    <div class="aud-price-tier">Free Student</div>
+    <div class="aud-price-amount">₹0</div>
+    <div class="aud-price-note">Supported by view limits &amp; referrals</div>
+    <ul class="aud-list">
+      <li>Community PYQs &amp; notes (within daily limit)</li>
+      <li>Built-in PDF &amp; Image reader</li>
+      <li>1-page preview on paid packs</li>
+      <li>Unlock extra views via referrals</li>
+    </ul>
+    <a href="/signup" class="aud-btn-secondary">Start Free</a>
+  </div>
+  <div class="aud-price-card featured">
+    <div class="aud-price-tier">Study Pack Unlock · Most Popular</div>
+    <div class="aud-price-amount"><span class="aud-anchor">₹499</span> ₹49</div>
+    <div class="aud-unit-reframe">90% cheaper than printed guides</div>
+    <div class="aud-price-note">One-time per pack · Free page-1 preview first</div>
+    <ul class="aud-list">
+      <li>Permanent access to full solved pack</li>
+      <li>Covers creator share &amp; zero ads inside</li>
+      <li>Works on mobile &amp; desktop</li>
+      <li>Supports coupon discounts</li>
+    </ul>
+    <a href="/pyq" class="aud-btn-primary">Browse Packs</a>
+  </div>
+  <div class="aud-price-card">
+    <div class="aud-price-tier">Semester Pass · Best Value</div>
+    <div class="aud-price-amount"><span class="aud-anchor">₹1,500</span> ₹149 <span style="font-size:15px; font-weight:400; color:var(--sk-glyph-gray-secondary);">/ sem</span></div>
+    <div class="aud-unit-reframe">Just ₹0.82 / day</div>
+    <div class="aud-price-note">Less than 1 chai a week · No auto-renewal</div>
+    <ul class="aud-list">
+      <li>Unlimited reading with zero cooldowns</li>
+      <li>Instant access across devices</li>
+      <li>Priority AI &amp; OCR study tools</li>
+      <li>Saves ₹1,350+ vs printed books</li>
+    </ul>
+    <a href="/payment" class="aud-btn-secondary">Get Semester Pass</a>
+  </div>
+</div>
+{% endblock %}

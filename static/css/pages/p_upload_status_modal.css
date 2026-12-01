@@ -43,7 +43,7 @@
 
 .upload-status-title {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.3px;
   color: #0f172a;
 }
@@ -74,7 +74,7 @@
   justify-content: center;
   cursor: pointer;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   transition: all 0.15s ease;
 }
 
@@ -120,7 +120,7 @@
 }
 
 .upload-status-name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.92rem;
   color: #1e293b;
   word-break: break-word;
@@ -133,7 +133,7 @@
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -262,7 +262,7 @@
   background: #f8fafc;
   color: #1e293b;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -386,7 +386,7 @@
 
 .utb-title {
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
@@ -396,7 +396,7 @@
 
 .utb-badge {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   background: rgba(255, 255, 255, 0.16);
   color: #38bdf8;
   padding: 0.12rem 0.45rem;
@@ -441,7 +441,7 @@
 
 .utb-percent {
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #cbd5e1;
   min-width: 34px;
   text-align: right;
@@ -457,7 +457,7 @@
 
 .utb-btn {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.32rem 0.75rem;
   border-radius: 999px;
   cursor: pointer;
@@ -494,7 +494,7 @@
   color: #ffffff;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 734px) {
   .upload-top-banner {
     border-radius: 16px;
     padding: 0.6rem 0.8rem;

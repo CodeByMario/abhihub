@@ -9,7 +9,7 @@
  * - Background sync
  */
 
-const CACHE_VERSION = 'v2.0.19';
+const CACHE_VERSION = 'v2.0.20';
 const CACHE_NAME = `abhihub-${CACHE_VERSION}`;
 const STATIC_CACHE = `abhihub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `abhihub-dynamic-${CACHE_VERSION}`;
@@ -197,6 +197,9 @@ const handleEncryptedFileFetch = handleEncryptedPdfFetch;
 // Core files to cache immediately on install
 const PRECACHE_URLS = [
   '/',
+  '/home',
+  '/pyq',
+  '/channels',
   '/dashboard',
   '/login',
   '/signup',
@@ -216,7 +219,10 @@ const PRECACHE_URLS = [
   '/static/screenshots/pc_screenshot_1.png',
   '/static/widget/template.json',
   '/static/widget/data.json',
-  // Core Stylesheets for Full Offline Rendering
+  // Apple Design System & Core Stylesheets
+  '/static/css/tokens.css?v=20261124_tokens',
+  '/static/css/apple-ds.css?v=20261128_ds2',
+  '/static/css/apple-card.css',
   '/static/css/tailwind.min.css',
   '/static/css/abhihub-select.css',
   '/static/css/overlay-system.css',
@@ -231,7 +237,11 @@ const PRECACHE_URLS = [
   '/static/css/pipeline/pwa-install.css',
   '/static/premium/css/style.css',
   '/static/css/app-shell-frame.css',
-  // Core Scripts for Offline Functionality & Layout
+  // Apple Design System & Core Scripts
+  '/static/js/breakpoints.js?v=20261124_bp',
+  '/static/js/utils.js?v=20261124_utils',
+  '/static/js/apple-ds.js?v=20261128_ds',
+  '/static/js/exam_paper_modal.js?v=20261129',
   '/static/js/app-shell.js',
   '/static/js/bridge.js',
   '/static/js/inline-handler-compat.js',
@@ -719,29 +729,20 @@ self.addEventListener('fetch', (event) => {
 async function handleImageRequest(request) {
   const cache = await caches.open(IMAGE_CACHE);
   const cachedResponse = await cache.match(request, { ignoreSearch: true });
+  if (cachedResponse) {
+    return cachedResponse;
+  }
 
-  // Start network fetch in background
-  const networkFetch = fetch(request).then(async (networkResponse) => {
+  try {
+    const networkResponse = await fetch(request);
     if (networkResponse.ok) {
       await cache.put(request, networkResponse.clone());
       await limitCacheSize(IMAGE_CACHE, MAX_IMAGE_CACHE_ITEMS);
     }
     return networkResponse;
-  }).catch(() => null);
-
-  // Return cached immediately if available
-  if (cachedResponse) {
-    return cachedResponse;
+  } catch {
+    return new Response('', { status: 404, statusText: 'Image not found' });
   }
-
-  // Wait for network if no cache
-  const response = await networkFetch;
-  if (response) {
-    return response;
-  }
-
-  // Return placeholder for failed image loads
-  return new Response('', { status: 404, statusText: 'Image not found' });
 }
 
 /**
@@ -1034,19 +1035,24 @@ async function getUnifiedOfflineResponse() {
         window.location.href = '/dashboard';
       }
     }
+    let _onlineReloading = false;
+    let _onlineTimer = null;
     function onOnlineDetected() {
+      if (_onlineReloading) return;
+      _onlineReloading = true;
+      if (_onlineTimer) { clearInterval(_onlineTimer); _onlineTimer = null; }
       const toast = document.getElementById('onlineToast');
       if (toast) toast.style.display = 'block';
       setTimeout(() => { window.location.reload(); }, 1200);
     }
     window.addEventListener('online', onOnlineDetected);
-    setInterval(() => {
-      if (navigator.onLine) {
+    _onlineTimer = setInterval(() => {
+      if (navigator.onLine && !document.hidden) {
         fetch('/static/manifest.json', { method: 'HEAD', cache: 'no-store' })
           .then(r => { if (r.ok) onOnlineDetected(); })
           .catch(() => {});
       }
-    }, 4000);
+    }, 30000);
   </script>
 </body>
 </html>`,
@@ -1069,26 +1075,35 @@ async function handleNavigationRequest(request) {
     } catch (_) {}
   }
 
-  // Kick off network refresh in background
-  const networkFetch = fetch(request).then(async (networkResponse) => {
-    if (networkResponse.ok) {
-      const dynamicCache = await caches.open(DYNAMIC_CACHE);
-      await dynamicCache.put(request, networkResponse.clone());
-    }
-    return networkResponse;
-  }).catch(() => null);
-
-  // Serve cached immediately if available (instant load)
+  // Serve cached immediately if available; skip background refresh if < 5 min old
   if (cachedResponse) {
-    // Safety: don't serve HTML for non-HTML requests
     const cachedType = cachedResponse.headers.get('Content-Type') || '';
     if (cachedType.includes('text/html')) {
+      const dateHeader = cachedResponse.headers.get('Date');
+      const ageMs = dateHeader ? (Date.now() - new Date(dateHeader).getTime()) : Infinity;
+      if (ageMs >= 0 && ageMs < 300000) {
+        return cachedResponse;
+      }
+      fetch(request).then(async (networkResponse) => {
+        const cc = networkResponse.headers.get('Cache-Control') || '';
+        if (networkResponse.ok && !cc.includes('no-store')) {
+          const dynamicCache = await caches.open(DYNAMIC_CACHE);
+          await dynamicCache.put(request, networkResponse.clone());
+        }
+      }).catch(() => null);
       return cachedResponse;
     }
   }
 
   // No cache — wait for network
-  const networkResponse = await networkFetch;
+  const networkResponse = await fetch(request).then(async (res) => {
+    const cc = res.headers.get('Cache-Control') || '';
+    if (res.ok && !cc.includes('no-store')) {
+      const dynamicCache = await caches.open(DYNAMIC_CACHE);
+      await dynamicCache.put(request, res.clone());
+    }
+    return res;
+  }).catch(() => null);
   if (networkResponse) return networkResponse;
 
   // Fully offline fallback — unified single offline page
@@ -1147,36 +1162,37 @@ async function handleNetworkFirstRequest(request) {
 async function handleStandardRequest(request) {
   const url = new URL(request.url);
 
-  // Determine which cache to use
-  const cacheName = isCacheableUrl(url) ? DYNAMIC_CACHE : STATIC_CACHE;
+  if (!isCacheableUrl(url)) {
+    return fetch(request);
+  }
+
+  const isStaticAsset = url.pathname.startsWith('/static/');
+  const cacheName = isStaticAsset ? STATIC_CACHE : DYNAMIC_CACHE;
   const cache = await caches.open(cacheName);
   const cachedResponse = await cache.match(request);
 
-  // Safety: verify cached response content type matches expected type
   if (cachedResponse) {
     const cachedType = cachedResponse.headers.get('Content-Type') || '';
     const isJsOrCss = url.pathname.endsWith('.js') || url.pathname.endsWith('.css');
     if (isJsOrCss && cachedType.includes('text/html')) {
-      // Don't serve HTML for JS/CSS requests — delete bad cache and fetch fresh
       await cache.delete(request);
       return fetch(request);
-    } else {
-      // Start background fetch
-      const fetchPromise = fetch(request).then(async (networkResponse) => {
-        if (networkResponse.ok && isCacheableUrl(url)) {
-          await cache.put(request, networkResponse.clone());
-          await limitCacheSize(cacheName, MAX_DYNAMIC_CACHE_ITEMS);
-        }
-        return networkResponse;
-      }).catch(() => null);
-
-      // If this is a non-cacheable request (e.g. /api/view-doc/), always go network
-      if (!isCacheableUrl(url)) {
-        return fetch(request);
-      }
-
-      return cachedResponse;
     }
+
+    // Versioned static assets (?v=) or fresh static assets (< 1h) need zero background fetch
+    const dateHeader = cachedResponse.headers.get('Date');
+    const ageMs = dateHeader ? (Date.now() - new Date(dateHeader).getTime()) : Infinity;
+    const isFreshStatic = isStaticAsset && (url.searchParams.has('v') || (ageMs >= 0 && ageMs < 3600000));
+    if (!isFreshStatic) {
+      fetch(request).then(async (networkResponse) => {
+        if (networkResponse.ok) {
+          await cache.put(request, networkResponse.clone());
+          if (!isStaticAsset) await limitCacheSize(cacheName, MAX_DYNAMIC_CACHE_ITEMS);
+        }
+      }).catch(() => null);
+    }
+
+    return cachedResponse;
   }
 
   // Start background fetch

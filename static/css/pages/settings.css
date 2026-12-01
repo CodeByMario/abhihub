@@ -95,13 +95,13 @@
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
   flex-shrink: 0;
 }
 .st-hero-titles h1 {
   font-size: 1.65rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--st-text-main);
   margin: 0 0 0.25rem;
@@ -170,7 +170,7 @@
 .st-nav-item.active {
   background: var(--st-sky-tint);
   color: var(--st-navy);
-  font-weight: 700;
+  font-weight: 600;
 }
 .st-nav-squircle {
   width: 28px;
@@ -227,7 +227,7 @@
 }
 .st-card h2 {
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--st-text-main);
   margin: 0 0 1.25rem;
@@ -247,7 +247,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
@@ -304,7 +304,7 @@
 }
 .st-stat-value {
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--st-navy);
   background: var(--st-sky-tint);
   padding: 0.25rem 0.75rem;
@@ -336,7 +336,7 @@
 .st-segmented-btn.active {
   background: var(--st-surface);
   color: var(--st-navy);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: var(--st-shadow-sm);
 }
 
@@ -511,7 +511,7 @@ input:checked + .st-slide:before {
   transform: translateY(0);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 734px) {
   .st-grid {
     grid-template-columns: 1fr;
     gap: 1rem;
@@ -598,7 +598,7 @@ input:checked + .st-slide:before {
 }
 .st-credit-hero-num {
   font-size: clamp(2.5rem, 5vw, 3.25rem);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.035em;
   color: var(--st-text-main);
@@ -624,14 +624,14 @@ input:checked + .st-slide:before {
 }
 .st-credit-meter-title {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--st-text-muted);
 }
 .st-credit-meter-cost {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--st-text-main);
   margin-top: 0.25rem;
 }
@@ -664,7 +664,7 @@ input:checked + .st-slide:before {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.875rem;
   flex-shrink: 0;
 }
@@ -679,7 +679,7 @@ input:checked + .st-slide:before {
 }
 .st-ledger-title {
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--st-text-main);
   white-space: nowrap;
   overflow: hidden;
@@ -700,7 +700,7 @@ input:checked + .st-slide:before {
 }
 .st-ledger-delta {
   font-size: 0.925rem;
-  font-weight: 800;
+  font-weight: 600;
   text-align: right;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;

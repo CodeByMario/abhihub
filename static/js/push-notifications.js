@@ -85,8 +85,8 @@
     function registerServiceWorker() {
         if (_swReg) return Promise.resolve(_swReg);
         if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-        return navigator.serviceWorker.register('/sw.js', {
-            scope: '/'
+        return navigator.serviceWorker.getRegistration('/').then(function (existing) {
+            return existing || navigator.serviceWorker.register('/sw.js', { scope: '/' });
         }).then(function (reg) {
             _swReg = reg;
             return navigator.serviceWorker.ready.then(function (readyReg) {

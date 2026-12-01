@@ -1,342 +1,317 @@
 {% set hide_popups = true %}
 {% extends 'p_struct.html' %}
-{% block title %}Secure Payment - AbhiHub{% endblock %}
+{% block title %}Checkout - AbhiHub{% endblock %}
 {% block content %}
 <style>
-  /* Ensure bottom navigation bar never obscures the checkout pay button */
-  .navbar--bottom,
-  .bottom-nav,
-  #shellBottomNav,
-  .site-footer,
-  .app-footer {
-    display: none !important;
+  .navbar--bottom, .bottom-nav, #shellBottomNav, .site-footer, .app-footer { display: none !important; }
+  .pay-wrap {
+    max-width: 480px;
+    margin: 40px auto 64px;
+    padding: 0 16px;
   }
-  body {
-    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)) !important;
+  .pay-card {
+    padding: 28px;
+    box-shadow: var(--sk-tile-box-shadow);
   }
-  @media (max-width: 640px) {
-    .payment-page-container {
-      margin: 1rem auto 4.5rem !important;
-      padding: 0 0.85rem !important;
-    }
+  .pay-head {
+    text-align: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    margin-bottom: 20px;
+  }
+  .pay-amount {
+    font-family: var(--sk-font-display);
+    font-size: 40px;
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--sk-headline-text-color);
+    margin: 8px 0;
+  }
+  .pay-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--sk-glyph-gray-secondary);
+    background: var(--sk-fill-tertiary);
+    padding: 4px 10px;
+    border-radius: var(--sk-button-border-radius);
+  }
+  .pay-timer strong { color: var(--sk-body-text-color); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pay-status {
+    display: none;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.4286;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill-tertiary);
+    color: var(--sk-body-text-color);
+  }
+  .pay-status.is-error { border-color: var(--sk-glyph-red); color: var(--sk-glyph-red); }
+  .pay-status.is-success { border-color: var(--sk-glyph-green); color: var(--sk-glyph-green); }
+  .pay-box {
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .pay-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    padding: 4px 0;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .pay-row strong { color: var(--sk-body-text-color); font-weight: 600; }
+  .pay-row-total {
+    border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    margin-top: 8px;
+    padding-top: 10px;
+    font-size: 15px;
+    color: var(--sk-body-text-color);
+  }
+  .pay-field { margin-bottom: 10px; }
+  .pay-field:last-child { margin-bottom: 0; }
+  .pay-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sk-glyph-gray-secondary);
+    margin-bottom: 4px;
+  }
+  .pay-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--sk-fill-gray-tertiary);
+    border-radius: 8px;
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    font: 400 15px/1.4 var(--sk-font-text);
+    box-sizing: border-box;
+    outline: 0;
+  }
+  .pay-field input[readonly] {
+    background: var(--sk-fill-secondary);
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .pay-field input:focus-visible {
+    outline: 2px solid var(--sk-focus-color);
+    outline-offset: 1px;
+  }
+  .pay-foot {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  @media (max-width: 734px) {
+    .pay-wrap { margin: 20px auto 48px; }
+    .pay-card { padding: 20px; }
+    .pay-amount { font-size: 32px; }
   }
 </style>
-<div class="payment-page-container" style="max-width:500px;margin:2rem auto 4.5rem;padding:0 1rem;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-    <div style="background:#ffffff;border-radius:24px;border:1.5px solid #e2e8f0;box-shadow:0 12px 35px -8px rgba(0,0,0,0.08);overflow:hidden;">
-        
-        <!-- Official Razorpay Checkout Header -->
-        <div style="background:linear-gradient(135deg,#0c2340,#1d4ed8);padding:1.6rem 1.5rem 1.75rem;color:#ffffff;text-align:center;position:relative;">
-            <div style="display:inline-flex;align-items:center;gap:0.4rem;background:rgba(255,255,255,0.18);padding:0.25rem 0.8rem;border-radius:999px;font-size:0.75rem;font-weight:700;letter-spacing:0.02em;margin-bottom:0.75rem;backdrop-filter:blur(4px);">
-                🛡️ RAZORPAY SECURE GATEWAY
-            </div>
-            <h1 style="font-size:1.35rem;margin:0 0 0.35rem;font-weight:700;letter-spacing:-0.02em;">AbhiHub Checkout</h1>
-            <div style="font-size:2.35rem;font-weight:800;letter-spacing:-0.03em;margin:0.25rem 0;">₹{{ amount }}</div>
-            
-            <!-- 10-Minute Expiration Timer -->
-            <div id="timerContainer" style="display:inline-flex;align-items:center;gap:0.4rem;background:rgba(0,0,0,0.22);padding:0.35rem 0.85rem;border-radius:12px;font-size:0.82rem;font-weight:600;margin-top:0.4rem;">
-                <span>⏱️ Session expires in:</span>
-                <span id="countdown" style="font-family:monospace;font-size:0.95rem;color:#fde047;font-weight:700;">10:00</span>
-            </div>
+
+<div class="sk-page">
+  <div class="pay-wrap">
+    <div class="sk-card pay-card">
+      <div class="pay-head">
+        <div class="sk-badge" style="color: var(--sk-body-link-color); margin-bottom: 4px;">Razorpay Checkout</div>
+        <h1 class="typography-feature-card-headline" style="margin: 0 0 4px;">
+          {% if doc_info %}{{ doc_info.title }}
+          {% elif 'Credits' in purpose or 'Views' in purpose or 'pack=' in purpose %}Study Pass Credits
+          {% elif 'Tea' in purpose or 'Support' in purpose or 'Chai' in purpose %}Community Support
+          {% else %}{{ purpose }}{% endif %}
+        </h1>
+        <div class="pay-amount">₹{{ amount }}</div>
+        <div id="timerContainer" class="pay-timer">
+          <span>Session expires in</span>
+          <strong id="countdown">10:00</strong>
         </div>
+      </div>
 
-        <div style="padding:1.35rem 1.5rem 1.75rem;">
-            <!-- Status Alert Box -->
-            <div id="statusBox" style="display:none;padding:0.85rem;border-radius:12px;margin-bottom:1.25rem;font-size:0.86rem;text-align:center;line-height:1.4;"></div>
+      <div id="statusBox" class="pay-status" role="status" aria-live="polite"></div>
 
-            <!-- Order / Document Info Card -->
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:1rem 1.15rem;margin-bottom:1.35rem;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.6rem;">
-                    <span style="font-size:0.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Order Reference</span>
-                    <span style="font-size:0.75rem;color:#475569;background:#e2e8f0;padding:0.15rem 0.5rem;border-radius:6px;font-family:monospace;">#{{ order_id }}</span>
-                </div>
-
-                {% if doc_info %}
-                <div style="display:flex;gap:0.85rem;align-items:flex-start;">
-                    <div style="width:42px;height:42px;border-radius:10px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">
-                        📄
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <h2 style="font-size:0.95rem;font-weight:700;color:#0f172a;margin:0 0 0.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ doc_info.title }}">
-                            {{ doc_info.title }}
-                        </h2>
-                        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;font-size:0.75rem;color:#475569;">
-                            {% if doc_info.subject and doc_info.subject.name %}
-                            <span style="background:#e0f2fe;color:#0369a1;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;">{{ doc_info.subject.name }}</span>
-                            {% endif %}
-                            {% if doc_info.file_type %}
-                            <span style="background:#f1f5f9;color:#334155;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;">{{ doc_info.file_type | upper }}</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                {% elif 'Credits' in purpose or 'Views' in purpose or 'pack=' in purpose %}
-                <div style="display:flex;gap:0.85rem;align-items:flex-start;">
-                    <div style="width:42px;height:42px;border-radius:10px;background:#f0fdf4;color:#15803d;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">
-                        ⚡
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <h2 style="font-size:0.95rem;font-weight:700;color:#0f172a;margin:0 0 0.25rem;">
-                            Study Pass / View Credits Pack
-                        </h2>
-                        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;font-size:0.75rem;color:#475569;">
-                            <span style="background:#dcfce7;color:#15803d;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;">{{ purpose.replace('-', ' ') }}</span>
-                            <span style="background:#f1f5f9;color:#334155;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;">Instant Quota Unlock</span>
-                        </div>
-                    </div>
-                </div>
-                {% elif 'Tea' in purpose or 'Support' in purpose or 'Chai' in purpose %}
-                <div style="display:flex;gap:0.85rem;align-items:flex-start;">
-                    <div style="width:42px;height:42px;border-radius:10px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">
-                        ☕
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <h2 style="font-size:0.95rem;font-weight:700;color:#0f172a;margin:0 0 0.25rem;">
-                            Community Chai Support
-                        </h2>
-                        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;font-size:0.75rem;color:#475569;">
-                            <span style="background:#ffedd5;color:#c2410c;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;">Wall of Supporters</span>
-                            <span style="background:#f1f5f9;color:#334155;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;">Server Contribution</span>
-                        </div>
-                    </div>
-                </div>
-                {% else %}
-                <div style="font-size:0.95rem;font-weight:700;color:#1e293b;">{{ purpose }}</div>
-                {% endif %}
-
-
-                <!-- Invoice Breakdown -->
-                <div style="border-top:1px dashed #cbd5e1;margin-top:0.85rem;padding-top:0.75rem;display:flex;flex-direction:column;gap:0.35rem;font-size:0.82rem;color:#64748b;">
-                    <div style="display:flex;justify-content:space-between;">
-                        <span>App Name:</span>
-                        <strong style="color:#0f172a;">{{ app_name|default('AbhiHub') }}</strong>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;">
-                        <span>App ID:</span>
-                        <span style="color:#475569;font-family:monospace;font-size:0.76rem;">{{ app_id|default('com.abhihub.app') }}</span>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;">
-                        <span>Invoice ID:</span>
-                        <strong id="invoiceIdDisplay" style="color:#0f172a;font-family:monospace;">#{{ invoice_id }}</strong>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;">
-                        <span>Date:</span>
-                        <strong style="color:#1e293b;">{{ purchase_date }}</strong>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;">
-                        <span>Payment Mode:</span>
-                        <span style="color:#1d4ed8;font-weight:700;">UPI / Cards / NetBanking</span>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:0.45rem;font-size:0.9rem;">
-                        <span style="color:#0f172a;font-weight:700;">Total Amount:</span>
-                        <strong style="color:#1d4ed8;font-weight:800;font-size:1.15rem;">₹{{ amount }}</strong>
-                    </div>
-                </div>
-            </div>
-
-            <!-- User Verified Contact Information -->
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:0.9rem 1rem;margin-bottom:1.25rem;font-size:0.82rem;">
-                <div style="font-weight:700;color:#1e293b;margin-bottom:0.6rem;display:flex;align-items:center;justify-content:space-between;">
-                    <span style="display:flex;align-items:center;gap:0.35rem;">👤 Customer Details</span>
-                    <span style="font-size:0.72rem;color:#16a34a;background:#dcfce7;padding:0.15rem 0.5rem;border-radius:999px;font-weight:700;">Verified Account</span>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:0.5rem;">
-                    <div>
-                        <label style="color:#64748b;font-size:0.75rem;font-weight:600;display:block;margin-bottom:0.2rem;">Account Email</label>
-                        <input type="email" id="payerEmail" value="{{ user_email }}" readonly
-                               style="width:100%;padding:0.45rem 0.65rem;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;color:#334155;font-size:0.85rem;box-sizing:border-box;">
-                    </div>
-                    <div>
-                        <label style="color:#64748b;font-size:0.75rem;font-weight:600;display:block;margin-bottom:0.2rem;">Mobile Number (for SMS & payment confirmation)</label>
-                        <input type="tel" id="payerPhone" value="{{ user_phone }}" placeholder="Enter 10-digit mobile number" maxlength="10"
-                               style="width:100%;padding:0.45rem 0.65rem;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#0f172a;font-size:0.85rem;box-sizing:border-box;">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Single Official Razorpay Payment Button -->
-            <button id="mainPayBtn" type="button"
-                    style="width:100%;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0c2340,#1d4ed8);color:#ffffff;padding:1.05rem 1.25rem;border-radius:16px;box-shadow:0 8px 24px -4px rgba(29,78,216,0.35);font-weight:700;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;">
-                <span style="font-size:1.08rem;display:flex;align-items:center;gap:0.45rem;">
-                    ⚡ Pay ₹{{ amount }} Securely
-                </span>
-                <span style="font-size:0.75rem;font-weight:500;opacity:0.9;margin-top:0.3rem;">
-                    Razorpay Standard Checkout (UPI, Card, NetBanking)
-                </span>
-            </button>
-
-            <!-- Razorpay Badge -->
-            <div style="margin-top:1.5rem;text-align:center;">
-                <div style="display:inline-flex;align-items:center;gap:0.4rem;background:#eff6ff;color:#1d4ed8;padding:0.4rem 1rem;border-radius:10px;font-size:0.82rem;font-weight:700;">
-                    <span>🛡️ Powered Exclusively by Razorpay</span>
-                </div>
-            </div>
-
-            <!-- Security Footnote -->
-            <div style="display:flex;justify-content:space-around;align-items:center;margin-top:1.5rem;padding-top:1.15rem;border-top:1px solid #f1f5f9;font-size:0.72rem;color:#64748b;">
-                <span style="display:flex;align-items:center;gap:0.3rem;">🛡️ PCI-DSS Level 1</span>
-                <span style="display:flex;align-items:center;gap:0.3rem;">⚡ Instant Unlock</span>
-                <span style="display:flex;align-items:center;gap:0.3rem;">🔒 256-Bit SSL</span>
-            </div>
-
+      <div class="pay-box">
+        {% if doc_info and (doc_info.subject or doc_info.file_type) %}
+        <div class="pay-row">
+          <span>Resource</span>
+          <strong>{{ doc_info.subject.name if doc_info.subject else '' }}{% if doc_info.subject and doc_info.file_type %} · {% endif %}{{ (doc_info.file_type or '')|upper }}</strong>
         </div>
+        {% endif %}
+        <div class="pay-row">
+          <span>Order</span>
+          <strong>#{{ order_id }}</strong>
+        </div>
+        <div class="pay-row">
+          <span>Invoice</span>
+          <strong id="invoiceIdDisplay">#{{ invoice_id }}</strong>
+        </div>
+        <div class="pay-row">
+          <span>Date</span>
+          <strong>{{ purchase_date }}</strong>
+        </div>
+        <div class="pay-row pay-row-total">
+          <span>Total</span>
+          <strong>₹{{ amount }}</strong>
+        </div>
+      </div>
+
+      <div class="pay-box">
+        <div class="pay-field">
+          <label for="payerEmail">Account Email</label>
+          <input type="email" id="payerEmail" value="{{ user_email }}" readonly>
+        </div>
+        <div class="pay-field">
+          <label for="payerPhone">Mobile Number (for receipt)</label>
+          <input type="tel" id="payerPhone" value="{{ user_phone }}" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric">
+        </div>
+      </div>
+
+      <button id="mainPayBtn" type="button" class="button button-elevated button-block">
+        Pay ₹{{ amount }}
+      </button>
+
+      <div class="pay-foot">
+        UPI, Cards, and NetBanking · Processed by Razorpay
+      </div>
     </div>
 
-    <!-- Return to Dashboard link -->
-    <div style="text-align:center;margin-top:1.25rem;">
-        <a href="/dashboard" style="color:#64748b;font-size:0.85rem;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:0.35rem;">
-            ← Cancel and Return to Dashboard
-        </a>
+    <div style="text-align: center; margin-top: 16px;">
+      <a href="{{ '/resources/' ~ doc_id if doc_id else '/home' }}" class="link" style="font-size: 14px; font-weight: 600;">
+        Cancel and return
+      </a>
     </div>
+  </div>
 </div>
 
-<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer onerror="if(typeof setStatus==='function'){setStatus('Unable to reach Razorpay. Check your connection or ad-blocker and refresh.', 'error');}"></script>
 <script>
-(function() {
+(function () {
+  try {
+    if (window.parent && window.parent !== window) {
+      var shellBottom = window.parent.document.getElementById('shellBottomNav');
+      if (shellBottom) shellBottom.style.display = 'none';
+    }
+  } catch (e) {}
+
+  var orderId = {{ order_id | tojson }};
+  var amount = {{ amount | tojson }};
+  var purpose = {{ purpose | tojson }};
+  var docId = {{ (doc_id or '') | tojson }};
+
+  var statusBox = document.getElementById('statusBox');
+  var mainPayBtn = document.getElementById('mainPayBtn');
+  var countdownEl = document.getElementById('countdown');
+
+  window.setStatus = function (msg, type) {
+    statusBox.style.display = 'block';
+    statusBox.className = 'pay-status' + (type === 'error' ? ' is-error' : (type === 'success' ? ' is-success' : ''));
+    statusBox.innerHTML = msg;
+  };
+
+  var totalSeconds = 600;
+  var timerInterval = setInterval(function () {
+    totalSeconds--;
+    if (totalSeconds <= 0) {
+      clearInterval(timerInterval);
+      countdownEl.textContent = '00:00';
+      mainPayBtn.disabled = true;
+      window.setStatus('Session expired. Refresh the page to start a new checkout.', 'error');
+      return;
+    }
+    var m = Math.floor(totalSeconds / 60), s = totalSeconds % 60;
+    countdownEl.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }, 1000);
+
+  mainPayBtn.addEventListener('click', async function () {
+    if (typeof Razorpay === 'undefined') {
+      window.setStatus('Payment gateway unavailable. Check your connection and <a href="javascript:location.reload()" class="link-inline">refresh</a>.', 'error');
+      return;
+    }
+
+    var phoneVal = (document.getElementById('payerPhone')?.value || '').trim();
+    if (phoneVal && !/^\d{10}$/.test(phoneVal)) {
+      window.setStatus('Enter a valid 10-digit mobile number.', 'error');
+      return;
+    }
+
+    var origText = mainPayBtn.textContent;
+    mainPayBtn.disabled = true;
+    mainPayBtn.textContent = 'Initializing Razorpay…';
+    window.setStatus('Connecting to Razorpay…', 'info');
+
     try {
-        if (window.parent && window.parent !== window) {
-            var shellBottom = window.parent.document.getElementById('shellBottomNav');
-            if (shellBottom) shellBottom.style.display = 'none';
-        }
-    } catch(e) {}
-    var orderId = {{ order_id | tojson }};
-    var amount = {{ amount | tojson }};
-    var purpose = {{ purpose | tojson }};
-    var docId = {{ (doc_id or '') | tojson }};
+      const initRes = await fetch('/api/payment/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ doc_id: docId, amount: amount, purpose: purpose, order_id: orderId, phone: phoneVal })
+      });
+      const initData = await initRes.json();
+      if (!initData.success || !initData.order_id) {
+        mainPayBtn.disabled = false;
+        mainPayBtn.textContent = origText;
+        window.setStatus(initData.error || 'Failed to create payment order.', 'error');
+        return;
+      }
 
-    var statusBox = document.getElementById('statusBox');
-    var mainPayBtn = document.getElementById('mainPayBtn');
-    var countdownEl = document.getElementById('countdown');
-
-    function setStatus(msg, type) {
-        statusBox.style.display = 'block';
-        if (type === 'error') {
-            statusBox.style.background = '#fef2f2';
-            statusBox.style.color = '#991b1b';
-            statusBox.style.border = '1px solid #fecaca';
-        } else if (type === 'success') {
-            statusBox.style.background = '#f0fdf4';
-            statusBox.style.color = '#166534';
-            statusBox.style.border = '1px solid #bbf7d0';
-        } else {
-            statusBox.style.background = '#eff6ff';
-            statusBox.style.color = '#1e40af';
-            statusBox.style.border = '1px solid #bfdbfe';
-        }
-        statusBox.innerHTML = msg;
-    }
-
-    var totalSeconds = 600;
-    var timerInterval = setInterval(function() {
-        totalSeconds--;
-        if (totalSeconds <= 0) {
-            clearInterval(timerInterval);
-            countdownEl.textContent = '00:00';
-            mainPayBtn.disabled = true;
-            mainPayBtn.style.opacity = '0.5';
-            mainPayBtn.style.cursor = 'not-allowed';
-            setStatus('⚠️ <strong>Session Expired:</strong> This payment session has expired. Please refresh the page.', 'error');
-            return;
-        }
-        var m = Math.floor(totalSeconds / 60);
-        var s = totalSeconds % 60;
-        countdownEl.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-    }, 1000);
-
-    async function startPayment() {
-        if (typeof Razorpay === 'undefined') {
-            setStatus('⏳ Loading Razorpay checkout library... Please try again in a moment.', 'info');
-            return;
-        }
-
-        var phoneInput = document.getElementById('payerPhone');
-        var phoneVal = phoneInput ? phoneInput.value.trim() : '';
-        if (phoneVal && !/^\d{10}$/.test(phoneVal)) {
-            setStatus('⚠️ Please enter a valid 10-digit mobile number.', 'error');
-            return;
-        }
-
-        var origHtml = mainPayBtn.innerHTML;
-        mainPayBtn.disabled = true;
-        mainPayBtn.innerHTML = '<span style="font-size:1.05rem;">⏳ Initializing Razorpay...</span>';
-        setStatus('🔒 Connecting to secure payment gateway...', 'info');
-
-        try {
-            const initRes = await fetch('/api/payment/initiate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    doc_id: docId,
-                    amount: amount,
-                    purpose: purpose,
-                    order_id: orderId,
-                    phone: phoneVal
-                })
+      var rzp = new Razorpay({
+        key: initData.key_id,
+        amount: initData.amount,
+        currency: initData.currency || 'INR',
+        name: 'AbhiHub',
+        description: purpose || 'Document Access',
+        order_id: initData.order_id,
+        prefill: initData.prefill || {},
+        theme: { color: '#0071e3' },
+        handler: async function (response) {
+          window.setStatus('Verifying payment…', 'info');
+          try {
+            const verifyRes = await fetch('/api/payment/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              })
             });
-            const initData = await initRes.json();
-            if (!initData.success || !initData.order_id) {
-                mainPayBtn.disabled = false;
-                mainPayBtn.innerHTML = origHtml;
-                setStatus('❌ ' + (initData.error || 'Failed to create payment order.'), 'error');
-                return;
+            const result = await verifyRes.json();
+            if (result.success && result.redirect_url) {
+              window.location.href = result.redirect_url;
+            } else {
+              window.setStatus('Payment received (ID: ' + response.razorpay_payment_id + '). Verification is processing.', 'info');
             }
-
-            var options = {
-                key: initData.key_id,
-                amount: initData.amount,
-                currency: initData.currency || 'INR',
-                name: 'AbhiHub',
-                description: purpose || 'Document Access',
-                order_id: initData.order_id,
-                prefill: initData.prefill || {},
-                theme: { color: '#1d4ed8' },
-                handler: async function (response) {
-                    setStatus('🔒 Verifying payment signature...', 'info');
-                    try {
-                        const verifyRes = await fetch('/api/payment/verify', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                razorpay_order_id: response.razorpay_order_id,
-                                razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_signature: response.razorpay_signature
-                            })
-                        });
-                        const result = await verifyRes.json();
-                        if (result.success && result.redirect_url) {
-                            window.location.href = result.redirect_url;
-                        } else {
-                            setStatus('Payment received (ID: ' + response.razorpay_payment_id + '). Verification is processing.', 'info');
-                        }
-                    } catch (err) {
-                        setStatus('Network error confirming payment. Payment ID: ' + response.razorpay_payment_id, 'error');
-                    }
-                },
-                modal: {
-                    ondismiss: function () {
-                        mainPayBtn.disabled = false;
-                        mainPayBtn.innerHTML = origHtml;
-                        setStatus('Payment was closed. You can click to retry.', 'info');
-                    }
-                }
-            };
-
-            var rzp = new Razorpay(options);
-            rzp.on('payment.failed', function (response) {
-                mainPayBtn.disabled = false;
-                mainPayBtn.innerHTML = origHtml;
-                var errDetail = (response.error && response.error.description) ? response.error.description : 'Payment failed.';
-                setStatus('❌ ' + errDetail, 'error');
-            });
-            rzp.open();
-        } catch (err) {
+          } catch (err) {
+            window.setStatus('Network error confirming payment. Payment ID: ' + response.razorpay_payment_id, 'error');
+          }
+        },
+        modal: {
+          ondismiss: function () {
             mainPayBtn.disabled = false;
-            mainPayBtn.innerHTML = origHtml;
-            setStatus('❌ Network error while initiating payment.', 'error');
+            mainPayBtn.textContent = origText;
+            window.setStatus('Checkout closed. Click Pay to retry.', 'info');
+          }
         }
-    }
+      });
 
-    mainPayBtn.addEventListener('click', startPayment);
+      rzp.on('payment.failed', function (response) {
+        mainPayBtn.disabled = false;
+        mainPayBtn.textContent = origText;
+        window.setStatus((response.error && response.error.description) || 'Payment failed.', 'error');
+      });
+      rzp.open();
+    } catch (err) {
+      mainPayBtn.disabled = false;
+      mainPayBtn.textContent = origText;
+      window.setStatus('Network error while initiating payment.', 'error');
+    }
+  });
 })();
 </script>
-
 {% endblock %}

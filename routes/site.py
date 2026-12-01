@@ -89,7 +89,11 @@ def careers():
 @sitemap_page()
 def contact():
     """Contact page"""
-    return render_template('contact.html', og_image=url_for('seo.og_image_page', page_name='contact', _external=True))
+    return render_template(
+        'contact.html',
+        TURNSTILE_SITEKEY=os.getenv('TURNSTILE_SITEKEY', ''),
+        og_image=url_for('seo.og_image_page', page_name='contact', _external=True),
+    )
 
 
 @site_bp.route('/support')
@@ -100,12 +104,58 @@ def support():
 
 
 
+_AUDIENCE_TEMPLATES = {
+    'student': 'site/landing_student.html',
+    'students': 'site/landing_student.html',
+    'coaching': 'site/landing_coaching.html',
+    'college': 'site/landing_college.html',
+    'colleges': 'site/landing_college.html',
+    'developer': 'site/landing_developer.html',
+    'developers': 'site/landing_developer.html',
+}
+
+
+_AUDIENCE_CANONICAL = {
+    'student': 'students',
+    'students': 'students',
+    'coaching': 'coaching',
+    'college': 'college',
+    'colleges': 'college',
+    'developer': 'developers',
+    'developers': 'developers',
+}
+
+
+@site_bp.route('/for/<audience>')
+def audience_landing(audience):
+    slug = (audience or '').strip().lower()
+    tpl = _AUDIENCE_TEMPLATES.get(slug)
+    if not tpl:
+        return redirect(url_for('site.features'))
+    canonical_slug = _AUDIENCE_CANONICAL[slug]
+    if slug != canonical_slug:
+        return redirect(url_for('site.audience_landing', audience=canonical_slug), code=301)
+    return render_template(
+        tpl,
+        canonical_url=url_for('site.audience_landing', audience=canonical_slug, _external=True),
+        og_image=url_for('seo.og_image_home', _external=True),
+    )
+
+
 @site_bp.route('/')
 @sitemap_page(priority="1.00", changefreq="daily")
 def features():
     """Root route - public landing page with crawlable university, subject, and resource hubs"""
+    audience = (request.args.get('audience') or '').strip().lower()
+    if audience in _AUDIENCE_TEMPLATES:
+        canonical_slug = _AUDIENCE_CANONICAL[audience]
+        return render_template(
+            _AUDIENCE_TEMPLATES[audience],
+            canonical_url=url_for('site.audience_landing', audience=canonical_slug, _external=True),
+            og_image=url_for('seo.og_image_home', _external=True),
+        )
     import logging
-    from methods.supabase_helper import get_colleges_with_document_counts, get_all_branches, init_supabase
+    from methods.supabase_helper import get_colleges_with_document_counts, get_all_branches, get_departments_by_college, init_supabase
     from routes.seo import slugify
     from data.pricing import extract_document_pricing
     from cache_manager import get_cache
@@ -124,6 +174,12 @@ def features():
         return populated
 
     colleges = cache.get_cached('landing:colleges_with_docs', ttl=600, fetcher=_fetch_colleges_with_docs) or []
+    top_colleges = colleges[:10]
+    for c in top_colleges:
+        cid = c.get('id')
+        if cid and 'departments' not in c:
+            depts_res = get_departments_by_college(str(cid))
+            c['departments'] = depts_res.get('data', []) if depts_res.get('success') else []
         
     branches_res = get_all_branches()
     branches = branches_res.get('data', []) if branches_res.get('success') else []
@@ -156,13 +212,14 @@ def features():
 
     return render_template(
         'site/landing.html',
-        colleges=colleges[:10],
+        colleges=top_colleges,
         branches=branches[:8],
         recent_docs=recent_docs,
-        seo_title="AbhiHub - Engineering PYQs, Notes & Practicals",
-        seo_description="AbhiHub is a student-powered academic platform providing engineering previous year question papers, handwritten notes, practicals and college-specific study resources.",
-        og_title="AbhiHub - Engineering PYQs, Notes & Practicals",
-        og_description="AbhiHub is a student-powered academic platform providing engineering previous year question papers, handwritten notes, practicals and college-specific study resources.",
+        seo_title="AbhiHub — PYQs, Notes & Study Platform for Students, Colleges & Coaching",
+        seo_description="AbhiHub is an academic platform for students, colleges, coaching institutes, and developers. Access verified engineering PYQs, handwritten notes, practicals, and protected study material.",
+        seo_keywords="AbhiHub, engineering PYQs, previous year question papers, college notes, engineering practicals, coaching study material, protected PDF notes, semester exam preparation, student developer platform",
+        og_title="AbhiHub — PYQs, Notes & Study Platform for Students, Colleges & Coaching",
+        og_description="Verified engineering PYQs, handwritten notes, lab practicals, and protected study material for students, colleges, coaching institutes, and developers.",
         og_image=url_for('seo.og_image_home', _external=True)
     )
 

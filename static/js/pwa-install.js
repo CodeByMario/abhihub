@@ -12,26 +12,18 @@ if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.
     console.log('[PWA] App is running in standalone mode');
 }
 
-// Register service worker
+// Reuse existing SW registration (registered once in p_struct.html)
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
+        navigator.serviceWorker.getRegistration('/')
+            .then((registration) => registration || navigator.serviceWorker.register('/sw.js'))
             .then((registration) => {
-                console.log('[PWA] Service Worker registered successfully:', registration.scope);
-
-                // Check for updates periodically
-                setInterval(() => {
-                    registration.update();
-                }, 60000); // Check every minute
-
-                // Listen for updates
+                if (!registration) return;
                 registration.addEventListener('updatefound', () => {
                     const newWorker = registration.installing;
-                    console.log('[PWA] New Service Worker found, installing...');
-
+                    if (!newWorker) return;
                     newWorker.addEventListener('statechange', () => {
                         if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                            // New service worker available, show update notification
                             showUpdateNotification();
                         }
                     });

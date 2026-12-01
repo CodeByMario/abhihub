@@ -1,0 +1,306 @@
+{% set noindex = true %}
+{% set seo_title = 'Server Queue — ' ~ (document.title or 'Resource') ~ ' | AbhiHub' %}
+{% extends 'p_struct.html' %}
+
+{% block page_styles %}
+<style>
+  .ql-wrap {
+    max-width: 860px;
+    margin: 36px auto 64px;
+    padding: 0 16px;
+  }
+  .ql-card {
+    padding: 32px;
+    box-shadow: var(--sk-tile-box-shadow);
+  }
+  .ql-sub {
+    color: var(--sk-glyph-gray-secondary);
+    margin: 8px 0 24px;
+    max-width: 680px;
+  }
+  .ql-timer-box {
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .ql-timer-val {
+    font-family: var(--sk-font-display);
+    font-size: 32px;
+    line-height: 1.1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sk-glyph-orange);
+    margin: 4px 0;
+  }
+  .ql-meta {
+    text-align: right;
+    font-size: 13px;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .ql-meta strong { color: var(--sk-body-text-color); font-weight: 600; }
+  .ql-plan {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: var(--sk-tile-border-radius-large);
+  }
+  .ql-plan.is-featured {
+    background: var(--sk-fill);
+    border-color: var(--sk-body-link-color);
+    box-shadow: var(--sk-tile-box-shadow);
+  }
+  .ql-price {
+    font-family: var(--sk-font-display);
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 600;
+    color: var(--sk-headline-text-color);
+    margin: 6px 0;
+  }
+  .ql-refer {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 14px;
+    background: var(--sk-fill-tertiary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+  }
+  .ql-refer-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .ql-refer-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--sk-fill-gray-tertiary);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    font-size: 13px;
+  }
+  .ql-corner-logo {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--sk-fill);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    box-shadow: var(--sk-tile-box-shadow);
+    opacity: 0.92;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .ql-corner-logo:hover { opacity: 1; transform: translateY(-1px); }
+  .ql-corner-logo img { display: block; width: 32px; height: 32px; border-radius: 8px; object-fit: contain; }
+  @media (max-width: 833px) {
+    .ql-card { padding: 26px; }
+    .ql-meta { text-align: left; }
+  }
+  @media (max-width: 734px) {
+    .ql-wrap { margin: 20px auto 72px; }
+    .ql-card { padding: 20px 16px; }
+    .ql-timer-box { padding: 14px 16px; }
+    .ql-timer-val { font-size: 28px; }
+    .ql-refer { padding: 16px; }
+    .ql-refer-input { min-width: 0; flex: 1 1 100%; }
+    .ql-corner-logo { right: 12px; bottom: 12px; padding: 5px; }
+    .ql-corner-logo img { width: 28px; height: 28px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sk-page">
+  <div class="ql-wrap">
+    <div class="sk-card ql-card">
+      <div class="sk-badge" style="color: var(--sk-glyph-orange);">Server Queue Active</div>
+      <h1 class="typography-promo-headline" style="margin: 0;">Waiting in the free queue</h1>
+      <p class="typography-body-reduced ql-sub">
+        Traffic is high right now, so free views are placed in a balanced queue. Upgrade to Premium to skip the queue and route directly to dedicated servers—charges go toward keeping servers fast and reliable.
+      </p>
+
+      <div class="ql-timer-box">
+        <div>
+          <div class="typography-caption sk-text-secondary">Your next free slot opens in</div>
+          <div id="countdown" class="ql-timer-val">--:--</div>
+          <div class="typography-caption sk-text-secondary">Queue window scales with load (5m · 30m · 1h · 4h)</div>
+        </div>
+        <div class="ql-meta">
+          <div>Verified referrals: <strong>{{ gate.referral_count }}/3</strong></div>
+          <div>Next queue wait: <strong>{{ (gate.next_cooling_seconds // 60) }} min</strong></div>
+        </div>
+      </div>
+
+      <div class="sk-grid-3">
+        <div class="ql-plan">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">1 Month</div>
+            <div class="ql-price">₹19</div>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">Skip the queue on dedicated servers for 30 days.</p>
+          </div>
+          <button type="button" class="button button-secondary button-block" onclick="startPlanCheckout('monthly_pass', 19)">Skip Queue — ₹19</button>
+        </div>
+
+        <div class="ql-plan is-featured">
+          <div>
+            <div class="sk-badge" style="color: var(--sk-body-link-color); margin-bottom: 4px;">Recommended · 1 Semester</div>
+            <div style="font-weight: 600; font-size: 15px;">6 Months</div>
+            <div class="ql-price">₹49</div>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">Dedicated server access all semester with zero wait.</p>
+          </div>
+          <button type="button" class="button button-block" onclick="startPlanCheckout('semester_pro', 49)">Skip Queue — ₹49</button>
+        </div>
+
+        <div class="ql-plan">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">1 Year</div>
+            <div class="ql-price">₹99</div>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">Dedicated server access for 365 days.</p>
+          </div>
+          <button type="button" class="button button-secondary button-block" onclick="startPlanCheckout('yearly_pro', 99)">Skip Queue — ₹99</button>
+        </div>
+      </div>
+
+      <div style="margin: 20px 0;">
+        {% set ad_density = ad_density or 'high' %}
+        {% include 'ads/third_party.html' ignore missing %}
+      </div>
+
+      <div class="ql-refer">
+        <div style="font-weight: 600; font-size: 14px; color: var(--sk-glyph-green);">Or invite friends for queue-free access</div>
+        <div class="typography-caption sk-text-secondary" style="margin-top: 4px;">
+          1 referral = <strong>3 days</strong> · 2 referrals = <strong>7 days</strong> · 3+ referrals = <strong>1 month</strong>
+        </div>
+        <div class="ql-refer-row">
+          <input id="ref-link" class="ql-refer-input" readonly value="{{ request.url_root }}signup?ref={{ referral_code or 'YOURCODE' }}" aria-label="Referral link" />
+          <button type="button" id="copyRefBtn" class="button button-secondary" onclick="copyRef()">Copy Link</button>
+          <button type="button" id="shareRefBtn" class="button" onclick="shareRef()">Share</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px;">
+        {% include 'ads/banner.html' ignore missing %}
+      </div>
+    </div>
+  </div>
+</div>
+<a href="/" class="ql-corner-logo" aria-label="AbhiHub">
+  <img src="{{ url_for('static', filename='images/logo.png') }}" alt="AbhiHub" width="32" height="32" />
+</a>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script>
+  let rem = {{ gate.remaining_seconds | int }};
+  const el = document.getElementById('countdown');
+  let timerId = null;
+  let reloading = false;
+  async function unlockAndOpen() {
+    if (reloading) return;
+    reloading = true;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    el.textContent = 'Opening...';
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.open(k).then(c => c.delete(location.href))));
+      }
+    } catch (_) {}
+    setTimeout(() => {
+      location.replace(location.pathname + '?ready=' + Date.now());
+    }, 1200);
+  }
+  function tick() {
+    if (rem <= 0) { unlockAndOpen(); return; }
+    const h = Math.floor(rem / 3600), m = Math.floor((rem % 3600) / 60), s = rem % 60;
+    el.textContent = (h > 0 ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    rem -= 1;
+  }
+  tick();
+  if (!reloading) timerId = setInterval(tick, 1000);
+
+  function copyRef() {
+    const inp = document.getElementById('ref-link');
+    const btn = document.getElementById('copyRefBtn');
+    if (navigator.clipboard) navigator.clipboard.writeText(inp.value);
+    else { inp.select(); document.execCommand('copy'); }
+    if (btn) {
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
+    }
+  }
+
+  async function shareRef() {
+    const inp = document.getElementById('ref-link');
+    const url = inp ? inp.value : location.origin + '/signup';
+    const text = 'Get notes, PYQs & study resources on AbhiHub using my invite link:';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Join AbhiHub', text, url });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    copyRef();
+    window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
+  }
+
+  async function startPlanCheckout(planId) {
+    const res = await fetch('/api/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan_id: planId, purpose: 'Plan-' + planId })
+    });
+    if (res.status === 401 || res.redirected) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+    const data = await res.json();
+    if (!data || !data.success || !window.Razorpay) {
+      alert((data && (data.message || data.error)) || 'Unable to start checkout.');
+      return;
+    }
+    const rzp = new Razorpay({
+      key: data.key_id,
+      amount: data.amount,
+      currency: data.currency || 'INR',
+      name: data.app_name || 'AbhiHub',
+      order_id: data.order_id,
+      prefill: data.prefill || {},
+      theme: { color: '#0071e3' },
+      handler: async function (resp) {
+        const vr = await fetch('/api/verify-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(resp)
+        });
+        const vd = await vr.json();
+        if (vd && vd.success) {
+          try {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.open(k).then(c => c.delete(location.href))));
+            }
+          } catch (_) {}
+          location.replace(location.pathname + '?unlocked=' + Date.now());
+        }
+      }
+    });
+    rzp.open();
+  }
+</script>
+{% endblock %}

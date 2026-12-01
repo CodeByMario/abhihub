@@ -1,0 +1,104 @@
+{# Mobile Bottom Ad Bar — docked below .navbar--bottom on mobile (<= 640px) #}
+<aside class="mobile-bottom-ad" id="mobileBottomAd" aria-label="Advertisement">
+  <div class="mobile-bottom-ad__inner">
+    <span class="mobile-bottom-ad__label">Ad</span>
+    <div class="mobile-bottom-ad__slot" id="mobileBottomAdSlot">
+      {# Replace with your Adsterra 320x50 Banner script when ready #}
+      <a class="mobile-bottom-ad__fallback"
+         href="https://araplhn.org/4/6fb79dd9f780432692f5cdf35bfb4dcf"
+         target="_blank"
+         rel="noopener noreferrer sponsored">
+        Explore Student Partner Resources &rsaquo;
+      </a>
+    </div>
+  </div>
+</aside>
+
+<style>
+  .mobile-bottom-ad {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .mobile-bottom-ad {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 901;
+      width: 100%;
+      height: calc(52px + env(safe-area-inset-bottom, 0px));
+      padding: 0 8px env(safe-area-inset-bottom, 0px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(248, 250, 252, 0.96);
+      border-top: 1px solid rgba(148, 163, 184, 0.24);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-sizing: border-box;
+    }
+
+    [data-theme="dark"] .mobile-bottom-ad {
+      background: rgba(15, 23, 42, 0.96);
+      border-top-color: rgba(51, 65, 85, 0.55);
+    }
+
+    .mobile-bottom-ad__inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 340px;
+      height: 50px;
+      overflow: hidden;
+    }
+
+    .mobile-bottom-ad__label {
+      flex-shrink: 0;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #64748b;
+      background: rgba(100, 116, 139, 0.12);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .mobile-bottom-ad__slot {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 320px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .mobile-bottom-ad__fallback {
+      font-size: 12px;
+      font-weight: 600;
+      color: #0071E3;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    [data-theme="dark"] .mobile-bottom-ad__fallback {
+      color: #38bdf8;
+    }
+
+    /* Lift mobile bottom navigation above the ad bar */
+    .navbar--bottom {
+      bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+      padding-bottom: 0.4rem !important;
+    }
+  }
+
+  body.in-chat-mode .mobile-bottom-ad {
+    display: none !important;
+  }
+</style>

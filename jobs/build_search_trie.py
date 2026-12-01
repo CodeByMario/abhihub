@@ -14,8 +14,24 @@ logger = logging.getLogger(__name__)
 _GLOBAL_TRIE: Optional[AutocompleteTrie] = None
 _GLOBAL_INDEX: Optional[InvertedIndex] = None
 _TRIE_LOCK = threading.RLock()
+_TRIE_DIRTY = True
 _QUERY_FREQUENCIES: dict = {}
 _LOG_LOCK = threading.Lock()
+
+
+def mark_trie_dirty() -> None:
+    """Mark the in-memory Trie stale so it rebuilds on next access or event."""
+    global _TRIE_DIRTY
+    with _TRIE_LOCK:
+        _TRIE_DIRTY = True
+
+
+def rebuild_trie_if_dirty(force: bool = False) -> Optional[AutocompleteTrie]:
+    """Rebuild search indexes only when dirty or forced (replaces blind 30m timer)."""
+    with _TRIE_LOCK:
+        if not force and not _TRIE_DIRTY and _GLOBAL_TRIE is not None:
+            return _GLOBAL_TRIE
+    return build_search_indexes()
 
 def record_search_query(query: str) -> None:
     """Record query frequency from search requests (fire-and-forget)."""
@@ -27,7 +43,7 @@ def record_search_query(query: str) -> None:
 
 def build_search_indexes() -> AutocompleteTrie:
     """Build Trie & Inverted Index from taxonomy and aggregated query counts."""
-    global _GLOBAL_TRIE, _GLOBAL_INDEX
+    global _GLOBAL_TRIE, _GLOBAL_INDEX, _TRIE_DIRTY
     trie = AutocompleteTrie(k=5)
     index = InvertedIndex()
 
@@ -74,15 +90,16 @@ def build_search_indexes() -> AutocompleteTrie:
     with _TRIE_LOCK:
         _GLOBAL_TRIE = trie
         _GLOBAL_INDEX = index
+        _TRIE_DIRTY = False
 
     logger.info("Search Trie & Inverted Index built successfully.")
     return trie
 
 def get_cached_trie() -> AutocompleteTrie:
-    """Return in-memory Trie, building lazily on first access."""
+    """Return in-memory Trie, building lazily on first access or when marked dirty."""
     global _GLOBAL_TRIE
-    if _GLOBAL_TRIE is None:
+    if _GLOBAL_TRIE is None or _TRIE_DIRTY:
         with _TRIE_LOCK:
-            if _GLOBAL_TRIE is None:
+            if _GLOBAL_TRIE is None or _TRIE_DIRTY:
                 return build_search_indexes()
     return _GLOBAL_TRIE

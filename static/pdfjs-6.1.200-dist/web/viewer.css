@@ -7825,10 +7825,13 @@ dialog :link{
     display:none;
   }
 }
-/* Anti-piracy: hide download/print when ?download=false */
+/* Anti-piracy & reader focus: hide download/print/editor controls when ?download=false */
 html[data-no-download] #downloadButton,
 html[data-no-download] #secondaryDownload,
 html[data-no-download] #printButton,
-html[data-no-download] #secondaryPrint {
+html[data-no-download] #secondaryPrint,
+html[data-no-download] #editorModeButtons,
+html[data-no-download] #editorModeSeparator,
+html[data-no-download] #secondaryOpenFile {
   display: none !important;
 }

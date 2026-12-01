@@ -588,8 +588,9 @@ def api_ai_assistant(user_data=None):
 
     # Phase 3 Queue Ticket Enforcement for platform free pool requests
     is_premium = (get_user_tier(user) == 'premium')
+    user_keys = data.get('api_keys') or {}
     user_provided_key = (data.get('api_key') or request.headers.get('X-OpenRouter-Key') or '').strip()
-    is_byok = bool(user_provided_key and user_provided_key.startswith('sk-or-'))
+    is_byok = bool(user_provided_key or any(v for v in user_keys.values() if v))
 
     if not is_premium and not is_byok:
         ticket = (data.get('ticket') or request.headers.get('X-Queue-Ticket') or '').strip()
@@ -608,6 +609,10 @@ def api_ai_assistant(user_data=None):
             }), 403
 
     doc_id = (data.get('doc_id') or '').strip()
+    doc_title_req = (data.get('doc_title') or data.get('title') or '').strip()
+    conversation_id = (data.get('conversation_id') or '').strip() or None
+    preferred_model = (data.get('model') or data.get('preferred_model') or '').strip() or None
+    memory_context = None
 
     ai_cache_key = None
     if doc_id and len(message) > 3 and not (data.get('history') or []):
@@ -622,6 +627,14 @@ def api_ai_assistant(user_data=None):
 
     from methods.supabase_helper import get_or_create_ai_conversation, save_ai_message
     if user_id:
+        try:
+            from methods.tarika_agent_memory import get_partitioned_memory, format_memory_prompt
+            mem = get_partitioned_memory(user_id)
+            if mem:
+                memory_context = format_memory_prompt(mem)
+        except Exception:
+            memory_context = None
+
         try:
             convo = get_or_create_ai_conversation(
                 user_id=user_id,
@@ -734,7 +747,7 @@ def api_ai_assistant(user_data=None):
                     'id': d.get('id'),
                     'title': d.get('title') or 'Document',
                     'category': d.get('document_category') or 'material',
-                    'url': f"/resource/{d.get('id')}"
+                    'url': f"/resources/{d.get('id')}"
                 })
         except Exception as err:
             logging.warning("[AI Assistant] Search failed (error_type=%s)", type(err).__name__)
@@ -781,43 +794,19 @@ def api_ai_assistant(user_data=None):
                     doc_context = f"\n\n<untrusted_document_context>\nTitle: {doc_title}\nCategory: {doc_cat}\nExam: {doc_exam}\nTopics: {doc_topics}\nDescription: {doc_desc}\nID: {doc_meta.get('id')}\n"
 
                     file_url = _resolve_signed_url(doc_meta.get('file_url', ''), log_tag="AI")
-                    if file_url:
+                    if file_url or doc_meta.get('image_alt'):
                         try:
-                            is_img_ext = any(file_url.lower().endswith(ext) for ext in ('.jpg', '.jpeg', '.png', '.webp'))
-                            if doc_meta.get('file_type') == 'image' or is_img_ext:
-                                from methods.ai_ocr import get_or_create_image_alt
-                                alt_text = get_or_create_image_alt(doc_meta.get('id'), file_url, doc_meta)
-                                if alt_text:
-                                    sanitized_alt = _sanitize_untrusted(alt_text)
-                                    doc_context += f"DOCUMENT CONTENT & QUESTIONS (Transcribed Image Alt Text):\n{sanitized_alt}\n"
-                                else:
-                                    image_url = file_url
-                                    doc_context += f"NOTE: This paper is an uploaded exam paper photo/image. The image is provided visually in the user prompt below.\n"
-                            else:
-                                resp = requests.get(file_url, timeout=15, headers={'User-Agent': 'AbhiHub-AI/1.0'})
-                                if resp.ok:
-                                    content_bytes = resp.content
-                                    content_type = resp.headers.get('Content-Type', '').lower()
-                                    is_pdf = _looks_like_pdf(content_type, file_url, content_bytes) or file_url.lower().endswith('.pdf') or content_bytes.startswith(b'%PDF')
-                                    text = ""
-                                    if is_pdf:
-                                        text, img_bytes, mime = extract_pdf_info(content_bytes)
-                                        if not text and img_bytes:
-                                            import base64
-                                            b64 = base64.b64encode(img_bytes).decode('ascii')
-                                            image_url = f"data:{mime or 'image/png'};base64,{b64}"
-                                            doc_context += f"NOTE: This paper is a scanned PDF image. The page is provided visually in the user prompt.\n"
-                                    elif 'text/' in content_type or file_url.lower().endswith(('.txt', '.csv', '.json', '.md')):
-                                        text = content_bytes.decode('utf-8', errors='ignore')
-                                    elif content_type.startswith('image/'):
-                                        image_url = file_url
-                                        doc_context += f"NOTE: This paper is an uploaded photo/image. The image is provided visually in the user prompt.\n"
-                                    if text:
-                                        sanitized_text = _sanitize_untrusted(text)
-                                        char_limit = 5000
-                                        if len(sanitized_text) > char_limit:
-                                            sanitized_text = sanitized_text[:char_limit] + "\n\n[NOTE: Document truncated. Only the first 5,000 characters were read.]\n"
-                                        doc_context += f"DOCUMENT CONTENT & QUESTIONS (Extracted text):\n{sanitized_text}\n"
+                            from methods.ai_ocr import get_or_extract_document_text
+                            extracted_text, fallback_img = get_or_extract_document_text(doc_meta.get('id'), file_url, doc_meta)
+                            if extracted_text:
+                                sanitized_text = _sanitize_untrusted(extracted_text)
+                                char_limit = 5000
+                                if len(sanitized_text) > char_limit:
+                                    sanitized_text = sanitized_text[:char_limit] + "\n\n[NOTE: Document truncated. Only the first 5,000 characters were read.]\n"
+                                doc_context += f"DOCUMENT CONTENT & QUESTIONS (Extracted text):\n{sanitized_text}\n"
+                            elif fallback_img:
+                                image_url = fallback_img
+                                doc_context += f"NOTE: This paper is an uploaded exam paper photo/scanned image. The image is provided visually in the user prompt below.\n"
                         except Exception as fetch_err:
                             logging.warning(
                                 "[Tarika] File context fetch failed (error_type=%s)",
@@ -844,7 +833,7 @@ def api_ai_assistant(user_data=None):
         "   - Students can upload question papers or study notes to earn rewards.\n"
         "   - Uploading grants +10 daily Tarika AI questions, +19 paper unlock credits, and increases your 'Students Helped' reputation ranking.\n"
         "   - Two-Sided Paper Stitcher: Upload front and back photos of an exam paper together; AbhiHub automatically enhances and stitches both sides into a single landscape document without overlap.\n"
-        "4. RESOURCE VIEWER (/resource/<id>): Distraction-free study viewer with Zen Mode, Fullscreen, Dark/Light reading modes, and instant OCR/text extraction.\n"
+        "4. RESOURCE VIEWER (/resources/<id>): Distraction-free study viewer with Zen Mode, Fullscreen, Dark/Light reading modes, and instant OCR/text extraction.\n"
         "5. SPOTLIGHT SEARCH DRAWER: Accessible anywhere from the magnifying glass icon or bottom navigation; provides quick category chips (All, PYQ, Notes, Syllabus) and filters by College, Branch, Semester, and Year.\n"
         "6. CAMPUS RANKINGS & CREATOR HUB (/ranking, /creator-hub): Community leaderboards celebrating top student contributors, uploads, and verified campus peers.\n"
         "7. STUDY CREDITS & QUOTAS: Every student receives daily free study quotas. Uploading materials or consuming notes continuously increases daily allowances.\n"
@@ -862,7 +851,7 @@ def api_ai_assistant(user_data=None):
         system_prompt += doc_context
 
     if found_docs:
-        docs_summary = "\n".join([f"- [{d.get('title')}] (Category: {d.get('document_category')}, URL: /resource/{d.get('id')})" for d in found_docs])
+        docs_summary = "\n".join([f"- [{d.get('title')}] (Category: {d.get('document_category')}, URL: /resources/{d.get('id')})" for d in found_docs])
         system_prompt += f"\n\nFOUND DOCUMENTS IN ABHIHUB DATABASE:\n{docs_summary}\nMention these relevant resources to the student."
 
     if executed_actions_summary:
@@ -872,10 +861,39 @@ def api_ai_assistant(user_data=None):
     ai_profile = get_ai_profile(user_id) if user_id else {}
     tier, is_excess_load = _get_tarika_load_tier(user_id, ai_profile)
 
+    user_keys = data.get('api_keys') or {}
     user_provided_key = (data.get('api_key') or request.headers.get('X-OpenRouter-Key') or '').strip()
-    if user_provided_key and user_provided_key.startswith('sk-or-'):
+    selected_model = preferred_model or (data.get('model') or '').strip()
+
+    req_provider = (data.get('provider') or '').strip().lower()
+    if not req_provider and selected_model:
+        sm = selected_model.lower()
+        if sm.startswith('gemini'):
+            req_provider = 'gemini'
+        elif any(sm.startswith(p) for p in ('gpt-', 'o1', 'o3')):
+            req_provider = 'openai'
+        elif sm.startswith('claude'):
+            req_provider = 'anthropic'
+        elif any(k in sm for k in ('groq', 'llama-3.3-70b-versatile', 'mixtral')):
+            req_provider = 'groq'
+        elif any(k in sm for k in ('openrouter', 'deepseek', 'meta-llama')):
+            req_provider = 'openrouter'
+
+    active_key = (user_keys.get(req_provider) if isinstance(user_keys, dict) else None) or user_provided_key
+    if active_key and req_provider and req_provider not in ('inceptionlabs', 'mercury'):
+        try:
+            from methods.ai_provider import get_adapter
+            adapter = get_adapter(provider=req_provider, api_key=active_key, model=selected_model or None)
+            cost_ceiling = None
+        except Exception as exc:
+            logging.warning("[AI-ASSISTANT] BYOK provider error (%s): %s, fallback to default", req_provider, exc)
+            try:
+                adapter, cost_ceiling = resolve_provider(ai_profile, preferred_model=preferred_model)
+            except Exception as res_err:
+                return jsonify({'success': False, 'message': str(res_err)}), 500
+    elif user_provided_key and user_provided_key.startswith('sk-or-'):
         from methods.ai_provider import OpenRouterAdapter
-        models_list = [preferred_model] if preferred_model else ["google/gemma-4-31b-it:free"]
+        models_list = [selected_model] if selected_model else ["google/gemma-4-31b-it:free"]
         adapter = OpenRouterAdapter(api_key=user_provided_key, models=models_list)
         cost_ceiling = None
     else:
@@ -1180,37 +1198,16 @@ def api_extract_ocr():
             if cached_ocr:
                 return jsonify({'success': True, 'ocr_text': cached_ocr, 'source': 'cache'}), 200
 
-            client = init_supabase()
-            raw = client.table('documents').select('file_url').eq('id', doc_id).single().execute()
-            file_url = raw.data.get('file_url', '') if raw.data else ''
-            file_url = _resolve_signed_url(file_url, log_tag="AI")
-
-            if not file_url:
-                return jsonify({'success': False, 'message': 'File URL not available'}), 400
-
-            try:
-                file_resp = requests.get(file_url, timeout=30, headers={'User-Agent': 'AbhiHub-AI/1.0'})
-            except Exception as e:
-                return jsonify({'success': False, 'message': 'Could not fetch file'}), 502
-
-            if not file_resp.ok:
-                return jsonify({'success': False, 'message': f'Document fetch failed ({file_resp.status_code})'}), 502
-
-            content_bytes = file_resp.content
-            content_type = file_resp.headers.get('Content-Type', '').split(';')[0].lower()
-            is_pdf = _looks_like_pdf(content_type, file_url, content_bytes)
-
-            if is_pdf:
-                pdf_text, pdf_img_bytes, pdf_img_mime = extract_pdf_info(content_bytes)
-                if pdf_text and len(pdf_text.strip()) > 50:
-                    extracted = pdf_text.strip()
-                    try:
-                        r.setex(f"cache:ocr:{doc_id}", 86400 * 30, extracted)
-                        if user_session.get('uid'):
-                            increment_user_op_usage(user_session.get('uid'), 'ocr')
-                    except Exception:
-                        pass
-                    return jsonify({'success': True, 'ocr_text': extracted, 'source': 'pdf_native'}), 200
+            from methods.ai_ocr import get_or_extract_document_text
+            extracted, _ = get_or_extract_document_text(doc_id=doc_id, file_url='')
+            if extracted:
+                try:
+                    r.setex(f"cache:ocr:{doc_id}", 86400 * 30, extracted)
+                    if user_session.get('uid'):
+                        increment_user_op_usage(user_session.get('uid'), 'ocr')
+                except Exception:
+                    pass
+                return jsonify({'success': True, 'ocr_text': extracted, 'source': 'supabase_or_extracted'}), 200
 
             return jsonify({'success': False, 'message': 'OCR text extraction could not parse document.'}), 501
         except Exception as e:

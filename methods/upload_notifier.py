@@ -160,6 +160,42 @@ def mark_as_notified(file_record_id: str) -> bool:
         return False
 
 
+def handle_upload_completed_event(payload: Dict, client=None) -> bool:
+    """
+    Idempotent event consumer for `upload.completed`.
+    Checks `upload_notified` before sending so duplicate events never double-notify.
+    """
+    file_id = payload.get('file_id') or payload.get('doc_id') or payload.get('id')
+    user_id = payload.get('user_id') or payload.get('uploader_id')
+    if not file_id or not user_id:
+        return False
+
+    db = client or init_supabase()
+    if db is not None:
+        try:
+            check = db.table('documents').select('id, upload_notified, title, document_category').eq('id', file_id).limit(1).execute()
+            if check.data:
+                row = check.data[0]
+                if row.get('upload_notified'):
+                    return True
+                payload.setdefault('file_name', row.get('title'))
+                payload.setdefault('doc_type', row.get('document_category'))
+        except Exception as e:
+            logging.debug(f"[UPLOAD_NOTIFIER] Idempotency pre-check skipped: {e}")
+
+    ok = send_upload_notification(
+        user_id=user_id,
+        user_email=payload.get('user_email', 'unknown'),
+        file_name=payload.get('file_name') or payload.get('title') or 'study material',
+        subject=payload.get('subject', 'Unknown'),
+        doc_type=payload.get('doc_type') or payload.get('document_category') or 'File',
+        file_id=file_id,
+    )
+    if ok:
+        mark_as_notified(file_id)
+    return ok
+
+
 def process_upload_notifications() -> Dict:
     """
     Main function to process all pending upload notifications.

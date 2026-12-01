@@ -17,10 +17,10 @@
   display: inline-block; background: rgba(255,255,255,.15);
   border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px);
   padding: .35rem 1.1rem; border-radius: var(--radius-full);
-  font-size: var(--text-sm); font-weight: 700; letter-spacing: .06em;
+  font-size: var(--text-sm); font-weight: 600; letter-spacing: .06em;
   text-transform: uppercase; margin-bottom: 1.5rem;
 }
-.info-hero h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 900; line-height: 1.1; margin: 0 0 1rem; }
+.info-hero h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 600; line-height: 1.1; margin: 0 0 1rem; }
 .info-hero h1 span { background: linear-gradient(90deg,#60a5fa,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
 .info-hero p { font-size: clamp(1rem,2vw,1.2rem); color: rgba(255,255,255,.85); max-width: 560px; margin: 0 auto; line-height: 1.7; font-weight: 500; }
 
@@ -35,12 +35,12 @@
   box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;
   transition: transform var(--transition-normal), box-shadow var(--transition-normal);
 }
-.info-card h2 { font-size: var(--text-2xl); font-weight: 900; color: var(--text-primary); margin: 0 0 1.5rem; text-align: center; }
+.info-card h2 { font-size: var(--text-2xl); font-weight: 600; color: var(--text-primary); margin: 0 0 1.5rem; text-align: center; }
 
 /* Form */
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
 .form-group { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1rem; }
-.form-group label { font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); }
+.form-group label { font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
 .form-group input,
 .form-group select,
 .form-group textarea {
@@ -62,7 +62,7 @@
 .btn-submit {
   display: block; width: 100%; padding: 1rem;
   background: linear-gradient(135deg, var(--primary-600), var(--accent-purple));
-  color: #fff; font-weight: 800; font-size: var(--text-base);
+  color: #fff; font-weight: 600; font-size: var(--text-base);
   border: none; border-radius: var(--radius-full); cursor: pointer;
   transition: transform var(--transition-normal), box-shadow var(--transition-normal);
   box-shadow: 0 8px 24px rgba(37,99,235,.3); margin-top: .5rem;
@@ -79,9 +79,9 @@
 }
 .method-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--primary-600); }
 .method-card .icon { font-size: 2rem; margin-bottom: .75rem; }
-.method-card h3 { font-size: var(--text-base); font-weight: 800; color: var(--text-primary); margin: 0 0 .4rem; }
+.method-card h3 { font-size: var(--text-base); font-weight: 600; color: var(--text-primary); margin: 0 0 .4rem; }
 .method-card p { font-size: var(--text-sm); color: var(--text-secondary); margin: 0 0 .75rem; line-height: 1.5; }
-.method-card a { color: var(--primary-600); font-weight: 700; font-size: var(--text-sm); text-decoration: none; }
+.method-card a { color: var(--primary-600); font-weight: 600; font-size: var(--text-sm); text-decoration: none; }
 .method-card a:hover { text-decoration: underline; }
 
 /* FAQ */
@@ -93,7 +93,7 @@
   width: 100%; text-align: left; padding: 1.1rem 1.25rem;
   background: var(--surface); border: none; cursor: pointer;
   font-family: var(--font-primary); font-size: var(--text-base);
-  font-weight: 700; color: var(--text-primary);
+  font-weight: 600; color: var(--text-primary);
   display: flex; justify-content: space-between; align-items: center;
   transition: background var(--transition-fast);
 }
@@ -158,28 +158,55 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
       <div class="form-row">
         <div class="form-group">
-          <label for="c-name">Full Name</label>
-          <input type="text" id="c-name" placeholder="Your name" required>
+          <label for="c-name">Full Name *</label>
+          <input type="text" id="c-name" placeholder="Your full name" required>
         </div>
         <div class="form-group">
-          <label for="c-email">Email Address</label>
+          <label for="c-email">Email Address *</label>
           <input type="email" id="c-email" placeholder="you@example.com" required>
         </div>
       </div>
-      <div class="form-group">
-        <label for="c-subject">Subject</label>
-        <select id="c-subject" required>
-          <option value="">Select a subject</option>
-          <option value="general">General Inquiry</option>
-          <option value="technical">Technical Support</option>
-          <option value="content">Content Submission</option>
-          <option value="feedback">Feedback</option>
-          <option value="other">Other</option>
-        </select>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="c-phone">Phone / WhatsApp *</label>
+          <input type="tel" id="c-phone" placeholder="+91 98765 43210" required>
+        </div>
+        <div class="form-group">
+          <label for="c-org">College / Coaching Institute / Org</label>
+          <input type="text" id="c-org" placeholder="e.g., GHRCE, ABC Classes">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="c-plan">Plan / Enquiry Type *</label>
+          <select id="c-plan" required>
+            <option value="">Select plan or topic</option>
+            <option value="Student - Study Pack / Semester Pass (₹49–₹149)">Student — Study Pack / Semester Pass (₹49–₹149)</option>
+            <option value="Coaching - Starter Batch (₹499/mo)">Coaching — Starter Batch (₹499/mo)</option>
+            <option value="Coaching - Institute Pro (₹1,499/mo)">Coaching — Institute Pro (₹1,499/mo)</option>
+            <option value="College - Verified Department Hub (₹2,999/yr)">College — Verified Department Hub (₹2,999/yr)</option>
+            <option value="College - Full Campus Suite (₹7,999/yr)">College — Full Campus Suite (₹7,999/yr)</option>
+            <option value="Developer - Open Source / Core Collaborator">Developer — Open Source / Collaborator</option>
+            <option value="General Support / Technical">General Support / Technical</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="c-meeting-mode">Preferred Contact / Meeting Mode</label>
+          <select id="c-meeting-mode">
+            <option value="Google Meet (Video)">Google Meet (Video)</option>
+            <option value="Phone Call">Phone Call</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="Email">Email</option>
+          </select>
+        </div>
       </div>
       <div class="form-group">
-        <label for="c-message">Message</label>
-        <textarea id="c-message" placeholder="How can we help you?" required></textarea>
+        <label for="c-meeting-time">Preferred Meeting Date &amp; Time (Optional)</label>
+        <input type="datetime-local" id="c-meeting-time">
+      </div>
+      <div class="form-group">
+        <label for="c-message">Message / Requirements *</label>
+        <textarea id="c-message" placeholder="Tell us your batch size, department needs, or questions..." required></textarea>
       </div>
       {% if TURNSTILE_SITEKEY %}
       <div class="turnstile-wrap">
@@ -208,7 +235,7 @@
     </div>
     <div class="faq-item">
       <button class="faq-btn" data-faq="f4">Can I delete my account? <span class="arrow">▾</span></button>
-      <div class="faq-body" id="f4">Yes. Go to <a href="{{ url_for('app_pages.delete_account') }}" style="color:var(--primary-600);font-weight:700;">Delete Account</a> in your account settings to permanently remove your data.</div>
+      <div class="faq-body" id="f4">Yes. Go to <a href="{{ url_for('app_pages.delete_account') }}" style="color:var(--primary-600);font-weight: 600;">Delete Account</a> in your account settings to permanently remove your data.</div>
     </div>
   </div>
 
@@ -230,25 +257,50 @@ document.querySelectorAll('.faq-btn').forEach(btn => {
   });
 });
 
+// Pre-select plan from ?plan= query param
+(function() {
+  var p = new URLSearchParams(location.search).get('plan');
+  var sel = document.getElementById('c-plan');
+  if (p && sel) {
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value.toLowerCase().indexOf(p.toLowerCase()) !== -1) {
+        sel.selectedIndex = i;
+        break;
+      }
+    }
+  }
+})();
+
 // Contact form
 document.getElementById('contactForm').addEventListener('submit', async function(e) {
   e.preventDefault();
-  const name    = document.getElementById('c-name').value.trim();
-  const email   = document.getElementById('c-email').value.trim();
-  const subject = document.getElementById('c-subject').value;
-  const message = document.getElementById('c-message').value.trim();
-  const token   = document.querySelector('[name="cf-turnstile-response"]')?.value || '';
-  const msg     = document.getElementById('contactMsg');
-  const btn     = document.getElementById('contactSubmit');
+  const name         = document.getElementById('c-name').value.trim();
+  const email        = document.getElementById('c-email').value.trim();
+  const phone        = document.getElementById('c-phone').value.trim();
+  const organization = document.getElementById('c-org').value.trim();
+  const plan         = document.getElementById('c-plan').value;
+  const meeting_mode = document.getElementById('c-meeting-mode').value;
+  const meeting_time = document.getElementById('c-meeting-time').value;
+  const message      = document.getElementById('c-message').value.trim();
+  const hasTurnstile = !!document.querySelector('.cf-turnstile');
+  const token        = document.querySelector('[name="cf-turnstile-response"]')?.value || '';
+  const msg          = document.getElementById('contactMsg');
+  const btn          = document.getElementById('contactSubmit');
 
-  if (!token) { showMsg('error', 'Please complete the security check.'); return; }
+  if (!name || !email || !phone || !plan || !message) { showMsg('error', 'Please fill in all required fields.'); return; }
+  if (hasTurnstile && !token) { showMsg('error', 'Please complete the security check.'); return; }
 
   btn.textContent = 'Sending…'; btn.disabled = true;
   try {
-    const res  = await fetch('/api/contact', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name,email,subject,message,turnstile_token:token}) });
+    const csrfToken = document.querySelector('input[name="csrf_token"]')?.value || '';
+    const res  = await fetch('/api/contact', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'X-CSRFToken': csrfToken},
+      body: JSON.stringify({name, email, phone, organization, plan, subject: plan, meeting_mode, meeting_time, message, turnstile_token:token})
+    });
     const data = await res.json();
     if (data.success) {
-      showMsg('success', '✅ Message sent! We\'ll get back to you soon.');
+      showMsg('success', '✅ Enquiry sent! We will contact you shortly to confirm your meeting.');
       this.reset(); window.turnstile?.reset();
     } else {
       window.turnstile?.reset();

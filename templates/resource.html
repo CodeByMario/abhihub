@@ -353,7 +353,7 @@ body.zen-active .image-canvas img {
 }
 
 /* ── Mobile Apple Design Refinements & Overflow Fixes ── */
-@media (max-width: 768px) {
+@media (max-width: 734px) {
   body, html {
     overflow-x: hidden !important;
   }
@@ -595,30 +595,27 @@ body.zen-active .image-canvas img {
     <div class="ap-eyebrow">{{ (document.college.abbreviation or document.college_abbr or 'Engineering') }} · {{ (document.department.name if document.department else (document.department_name or document.branch or 'Degree')) | replace('Computer Science and Engineering - Artificila Intelligence and Machine Learning', 'CSE (AI&ML)') | replace('Computer Science and Engineering', 'CSE') }} · {{ file_type | upper }}</div>
     
     <h1 class="ap-headline">{{ display_title or (subj_name ~ ': ' ~ file_type) }}</h1>
-    
-    <p class="ap-tagline">Study sharper. Retain core concepts. Master your semester exams with verified peer intelligence.</p>
 
-    <!-- Single Dominant Action Bar -->
+    <!-- Dominant Action Bar (Hick's Law: max 2 primary CTAs + quiet utility controls) -->
     <div class="ap-action-bar">
       <a href="#apCinemaStage" class="ap-btn-primary" aria-label="Open Document Reader">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-        <span>{% if pricing and pricing.is_paid and not has_access %}Unlock Complete Notes (₹{{ pricing.price }}){% else %}Read Document Now{% endif %}</span>
+        <span>{% if pricing and pricing.is_paid and not has_access %}Unlock Notes (₹{{ pricing.price }}){% else %}Read Document{% endif %}</span>
       </a>
 
       <button type="button" class="ap-btn-secondary bookmark-btn {{ 'bookmarked' if document.is_bookmarked else '' }}"
         data-action="toggleBookmark" data-doc-id="{{ document.id }}" data-record-id="{{ document.id }}" aria-label="Bookmark resource">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
         <span class="bookmark-count">{{ document.bookmark_count or 0 }}</span>
-        <span>{% if document.is_bookmarked %}Saved to Library{% else %}Save to Library{% endif %}</span>
+        <span>{% if document.is_bookmarked %}Saved{% else %}Save{% endif %}</span>
       </button>
 
-      <button type="button" class="ap-btn-pill-icon share-btn" onclick="shareResource()" aria-label="Share resource">
+      <button type="button" class="ap-btn-pill-icon ap-btn-quiet share-btn" onclick="shareResource()" aria-label="Share resource" title="Share">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-        <span>Share</span>
       </button>
 
-      <button type="button" class="ap-btn-pill-icon like-btn {{ 'liked' if document.is_liked else '' }}"
-        data-action="toggleLike" data-doc-id="{{ document.id }}" data-record-id="{{ document.id }}" aria-label="Appreciate resource">
+      <button type="button" class="ap-btn-pill-icon ap-btn-quiet like-btn {{ 'liked' if document.is_liked else '' }}"
+        data-action="toggleLike" data-doc-id="{{ document.id }}" data-record-id="{{ document.id }}" aria-label="Appreciate resource" title="Like">
         <svg class="like-heart-icon" width="15" height="15" viewBox="0 0 24 24" fill="{{ '#ef4444' if document.is_liked else 'none' }}" stroke="{{ '#ef4444' if document.is_liked else 'currentColor' }}" stroke-width="2">
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
         </svg>
@@ -626,9 +623,8 @@ body.zen-active .image-canvas img {
       </button>
 
       {% if can_manage %}
-      <button type="button" onclick="openAdminMetadataModal()" class="ap-btn-pill-icon" style="color:var(--ap-blue); border-color:rgba(0,113,227,0.3);" title="Edit Resource Details">
+      <button type="button" onclick="openAdminMetadataModal()" class="ap-btn-pill-icon ap-btn-quiet" style="color:var(--ap-blue);" title="Edit Resource Details" aria-label="Edit Resource Details">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-        <span>Edit Details</span>
       </button>
       {% endif %}
     </div>
@@ -658,6 +654,7 @@ body.zen-active .image-canvas img {
 
       <!-- Apple Frosted Glass Reader Ribbon -->
       <div class="ap-cinema-toolbar" id="imageToolbar">
+        {% if document.viewer_type == 'image' %}
         <div class="ap-tool-cluster">
           <button type="button" data-action="zoomOutImage" onclick="zoomOutImage()" class="ap-tool-btn iv-btn" aria-label="Zoom out" title="Zoom out">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
@@ -670,8 +667,9 @@ body.zen-active .image-canvas img {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
+        {% endif %}
 
-        <div class="ap-tool-cluster">
+        <div class="ap-tool-cluster" style="margin-left:auto;">
           <!-- Reading Themes -->
           <div class="ap-theme-segment" title="Reader Lighting Profile">
             <button type="button" onclick="setReadingTheme('paper')" class="ap-theme-btn" title="Paper White">
@@ -717,8 +715,9 @@ body.zen-active .image-canvas img {
         <div class="preview-loading-bar" id="pdfLoadingBar">
           <div class="preview-loading-progress" id="pdfLoadingProgress"></div>
         </div>
-        <iframe class="r2-preview-iframe preview-iframe" allow="fullscreen" allowfullscreen
-          src="{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}?file={{ (direct_pdf_url or ('/api/view-doc/' ~ document.id ~ '/document.pdf')) | urlencode }}&download=false"
+        <iframe class="r2-preview-iframe preview-iframe" allow="fullscreen"
+          data-viewer-base="{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}"
+          data-pdf-file="/api/view-doc/{{ document.id }}/stream?token={{ pdf_access_token or '' }}&preview=1&stream=1"
           title="{{ document.title }} (Preview)" data-feature="PDF Viewer Preview"
           onload="var b=document.getElementById('pdfLoadingBar'); if(b) b.classList.add('hidden');"
           onerror="var b=document.getElementById('pdfLoadingBar'); if(b){ b.classList.remove('hidden'); b.classList.add('error'); }"></iframe>
@@ -767,16 +766,17 @@ body.zen-active .image-canvas img {
       {% elif document.viewer_type == 'pdf' %}
       <div class="preview-iframe-wrap" style="position:relative; min-height:480px;">
         {{ resource_watermark() }}
-        <div id="pdfStatusOverlay" style="position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; border-radius:12px; transition:opacity 0.3s;">
-          <div id="pdfSpinner" style="width:36px; height:36px; border:3px solid #e2e8f0; border-top-color:#3b82f6; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-          <p id="pdfStatusMsg" style="margin-top:14px; font-weight:600; color:#475569; font-size:14px;">Loading document...</p>
+        <div id="pdfStatusOverlay" style="position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--sk-fill-tertiary, #f5f5f7); border-radius:18px; transition:opacity 0.3s;">
+          <div id="pdfSpinner" style="width:36px; height:36px; border:3px solid #d2d2d7; border-top-color:#0071e3; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+          <p id="pdfStatusMsg" style="margin-top:14px; font-weight:600; color:#6e6e73; font-size:14px;">Loading document...</p>
           <div id="pdfErrorMsg" style="display:none; text-align:center; padding:16px;">
-            <p id="pdfErrorDetail" style="color:#ef4444; font-weight:600; margin-bottom:10px; font-size:14px;"></p>
-            <button onclick="location.reload()" style="padding:6px 16px; border-radius:6px; background:#2563eb; color:#fff; border:none; font-size:13px; font-weight:600; cursor:pointer;">Retry</button>
+            <p id="pdfErrorDetail" style="color:#e30000; font-weight:600; margin-bottom:10px; font-size:14px;"></p>
+            <button onclick="location.reload()" style="padding:9px 16px; border-radius:980px; background:#0071e3; color:#fff; border:none; font-size:14px; font-weight:400; cursor:pointer;">Retry</button>
           </div>
         </div>
-        <iframe class="r2-preview-iframe preview-iframe" allow="fullscreen" allowfullscreen
-          src="{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}?file={{ (direct_pdf_url or ('/api/view-doc/' ~ document.id ~ '/document.pdf')) | urlencode }}&download=false"
+        <iframe class="r2-preview-iframe preview-iframe" allow="fullscreen"
+          data-viewer-base="{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}"
+          data-pdf-file="{{ direct_pdf_url or ('/api/view-doc/' ~ document.id ~ '/stream?token=' ~ (pdf_access_token or '') ~ '&stream=1') }}"
           title="{{ document.title }}" data-feature="PDF Viewer"></iframe>
       </div>
       <style>
@@ -789,32 +789,54 @@ body.zen-active .image-canvas img {
           var statusMsg = document.getElementById('pdfStatusMsg');
           var errorBox = document.getElementById('pdfErrorMsg');
           var errorDetail = document.getElementById('pdfErrorDetail');
-          var fileUrl = "{{ (direct_pdf_url or ('/api/view-doc/' ~ document.id ~ '/document.pdf')) }}";
-
-          fetch(fileUrl, { headers: { 'Range': 'bytes=0-1024' } })
-            .then(function(res) {
-              if (!res.ok) {
-                var reason = res.status === 404 ? 'Document not found or still processing (404)' :
-                             res.status === 403 ? 'Access forbidden (403)' :
-                             'Failed to fetch document (' + res.status + ')';
-                throw new Error(reason);
-              }
-              if (statusMsg) statusMsg.textContent = 'Rendering pages...';
-              setTimeout(function() {
-                if (overlay) {
-                  overlay.style.opacity = '0';
-                  setTimeout(function() { overlay.style.display = 'none'; }, 300);
+          document.querySelectorAll('iframe[data-pdf-file]').forEach(function(iframe) {
+            var fileUrl = iframe.dataset.pdfFile;
+            var base = iframe.dataset.viewerBase;
+            var sep = fileUrl.indexOf('?') !== -1 ? '&' : '?';
+            var maskedUrl = fileUrl + (fileUrl.indexOf('masked=1') === -1 ? sep + 'masked=1' : '');
+            fetch(maskedUrl)
+              .then(function(r) {
+                if (!r.ok || r.status === 204) {
+                  throw new Error('Failed to fetch document (' + r.status + ')');
                 }
-              }, 1200);
-            })
-            .catch(function(err) {
-              if (spinner) spinner.style.display = 'none';
-              if (statusMsg) statusMsg.style.display = 'none';
-              if (errorBox) {
-                errorBox.style.display = 'block';
-                if (errorDetail) errorDetail.textContent = err.message || 'Error loading PDF';
-              }
-            });
+                if (r.headers.get('X-AbhiHub-Masked') === '1') {
+                  return r.json().then(function(obj) {
+                    var bin = atob((obj && obj.d) || '');
+                    var bytes = new Uint8Array(bin.length);
+                    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    return bytes;
+                  });
+                }
+                return r.arrayBuffer().then(function(buf) { return new Uint8Array(buf); });
+              })
+              .then(function(bytes) {
+                if (!bytes.length) {
+                  throw new Error('Empty document response');
+                }
+                iframe.addEventListener('load', function onViewerLoad() {
+                  iframe.removeEventListener('load', onViewerLoad);
+                  if (iframe.contentWindow) {
+                    iframe.contentWindow.postMessage({ abhihubPdfData: bytes }, location.origin, [bytes.buffer]);
+                  }
+                });
+                iframe.src = base + '?file=&download=false';
+                if (statusMsg) statusMsg.textContent = 'Rendering pages...';
+                setTimeout(function() {
+                  if (overlay) {
+                    overlay.style.opacity = '0';
+                    setTimeout(function() { overlay.style.display = 'none'; }, 300);
+                  }
+                }, 1200);
+              })
+              .catch(function(err) {
+                if (spinner) spinner.style.display = 'none';
+                if (statusMsg) statusMsg.style.display = 'none';
+                if (errorBox) {
+                  errorBox.style.display = 'block';
+                  if (errorDetail) errorDetail.textContent = err.message || 'Error loading PDF';
+                }
+              });
+          });
         })();
       </script>
       {# NOTE: Mutually exclusive image viewer branches (paid preview vs full viewer); DOM IDs #imageCanvas / #previewImage never collide in rendered HTML #}
@@ -870,48 +892,18 @@ body.zen-active .image-canvas img {
     </div>
   </section>
 
-  <!-- 4. Section: Three Pillars of Quality (Apple 3-Pillar Value Framework) -->
-  <section class="ap-pillars-section">
-    <div class="ap-section-header">
-      <h2 class="ap-section-title">Engineered for Academic Mastery.</h2>
-      <p class="ap-section-sub">Designed to transform preparation into effortless semester confidence.</p>
-    </div>
-
-    <div class="ap-pillars-grid">
-      <div class="ap-pillar-card">
-        <div class="ap-pillar-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-        </div>
-        <h3 class="ap-pillar-h3">Curriculum Precision</h3>
-        <p class="ap-pillar-p">Directly aligned with {{ coll_abbr }} course syllabi and university evaluation standards. Zero irrelevant fluff.</p>
-      </div>
-
-      <div class="ap-pillar-card">
-        <div class="ap-pillar-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <h3 class="ap-pillar-h3">High-Yield Content</h3>
-        <p class="ap-pillar-p">Targeted focus on recurring exam questions, high-scoring numerical formats, and core theoretical answers.</p>
-      </div>
-
-      <div class="ap-pillar-card">
-        <div class="ap-pillar-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-        </div>
-        <h3 class="ap-pillar-h3">Verified Peer Trust</h3>
-        <p class="ap-pillar-p">Read and endorsed by {{ recorded_views or 1 }}+ students preparing for upcoming semester assessments.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. Section: Technical Specifications (Progressive Disclosure Table) -->
+  {% if false %}
+  <!-- 4. Section: Technical Specifications (Progressive Disclosure) -->
   <section class="ap-specs-section">
-    <div class="ap-section-header">
-      <h2 class="ap-section-title">Technical Specifications.</h2>
-      <p class="ap-section-sub">Verified academic catalog attributes and syllabus mapping.</p>
-    </div>
-
-    <div class="ap-specs-card">
+    <details class="ap-disclosure-panel">
+      <summary class="ap-disclosure-summary">
+        <div>
+          <span class="ap-disclosure-title">Technical Specifications</span>
+          <span class="ap-disclosure-meta">{{ subj_name }} · {{ coll_abbr }} · {{ file_type }}</span>
+        </div>
+        <svg class="ap-disclosure-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <div class="ap-specs-card" style="margin-top:1rem;">
       <div class="ap-spec-row">
         <span class="ap-spec-label">Course Subject</span>
         <span class="ap-spec-value">{{ subj_name }}</span>
@@ -965,6 +957,7 @@ body.zen-active .image-canvas img {
       </div>
       {% endif %}
     </div>
+    </details>
   </section>
 
   <!-- 5.5 Section: Official Syllabus & Course Modules -->
@@ -997,7 +990,7 @@ body.zen-active .image-canvas img {
     {% if syllabus_outcomes %}
     <div style="margin-bottom:1.5rem; background:var(--ap-surface, #fff); border:1px solid var(--ap-border); border-radius:16px; padding:1.25rem; box-shadow:0 4px 16px rgba(0,0,0,0.02);">
       <h3 style="font-size:0.92rem; font-weight:700; color:var(--ap-ink); margin:0 0 0.85rem; letter-spacing:-0.01em;">Course Outcomes (COs)</h3>
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:0.75rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:0.75rem;">
         {% for co in syllabus_outcomes %}
         <div style="background:var(--ap-surface-alt, rgba(0,0,0,0.02)); border-radius:10px; padding:0.85rem; border-left:3px solid var(--ap-blue, #0071e3);">
           <div style="font-size:0.75rem; font-weight:800; color:var(--ap-blue, #0071e3); margin-bottom:0.3rem;">{{ co.co_code }}</div>
@@ -1038,12 +1031,13 @@ body.zen-active .image-canvas img {
     {% endif %}
   </section>
   {% endif %}
+  {% endif %}
 
-  <!-- 6. Section: Curated Study Ecosystem & Companion Kit -->
+  <!-- 6. Section: Similar Subject Recommendations -->
   <section class="ap-ecosystem-section" id="recommendationsPanel">
     <div class="ap-section-header">
-      <h2 class="ap-section-title">The Complete Study Suite.</h2>
-      <p class="ap-section-sub">Pair this document with correlated papers, revision notes, and faculty references.</p>
+      <h2 class="ap-section-title">More in {{ subj_name }}</h2>
+      <p class="ap-section-sub">Related papers, notes, and study materials for this subject.</p>
     </div>
 
     <!-- Apple Segmented Switcher -->
@@ -1057,7 +1051,7 @@ body.zen-active .image-canvas img {
 
     <!-- 1. Papers Tab -->
     <div class="r2-tarika-content active" id="recTab_papers">
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
         {% if custom_recommendations and custom_recommendations.get('papers') %}
         {% for cp in custom_recommendations.papers %}
         <a href="{{ cp.url }}" class="ap-pillar-card" style="text-decoration:none; color:inherit; padding:1.25rem;">
@@ -1085,7 +1079,7 @@ body.zen-active .image-canvas img {
 
     <!-- 2. Notes Tab -->
     <div class="r2-tarika-content" id="recTab_notes" style="display:none;">
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
         {% if custom_recommendations and custom_recommendations.get('notes') %}
         {% for cn in custom_recommendations.notes %}
         <a href="{{ cn.url }}" class="ap-pillar-card" style="text-decoration:none; color:inherit; padding:1.25rem;">
@@ -1114,7 +1108,7 @@ body.zen-active .image-canvas img {
 
     <!-- 3. Books Tab -->
     <div class="r2-tarika-content" id="recTab_books" style="display:none;">
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
         {% if custom_recommendations and custom_recommendations.get('books') %}
         {% for cb in custom_recommendations.books %}
         <div class="ap-pillar-card" style="padding:1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
@@ -1148,7 +1142,7 @@ body.zen-active .image-canvas img {
 
     <!-- 4. Videos Tab -->
     <div class="r2-tarika-content" id="recTab_videos" style="display:none;">
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
         {% if custom_recommendations and custom_recommendations.get('videos') %}
         {% for cv in custom_recommendations.videos %}
         <a href="{{ cv.url }}" target="_blank" rel="noopener noreferrer" class="ap-pillar-card" style="text-decoration:none; color:inherit; padding:1.25rem;">
@@ -1169,7 +1163,7 @@ body.zen-active .image-canvas img {
 
     <!-- 5. Faculty Tab -->
     <div class="r2-tarika-content" id="recTab_faculty" style="display:none;">
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
         {% if custom_recommendations and custom_recommendations.get('faculty') %}
         {% for cf in custom_recommendations.faculty %}
         <a href="{{ cf.url }}" class="ap-pillar-card" style="text-decoration:none; color:inherit; padding:1.25rem;">
@@ -1199,30 +1193,26 @@ body.zen-active .image-canvas img {
     {% endif %}
   </section>
 
-  <!-- 7. Section: Recently Viewed & Campus Resources -->
+  {% if false %}
+  <!-- 7. Section: Recently Viewed & Campus Resources (Progressive Disclosure) -->
   {% if recent_files and recent_files|length > 0 %}
-  <section class="ap-ecosystem-section" id="recentFilesPanel" style="margin-top: 3.5rem;">
-    <div class="ap-section-header">
-      <h2 class="ap-section-title">Recently Viewed &amp; Campus Uploads</h2>
-      <p class="ap-section-sub">Quickly return to files from your study trail or explore newly contributed materials from {{ coll_name }}.</p>
-    </div>
-
-    <div class="apple-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1.25rem;">
-      {% for rdoc in recent_files %}
-        {{ render_apple_card(rdoc, coll_abbr) }}
-      {% endfor %}
-    </div>
+  <section class="ap-ecosystem-section" id="recentFilesPanel" style="margin-top: 1.5rem;">
+    <details class="ap-disclosure-panel">
+      <summary class="ap-disclosure-summary">
+        <div>
+          <span class="ap-disclosure-title">Recently Viewed &amp; Campus Uploads</span>
+          <span class="ap-disclosure-meta">{{ recent_files|length }} recent materials from {{ coll_name }}</span>
+        </div>
+        <svg class="ap-disclosure-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <div class="apple-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1.25rem; margin-top:1.25rem;">
+        {% for rdoc in recent_files %}
+          {{ render_apple_card(rdoc, coll_abbr) }}
+        {% endfor %}
+      </div>
+    </details>
   </section>
   {% endif %}
-
-  {% if can_manage %}
-  <!-- Floating Admin Quick Launcher Dock -->
-  <div class="ap-floating-admin-dock">
-    <a href="#manageResourcePanel" class="ap-admin-dock-pill" title="Jump to Author &amp; Admin Dashboard">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-      <span>Admin Control Suite</span>
-    </a>
-  </div>
   {% endif %}
 
 
@@ -1568,10 +1558,10 @@ body.zen-active .image-canvas img {
 
   <!-- Author & Admin Management Section -->
   {% if can_manage %}
-  <!-- Apple Pro Control Center / Studio -->
+  <!-- Apple Pro Control Center / Studio (Progressive Disclosure) -->
   <section class="ap-pro-studio-panel" id="manageResourcePanel">
-    <!-- Apple HIG Studio Header -->
-    <div class="ap-studio-header">
+    <details class="ap-studio-disclosure">
+    <summary class="ap-studio-header" style="cursor:pointer; list-style:none;">
       <div class="ap-studio-title-wrap">
         <span class="ap-studio-icon-badge">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -1581,7 +1571,7 @@ body.zen-active .image-canvas img {
           <div class="ap-studio-subtitle">Telemetry, student access log, verified earnings, and resource parameters.</div>
         </div>
       </div>
-      <div>
+      <div style="display:flex; align-items:center; gap:10px;">
         {% if is_admin %}
         <span class="ap-studio-role-pill admin">
           <span class="ap-admin-pulse-dot" style="background:#a855f7;"></span>
@@ -1593,8 +1583,9 @@ body.zen-active .image-canvas img {
           <span>Resource Author</span>
         </span>
         {% endif %}
+        <svg class="ap-disclosure-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
-    </div>
+    </summary>
 
     <!-- Apple Metric Tiles (Telemetry Grid) -->
     <div class="ap-telemetry-grid">
@@ -1934,9 +1925,11 @@ body.zen-active .image-canvas img {
         </div>
       </form>
     </div>
+    </details>
   </section>
   {% endif %}
 
+  {% if false %}
   <!-- Apple Community Discussion & Peer Notes -->
   <section class="ap-discussion-card" id="commentsSection">
     <div class="ap-discussion-header">
@@ -1972,6 +1965,7 @@ body.zen-active .image-canvas img {
     </div>
     <span id="metaCommentCount" style="display:none;">{{ document.comment_count or 0 }}</span>
   </section>
+  {% endif %}
 
   <!-- Mobile Fast-Action Sticky Dock -->
   <div class="r2-mobile-dock" aria-label="Quick Actions">
