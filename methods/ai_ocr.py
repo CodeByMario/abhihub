@@ -102,6 +102,24 @@ def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_met
     client = init_supabase()
     if client and doc_id:
         try:
+            ocr_res = (
+                client.table("document_ocr")
+                .select("extracted_text")
+                .eq("file_id", str(doc_id))
+                .eq("status", "done")
+                .limit(1)
+                .execute()
+            )
+            if ocr_res.data:
+                ocr_text = (ocr_res.data[0].get("extracted_text") or "").strip()
+                if ocr_text and len(ocr_text) > 10:
+                    if meta is not None:
+                        meta["image_alt"] = ocr_text
+                    return ocr_text, None
+        except Exception as ocr_err:
+            log.debug(f"[ai_ocr] document_ocr lookup error for {doc_id}: {ocr_err}")
+
+        try:
             r = client.table("documents").select("image_alt, file_url").eq("id", str(doc_id)).limit(1).execute()
             if r.data:
                 row = r.data[0]

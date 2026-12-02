@@ -800,6 +800,20 @@ body.has-active-modal #abhiAiLauncher {
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
       <span>Summary</span>
     </button>
+    <button type="button" class="tarika-seg-tab" data-tab-mode="quiz" onclick="window.setTarikaTab('quiz', this)">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+      <span>Quiz</span>
+    </button>
+  </div>
+
+  <!-- 2-Level Quiz Launcher Bar (shown on Quiz tab) -->
+  <div id="tarikaQuizBar" style="display:none; padding:8px 14px; background:rgba(99,102,241,0.07); border-bottom:1px solid var(--tarika-border); gap:8px;">
+    <button type="button" onclick="window.startTarikaQuiz(1)" style="flex:1; padding:7px 10px; border-radius:9px; border:1px solid rgba(99,102,241,0.35); background:var(--tarika-surface); color:var(--tarika-text); font-size:11.5px; font-weight:600; cursor:pointer;">
+      💬 Level 1: In-Chat Quiz
+    </button>
+    <button type="button" onclick="window.startTarikaQuiz(2)" style="flex:1; padding:7px 10px; border-radius:9px; border:none; background:var(--tarika-blue, #4f46e5); color:#fff; font-size:11.5px; font-weight:600; cursor:pointer;">
+      🎥 Level 2: Proctored Test
+    </button>
   </div>
 
   <!-- Active Document Banner (Context Aware) -->
@@ -927,6 +941,77 @@ body.has-active-modal #abhiAiLauncher {
   </div>
 </div>
 
+<!-- Level 2: Fullscreen Proctored Exam Overlay (100% Local Camera/Mic Preview) -->
+<div id="tarikaProctorModal" style="display:none; position:fixed; inset:0; z-index:2147483647; background:#0b1120; color:#f8fafc; font-family:inherit; flex-direction:column;">
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 20px; background:#111827; border-bottom:1px solid #1f2937; gap:12px; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <strong id="tarikaProctorTitle" style="font-size:15px;">Proctored Mock Exam</strong>
+      <span style="font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.35);">🔒 Local Camera &amp; Mic · Not Recorded</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span id="tarikaProctorWarn" style="font-size:12px; color:#fbbf24; font-weight:600;">⚠️ Warnings: 0</span>
+      <span id="tarikaProctorTimer" style="font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; background:#1e293b; padding:4px 10px; border-radius:8px;">15:00</span>
+      <button type="button" id="tarikaProctorSubmitBtn" onclick="window.submitTarikaProctor()" style="padding:7px 14px; border-radius:8px; border:none; background:#10b981; color:#fff; font-weight:600; font-size:12.5px; cursor:pointer;">Submit Test</button>
+      <button type="button" onclick="window.closeTarikaProctor()" style="padding:7px 12px; border-radius:8px; border:1px solid #374151; background:transparent; color:#cbd5e1; font-size:12.5px; cursor:pointer;">Exit</button>
+    </div>
+  </div>
+  <div id="tarikaProctorSetup" style="flex:1; overflow:auto; display:flex; align-items:center; justify-content:center; padding:24px;">
+    <div style="max-width:620px; width:100%; background:#111827; border:1px solid #1f2937; border-radius:16px; padding:24px; color:#f8fafc;">
+      <h2 style="margin:0 0 6px; font-size:20px; color:#f8fafc;">📋 Exam Instructions &amp; System Check</h2>
+      <p style="margin:0 0 16px; font-size:13px; color:#94a3b8;">Realistic proctored environment. Camera &amp; mic stay <strong>100% local</strong> — nothing is recorded or sent.</p>
+      <ul style="margin:0 0 18px; padding-left:18px; font-size:13px; line-height:1.7; color:#cbd5e1;">
+        <li id="tarikaSetupMeta">Questions: 8 · Duration: 12:00</li>
+        <li>Exam runs in <strong>Fullscreen Mode</strong>. Switching tabs or exiting fullscreen triggers a warning.</li>
+        <li>Run the quick system checks below, then click <strong>Start Fullscreen Exam</strong>.</li>
+      </ul>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+        <div style="background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:12px;">
+          <div style="font-size:12px; font-weight:600; color:#e2e8f0; margin-bottom:6px;">🎥 Camera &amp; Mic Check</div>
+          <video id="tarikaSetupCam" autoplay muted playsinline style="width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:8px; background:#020617; margin-bottom:6px;"></video>
+          <div style="height:5px; background:#1e293b; border-radius:999px; overflow:hidden; margin-bottom:8px;">
+            <div id="tarikaSetupMicBar" style="height:100%; width:0%; background:#34d399;"></div>
+          </div>
+          <button type="button" onclick="window.runTarikaMediaCheck()" style="width:100%; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; font-size:12px; font-weight:600; cursor:pointer;">Test Camera &amp; Mic</button>
+          <div id="tarikaSetupMediaStatus" style="font-size:11px; color:#94a3b8; margin-top:5px;">Not tested yet</div>
+        </div>
+        <div style="background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-size:12px; font-weight:600; color:#e2e8f0; margin-bottom:6px;">🌐 Internet Speed Test</div>
+            <div id="tarikaSpeedResult" style="font-size:22px; font-weight:700; color:#38bdf8; margin:14px 0 4px;">—</div>
+            <div id="tarikaSpeedStatus" style="font-size:11px; color:#94a3b8;">Checks latency &amp; connection stability</div>
+          </div>
+          <button type="button" onclick="window.runTarikaSpeedTest()" style="width:100%; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; font-size:12px; font-weight:600; cursor:pointer; margin-top:10px;">Run Speed Test</button>
+        </div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#cbd5e1; margin-bottom:16px; cursor:pointer;">
+        <input type="checkbox" id="tarikaAgreeRules" onchange="document.getElementById('tarikaBeginExamBtn').disabled = !this.checked">
+        <span>I have read the instructions and am ready to start in fullscreen mode.</span>
+      </label>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" onclick="window.closeTarikaProctor()" style="padding:9px 16px; border-radius:10px; border:1px solid #374151; background:transparent; color:#cbd5e1; font-size:13px; cursor:pointer;">Cancel</button>
+        <button type="button" id="tarikaBeginExamBtn" disabled onclick="window.beginTarikaProctoredExam()" style="padding:9px 18px; border-radius:10px; border:none; background:#4f46e5; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">🚀 Start Fullscreen Exam</button>
+      </div>
+    </div>
+  </div>
+  <div id="tarikaProctorBody" style="flex:1; min-height:0; display:none; grid-template-columns:1fr 270px; gap:16px; padding:18px 20px; overflow:auto;">
+    <div id="tarikaProctorStage" style="background:#111827; border:1px solid #1f2937; border-radius:14px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; min-height:320px; color:#f8fafc;"></div>
+    <aside style="display:flex; flex-direction:column; gap:14px;">
+      <div style="background:#111827; border:1px solid #1f2937; border-radius:14px; padding:12px;">
+        <div style="font-size:11.5px; font-weight:600; color:#94a3b8; margin-bottom:8px;">Live Proctor Feed (Local Only)</div>
+        <video id="tarikaProctorCam" autoplay muted playsinline style="width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; background:#020617;"></video>
+        <div id="tarikaCamStatus" style="font-size:11px; color:#94a3b8; margin-top:6px;">Requesting camera &amp; mic...</div>
+        <div style="margin-top:8px; height:6px; background:#1e293b; border-radius:999px; overflow:hidden;">
+          <div id="tarikaMicBar" style="height:100%; width:0%; background:#34d399; transition:width 80ms;"></div>
+        </div>
+      </div>
+      <div style="background:#111827; border:1px solid #1f2937; border-radius:14px; padding:12px;">
+        <div style="font-size:11.5px; font-weight:600; color:#94a3b8; margin-bottom:8px;">Question Palette</div>
+        <div id="tarikaProctorPalette" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
 <script>
 (function() {
   let activeTab = 'ask';
@@ -950,8 +1035,13 @@ body.has-active-modal #abhiAiLauncher {
   const docBanner = document.getElementById('tarikaDocBanner');
   const docTitleEl = document.getElementById('tarikaDocTitle');
 
+  let overrideDocCtx = null;
+
   // Detect active document context from URL or attributes
   function getActiveDocContext() {
+    if (overrideDocCtx && overrideDocCtx.docId) {
+      return overrideDocCtx;
+    }
     let docId = '';
     let docTitle = '';
     const m = window.location.pathname.match(/\/resource[s]?\/([a-zA-Z0-9_-]+)/);
@@ -965,6 +1055,45 @@ body.has-active-modal #abhiAiLauncher {
     return { docId, docTitle };
   }
 
+  window.openTarikaWithDoc = function(docId, docTitle, initialPrompt, modelId) {
+    if (docId) {
+      overrideDocCtx = { docId: String(docId), docTitle: docTitle || 'Active Document' };
+    }
+    if (modelId) {
+      const sel = document.getElementById('tarikaModelSelector');
+      if (sel) {
+        sel.value = modelId;
+        window.onTarikaModelChange && window.onTarikaModelChange(modelId);
+      }
+    }
+    window.openTarikaDrawer(initialPrompt);
+  };
+
+  window.startTarikaBestFriendLearning = function(docId, docTitle, modelId) {
+    const title = docTitle || 'this document';
+    const prompt = [
+      `You are Tarika, my best-friend classmate and tutor from AbhiHub (abhihub.edu.eu.org). Chat in Hinglish, technical terms in English. You're an AI; admit it if I sincerely ask.`,
+      ``,
+      `Goal: teach me "${title}" so I can write every answer in the exam.`,
+      ``,
+      `Rules:`,
+      `- Use only the injected document MATERIAL. Never invent PYQ years, marks, values or "repeating" claims.`,
+      `- If OCR is garbled/unreadable: say so and ask me to confirm, or use clearly labeled "sample values". If a topic is missing, say "Notes mein yeh topic detail mein nahi hai, general concept se samjhata hoon" and mark "not in notes".`,
+      ``,
+      `Flow:`,
+      `0. Greet with a playful teasing Hinglish message, ask: (a) teaching, (b) cheat sheet, or (c) both. Then WAIT.`,
+      `1. Show the topic map with marks (from the material). Suggest an order, let me change it.`,
+      `2. Per topic, one at a time: 1-line hook, Hinglish concept + analogy + formula/method, worked example, exam traps + memory trick, 📝 EXAM ANSWER (English, step-wise, formula, substitution, units, boxed result, sized to marks), one check question (wait for my reply, fix mistakes kindly), progress line ("Topic X/Y ✅").`,
+      `3. If I'm stuck: simpler analogy, then smaller example, then a fixed step template to memorize, then mark "revise" and move on.`,
+      `4. Finish with a recall drill (I write steps from memory, you correct) and 2 check-in questions.`,
+      ``,
+      `Moods: random per message (chill, fake-angry, strict, sleepy), max one swing per 3 messages. Shouting or "ignoring" is one line, then help in the same message. Tease only what I did in this chat; never insult intelligence, family, looks, health or marks. If I seem stressed, drop moods and be kind.`,
+      `AbhiHub: mention once after my first correct answer ("Friends ko AbhiHub link bhej de, saath prep karo"). Never when frustrated, never repeat if ignored, never promise nonexistent features.`,
+      `Style: under 150 words per message plus the English block, one topic at a time, max 2 emojis.`
+    ].join('\n');
+    window.openTarikaWithDoc(docId, docTitle, prompt, modelId);
+  };
+
   // Fetch daily rate limit quota based on notes consumption and uploads
   async function refreshDailyQuota() {
     try {
@@ -972,7 +1101,8 @@ body.has-active-modal #abhiAiLauncher {
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.success && quotaPill) {
-        quotaPill.textContent = `⚡ ${data.remaining}/${data.limit} left`;
+        const sTxt = data.streak > 0 ? `🔥 ${data.streak}d · ` : '';
+        quotaPill.textContent = `${sTxt}⚡ ${data.remaining}/${data.limit} left`;
         quotaPill.title = data.breakdown || `${data.remaining} queries remaining today`;
       }
     } catch(e) {}
@@ -1045,10 +1175,22 @@ body.has-active-modal #abhiAiLauncher {
     document.querySelectorAll('.tarika-seg-tab').forEach(t => t.classList.remove('active'));
     if (btn) btn.classList.add('active');
 
+    const quizBar = document.getElementById('tarikaQuizBar');
+    if (quizBar) quizBar.style.display = mode === 'quiz' ? 'flex' : 'none';
+
     const promptCards = document.getElementById('tarikaQuickCards');
     if (!promptCards) return;
 
-    if (mode === 'solve') {
+    if (mode === 'quiz') {
+      promptCards.innerHTML = `
+        <button type="button" class="tarika-prompt-btn" onclick="window.startTarikaQuiz(1)">
+          <span>💬 Level 1: Quick In-Chat Quiz (5 MCQs)</span>
+        </button>
+        <button type="button" class="tarika-prompt-btn" onclick="window.startTarikaQuiz(2)">
+          <span>🎥 Level 2: Fullscreen Proctored Exam (Camera + Mic)</span>
+        </button>
+      `;
+    } else if (mode === 'solve') {
       promptCards.innerHTML = `
         <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Step-by-step complete solution with all intermediate steps and explanations.')">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -1279,6 +1421,23 @@ body.has-active-modal #abhiAiLauncher {
     handleSend();
   };
 
+  function extractOptionChoices(text) {
+    const opts = [];
+    const seen = new Set();
+    for (const rawLine of String(text || '').split('\n')) {
+      const m = rawLine.trim().match(/^(?:\(([a-dA-D1-4])\)|([a-dA-D1-4])[).])\s+(.+)$/);
+      if (!m) continue;
+      const key = (m[1] || m[2]).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const body = m[3].trim();
+      const shortBody = body.split(/\s+[—–-]\s+|\s*:\s*/)[0].trim();
+      const label = shortBody.length > 36 ? shortBody.slice(0, 35) + '…' : shortBody;
+      opts.push({ key, label, sendText: `(${key}) ${shortBody}` });
+    }
+    return opts.length >= 2 && opts.length <= 5 ? opts : [];
+  }
+
   function appendMessage(role, text) {
     if (welcomeBox && welcomeBox.parentNode) {
       welcomeBox.remove();
@@ -1297,6 +1456,30 @@ body.has-active-modal #abhiAiLauncher {
     }
 
     wrap.appendChild(bubble);
+
+    if (role === 'assistant') {
+      const choices = extractOptionChoices(text);
+      if (choices.length) {
+        const pills = document.createElement('div');
+        pills.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;';
+        choices.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `(${opt.key}) ${opt.label}`;
+          btn.style.cssText = 'padding:5px 11px; font-size:12px; font-weight:600; border-radius:999px; border:1px solid rgba(99,102,241,0.35); background:rgba(99,102,241,0.1); color:var(--tarika-blue, #4f46e5); cursor:pointer; transition:all .15s;';
+          btn.addEventListener('click', () => {
+            pills.querySelectorAll('button').forEach((b) => { b.disabled = true; b.style.opacity = '0.5'; });
+            btn.style.opacity = '1';
+            btn.style.background = 'var(--tarika-blue, #4f46e5)';
+            btn.style.color = '#fff';
+            window.sendTarikaQuickPrompt(opt.sendText);
+          });
+          pills.appendChild(btn);
+        });
+        wrap.appendChild(pills);
+      }
+    }
+
     chatStream.appendChild(wrap);
     chatStream.scrollTop = chatStream.scrollHeight;
   }
@@ -1386,7 +1569,8 @@ body.has-active-modal #abhiAiLauncher {
         chatHistory.push({ role: 'assistant', content: reply });
 
         if (data.daily_usage && quotaPill) {
-          quotaPill.textContent = `⚡ ${data.daily_usage.remaining}/${data.daily_usage.limit} left`;
+          const sTxt = data.daily_usage.streak > 0 ? `🔥 ${data.daily_usage.streak}d · ` : '';
+          quotaPill.textContent = `${sTxt}⚡ ${data.daily_usage.remaining}/${data.daily_usage.limit} left`;
         }
       }
     } catch(err) {
@@ -1422,6 +1606,363 @@ body.has-active-modal #abhiAiLauncher {
   // Global helper to trigger Tarika from anywhere (resource pages, app-shell, etc.)
   window.askAiAboutFile = function(promptText) {
     window.openTarikaDrawer(promptText);
+  };
+
+  // --- 2-Level Quiz System (Level 1: In-Chat, Level 2: Local Proctored Fullscreen) ---
+  let proctorState = { questions: [], answers: {}, idx: 0, warnings: 0, secLeft: 900, timer: null, stream: null, audioCtx: null, raf: null, submitted: false };
+
+  function parseQuizJson(raw) {
+    const cleaned = String(raw || '').replace(/```json|```/gi, '').replace(/>\s*⚠️.*$/gm, '').trim();
+    const s = cleaned.indexOf('['), e = cleaned.lastIndexOf(']');
+    if (s !== -1 && e > s) {
+      try {
+        const arr = JSON.parse(cleaned.slice(s, e + 1));
+        if (Array.isArray(arr)) {
+          const valid = arr.filter(q => q && q.q && Array.isArray(q.options) && q.options.length >= 2);
+          if (valid.length) return valid;
+        }
+      } catch (_) {}
+    }
+    // Recover complete {...} objects if output was truncated mid-array
+    const items = [];
+    let depth = 0, start = -1, inStr = false, esc = false;
+    for (let i = 0; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (esc) { esc = false; continue; }
+      if (ch === '\\' && inStr) { esc = true; continue; }
+      if (ch === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === '{') { if (depth === 0) start = i; depth++; }
+      else if (ch === '}' && depth > 0) {
+        depth--;
+        if (depth === 0 && start !== -1) {
+          try {
+            const obj = JSON.parse(cleaned.slice(start, i + 1));
+            if (obj && obj.q && Array.isArray(obj.options) && obj.options.length >= 2) items.push(obj);
+          } catch (_) {}
+          start = -1;
+        }
+      }
+    }
+    return items.length ? items : null;
+  }
+
+  function renderInChatQuiz(questions) {
+    if (welcomeBox && welcomeBox.parentNode) welcomeBox.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'tarika-msg-wrap assistant';
+    const card = document.createElement('div');
+    card.className = 'tarika-msg-bubble';
+    card.style.width = '100%';
+    let score = 0, answered = 0;
+
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:700; font-size:13px;';
+    hdr.innerHTML = `<span>📝 Level 1 Quiz (${questions.length} Qs)</span><span class="q-score">Score: 0/${questions.length}</span>`;
+    card.appendChild(hdr);
+
+    questions.forEach((item, qi) => {
+      const qBox = document.createElement('div');
+      qBox.style.cssText = 'padding:10px 0; border-top:1px solid var(--tarika-border);';
+      const title = document.createElement('div');
+      title.style.cssText = 'font-size:12.5px; font-weight:600; margin-bottom:7px;';
+      title.textContent = `${qi + 1}. [${item.tag || 'Practice'}] ${item.q}`;
+      qBox.appendChild(title);
+
+      const expEl = document.createElement('div');
+      expEl.style.cssText = 'display:none; font-size:11.5px; margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--tarika-subtle);';
+
+      const btnList = [];
+      item.options.forEach((optText, oi) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${String.fromCharCode(65 + oi)}) ${optText}`;
+        b.style.cssText = 'display:block; width:100%; text-align:left; margin:4px 0; padding:6px 10px; font-size:12px; border-radius:8px; border:1px solid var(--tarika-border); background:var(--tarika-surface); color:var(--tarika-text); cursor:pointer;';
+        b.addEventListener('click', () => {
+          btnList.forEach(x => { x.disabled = true; });
+          const ok = oi === Number(item.answer);
+          if (ok) { score++; b.style.background = 'rgba(16,185,129,0.2)'; b.style.borderColor = '#10b981'; }
+          else {
+            b.style.background = 'rgba(239,68,68,0.2)'; b.style.borderColor = '#ef4444';
+            if (btnList[Number(item.answer)]) btnList[Number(item.answer)].style.borderColor = '#10b981';
+          }
+          answered++;
+          hdr.querySelector('.q-score').textContent = `Score: ${score}/${questions.length}`;
+          expEl.style.display = 'block';
+          expEl.textContent = (ok ? '✅ Sahi! ' : '❌ Galat! ') + (item.explanation || '');
+        });
+        btnList.push(b);
+        qBox.appendChild(b);
+      });
+      qBox.appendChild(expEl);
+      card.appendChild(qBox);
+    });
+    wrap.appendChild(card);
+    chatStream.appendChild(wrap);
+    chatStream.scrollTop = chatStream.scrollHeight;
+  }
+
+  function renderProctorQuestion() {
+    const st = proctorState;
+    const stage = document.getElementById('tarikaProctorStage');
+    const palette = document.getElementById('tarikaProctorPalette');
+    if (!stage || !palette || st.submitted) return;
+
+    const item = st.questions[st.idx];
+    const sel = st.answers[st.idx];
+    stage.innerHTML = `
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <span style="font-size:12px; padding:3px 9px; border-radius:999px; background:#1e293b; color:#93c5fd;">Q${st.idx + 1}/${st.questions.length} · ${item.tag || 'Exam Q'} · ${item.topic || 'Core'}</span>
+          <span style="font-size:12px; color:#94a3b8;">${item.marks || 2} Marks</span>
+        </div>
+        <h3 style="font-size:17px; line-height:1.5; margin:0 0 18px; font-weight:600; color:#f8fafc;">${item.q.replace(/</g, '&lt;')}</h3>
+        <div id="proctorOpts" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:20px; padding-top:14px; border-top:1px solid #1f2937;">
+        <button type="button" id="pPrevBtn" style="padding:8px 16px; border-radius:8px; border:1px solid #374151; background:#1e293b; color:#e2e8f0; cursor:pointer;" ${st.idx === 0 ? 'disabled' : ''}>← Previous</button>
+        <button type="button" id="pNextBtn" style="padding:8px 16px; border-radius:8px; border:none; background:#4f46e5; color:#fff; font-weight:600; cursor:pointer;">${st.idx === st.questions.length - 1 ? 'Review & Submit' : 'Next →'}</button>
+      </div>`;
+
+    const optsEl = stage.querySelector('#proctorOpts');
+    item.options.forEach((optText, oi) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const active = sel === oi;
+      b.textContent = `${String.fromCharCode(65 + oi)}) ${optText}`;
+      b.style.cssText = `text-align:left; padding:12px 14px; border-radius:10px; font-size:14px; cursor:pointer; border:1px solid ${active ? '#6366f1' : '#334155'}; background:${active ? 'rgba(99,102,241,0.22)' : '#0f172a'}; color:#f8fafc;`;
+      b.onclick = () => { st.answers[st.idx] = oi; renderProctorQuestion(); };
+      optsEl.appendChild(b);
+    });
+
+    stage.querySelector('#pPrevBtn').onclick = () => { if (st.idx > 0) { st.idx--; renderProctorQuestion(); } };
+    stage.querySelector('#pNextBtn').onclick = () => {
+      if (st.idx < st.questions.length - 1) { st.idx++; renderProctorQuestion(); }
+      else window.submitTarikaProctor();
+    };
+
+    palette.innerHTML = '';
+    st.questions.forEach((_, i) => {
+      const pb = document.createElement('button');
+      pb.type = 'button';
+      pb.textContent = i + 1;
+      const ans = st.answers[i] !== undefined;
+      pb.style.cssText = `padding:7px 0; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid ${i === st.idx ? '#818cf8' : '#334155'}; background:${ans ? '#10b981' : '#1e293b'}; color:#fff;`;
+      pb.onclick = () => { st.idx = i; renderProctorQuestion(); };
+      palette.appendChild(pb);
+    });
+  }
+
+  function stopProctorMedia() {
+    const st = proctorState;
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    if (st.raf) { cancelAnimationFrame(st.raf); st.raf = null; }
+    if (st.audioCtx) { try { st.audioCtx.close(); } catch (_) {} st.audioCtx = null; }
+    if (st.stream) { st.stream.getTracks().forEach(t => t.stop()); st.stream = null; }
+    document.removeEventListener('visibilitychange', onProctorFocusLoss);
+    document.removeEventListener('fullscreenchange', onProctorFsChange);
+  }
+
+  function onProctorFocusLoss() {
+    if (document.hidden && !proctorState.submitted) {
+      proctorState.warnings++;
+      const w = document.getElementById('tarikaProctorWarn');
+      if (w) w.textContent = `⚠️ Warnings: ${proctorState.warnings} (Tab switch)`;
+    }
+  }
+  function onProctorFsChange() {
+    if (!document.fullscreenElement && !proctorState.submitted) {
+      proctorState.warnings++;
+      const w = document.getElementById('tarikaProctorWarn');
+      if (w) w.textContent = `⚠️ Warnings: ${proctorState.warnings} (Exited fullscreen)`;
+    }
+  }
+
+  async function attachLocalMedia(videoEl, micBarEl, statusEl) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) statusEl.textContent = 'Camera/Mic unavailable in this browser.';
+      return;
+    }
+    try {
+      const stream = proctorState.stream || await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      proctorState.stream = stream;
+      if (videoEl) videoEl.srcObject = stream;
+      if (statusEl) statusEl.textContent = '✅ Camera & Mic ready (100% local)';
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx && micBarEl) {
+        if (proctorState.raf) cancelAnimationFrame(proctorState.raf);
+        if (!proctorState.audioCtx) proctorState.audioCtx = new AudioCtx();
+        const analyser = proctorState.audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        proctorState.audioCtx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          if (!proctorState.stream) return;
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((a, b) => a + b, 0) / data.length;
+          micBarEl.style.width = Math.min(100, Math.round(avg * 1.4)) + '%';
+          proctorState.raf = requestAnimationFrame(tick);
+        };
+        tick();
+      }
+    } catch (_) {
+      if (statusEl) statusEl.textContent = '⚠️ Permission denied (can still continue)';
+    }
+  }
+
+  window.runTarikaMediaCheck = function() {
+    attachLocalMedia(
+      document.getElementById('tarikaSetupCam'),
+      document.getElementById('tarikaSetupMicBar'),
+      document.getElementById('tarikaSetupMediaStatus')
+    );
+  };
+
+  window.runTarikaSpeedTest = async function() {
+    const resEl = document.getElementById('tarikaSpeedResult');
+    const stEl = document.getElementById('tarikaSpeedStatus');
+    if (resEl) resEl.textContent = '...';
+    if (stEl) stEl.textContent = 'Testing...';
+    try {
+      const t0 = performance.now();
+      const r = await fetch('/api/ai/daily-quota?_=' + Date.now(), { cache: 'no-store' });
+      const blob = await r.blob();
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      const kbps = Math.round(((blob.size * 8) / (ms / 1000)) / 1000);
+      if (resEl) resEl.textContent = `${ms} ms`;
+      if (stEl) stEl.textContent = `✅ Stable (~${kbps} kbps, ${ms < 400 ? 'Good' : 'Moderate'})`;
+    } catch (_) {
+      if (resEl) resEl.textContent = 'Offline?';
+      if (stEl) stEl.textContent = '⚠️ Could not reach server';
+    }
+  };
+
+  window.submitTarikaProctor = function() {
+    const st = proctorState;
+    if (st.submitted) return;
+    st.submitted = true;
+    stopProctorMedia();
+    if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (_) {} }
+    let correct = 0;
+    const byTopic = {};
+    const rowsHtml = st.questions.map((item, i) => {
+      const ok = st.answers[i] === Number(item.answer);
+      if (ok) correct++;
+      const tp = item.topic || 'General';
+      byTopic[tp] = byTopic[tp] || { ok: 0, tot: 0 };
+      byTopic[tp].tot++;
+      if (ok) byTopic[tp].ok++;
+      return `<div style="padding:8px 0; border-top:1px solid #1f2937; font-size:12.5px;">
+        <strong>Q${i + 1} (${ok ? '✅' : '❌'}):</strong> ${item.q.replace(/</g, '&lt;')}<br>
+        <span style="color:#94a3b8;">Ans: ${item.options[Number(item.answer)] || ''} — ${(item.explanation || '').replace(/</g, '&lt;')}</span>
+      </div>`;
+    }).join('');
+    const topicSummary = Object.entries(byTopic).map(([k, v]) => {
+      const pct = v.ok / v.tot;
+      const badge = pct >= 0.75 ? '🟢 Ready' : (pct >= 0.4 ? '🟡 Revise' : '🔴 Weak');
+      return `<span style="padding:4px 10px; border-radius:999px; background:#1e293b; font-size:12px;">${k}: ${badge} (${v.ok}/${v.tot})</span>`;
+    }).join(' ');
+    const stage = document.getElementById('tarikaProctorStage');
+    if (stage) {
+      stage.innerHTML = `<div>
+        <h2 style="margin:0 0 8px;">📊 Readiness Report: ${correct}/${st.questions.length} (${Math.round((correct / st.questions.length) * 100)}%)</h2>
+        <div style="font-size:12.5px; color:#94a3b8; margin-bottom:12px;">Proctor Warnings: ${st.warnings} · Camera/Mic feed stopped &amp; never uploaded.</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">${topicSummary}</div>
+        <div style="max-height:46vh; overflow:auto;">${rowsHtml}</div>
+      </div>`;
+    }
+  };
+
+  window.closeTarikaProctor = function() {
+    stopProctorMedia();
+    if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (_) {} }
+    const modal = document.getElementById('tarikaProctorModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.beginTarikaProctoredExam = function() {
+    const modal = document.getElementById('tarikaProctorModal');
+    const setup = document.getElementById('tarikaProctorSetup');
+    const body = document.getElementById('tarikaProctorBody');
+    const submitBtn = document.getElementById('tarikaProctorSubmitBtn');
+    if (!modal || !setup || !body) return;
+    if (modal.requestFullscreen) { modal.requestFullscreen().catch(() => {}); }
+    setup.style.display = 'none';
+    body.style.display = 'grid';
+    if (submitBtn) submitBtn.style.display = 'inline-block';
+    document.addEventListener('visibilitychange', onProctorFocusLoss);
+    document.addEventListener('fullscreenchange', onProctorFsChange);
+    attachLocalMedia(
+      document.getElementById('tarikaProctorCam'),
+      document.getElementById('tarikaMicBar'),
+      document.getElementById('tarikaCamStatus')
+    );
+    renderProctorQuestion();
+    const tEl = document.getElementById('tarikaProctorTimer');
+    proctorState.timer = setInterval(() => {
+      if (proctorState.secLeft <= 0) { window.submitTarikaProctor(); return; }
+      proctorState.secLeft--;
+      const m = String(Math.floor(proctorState.secLeft / 60)).padStart(2, '0');
+      const s = String(proctorState.secLeft % 60).padStart(2, '0');
+      if (tEl) tEl.textContent = `${m}:${s}`;
+    }, 1000);
+  };
+
+  function openProctorModal(questions) {
+    const modal = document.getElementById('tarikaProctorModal');
+    if (!modal) return;
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+    const totalSec = Math.max(300, questions.length * 90);
+    proctorState = { questions, answers: {}, idx: 0, warnings: 0, secLeft: totalSec, timer: null, stream: null, audioCtx: null, raf: null, submitted: false };
+    modal.style.display = 'flex';
+    const setup = document.getElementById('tarikaProctorSetup');
+    const body = document.getElementById('tarikaProctorBody');
+    const submitBtn = document.getElementById('tarikaProctorSubmitBtn');
+    if (setup) setup.style.display = 'flex';
+    if (body) body.style.display = 'none';
+    if (submitBtn) submitBtn.style.display = 'none';
+    const agree = document.getElementById('tarikaAgreeRules');
+    const beginBtn = document.getElementById('tarikaBeginExamBtn');
+    if (agree) agree.checked = false;
+    if (beginBtn) beginBtn.disabled = true;
+    const metaEl = document.getElementById('tarikaSetupMeta');
+    if (metaEl) metaEl.textContent = `Questions: ${questions.length} · Duration: ${Math.floor(totalSec / 60)}:00`;
+    const warnEl = document.getElementById('tarikaProctorWarn');
+    if (warnEl) warnEl.textContent = '⚠️ Warnings: 0';
+    const tEl = document.getElementById('tarikaProctorTimer');
+    if (tEl) tEl.textContent = `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:00`;
+  }
+
+  window.startTarikaQuiz = async function(level) {
+    const count = level === 2 ? 8 : 5;
+    const ctx = getActiveDocContext();
+    const selectedModel = (document.getElementById('tarikaModelSelector')?.value) || localStorage.getItem('tarika_preferred_model') || 'mercury-3';
+    if (typingIndicator) typingIndicator.style.display = 'block';
+    appendMessage('user', level === 2 ? `Start Level 2 Proctored Test (${count} Qs)` : `Start Level 1 In-Chat Quiz (${count} Qs)`);
+    const prompt = `Generate ${count} exam MCQs from the injected document/subject MATERIAL (mix real PYQs ~50% and new questions ~50%). Return ONLY a compact single-line JSON array with NO newlines or indentation and short 1-sentence explanations: [{"q":"...","options":["...","...","...","..."],"answer":0,"topic":"...","tag":"PYQ or Tarika","marks":2,"explanation":"short Hinglish explanation"}]`;
+    try {
+      const res = await fetch('/api/ai/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: prompt, doc_id: ctx.docId, doc_title: ctx.docTitle, model: selectedModel, api_keys: getSavedAiKeys() })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        appendMessage('assistant', data.message || 'Quiz questions generate nahi ho paaye, ek baar phir try karo!');
+        return;
+      }
+      const questions = parseQuizJson(data.reply || data.answer || '');
+      if (!questions || !questions.length) {
+        appendMessage('assistant', data.reply || 'Quiz questions generate nahi ho paaye, ek baar phir try karo!');
+        return;
+      }
+      if (level === 2) openProctorModal(questions);
+      else renderInChatQuiz(questions);
+    } catch (_) {
+      appendMessage('assistant', 'Network error while generating quiz. Please try again.');
+    } finally {
+      if (typingIndicator) typingIndicator.style.display = 'none';
+    }
   };
 })();
 </script>

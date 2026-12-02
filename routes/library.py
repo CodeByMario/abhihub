@@ -1038,9 +1038,28 @@ def resource_landing(slug):
             })
         custom_recommendations['books'] = book_recs
 
+    ocr_text = ""
+    if client:
+        try:
+            ocr_res = (
+                client.table('document_ocr')
+                .select('extracted_text')
+                .eq('file_id', str(doc_id))
+                .eq('status', 'done')
+                .limit(1)
+                .execute()
+            )
+            if ocr_res.data:
+                ocr_text = (ocr_res.data[0].get('extracted_text') or '').strip()
+        except Exception:
+            pass
+    has_ocr = bool(ocr_text)
+
     return app.render_template(
         'resource.html',
         document=document,
+        has_ocr=has_ocr,
+        ocr_text=ocr_text,
         display_title=display_title,
         direct_pdf_url=direct_pdf_url,
         pdf_access_token=pdf_access_token,
