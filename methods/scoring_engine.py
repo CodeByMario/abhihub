@@ -437,18 +437,37 @@ def get_ad_decision(
             cache = None
 
         if user_metrics is not None:
-            remaining_credits, verified_upload_count = user_metrics
+            remaining_credits, verified_upload_count, is_premium_or_paid = user_metrics
         else:
             profile = client.table("profiles").select(
-                "paper_quota_remaining"
+                "paper_quota_remaining, subscription_tier, subscription_expires_at, access_level"
             ).eq("id", user_id).limit(1).execute()
+            profile_row = profile.data[0] if profile.data else {}
             if not profile.data:
                 logging.warning("[ScoringEngine] no quota profile found for user %s", user_id)
                 remaining_credits = 0
             else:
                 remaining_credits = max(
-                    0, int(profile.data[0].get("paper_quota_remaining") or 0)
+                    0, int(profile_row.get("paper_quota_remaining") or 0)
                 )
+
+            from methods.payment_plans import is_user_premium
+            is_prem, _ = is_user_premium(profile_row)
+            has_paid = False
+            if not is_prem:
+                try:
+                    paid_res = (
+                        client.table("credit_transactions")
+                        .select("id")
+                        .eq("user_id", user_id)
+                        .in_("status", ["completed", "verified", "captured"])
+                        .limit(1)
+                        .execute()
+                    )
+                    has_paid = isinstance(paid_res.data, list) and len(paid_res.data) > 0
+                except Exception as paid_err:
+                    logging.debug("[ScoringEngine] paid check skipped for %s: %s", user_id, paid_err)
+            is_premium_or_paid = bool(is_prem or has_paid)
 
             verified_upload_count = 0
             try:
@@ -467,7 +486,11 @@ def get_ad_decision(
                     upload_error,
                 )
             if cache:
-                cache.l1.set(f"user_ad_metrics:{user_id}", (remaining_credits, verified_upload_count), ttl=90)
+                cache.l1.set(
+                    f"user_ad_metrics:{user_id}",
+                    (remaining_credits, verified_upload_count, is_premium_or_paid),
+                    ttl=90,
+                )
 
         if remaining_credits == 0:
             density = "high"
@@ -480,7 +503,7 @@ def get_ad_decision(
         else:
             density = "monthly"
 
-        if verified_upload_count >= 3:
+        if is_premium_or_paid:
             show_ads = False
             density = "off"
         elif verified_upload_count >= 1:
@@ -496,7 +519,7 @@ def get_ad_decision(
             "view_count": remaining_credits,
             "view_credits_remaining": remaining_credits,
             "verified_upload_count": verified_upload_count,
-            "ad_free_contributor": verified_upload_count >= 3,
+            "ad_free_paid": is_premium_or_paid,
         }
         from methods.ad_control import apply_ad_override, get_ad_override
         return apply_ad_override(decision, get_ad_override(user_id, email, page_path))

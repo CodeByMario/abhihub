@@ -57,6 +57,9 @@ dev/
 release/
 tools/
 tests/
+!tests/
+tests/*
+!tests/test_extension_licenses.py
 persona_tests/
 software-development/
 dist/
@@ -73,6 +76,7 @@ abhihub-educator-preview.html
 exports/
 *.csv
 *.sql
+!migrations/047_extension_licenses.sql
 *.sqlite*
 *.log
 

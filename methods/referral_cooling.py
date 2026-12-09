@@ -164,6 +164,7 @@ def record_resource_view_and_start_cooling(
 
     r.set(cooldown_key, str(cooldown_until), ex=duration + 60)
     r.set(step_key, str(next_step), ex=86400)
+    r.delete(f"refgate:ad_boosts:{user_key}")
 
     return {
         'cooling_started': True,
@@ -171,4 +172,57 @@ def record_resource_view_and_start_cooling(
         'cooldown_until': cooldown_until,
         'step_index': applied_idx,
         'max_cooling_seconds': COOLING_LADDER_SECONDS[max_idx],
+    }
+
+
+MAX_COOLING_AD_BOOSTS = 3
+COOLING_AD_WEIGHTS = {
+    '300x250': (0.30, 60),
+    '728x90': (0.25, 45),
+    'native': (0.25, 45),
+    '468x60': (0.20, 30),
+    '320x50': (0.15, 20),
+}
+
+
+def reduce_cooling_by_ad(
+    user_key: str,
+    ad_slot: str = '300x250',
+    now: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Proportionally reduce cooling timer based on ad slot value (max 3 ads per cycle)."""
+    now_ts = int(now if now is not None else time.time())
+    r = get_redis_client()
+    cooldown_key = f"refgate:cooldown_until:{user_key}"
+    boost_key = f"refgate:ad_boosts:{user_key}"
+
+    cooldown_until = int(r.get(cooldown_key) or 0)
+    if cooldown_until <= now_ts:
+        return {'reduced': False, 'reason': 'not_locked', 'remaining_seconds': 0, 'boosts_used': 0, 'max_boosts': MAX_COOLING_AD_BOOSTS}
+
+    boosts_used = int(r.get(boost_key) or 0)
+    remaining = cooldown_until - now_ts
+    if boosts_used >= MAX_COOLING_AD_BOOSTS:
+        return {'reduced': False, 'reason': 'max_3_ads_reached', 'remaining_seconds': remaining, 'boosts_used': boosts_used, 'max_boosts': MAX_COOLING_AD_BOOSTS}
+
+    pct, min_sec = COOLING_AD_WEIGHTS.get(str(ad_slot), (0.20, 30))
+    reduction = min(remaining, max(min_sec, int(remaining * pct)))
+    new_until = max(now_ts, cooldown_until - reduction)
+    new_remaining = max(0, new_until - now_ts)
+
+    if new_remaining > 0:
+        r.set(cooldown_key, str(new_until), ex=new_remaining + 60)
+    else:
+        r.delete(cooldown_key)
+
+    new_boosts = boosts_used + 1
+    r.set(boost_key, str(new_boosts), ex=max(60, new_remaining + 60))
+
+    return {
+        'reduced': True,
+        'ad_slot': ad_slot,
+        'reduced_seconds': reduction,
+        'remaining_seconds': new_remaining,
+        'boosts_used': new_boosts,
+        'max_boosts': MAX_COOLING_AD_BOOSTS,
     }

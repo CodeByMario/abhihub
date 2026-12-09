@@ -39,6 +39,35 @@ def _extract_network_and_geo(req) -> Dict[str, Any]:
     }
 
 
+def _parse_ua_device(ua: str) -> Dict[str, str]:
+    """Parse OS, browser, and device type from User-Agent string."""
+    u = (ua or '').lower()
+    os_name = 'Unknown OS'
+    if 'android' in u:
+        os_name = 'Android'
+    elif any(k in u for k in ('iphone', 'ipad', 'ipod')):
+        os_name = 'iOS'
+    elif 'windows' in u:
+        os_name = 'Windows'
+    elif 'mac os x' in u or 'macintosh' in u:
+        os_name = 'macOS'
+    elif 'linux' in u:
+        os_name = 'Linux'
+
+    browser = 'Unknown Browser'
+    if 'edg' in u:
+        browser = 'Edge'
+    elif 'chrome' in u or 'crios' in u:
+        browser = 'Chrome'
+    elif 'firefox' in u or 'fxios' in u:
+        browser = 'Firefox'
+    elif 'safari' in u:
+        browser = 'Safari'
+
+    dev_type = 'mobile' if any(k in u for k in ('mobi', 'android', 'iphone')) else ('tablet' if 'ipad' in u else 'desktop')
+    return {'type': dev_type, 'os': os_name, 'browser': browser}
+
+
 def log_feature_event(
     user_id: Optional[str],
     feature: str,
@@ -55,19 +84,21 @@ def log_feature_event(
     """
     net_geo = _extract_network_and_geo(req)
     combined_network = {**net_geo, **(network_info or {})}
-    
+    parsed_ua = _parse_ua_device(combined_network.get('user_agent', ''))
+    merged_device = {**parsed_ua, **(device_info or {})}
+
     payload = {
         'category': 'feature_usage',
         'feature': str(feature or 'general'),
         'action': str(action or 'interact'),
         'path': str(path or '/'),
-        'device': device_info or {},
+        'device': merged_device,
         'network': combined_network,
         'params': metadata or {},
         'recorded_at': datetime.now(timezone.utc).isoformat()
     }
-    
-    event_name = 'unauthorized_access'
+
+    event_name = f"feature:{str(feature or 'general')[:60]}"
     client_ip = combined_network.get('ip', '127.0.0.1')
     user_agent = combined_network.get('user_agent', '')
 
@@ -110,6 +141,8 @@ def get_feature_analytics_summary(days: int = 30) -> Dict[str, Any]:
         
         events = res.data or []
         features_counter = {}
+        feature_users = {}
+        feature_devices = {}
         devices_counter = {}
         networks_counter = {}
         locations_counter = {}
@@ -118,13 +151,18 @@ def get_feature_analytics_summary(days: int = 30) -> Dict[str, Any]:
         for row in events:
             ev = row.get('event', '').replace('feature:', '')
             features_counter[ev] = features_counter.get(ev, 0) + 1
+            uid = row.get('user_id')
+            if uid:
+                feature_users.setdefault(ev, set()).add(uid)
             meta = row.get('metadata') or {}
             
-            dev_obj = meta.get('device') or {}
+            dev_obj = meta.get('device') or _parse_ua_device(row.get('user_agent', ''))
             dev_type = dev_obj.get('type') or 'unknown'
             dev_os = dev_obj.get('os') or ''
             dev_key = f"{dev_os} ({dev_type})" if dev_os else dev_type
             devices_counter[dev_key] = devices_counter.get(dev_key, 0) + 1
+            feature_devices.setdefault(ev, {})
+            feature_devices[ev][dev_key] = feature_devices[ev].get(dev_key, 0) + 1
             
             net_obj = meta.get('network') or {}
             net_type = net_obj.get('effective_type') or 'unknown'
@@ -148,8 +186,20 @@ def get_feature_analytics_summary(days: int = 30) -> Dict[str, Any]:
                     'time': row.get('detected_at')
                 })
 
+        feature_rows = []
+        for feat, cnt in sorted(features_counter.items(), key=lambda x: x[1], reverse=True):
+            devs = feature_devices.get(feat, {})
+            top_dev = max(devs.items(), key=lambda d: d[1])[0] if devs else '—'
+            feature_rows.append({
+                'feature': feat,
+                'count': cnt,
+                'unique_users': len(feature_users.get(feat, set())),
+                'top_device': top_dev,
+            })
+
         return {
             'features': dict(sorted(features_counter.items(), key=lambda x: x[1], reverse=True)),
+            'feature_rows': feature_rows,
             'devices': dict(sorted(devices_counter.items(), key=lambda x: x[1], reverse=True)),
             'networks': dict(sorted(networks_counter.items(), key=lambda x: x[1], reverse=True)),
             'locations': dict(sorted(locations_counter.items(), key=lambda x: x[1], reverse=True)),

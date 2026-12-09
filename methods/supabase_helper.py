@@ -1446,6 +1446,8 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
     subj_data = doc.get('subjects') or doc.get('subjects!documents_subject_id_fkey') or {}
     subject = subj_data.get('name') or 'General'
     subject_code = subj_data.get('subject_code') or ''
+    if doc_type != 'Practical' and subject.lower().endswith(' lab') and 'lab' not in title_lower:
+        subject = subject[:-4].strip()
     # Prefer clean Subject name over raw upload filename
     display_title = subject if (subject and subject not in ('General', 'Other', 'General Engineering', 'Uncategorized')) else title
     
@@ -1525,6 +1527,7 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
         'is_paid': is_paid,
         'price': price_val,
         'price_inr': price_val,
+        'has_solution': bool(extract_solution_markdown(doc)),
         'uploader_id': str(doc.get('uploader_id') or '')
     }
 
@@ -1542,6 +1545,9 @@ def get_all_files_merged(include_file_records=True, current_user_id=None) -> Dic
         # foreign-key relationship in PostgREST must not take down the entire
         # catalogue. Retry with progressively simpler projections.
         projections = (
+            'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price, solution_markdown, '
+            'subjects(name, subject_code), colleges(name, abbreviation)',
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
             'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price, '
             'subjects(name, subject_code), colleges(name, abbreviation)',
@@ -2858,6 +2864,60 @@ def update_document_metadata(file_path: str, update_data: dict) -> Dict:
         
         client.table('documents').update(updates).eq('id', doc_id).execute()
         return {'success': True}
+    except Exception as e:
+        return {'success': False, 'message': str(e)}
+
+
+def extract_solution_markdown(document: dict) -> str:
+    """Extract solution_markdown from a document row (column first, legacy JSON fallback)."""
+    if not isinstance(document, dict):
+        return ''
+    col_val = document.get('solution_markdown')
+    if isinstance(col_val, str) and col_val.strip():
+        return col_val.strip()
+    desc_raw = document.get('description') or ''
+    if isinstance(desc_raw, dict):
+        return (desc_raw.get('solution_markdown') or '').strip()
+    if isinstance(desc_raw, str) and desc_raw.strip().startswith('{'):
+        try:
+            parsed = json.loads(desc_raw.strip())
+            if isinstance(parsed, dict):
+                return (parsed.get('solution_markdown') or '').strip()
+        except Exception:
+            pass
+    return ''
+
+
+def get_document_solution(doc_id: str, client=None) -> str:
+    """Fetch solution_markdown directly from Supabase documents table."""
+    c = client or init_supabase_admin() or init_supabase()
+    if not c or not doc_id:
+        return ''
+    try:
+        res = c.table('documents').select('solution_markdown').eq('id', str(doc_id)).limit(1).execute()
+        if res.data:
+            return (res.data[0].get('solution_markdown') or '').strip()
+    except Exception:
+        pass
+    return ''
+
+
+def save_document_solution(doc_id: str, solution_markdown: str) -> Dict:
+    """Save or update solution_markdown directly on Supabase documents table."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'message': 'Database client unavailable'}
+    try:
+        cleaned = (solution_markdown or '').strip()
+        client.table('documents').update({
+            'solution_markdown': cleaned if cleaned else None
+        }).eq('id', str(doc_id)).execute()
+        try:
+            from cache_manager import get_cache
+            get_cache().l1.delete(f"doc_detail:{doc_id}")
+        except Exception:
+            pass
+        return {'success': True, 'solution_markdown': cleaned}
     except Exception as e:
         return {'success': False, 'message': str(e)}
 

@@ -60,6 +60,20 @@
     </div>
 </div>
 
+<!-- Question Paper Solution (Markdown) -->
+<div class="glass-panel" style="margin-top:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
+        <div>
+            <h3 style="font-size:1.1rem; font-weight:700; margin:0;"><i class="fas fa-pen-to-square" style="color:var(--accent-indigo);"></i> Question Paper Solution (Markdown)</h3>
+            <p style="font-size:0.8rem; color:var(--text-secondary); margin:0.2rem 0 0;">Powers the student "Solve It" split-screen view and serves as Tarika AI's reference context.</p>
+        </div>
+        <button type="button" class="btn-action primary" id="btnSaveSolution" onclick="saveFileSolution()">
+            <i class="fas fa-floppy-disk"></i> Save Solution
+        </button>
+    </div>
+    <textarea id="solutionMarkdownInput" rows="12" style="width:100%; padding:0.85rem; border-radius:var(--radius-sm); border:1px solid var(--border-subtle); background:rgba(0,0,0,0.22); color:var(--text-primary); font-family:var(--font-mono); font-size:0.85rem; line-height:1.55; resize:vertical; box-sizing:border-box;" placeholder="## Q1. Answer&#10;Write step-by-step solution in Markdown..."></textarea>
+</div>
+
 <script>
 const currentDocId = "{{ doc_id }}";
 
@@ -149,8 +163,39 @@ function deleteCurrentFile() {
     });
 }
 
+async function loadFileSolution() {
+    try {
+        const res = await fetch(`/api/admin/files/${currentDocId}/solution`);
+        const d = await res.json();
+        if (d.success) {
+            document.getElementById('solutionMarkdownInput').value = d.solution_markdown || '';
+        }
+    } catch (e) {}
+}
+
+async function saveFileSolution() {
+    const btn = document.getElementById('btnSaveSolution');
+    const solution_markdown = document.getElementById('solutionMarkdownInput').value;
+    btn.disabled = true;
+    try {
+        const res = await fetch(`/api/admin/files/${currentDocId}/solution`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify({ solution_markdown })
+        });
+        const d = await res.json();
+        if (d.success) showAdminToast('Solution saved!', 'success');
+        else showAdminToast(d.error || 'Failed to save solution', 'error');
+    } catch (e) {
+        showAdminToast('Error saving solution', 'error');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     loadFileDetail();
+    loadFileSolution();
 });
 </script>
 {% endblock %}

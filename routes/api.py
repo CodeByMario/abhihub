@@ -956,6 +956,49 @@ def api_buy_credits():
         return jsonify({'success': False, 'message': str(e)}), 500
 
 
+@api_bp.route('/api/ad-supported-access', methods=['POST'])
+@auth_required
+def api_ad_supported_access():
+    """Enable or disable the session's ad-supported free-resource plan."""
+    from flask_wtf.csrf import validate_csrf
+    from wtforms.validators import ValidationError
+
+    try:
+        validate_csrf(request.headers.get('X-CSRFToken'))
+    except ValidationError:
+        return jsonify({'success': False, 'message': 'Your session expired. Refresh the page and try again.'}), 400
+
+    data = request.get_json(silent=True) or {}
+    enabled = data.get('enabled')
+    if not isinstance(enabled, bool):
+        return jsonify({'success': False, 'message': 'Choose whether to enable ad-supported access.'}), 400
+
+    if not enabled:
+        session.pop('ad_supported_access', None)
+        return jsonify({'success': True, 'enabled': False}), 200
+
+    if session.get('view_as'):
+        return jsonify({'success': False, 'message': 'Ad-supported access is unavailable in view-as mode.'}), 403
+
+    page_path = data.get('page_path')
+    from routes.auth import is_safe_redirect_url
+    if not is_safe_redirect_url(page_path) or not page_path.startswith(('/resource/', '/resources/')):
+        return jsonify({'success': False, 'message': 'Ad-supported access is only available on resource pages.'}), 400
+
+    user = session.get('user', {})
+    if not (user.get('uid') or user.get('id')):
+        return jsonify({'success': False, 'message': 'Your account could not be verified.'}), 401
+
+    session['ad_supported_access'] = True
+    from app import ad_supported_access_available
+    if not ad_supported_access_available(page_path):
+        session.pop('ad_supported_access', None)
+        return jsonify({'success': False, 'message': 'Ads are not available for this account right now.'}), 409
+
+    session.modified = True
+    return jsonify({'success': True, 'enabled': True}), 200
+
+
 @api_bp.route('/api/credit-packs', methods=['GET'])
 def api_get_credit_packs():
     """Returns tailored credit pack pricing and discount rate based on user's email domain."""
@@ -2174,6 +2217,55 @@ def api_telemetry_track():
             count += 1
 
     return jsonify({'success': True, 'count': count}), 200
+
+
+@api_bp.route('/api/ads/track', methods=['POST'])
+def api_ads_track():
+    """Record which ad was viewed, where, and by whom."""
+    data = request.get_json(silent=True) or {}
+    user = session.get('user', {}) if 'user' in session else {}
+    ip = (
+        request.headers.get('CF-Connecting-IP')
+        or request.headers.get('X-Forwarded-For', '').split(',')[0].strip()
+        or request.remote_addr
+        or '127.0.0.1'
+    )
+    from methods.ad_control import record_ad_view
+    record_ad_view(
+        user_id=user.get('uid'),
+        email=user.get('email'),
+        ad_slot=data.get('ad_slot', 'unknown'),
+        placement=data.get('placement', 'inline'),
+        page_path=data.get('page_path') or '/',
+        ip_address=ip,
+        user_agent=request.headers.get('User-Agent', ''),
+        action=data.get('action', 'view'),
+    )
+    return jsonify({'success': True}), 200
+
+
+@api_bp.route('/api/cooling/ad-boost', methods=['POST'])
+def api_cooling_ad_boost():
+    """Proportionally reduce cooling wait time when user views a cooling-screen ad (max 3)."""
+    data = request.get_json(silent=True) or {}
+    ad_slot = str(data.get('ad_slot') or '300x250')
+    user = session.get('user', {}) if 'user' in session else {}
+    viewer_key = user.get('uid') or user.get('id') or f"anon:{request.remote_addr or 'local'}"
+    from methods.referral_cooling import reduce_cooling_by_ad
+    res = reduce_cooling_by_ad(viewer_key, ad_slot=ad_slot)
+    if res.get('reduced'):
+        from methods.ad_control import record_ad_view
+        record_ad_view(
+            user_id=user.get('uid'),
+            email=user.get('email'),
+            ad_slot=ad_slot,
+            placement='cooling_period',
+            page_path=data.get('page_path') or '/resource_locked',
+            ip_address=request.remote_addr or '127.0.0.1',
+            user_agent=request.headers.get('User-Agent', ''),
+            action='cooling_boost',
+        )
+    return jsonify({'success': True, **res}), 200
 
 
 @api_bp.route('/api/admin/feature-analytics', methods=['GET'])

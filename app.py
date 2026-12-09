@@ -1018,6 +1018,33 @@ def get_device_type(user_agent: str) -> str:
     return 'desktop'
 
 
+def ad_supported_access_available(page_path: str) -> bool:
+    """Return whether ad-supported access can be used on a resource page."""
+    if not page_path.startswith(('/resource/', '/resources/')):
+        return False
+    if request.host.startswith(('localhost', '127.0.0.1')) and not (
+        app.config.get('TESTING') or os.getenv('TESTING') == 'true'
+    ):
+        return False
+
+    user = session.get('user', {})
+    try:
+        from methods.scoring_engine import get_ad_decision
+        decision = get_ad_decision(
+            user.get('uid') or user.get('id'),
+            email=user.get('email'),
+            page_path=page_path,
+        )
+        if decision.get('density') == 'monthly':
+            month_key = datetime.now(timezone.utc).strftime('%Y-%m')
+            if session.get('monthly_ad_seen') == month_key:
+                return False
+        return bool(decision.get('show_ads'))
+    except Exception as e:
+        logging.warning("[AD-SUPPORTED-ACCESS] Could not verify ad eligibility: %s", e)
+        return False
+
+
 # Extension -> logical file-type used by file_records / document_views.
 _FILE_TYPE_BY_EXT = {
     '.png': 'image', '.jpg': 'image', '.jpeg': 'image',
@@ -1105,7 +1132,11 @@ def log_document_view(file_name, file_url, record_id=None,
                 pass
 
         # Deduct credit ONLY on FREE material, if user is not the uploader, AND has not viewed today
-        if not is_owner and not already_viewed_today and not is_paid_doc:
+        ad_supported_access = (
+            session.get('ad_supported_access')
+            and ad_supported_access_available(request.path)
+        )
+        if not is_owner and not already_viewed_today and not is_paid_doc and not ad_supported_access:
             from methods.cost_metering_engine import cost_engine
             doc_size_bytes = 0
             if record_id:
@@ -1235,7 +1266,6 @@ def inject_ad_decision():
         '/account',
         '/wallet',
         '/store-room',
-        '/notifications',
         '/chat',
         '/creator',
         '/delete-account',
@@ -1262,8 +1292,8 @@ def inject_ad_decision():
             or 'view' in purpose and 'document' not in purpose
         )
     )
-    is_local_dev = request.host.startswith(('localhost', '127.0.0.1')) and not (app.config.get('TESTING') or os.getenv('TESTING') == 'true')
-    if (request.path.startswith(no_ad_prefixes) or is_local_dev) and not is_credit_purchase:
+    disable_local_ads = os.getenv('DISABLE_LOCAL_ADS', 'false').lower() == 'true' and request.host.startswith(('localhost', '127.0.0.1'))
+    if (request.path.startswith(no_ad_prefixes) or disable_local_ads) and not is_credit_purchase:
         ad_decision = {
             **ad_decision,
             'show_ads': False,

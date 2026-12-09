@@ -2,7 +2,7 @@ import os
 import re
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import (
     Blueprint, render_template, session, request, redirect, url_for,
     flash, current_app, jsonify
@@ -444,16 +444,44 @@ def home():
             if pid in file_lookup and pid not in user_viewed_ids:
                 recommended_files.append(file_lookup[pid])
 
-        if len(recommended_files) < 6:
+        if len(recommended_files) < 8:
             seen_rec_ids = {r.get('record_id') for r in recommended_files} | user_viewed_ids
-            pool = relevant_papers + relevant_notes
-            for item in pool:
+            # Interleave papers, notes, and recent uploads for category & subject diversity
+            interleaved = []
+            max_len = max(len(relevant_papers), len(relevant_notes), len(recently_added_files))
+            for idx in range(max_len):
+                if idx < len(relevant_papers):
+                    interleaved.append(relevant_papers[idx])
+                if idx < len(relevant_notes):
+                    interleaved.append(relevant_notes[idx])
+                if idx < len(recently_added_files):
+                    interleaved.append(recently_added_files[idx])
+
+            seen_subjects = {
+                (r.get('subject_code') or r.get('subject') or '').strip().lower()
+                for r in recommended_files
+                if (r.get('subject_code') or r.get('subject') or '').strip()
+            }
+            # Pass 1: unique subjects first
+            for item in interleaved:
                 rid = item.get('record_id')
-                if rid and rid not in seen_rec_ids:
+                subj_key = (item.get('subject_code') or item.get('subject') or '').strip().lower()
+                if rid and rid not in seen_rec_ids and (not subj_key or subj_key not in seen_subjects):
                     seen_rec_ids.add(rid)
+                    if subj_key:
+                        seen_subjects.add(subj_key)
                     recommended_files.append(item)
                     if len(recommended_files) >= 8:
                         break
+            # Pass 2: fill remaining slots if fewer than 8 unique subjects exist
+            if len(recommended_files) < 8:
+                for item in interleaved:
+                    rid = item.get('record_id')
+                    if rid and rid not in seen_rec_ids:
+                        seen_rec_ids.add(rid)
+                        recommended_files.append(item)
+                        if len(recommended_files) >= 8:
+                            break
 
     community_feedbacks = []
     user_college_id = user_data.get('college_id') or None
@@ -2018,19 +2046,20 @@ def instagram_profile(user_id):
     import app
     from methods.supabase_helper import init_supabase, init_supabase_admin
 
-    client = init_supabase()
+    client = init_supabase_admin() or init_supabase()
     if not client:
         abort(500)
 
     target_id = user_id
     if not app.validate_uuid(user_id):
         clean_name = user_id.lstrip('@').strip().lower()
+        spaced_name = clean_name.replace('-', ' ').replace('_', ' ')
         try:
             m1 = client.table('profiles').select('id').ilike('email', f"{clean_name}@%").limit(1).execute()
             if m1.data:
                 target_id = m1.data[0]['id']
             else:
-                m2 = client.table('profiles').select('id').ilike('full_name', clean_name).limit(1).execute()
+                m2 = client.table('profiles').select('id').ilike('full_name', f"%{spaced_name}%").limit(1).execute()
                 if m2.data:
                     target_id = m2.data[0]['id']
                 else:
@@ -2039,16 +2068,24 @@ def instagram_profile(user_id):
             abort(404)
 
     try:
-        pr = client.table('profiles') \
-            .select('id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id, show_identity, is_private, colleges(name), departments(name, abbreviation)') \
-            .eq('id', target_id).single().execute()
-        if not pr.data:
+        pr = None
+        for sel in (
+            'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id, show_identity, is_private, colleges(name), departments(name, abbreviation)',
+            'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id',
+        ):
+            try:
+                pr = client.table('profiles').select(sel).eq('id', target_id).limit(1).execute()
+                break
+            except Exception:
+                pr = None
+        if not pr or not pr.data:
             abort(404)
-        p = pr.data
+        p = pr.data[0]
 
-        show_id = bool(p.get('show_identity'))
-        is_private = bool(p.get('is_private'))
-        display_name = (p.get('full_name') if show_id else (p.get('email', '').split('@')[0])) or 'Student'
+        show_id = bool(p.get('show_identity', True))
+        is_private = bool(p.get('is_private', False))
+        email_prefix = (p.get('email') or '').split('@')[0]
+        display_name = (p.get('full_name') if show_id else email_prefix) or email_prefix or 'Student'
 
         academic = {}
         try:
@@ -2059,12 +2096,15 @@ def instagram_profile(user_id):
                 academic = st.data[0]
         except Exception:
             pass
-        college_name = (p.get('colleges') or {}).get('name', '')
-        dept = p.get('departments') or {}
-        dept_name = dept.get('name') or dept.get('abbreviation') or ''
+        col_rel = p.get('colleges') if isinstance(p.get('colleges'), dict) else {}
+        dept_rel = p.get('departments') if isinstance(p.get('departments'), dict) else {}
+        college_name = col_rel.get('name', '')
+        dept_name = dept_rel.get('name') or dept_rel.get('abbreviation') or ''
         peer = {
             'id': p.get('id'),
             'name': display_name,
+            'display_name': display_name,
+            'username': email_prefix or str(p.get('id'))[:8],
             'email': p.get('email', '') if show_id else '',  # Never leak unless opted in
             'rank_title': p.get('rank_title', 'Student'),
             'reputation_score': p.get('reputation_score', 0),

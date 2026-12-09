@@ -1072,5 +1072,8 @@
         })();
       </script>
     </div>
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
   </div>
 </section>

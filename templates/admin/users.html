@@ -44,6 +44,10 @@
         <option value="reputation">Highest Score</option>
         <option value="quota">View Quota</option>
     </select>
+    <select id="userLimitFilter" class="filter-select" onchange="loadUsers(1)" title="Users per page">
+        <option value="25" selected>25 / page</option>
+        <option value="50">50 / page</option>
+    </select>
     <button type="button" class="btn-action primary" onclick="loadUsers(1)">
         <i class="fas fa-filter"></i> Apply
     </button>
@@ -87,11 +91,12 @@ async function loadUsers(page = 1) {
     const role = document.getElementById('userRoleFilter').value;
     const status = document.getElementById('userStatusFilter').value;
     const sort = document.getElementById('userSortFilter').value;
+    const limit = parseInt(document.getElementById('userLimitFilter')?.value || '25', 10);
 
     tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Fetching users...</td></tr>`;
 
     try {
-        const params = new URLSearchParams({ page, limit: 12 });
+        const params = new URLSearchParams({ page, limit });
         if (q) params.set('q', q);
         if (role) params.set('role', role);
         if (status) params.set('status', status);
@@ -100,10 +105,10 @@ async function loadUsers(page = 1) {
         const res = await fetch(`/api/admin/users?${params}`);
         const data = await res.json();
         const users = data.users || [];
-        const total = data.total || users.length;
+        const total = data.total_count ?? data.total ?? users.length;
 
-        document.getElementById('usersPaginationSummary').textContent = total > 0 ? `Showing ${(page - 1) * 12 + 1}-${Math.min(page * 12, total)} of ${total}` : 'Showing 0 of 0';
-        renderPagination(total, page);
+        document.getElementById('usersPaginationSummary').textContent = total > 0 ? `Showing ${(page - 1) * limit + 1}-${Math.min(page * limit, total)} of ${total}` : 'Showing 0 of 0';
+        renderPagination(total, page, limit);
 
         if (!users.length) {
             tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:3rem; color:var(--text-muted);"><i class="fas fa-user-slash" style="font-size:2rem; display:block; margin-bottom:0.5rem;"></i> No users match the current filter criteria.</td></tr>`;
@@ -159,8 +164,8 @@ async function loadUsers(page = 1) {
     }
 }
 
-function renderPagination(total, page) {
-    const totalPages = Math.max(1, Math.ceil(total / 12));
+function renderPagination(total, page, limit = 25) {
+    const totalPages = Math.max(1, Math.ceil(total / limit));
     const container = document.getElementById('usersPaginationBtns');
     if (!container) return;
 

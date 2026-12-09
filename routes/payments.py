@@ -118,6 +118,7 @@ def initiate_payment():
     data = request.get_json(silent=True) or {}
     doc_id = str(data.get('doc_id', '')).strip()
     plan_id = str(data.get('plan_id', '')).strip()
+    extension_plan = str(data.get('extension_plan', '')).strip()
     purpose = str(data.get('purpose', '')).strip()
     pack_size = int(data.get('pack', 0) or 0)
     user = session.get('user', {})
@@ -153,8 +154,25 @@ def initiate_payment():
     if not doc_id and 'Document-' in purpose:
         doc_id = purpose.split('Document-')[-1].strip()
 
+    # LNT extension plans use server-owned prices and remain separate from app premium plans.
+    if extension_plan:
+        from methods.extension_licenses import EXTENSION_PLANS, LicenseStoreUnavailable, has_active_lifetime
+        if extension_plan not in EXTENSION_PLANS:
+            return jsonify({'success': False, 'error': 'Unknown extension plan'}), 400
+        try:
+            lifetime_active = has_active_lifetime(user_id)
+        except LicenseStoreUnavailable:
+            logging.exception("[RZP] Extension license store unavailable during order creation")
+            return jsonify({'success': False, 'error': 'License service temporarily unavailable'}), 503
+        if lifetime_active:
+            return jsonify({'success': False, 'error': 'A lifetime extension license is already active'}), 409
+        extension_details = EXTENSION_PLANS[extension_plan]
+        price = float(extension_details['amount_inr'])
+        currency = 'INR'
+        purpose = f"LNT Automation {extension_details['plan']} license"
+        admin_notes_parts.append(f"extension_plan={extension_plan}")
     # 0. Premium subscription plan_id (server-side authoritative pricing)
-    if plan_id and plan_id in PREMIUM_PLANS:
+    elif plan_id and plan_id in PREMIUM_PLANS:
         plan = PREMIUM_PLANS[plan_id]
         price = float(plan['amount_inr'])
         currency = 'INR'
@@ -228,6 +246,7 @@ def initiate_payment():
             notes={
                 'doc_id': doc_id,
                 'plan_id': plan_id,
+                'extension_plan': extension_plan,
                 'user_id': user_id or 'guest',
                 'purpose': purpose or (f"Document {doc_id}" if doc_id else "Payment")
             }
@@ -287,27 +306,15 @@ def verify_payment():
     rec = get_transaction_record(rzp_order_id)
     doc_id = rec.get('doc_id', '')
     plan_id = ''
+    extension_plan = ''
     notes = rec.get('admin_notes', '')
     for part in notes.split(';'):
         if not doc_id and part.startswith('doc_id='):
             doc_id = part.replace('doc_id=', '').strip()
         elif part.startswith('plan_id='):
             plan_id = part.replace('plan_id=', '').strip()
-
-    if is_order_completed(rzp_order_id):
-        uid = rec.get('user_id') or session.get('user', {}).get('uid', '')
-        if plan_id and uid:
-            from methods.payment_plans import fulfill_premium_subscription
-            fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=uid, plan_id=plan_id)
-            if isinstance(session.get('user'), dict):
-                session['user']['is_premium'] = True
-                session['user']['tier'] = 'premium'
-                session.modified = True
-        return jsonify({
-            'success': True,
-            'message': 'Payment already verified',
-            'redirect_url': f'/payment/receipt?order_id={rzp_order_id}&status=success&doc_id={doc_id}&amount={rec.get("amount", 0)}'
-        }), 200
+        elif part.startswith('extension_plan='):
+            extension_plan = part.replace('extension_plan=', '').strip()
 
     if not verify_payment_signature(rzp_order_id, rzp_payment_id, rzp_signature):
         logging.error(f"[RZP] Signature mismatch: order={rzp_order_id} pay={rzp_payment_id}")
@@ -325,9 +332,30 @@ def verify_payment():
             logging.debug("[RZP] Could not log payment error to DB (error_type=%s)", type(err_log).__name__)
         return jsonify({'success': False, 'error': 'Signature verification failed'}), 400
 
+    if is_order_completed(rzp_order_id):
+        uid = rec.get('user_id') or session.get('user', {}).get('uid', '')
+        if extension_plan and uid:
+            from methods.extension_licenses import create_extension_license
+            create_extension_license(rzp_payment_id, uid, extension_plan, float(rec.get('amount', 0)))
+        if plan_id and uid:
+            from methods.payment_plans import fulfill_premium_subscription
+            fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=uid, plan_id=plan_id)
+            if isinstance(session.get('user'), dict):
+                session['user']['is_premium'] = True
+                session['user']['tier'] = 'premium'
+                session.modified = True
+        return jsonify({
+            'success': True,
+            'message': 'Payment already verified',
+            'redirect_url': f'/payment/receipt?order_id={rzp_order_id}&status=success&doc_id={doc_id}&amount={rec.get("amount", 0)}'
+        }), 200
+
     amount = float(rec.get('amount', 0))
     user_id = rec.get('user_id') or session.get('user', {}).get('uid', '')
     fulfill_order_transaction(rzp_order_id, amount, doc_id=doc_id, user_id=user_id, source='razorpay_verify')
+    if extension_plan and user_id:
+        from methods.extension_licenses import create_extension_license
+        create_extension_license(rzp_payment_id, user_id, extension_plan, amount)
     if plan_id and user_id:
         from methods.payment_plans import fulfill_premium_subscription
         fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=user_id, plan_id=plan_id)
@@ -449,11 +477,13 @@ def api_creator_earnings():
     paid_docs = []
     try:
         # Check documents uploaded by creator
-        docs_res = supabase.table('documents')\
+        from methods.supabase_helper import init_supabase
+        sb = init_supabase()
+        docs_res = sb.table('documents')\
             .select('id, title, description, is_paid, price, uploader_id, created_at')\
             .eq('uploader_id', str(user_id))\
-            .execute()
-        for d in (docs_res.data or []):
+            .execute() if sb else None
+        for d in ((docs_res.data if docs_res else None) or []):
             p = extract_document_pricing(d)
             if p.get('is_paid') and float(p.get('price', 0) or 0) > 0:
                 paid_docs.append({

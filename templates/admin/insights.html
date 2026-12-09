@@ -66,13 +66,14 @@
     </div>
 </div>
 
-<!-- Trending Marketplace Files -->
+<!-- Trending Marketplace Files / File Popularity -->
 <div class="data-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
         <div>
-            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 0.25rem 0;"><i class="fas fa-fire" style="color:var(--accent-amber);"></i> Trending Marketplace Files</h3>
-            <div style="font-size:0.8rem; color:var(--text-secondary);">Most viewed and engaged documents with 1-click feature promotion:</div>
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 0.25rem 0;"><i class="fas fa-fire" style="color:var(--accent-amber);"></i> File Popularity &amp; Engagement</h3>
+            <div style="font-size:0.8rem; color:var(--text-secondary);">Most viewed, liked, and bookmarked documents with search filter &amp; 1-click feature promotion:</div>
         </div>
+        <input type="text" id="filePopularitySearch" class="filter-input" style="min-width:220px;" placeholder="Filter files by title or subject..." oninput="renderTrendingFiles(1)">
     </div>
 
     <div class="table-responsive" style="border:none;">
@@ -83,19 +84,49 @@
                     <th>Category</th>
                     <th>Views</th>
                     <th>Likes</th>
+                    <th>Bookmarks</th>
                     <th>Price</th>
                     <th>Uploaded</th>
                     <th style="text-align:right;">Action</th>
                 </tr>
             </thead>
             <tbody id="trendingFilesTbody">
-                <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading trending files...</td></tr>
+                <tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading trending files...</td></tr>
             </tbody>
         </table>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem;">
         <div style="font-size:0.75rem; color:var(--text-secondary);" id="trendingSummary"></div>
         <div style="display:flex; gap:0.3rem;" id="trendingBtns"></div>
+    </div>
+</div>
+
+<!-- Feature Popularity & Device Distribution -->
+<div class="data-card" style="margin-top:1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 0.25rem 0;">
+                <i class="fas fa-chart-bar" style="color:var(--accent-sky);"></i> Feature Popularity &amp; Device Breakdown
+            </h3>
+            <div style="font-size:0.8rem; color:var(--text-secondary);">Most used platform features, unique users, and device distribution:</div>
+        </div>
+        <div id="featureDevicesPills" style="display:flex; gap:0.45rem; flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="table-responsive" style="border:none;">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th style="text-align:right;">Total Uses</th>
+                    <th style="text-align:right;">Unique Users</th>
+                    <th>Top Device</th>
+                </tr>
+            </thead>
+            <tbody id="featurePopularityTbody">
+                <tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading feature popularity...</td></tr>
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -218,20 +249,24 @@ function renderTrendingFiles(page = 1) {
     const el = document.getElementById('trendingFilesTbody');
     const summary = document.getElementById('trendingSummary');
     const btns = document.getElementById('trendingBtns');
-    const total = trendingFilesCache.length;
+    const q = (document.getElementById('filePopularitySearch')?.value || '').trim().toLowerCase();
+    const filtered = q
+        ? trendingFilesCache.filter(f => (f.title || '').toLowerCase().includes(q) || (f.subject_name || '').toLowerCase().includes(q) || (f.category || '').toLowerCase().includes(q))
+        : trendingFilesCache;
+    const total = filtered.length;
 
     if (!total) {
-        el.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No trending documents found.</td></tr>`;
+        el.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No matching documents found.</td></tr>`;
         if (summary) summary.textContent = '';
         if (btns) btns.innerHTML = '';
         return;
     }
 
-    const totalPages = Math.ceil(total / 12);
-    const start = (page - 1) * 12;
-    const slice = trendingFilesCache.slice(start, start + 12);
+    const totalPages = Math.ceil(total / 25);
+    const start = (page - 1) * 25;
+    const slice = filtered.slice(start, start + 25);
 
-    if (summary) summary.textContent = `Showing ${start + 1}-${Math.min(start + 12, total)} of ${total}`;
+    if (summary) summary.textContent = `Showing ${start + 1}-${Math.min(start + 25, total)} of ${total}`;
     if (btns) {
         btns.innerHTML = totalPages <= 1 ? '' : `
             <button type="button" class="btn-action" style="padding:0.2rem 0.5rem; font-size:0.75rem;" ${page <= 1 ? 'disabled' : ''} onclick="renderTrendingFiles(${page - 1})"><i class="fas fa-chevron-left"></i></button>
@@ -244,15 +279,47 @@ function renderTrendingFiles(page = 1) {
         <tr>
             <td>
                 <a href="/admin/files/${f.id}" style="color:var(--text-primary); font-weight:600; text-decoration:none;">${f.title || 'Untitled'}</a>
+                ${f.subject_name ? `<div style="font-size:0.72rem; color:var(--text-secondary);">${f.subject_name}</div>` : ''}
             </td>
             <td><span class="role-badge" style="background:var(--border-subtle);">${f.category || 'Notes'}</span></td>
             <td><strong>${f.view_count || 0}</strong></td>
             <td>${f.like_count || 0}</td>
+            <td>${f.bookmark_count || 0}</td>
             <td><strong>${f.is_paid ? '₹' + f.price : 'Free'}</strong></td>
             <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${(f.created_at || '').slice(0, 10)}</span></td>
             <td style="text-align:right;">
                 <button class="btn-action success" onclick="promoteTrendingFile('${f.id}', '${f.title}')" style="font-size:0.75rem; padding:0.25rem 0.55rem;"><i class="fas fa-star"></i> Feature</button>
             </td>
+        </tr>
+    `).join('');
+}
+
+function renderFeaturePopularity(fp = {}) {
+    const tbody = document.getElementById('featurePopularityTbody');
+    const pills = document.getElementById('featureDevicesPills');
+    const rows = fp.feature_rows || [];
+    const devs = fp.devices || {};
+
+    if (pills) {
+        const dKeys = Object.keys(devs);
+        pills.innerHTML = dKeys.map(k => `
+            <span style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:0.3rem 0.65rem; font-size:0.74rem; color:var(--text-secondary);">
+                ${k}: <strong style="color:var(--text-primary);">${devs[k]}</strong>
+            </span>
+        `).join('');
+    }
+
+    if (!tbody) return;
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No feature usage recorded in this window.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = rows.slice(0, 30).map(r => `
+        <tr>
+            <td><strong style="font-family:var(--font-mono); color:var(--text-primary);">${r.feature}</strong></td>
+            <td style="text-align:right;"><span class="role-badge" style="background:rgba(99,102,241,0.15);">${r.count}</span></td>
+            <td style="text-align:right;">${r.unique_users || 0}</td>
+            <td><span style="font-size:0.8rem; color:var(--text-secondary);">${r.top_device || '—'}</span></td>
         </tr>
     `).join('');
 }
@@ -273,6 +340,7 @@ async function loadInsights() {
         renderTrendingFiles(1);
         renderIncompleteActions(1);
         renderFunnelPills(data.funnel_stats || {});
+        renderFeaturePopularity(data.feature_popularity || {});
     } catch (e) {
         showAdminToast('Network error loading insights', 'error');
     }

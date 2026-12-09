@@ -214,6 +214,7 @@
         <div style="display:flex; gap:0.5rem; align-items:center;">
             <select id="activityEventFilter" class="filter-select" style="font-size:0.8rem; padding:0.35rem 0.6rem;" onchange="loadActivityTimeline(1)">
                 <option value="">All Event Types</option>
+                <option value="feature_usage">Feature &amp; Page Usage</option>
                 <option value="login">Login</option>
                 <option value="search">Search</option>
                 <option value="document_view">Document View</option>
@@ -787,14 +788,14 @@ async function loadActivityTimeline(page = 1) {
     const btns = document.getElementById('timelinePaginationBtns');
 
     try {
-        let url = `/api/admin/users/${targetUserId}/activity-timeline?page=${page}&limit=12`;
+        let url = `/api/admin/users/${targetUserId}/activity-timeline?page=${page}&limit=25`;
         if (filter) url += `&event_type=${encodeURIComponent(filter)}`;
 
         const res = await fetch(url);
         const data = await res.json();
         const events = data.events || [];
         const total = data.total || events.length;
-        const totalPages = Math.ceil(total / 12);
+        const totalPages = Math.ceil(total / 25);
 
         // Render device summary chips
         const devSummary = data.device_summary || {};
@@ -809,7 +810,7 @@ async function loadActivityTimeline(page = 1) {
             `).join('');
         }
 
-        if (summary) summary.textContent = total > 0 ? `Showing ${(page - 1) * 12 + 1}-${Math.min(page * 12, total)} of ${total}` : '';
+        if (summary) summary.textContent = total > 0 ? `Showing ${(page - 1) * 25 + 1}-${Math.min(page * 25, total)} of ${total}` : '';
         if (btns) {
             if (totalPages <= 1) {
                 btns.innerHTML = '';

@@ -604,24 +604,24 @@
 </style>
 
 <div class="ap-lb-container">
-  <!-- Minimalist Apple Header (Playbook Rules: Outcome-focused, Scannable) -->
+  <!-- Focused Header -->
   <header class="ap-header">
     <div class="ap-header-title-box">
       <div class="ap-pill-badge">
-        <span>🏆</span> Verified Academic Rankings
+        <span>🎓</span> Growth &amp; Campus Community
       </div>
-      <h1>Where Ambition Meets Recognition.</h1>
-      <p class="ap-header-sub">Ascend your campus ranks. Earn verified recognition for every notes upload and exam guide.</p>
+      <h1>Level Up &amp; Find Your College Mates</h1>
+      <p class="ap-header-sub">See how to grow your academic standing and connect with classmates sharing notes on your campus.</p>
     </div>
     <a href="/upload" class="ap-btn-primary">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-      Upload &amp; Rank
+      Upload Notes (+30 XP)
     </a>
   </header>
 
-  <!-- Personal Standing Hero (Apple Dynamic Island) -->
+  <!-- Personal Progress & Rank Improvement Guide -->
   {% if current_user and user_standing %}
-  <section class="ap-standing-card" aria-label="Your Standing">
+  <section class="ap-standing-card" aria-label="Your Progress">
     <div class="ap-standing-top">
       <div class="ap-standing-user">
         <div class="ap-avatar-wrap">
@@ -630,20 +630,16 @@
             class="ap-avatar-img"
             alt="{{ current_user.name }}"
           >
-          <div class="ap-avatar-rank">
-            {% if user_standing.is_ranked %}#{{ user_standing.rank }}{% else %}—{% endif %}
-          </div>
+          <div class="ap-avatar-rank">{{ user_standing.tier_icon or '🌱' }}</div>
         </div>
         <div class="ap-standing-info">
-          <h3>{{ current_user.name }}</h3>
+          <h3>{{ current_user.name }} · {{ user_standing.tier_title or 'Beginner' }}</h3>
           <div class="ap-standing-meta">
-            <span><strong>{{ user_standing.total_xp }}</strong> Total XP</span>
+            <span><strong>{{ user_standing.total_xp }}</strong> XP</span>
             <span>&bull;</span>
             <span><strong>{{ user_standing.upload_count }}</strong> Uploads</span>
-            {% if user_standing.students_helped > 0 %}
             <span>&bull;</span>
-            <span><strong>{{ user_standing.students_helped }}</strong> Helped</span>
-            {% endif %}
+            <span><strong>{{ user_standing.students_helped }}</strong> Peers Helped</span>
           </div>
         </div>
       </div>
@@ -658,194 +654,117 @@
     {% if user_standing.next_tier %}
     <div class="ap-standing-progress">
       <div class="ap-progress-meta">
-        <span>Progress to <strong>{{ user_standing.next_tier }}</strong></span>
-        <span>{{ user_standing.total_xp }} / {{ user_standing.next_tier_target }} XP ({{ user_standing.progress_pct }}%)</span>
+        <span>Next milestone: <strong>{{ user_standing.next_tier }}</strong> ({{ user_standing.xp_to_next_tier }} XP needed)</span>
+        <span>{{ user_standing.progress_pct }}%</span>
       </div>
       <div class="ap-progress-track">
         <div class="ap-progress-fill" style="width: {{ user_standing.progress_pct }}%;"></div>
       </div>
     </div>
     {% endif %}
+
+    <!-- Actionable Ways to Improve Your Rank -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.75rem; margin-top:1.15rem;">
+      <a href="/upload" style="text-decoration:none; color:inherit; padding:0.85rem 1rem; border-radius:14px; border:1px solid var(--ap-border); background:var(--ap-card);">
+        <div style="font-size:0.75rem; font-weight:700; color:var(--ap-blue); margin-bottom:0.2rem;">+30 XP &amp; +19 Credits</div>
+        <div style="font-weight:600; font-size:0.9rem;">Upload Notes or PYQs</div>
+        <div style="font-size:0.78rem; color:var(--ap-secondary); margin-top:2px;">Fastest way to unlock higher tiers.</div>
+      </a>
+      <a href="/store-room" style="text-decoration:none; color:inherit; padding:0.85rem 1rem; border-radius:14px; border:1px solid var(--ap-border); background:var(--ap-card);">
+        <div style="font-size:0.75rem; font-weight:700; color:#10b981; margin-bottom:0.2rem;">+10 XP per Paper</div>
+        <div style="font-weight:600; font-size:0.9rem;">Verify &amp; Label in Store Room</div>
+        <div style="font-size:0.78rem; color:var(--ap-secondary); margin-top:2px;">Help organize subject &amp; exam tags.</div>
+      </a>
+      <a href="/settings" style="text-decoration:none; color:inherit; padding:0.85rem 1rem; border-radius:14px; border:1px solid var(--ap-border); background:var(--ap-card);">
+        <div style="font-size:0.75rem; font-weight:700; color:#d97706; margin-bottom:0.2rem;">+25 XP &amp; Queue-Free</div>
+        <div style="font-weight:600; font-size:0.9rem;">Invite College Mates</div>
+        <div style="font-size:0.78rem; color:var(--ap-secondary); margin-top:2px;">Share your referral link with batchmates.</div>
+      </a>
+    </div>
   </section>
   {% elif not current_user %}
-  <!-- Guest Callout Island -->
-  <section class="ap-guest-card" aria-label="Join Leaderboard">
+  <section class="ap-guest-card" aria-label="Join Campus Community">
     <div class="ap-guest-text">
-      <h3>Track your rank among university peers</h3>
-      <p>Sign in to unlock your contributor standing and earn recognized academic honors.</p>
+      <h3>Grow your standing &amp; connect with classmates</h3>
+      <p>Sign in to see personalized steps to level up and find students from your college.</p>
     </div>
     <a href="/login?next=/leaderboard" class="ap-btn-primary">
-      Sign In to View Rank &rarr;
+      Sign In &rarr;
     </a>
   </section>
   {% endif %}
 
-  <!-- Apple Sculptural Podium for Top 3 (Always featured) -->
-  {% if leaderboard|length >= 3 and current_page == 1 %}
-  <section class="ap-podium" aria-label="Top 3 Contributors">
-    <!-- Rank 2: Silver -->
-    {% set u2 = leaderboard[1] %}
-    <div class="ap-podium-card rank-2" data-action="viewPeerDetail" data-user-id="{{ u2.user_id }}" title="View {{ u2.name }}'s materials">
-      <img
-        src="https://ui-avatars.com/api/?name={{ u2.name|urlencode }}&background=cbd5e1&color=1e293b&bold=true"
-        class="ap-podium-avatar"
-        alt="{{ u2.name }}"
-      >
-      <div class="ap-podium-rank">#2 Contributor</div>
-      <div class="ap-podium-name">{{ u2.name }}</div>
-      {% if u2.college_name %}
-      <div class="ap-podium-college">{{ u2.college_name }}</div>
-      {% endif %}
-      <div class="ap-podium-xp">{{ u2.total_xp }} XP</div>
-    </div>
-
-    <!-- Rank 1: Gold Champion -->
-    {% set u1 = leaderboard[0] %}
-    <div class="ap-podium-card rank-1" data-action="viewPeerDetail" data-user-id="{{ u1.user_id }}" title="View {{ u1.name }}'s materials">
-      <div class="ap-podium-crown">👑</div>
-      <img
-        src="https://ui-avatars.com/api/?name={{ u1.name|urlencode }}&background=fbbf24&color=78350f&bold=true"
-        class="ap-podium-avatar"
-        alt="{{ u1.name }}"
-      >
-      <div class="ap-podium-rank">#1 Champion</div>
-      <div class="ap-podium-name">{{ u1.name }}</div>
-      {% if u1.college_name %}
-      <div class="ap-podium-college">{{ u1.college_name }}</div>
-      {% endif %}
-      <div class="ap-podium-xp">🏆 {{ u1.total_xp }} XP</div>
-    </div>
-
-    <!-- Rank 3: Bronze -->
-    {% set u3 = leaderboard[2] %}
-    <div class="ap-podium-card rank-3" data-action="viewPeerDetail" data-user-id="{{ u3.user_id }}" title="View {{ u3.name }}'s materials">
-      <img
-        src="https://ui-avatars.com/api/?name={{ u3.name|urlencode }}&background=fed7aa&color=9a3412&bold=true"
-        class="ap-podium-avatar"
-        alt="{{ u3.name }}"
-      >
-      <div class="ap-podium-rank">#3 Contributor</div>
-      <div class="ap-podium-name">{{ u3.name }}</div>
-      {% if u3.college_name %}
-      <div class="ap-podium-college">{{ u3.college_name }}</div>
-      {% endif %}
-      <div class="ap-podium-xp">{{ u3.total_xp }} XP</div>
-    </div>
-  </section>
-  {% endif %}
-
-  <!-- Contributor Table & Live Filter Search -->
-  <section class="ap-list-card" aria-label="Contributor Rankings">
-    <div class="ap-list-toolbar">
+  <!-- Find Your College Mates -->
+  <section class="ap-list-card" aria-label="Find Your College Mates">
+    <div class="ap-list-toolbar" style="gap:0.75rem;">
       <div class="ap-list-title-box">
-        <h3 class="ap-list-title">All Contributors</h3>
-        {% if total_items and total_items > 0 %}
-        <span class="ap-list-count">Showing {{ start_idx }}–{{ end_idx }} of {{ total_items }}</span>
-        {% endif %}
+        <h3 class="ap-list-title">Find Your College Mates</h3>
+        <span class="ap-list-count" id="matesCountLabel">{{ leaderboard|length }} active peers</span>
       </div>
-      <input
-        type="search"
-        id="lbSearchInput"
-        class="ap-search-input"
-        placeholder="Filter student or college..."
-        aria-label="Filter contributors"
-      >
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        {% if user_college_name %}
+        <button type="button" id="btnMyCollegeMates" class="ap-page-btn active" onclick="filterMatesScope('mine')">
+          My College ({{ user_college_name[:22] }})
+        </button>
+        <button type="button" id="btnAllCampusMates" class="ap-page-btn" onclick="filterMatesScope('all')">
+          All Campuses
+        </button>
+        {% endif %}
+        <input
+          type="search"
+          id="lbSearchInput"
+          class="ap-search-input"
+          placeholder="Search classmate or college..."
+          aria-label="Search college mates"
+        >
+      </div>
     </div>
 
-    <div id="lbListContainer">
-      {% set rows_to_show = paged_leaderboard if paged_leaderboard is defined else leaderboard %}
-      {% for user in rows_to_show %}
+    <div id="lbListContainer" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:0.85rem; padding:1rem 1.25rem;">
+      {% for user in leaderboard %}
         <div
           class="ap-row-item {% if current_user and current_user.uid == user.user_id %}highlight-user{% endif %}"
           data-name="{{ user.name|lower }}"
           data-college="{{ (user.college_name or '')|lower }}"
+          data-is-my-college="{{ '1' if (user_college_name and user.college_name and user_college_name|lower in user.college_name|lower) else '0' }}"
           data-action="viewPeerDetail"
           data-user-id="{{ user.user_id }}"
-          title="Click to view {{ user.name }}'s materials"
+          style="border:1px solid var(--ap-border); border-radius:14px; padding:0.9rem; background:var(--ap-card); flex-direction:column; align-items:stretch; gap:0.75rem; cursor:pointer;"
         >
-          <div class="ap-row-left">
-            <div class="ap-row-rank">#{{ user.rank }}</div>
+          <div style="display:flex; align-items:center; gap:0.75rem;">
             <img
-              src="https://ui-avatars.com/api/?name={{ user.name|urlencode }}&background=f1f5f9&color=475569&bold=true"
+              src="https://ui-avatars.com/api/?name={{ user.name|urlencode }}&background=0071e3&color=fff&bold=true"
               class="ap-row-avatar"
               alt="{{ user.name }}"
               loading="lazy"
             >
-            <div class="ap-row-info">
+            <div style="min-width:0; flex:1;">
               <div class="ap-row-name-line">
                 <span class="ap-row-name">{{ user.name }}</span>
                 {% if current_user and current_user.uid == user.user_id %}
                 <span class="ap-you-badge">You</span>
                 {% endif %}
-                {% if user.college_name %}
-                <span class="ap-college-tag">{{ user.college_name }}</span>
-                {% endif %}
               </div>
-              <div class="ap-row-meta">
-                {% if user.upload_count and user.upload_count > 0 %}
-                <span>📂 {{ user.upload_count }} upload{{ 's' if user.upload_count != 1 else '' }}</span>
-                {% endif %}
-                {% if user.students_helped and user.students_helped > 0 %}
-                <span> &bull; 👥 Helped {{ user.students_helped }} peers</span>
-                {% endif %}
+              <div style="font-size:0.76rem; color:var(--ap-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                {{ user.college_name or 'Campus Student' }}
               </div>
             </div>
           </div>
-          <div class="ap-row-xp">{{ user.total_xp }} XP</div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; color:var(--ap-secondary); border-top:1px solid var(--ap-border-subtle); padding-top:0.55rem;">
+            <span>📂 {{ user.upload_count or 0 }} uploads &bull; 👥 {{ user.students_helped or 0 }} helped</span>
+            <span style="color:var(--ap-blue); font-weight:600;">View Notes &rsaquo;</span>
+          </div>
         </div>
       {% else %}
-        <div style="padding: 3rem 1.5rem; text-align: center; color: var(--ap-secondary);">
-          <div style="font-size: 2rem; margin-bottom: 0.5rem;">🌱</div>
-          <h3 style="margin: 0 0 0.35rem; color: var(--ap-text); font-size: 1.05rem;">No rankings recorded yet</h3>
-          <p style="margin: 0 0 1rem; font-size: 0.85rem;">Be the very first pioneer to share study notes and claim #1!</p>
-          <a href="/upload" class="ap-btn-primary" style="margin: 0 auto;">
-            Upload First Resource
-          </a>
+        <div style="grid-column:1/-1; padding: 3rem 1.5rem; text-align: center; color: var(--ap-secondary);">
+          <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎓</div>
+          <h3 style="margin: 0 0 0.35rem; color: var(--ap-text); font-size: 1.05rem;">No college mates listed yet</h3>
+          <p style="margin: 0 0 1rem; font-size: 0.85rem;">Upload your first note to appear in your campus community.</p>
+          <a href="/upload" class="ap-btn-primary" style="margin: 0 auto;">Upload First Resource</a>
         </div>
       {% endfor %}
     </div>
-
-    <!-- Apple-style Pagination Controls -->
-    {% if total_pages and total_pages > 1 %}
-    <div class="ap-pagination-bar">
-      <div class="ap-pagination-meta">
-        Page {{ current_page }} of {{ total_pages }}
-      </div>
-      <div class="ap-pagination-controls">
-        <!-- Previous Button -->
-        <a
-          href="?page={{ current_page - 1 }}{% if college_id %}&college_id={{ college_id }}{% endif %}"
-          class="ap-page-btn {% if current_page <= 1 %}disabled{% endif %}"
-          aria-label="Previous Page"
-        >
-          &larr; Prev
-        </a>
-
-        <!-- Page Numbers -->
-        {% for p in range(1, total_pages + 1) %}
-          {% if p == 1 or p == total_pages or (p >= current_page - 1 and p <= current_page + 1) %}
-            <a
-              href="?page={{ p }}{% if college_id %}&college_id={{ college_id }}{% endif %}"
-              class="ap-page-btn {% if p == current_page %}active{% endif %}"
-            >
-              {{ p }}
-            </a>
-          {% elif p == current_page - 2 or p == current_page + 2 %}
-            <span style="color:var(--ap-secondary);padding:0 0.2rem;font-size:0.8rem;">&hellip;</span>
-          {% endif %}
-        {% endfor %}
-
-        <!-- Next Button -->
-        <a
-          href="?page={{ current_page + 1 }}{% if college_id %}&college_id={{ college_id }}{% endif %}"
-          class="ap-page-btn {% if current_page >= total_pages %}disabled{% endif %}"
-          aria-label="Next Page"
-        >
-          Next &rarr;
-        </a>
-      </div>
-    </div>
-    {% endif %}
   </section>
 </div>
 
@@ -856,21 +775,41 @@
 (function(){
   var searchInput = document.getElementById('lbSearchInput');
   var listContainer = document.getElementById('lbListContainer');
-  if (searchInput && listContainer) {
-    searchInput.addEventListener('input', function(e) {
-      var query = (e.target.value || '').trim().toLowerCase();
-      var rows = listContainer.querySelectorAll('.ap-row-item');
-      rows.forEach(function(row) {
-        var name = row.getAttribute('data-name') || '';
-        var college = row.getAttribute('data-college') || '';
-        if (!query || name.indexOf(query) !== -1 || college.indexOf(query) !== -1) {
-          row.style.display = 'flex';
-        } else {
-          row.style.display = 'none';
-        }
-      });
+  var countLabel = document.getElementById('matesCountLabel');
+  var currentScope = {{ ('"mine"' if user_college_name else '"all"') | safe }};
+
+  function applyMatesFilter() {
+    if (!listContainer) return;
+    var query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    var cards = listContainer.querySelectorAll('.ap-row-item');
+    var visible = 0;
+    cards.forEach(function(card) {
+      var name = card.getAttribute('data-name') || '';
+      var college = card.getAttribute('data-college') || '';
+      var isMine = card.getAttribute('data-is-my-college') === '1';
+      var scopeOk = (currentScope === 'all') || isMine;
+      var queryOk = !query || name.indexOf(query) !== -1 || college.indexOf(query) !== -1;
+      if (scopeOk && queryOk) {
+        card.style.display = 'flex';
+        visible++;
+      } else {
+        card.style.display = 'none';
+      }
     });
+    if (countLabel) countLabel.textContent = visible + ' college mate' + (visible === 1 ? '' : 's');
   }
+
+  window.filterMatesScope = function(scope) {
+    currentScope = scope;
+    var btnMine = document.getElementById('btnMyCollegeMates');
+    var btnAll = document.getElementById('btnAllCampusMates');
+    if (btnMine) btnMine.classList.toggle('active', scope === 'mine');
+    if (btnAll) btnAll.classList.toggle('active', scope === 'all');
+    applyMatesFilter();
+  };
+
+  if (searchInput) searchInput.addEventListener('input', applyMatesFilter);
+  applyMatesFilter();
 })();
 </script>
 {% endblock %}

@@ -132,6 +132,26 @@
       </table>
     </div>
   </div>
+
+  <div class="ads-card" style="margin-top:1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div>
+        <h2 style="margin:0;">Ad Impressions &amp; Viewer Tracking</h2>
+        <p style="margin:0.25rem 0 0; font-size:0.85rem; color:var(--text-secondary);">Live log of which ad was shown, where (page &amp; placement), and who viewed it.</p>
+      </div>
+      <button type="button" class="ads-btn ads-btn-primary" onclick="window.__loadAdViews && window.__loadAdViews()">Refresh Log</button>
+    </div>
+    <div id="adsSlotPills" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.85rem;"></div>
+    <div id="adsPagePills" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.5rem;"></div>
+    <div style="overflow:auto; margin-top:1rem;">
+      <table class="ads-table">
+        <thead>
+          <tr><th>Time</th><th>Who</th><th>Ad Slot</th><th>Action</th><th>Where (Page &amp; Placement)</th><th>IP / Device</th></tr>
+        </thead>
+        <tbody id="adsViewsBody"><tr><td colspan="6">Loading ad tracking...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -249,6 +269,40 @@
     });
   }
   loadAdIntensity();
+
+  async function loadAdViews() {
+    const tbody = document.getElementById('adsViewsBody');
+    const slotPills = document.getElementById('adsSlotPills');
+    const pagePills = document.getElementById('adsPagePills');
+    if (!tbody) return;
+    try {
+      const res = await fetch('/api/admin/ads/views?limit=100');
+      const d = await res.json();
+      if (!d.success) throw new Error('Failed');
+      const bySlot = d.by_slot || {};
+      const byPage = d.by_page || {};
+      if (slotPills) {
+        slotPills.innerHTML = Object.keys(bySlot).map(s => `<span style="padding:3px 9px;border-radius:999px;font-size:0.78rem;background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.28);">Ad <strong>${escapeHtml(s)}</strong>: ${bySlot[s]}</span>`).join('');
+      }
+      if (pagePills) {
+        pagePills.innerHTML = Object.keys(byPage).map(p => `<span style="padding:3px 9px;border-radius:999px;font-size:0.75rem;background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.22);">Page <code>${escapeHtml(p)}</code>: ${byPage[p]}</span>`).join('');
+      }
+      const views = d.recent_views || [];
+      tbody.innerHTML = views.length ? views.map(v => `
+        <tr>
+          <td style="font-size:0.8rem;white-space:nowrap;">${escapeHtml((v.detected_at || '').replace('T', ' ').slice(0, 19))}</td>
+          <td><strong>${escapeHtml(v.who)}</strong>${v.email && v.email !== v.who ? `<div style="font-size:0.74rem;color:var(--text-secondary);">${escapeHtml(v.email)}</div>` : ''}</td>
+          <td><code>${escapeHtml(v.ad_slot)}</code></td>
+          <td>${escapeHtml(v.action)}</td>
+          <td><code>${escapeHtml(v.page_path)}</code> <span style="font-size:0.75rem;color:var(--text-secondary);">(${escapeHtml(v.placement)})</span></td>
+          <td style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(v.ip)}</td>
+        </tr>`).join('') : '<tr><td colspan="6">No ad impressions recorded yet.</td></tr>';
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="6">Unable to load ad views.</td></tr>';
+    }
+  }
+  window.__loadAdViews = loadAdViews;
+  loadAdViews();
 })();
 </script>
 {% endblock %}

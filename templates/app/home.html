@@ -169,6 +169,10 @@
       </div>
     </section>
 
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
+
     <!-- 2b. Bookmarked Files -->
     {% if bookmarked_files and bookmarked_files|length > 0 %}
     <section class="home-sec" id="section-bookmarks">

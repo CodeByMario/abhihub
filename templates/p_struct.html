@@ -715,6 +715,9 @@
 
 
         {% endblock %}
+        {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+          {% include 'ads/compact_banner.html' %}
+        {% endif %}
     </main>
 
     {% if not hide_footer %}
@@ -1516,45 +1519,6 @@
           [data-theme="dark"] .pack-price {
             color: #ffffff;
           }
-          .pack-orig {
-            text-decoration: line-through;
-            color: #94a3b8;
-            font-size: 0.8rem;
-            font-weight: 500;
-            margin-right: 0.25rem;
-          }
-          .pack-unit {
-            font-size: 0.7rem;
-            color: #64748b;
-            margin-bottom: 0.55rem;
-          }
-          .pack-discount-tag {
-            display: inline-block;
-            background: #dcfce7;
-            color: #15803d;
-            font-size: 0.65rem;
-            font-weight: 600;
-            padding: 0.1rem 0.4rem;
-            border-radius: 980px;
-          }
-          [data-theme="dark"] .pack-discount-tag {
-            background: rgba(34, 197, 94, 0.2);
-            color: #4ade80;
-          }
-          .pack-bonus-tag {
-            display: inline-block;
-            background: #ede9fe;
-            color: #6d28d9;
-            font-size: 0.65rem;
-            font-weight: 600;
-            padding: 0.1rem 0.35rem;
-            border-radius: 6px;
-            margin-top: 0.2rem;
-          }
-          [data-theme="dark"] .pack-bonus-tag {
-            background: rgba(139, 92, 246, 0.2);
-            color: #c084fc;
-          }
           .pack-buy-btn {
             width: 100%;
             padding: 0.5rem;
@@ -1577,92 +1541,197 @@
           .featured-btn:hover {
             background: #005bb5 !important;
           }
-          /* Trust strip */
-          .pay-trust-strip {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            font-size: 0.72rem;
-            color: #64748b;
-            margin: 0.75rem 0 0.5rem;
+          .buy-credits-modal {
+            max-width: 680px !important;
+            padding: 24px !important;
+            border: 1px solid #e8e8ed !important;
+            border-radius: 22px !important;
+            color: #1d1d1f;
+            background: #ffffff !important;
+            font-family: "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2) !important;
+            box-sizing: border-box;
           }
-          [data-theme="dark"] .pay-trust-strip {
-            color: #94a3b8;
+          [data-theme="dark"] .buy-credits-modal {
+            color: #f5f5f7;
+            background: #1d1d1f !important;
+            border-color: #424245 !important;
           }
-          .pay-trust-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
+          .buy-credits-header h3 {
+            color: #1d1d1f;
+            font-family: "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 24px !important;
+            font-weight: 600 !important;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
           }
-          /* Integrated Sponsor Advertisement */
-          .pay-sponsor-ad {
-            margin-top: 0.75rem;
-            padding: 0.75rem 0.9rem;
-            background: linear-gradient(135deg, rgba(0, 113, 227, 0.05), rgba(56, 189, 248, 0.08));
-            border: 1px dashed rgba(0, 113, 227, 0.35);
-            border-radius: 14px;
+          [data-theme="dark"] .buy-credits-header h3 { color: #f5f5f7; }
+          .pay-campus-tag {
+            color: #0066cc;
+            background: rgba(0, 113, 227, 0.07);
+            border-color: rgba(0, 113, 227, 0.18);
+            padding: 4px 10px;
+          }
+          [data-theme="dark"] .pay-campus-tag {
+            color: #2997ff;
+            background: rgba(41, 151, 255, 0.12);
+            border-color: rgba(41, 151, 255, 0.3);
+          }
+          .buy-credits-close {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #e8e8ed;
+            border-radius: 50%;
+            color: #6e6e73;
+            background: #f5f5f7;
+            cursor: pointer;
+          }
+          [data-theme="dark"] .buy-credits-close {
+            border-color: #424245;
+            color: #d2d2d7;
+            background: #333336;
+          }
+          .buy-credits-subrow {
+            margin: 8px 0 16px;
+          }
+          #buyCreditsSubtitle {
+            color: #6e6e73 !important;
+            font-size: 13px !important;
+            line-height: 1.4;
+          }
+          [data-theme="dark"] #buyCreditsSubtitle { color: #a1a1a6 !important; }
+          .ad-supported-plan {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
+            gap: 16px;
+            margin: 12px 0 16px;
+            padding: 14px 16px;
+            border: 1px solid #d2d2d7;
+            border-radius: 16px;
+            background: #fafafc;
           }
-          [data-theme="dark"] .pay-sponsor-ad {
-            background: rgba(255, 255, 255, 0.03);
-            border-color: rgba(56, 189, 248, 0.3);
+          [data-theme="dark"] .ad-supported-plan {
+            border-color: #424245;
+            background: #242426;
           }
-          .pay-sponsor-info {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-            text-align: left;
-          }
-          .pay-sponsor-badge {
-            font-size: 0.62rem;
+          .ad-supported-copy { min-width: 0; }
+          .ad-supported-label {
+            display: block;
+            margin-bottom: 3px;
+            color: #0066cc;
+            font-size: 11px;
             font-weight: 600;
-            color: #0071E3;
             letter-spacing: 0.04em;
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
+            text-transform: uppercase;
           }
-          [data-theme="dark"] .pay-sponsor-badge {
-            color: #38bdf8;
-          }
-          .pay-sponsor-text {
-            font-size: 0.76rem;
+          [data-theme="dark"] .ad-supported-label { color: #2997ff; }
+          .ad-supported-title {
+            margin: 0;
+            color: #1d1d1f;
+            font-size: 15px;
             font-weight: 600;
-            color: var(--text-primary, #0f172a);
-            line-height: 1.3;
-            margin-top: 2px;
           }
-          [data-theme="dark"] .pay-sponsor-text {
-            color: #f1f5f9;
+          [data-theme="dark"] .ad-supported-title { color: #f5f5f7; }
+          .ad-supported-description {
+            margin: 3px 0 0;
+            color: #6e6e73;
+            font-size: 12px;
+            line-height: 1.4;
           }
-          .pay-sponsor-sub {
-            font-size: 0.68rem;
-            color: #64748b;
-          }
-          .pay-sponsor-btn {
+          [data-theme="dark"] .ad-supported-description { color: #a1a1a6; }
+          .ad-supported-button {
             flex-shrink: 0;
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: #0071E3;
-            background: rgba(0, 113, 227, 0.1);
-            border: 1px solid rgba(0, 113, 227, 0.25);
-            padding: 5px 10px;
+            min-height: 38px;
+            padding: 8px 16px;
+            border: 0;
             border-radius: 980px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            white-space: nowrap;
-            transition: all 0.15s ease;
-          }
-          .pay-sponsor-btn:hover {
-            background: #0071E3;
             color: #ffffff;
+            background: #0071e3;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 100ms linear, transform 100ms linear;
+          }
+          .ad-supported-button:hover { background: #0076df; }
+          .ad-supported-button:active { transform: scale(0.98); }
+          .ad-supported-button:focus-visible,
+          .buy-credits-close:focus-visible,
+          .pack-buy-btn:focus-visible {
+            outline: 2px solid #0071e3;
+            outline-offset: 3px;
+          }
+          .buy-credits-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-width: 520px;
+            margin: 12px auto;
+            gap: 12px;
+          }
+          .buy-pack-card {
+            padding: 14px 10px;
+            border: 1px solid #d2d2d7;
+            border-radius: 17px;
+            background: #fafafc;
+            cursor: default;
+            transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+          }
+          [data-theme="dark"] .buy-pack-card {
+            color: #f5f5f7;
+            background: #242426;
+            border-color: #424245;
+          }
+          .buy-pack-card:hover {
+            transform: translateY(-1px);
+            border-color: #0071e3;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+          }
+          .buy-pack-card.featured {
+            border: 2px solid #0071e3 !important;
+            box-shadow: 0 8px 24px rgba(0, 113, 227, 0.12) !important;
+          }
+          [data-theme="dark"] .buy-pack-card.featured {
+            color: #f5f5f7;
+            background: #1d1d1f !important;
+            border-color: #2997ff !important;
+          }
+          .pack-badge { color: #6e6e73; }
+          .pack-views, .pack-price { color: #1d1d1f; }
+          [data-theme="dark"] .pack-views,
+          [data-theme="dark"] .pack-price { color: #f5f5f7; }
+          .pack-buy-btn {
+            min-height: 36px;
+            padding: 8px 6px;
+            border-radius: 980px;
+            background: #1d1d1f;
+            font-size: 12px;
+          }
+          .pack-buy-btn:hover { background: #333336; }
+          .featured-btn { background: #0071e3 !important; }
+          .featured-btn:hover { background: #0076df !important; }
+          #buyCreditsStatus { min-height: 18px; color: #6e6e73; }
+          .buy-credits-footnote {
+            margin: 10px 0 0;
+            color: #6e6e73;
+            font-size: 12px;
+            text-align: center;
+          }
+          [data-theme="dark"] .buy-credits-footnote { color: #a1a1a6; }
+          @media (max-width: 680px) {
+            .buy-credits-modal { padding: 20px !important; }
+            .buy-credits-grid { gap: 10px; }
+          }
+          @media (max-width: 480px) {
+            .buy-credits-modal {
+              width: calc(100% - 24px) !important;
+              max-height: 94vh !important;
+              padding: 18px 14px !important;
+              border-radius: 18px !important;
+            }
+            .buy-credits-header h3 { font-size: 21px !important; }
+            .ad-supported-plan { align-items: flex-start; flex-direction: column; gap: 10px; }
+            .ad-supported-button { width: 100%; }
           }
         </style>
 
@@ -1670,7 +1739,7 @@
         <div class="pay-top-tag-wrap">
           <span class="pay-campus-tag">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            <span>OFFICIAL CAMPUS ACCESS</span>
+            <span>STUDY ACCESS</span>
           </span>
           <button type="button" onclick="closeBuyCreditsModal()" class="buy-credits-close" aria-label="Close">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -1678,122 +1747,57 @@
         </div>
 
         <div class="buy-credits-header">
-          <h3 id="buyCreditsTitle" style="margin: 0; font-size: 1.25rem; font-weight: 600;">💎 Unlock Full Study Pack</h3>
+          <h3 id="buyCreditsTitle" style="margin: 0;">Keep studying</h3>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin: 0.25rem 0 0.75rem 0; gap: 0.5rem;">
+        <div class="buy-credits-subrow">
           <p id="buyCreditsSubtitle" style="font-size: 0.82rem; color: #64748b; margin: 0;">
-            ⚡ <strong>Limited Exam Offer:</strong> Up to <strong>72% OFF</strong> + free bonus views included.
+            Free with ads, or buy more views.
           </p>
-          <span id="buyCreditsSaleBadge" style="font-size: 0.72rem; font-weight: 600; color: #dc2626; background: #fee2e2; padding: 0.15rem 0.5rem; border-radius: 6px;">⏱️ Flash Sale Active</span>
         </div>
+
+        {% set ad_plan_available = ads_allowed and not disable_ads and request.path.startswith(('/resource/', '/resources/')) %}
+        {% if ad_plan_available or session.get('ad_supported_access') %}
+        <section id="adSupportedPlan" class="ad-supported-plan" data-enabled="{{ 'true' if session.get('ad_supported_access') else 'false' }}">
+          <input type="hidden" id="adSupportedCsrf" value="{{ csrf_token() }}">
+          <div class="ad-supported-copy">
+            <span class="ad-supported-label">FREE · WITH ADS</span>
+            <h4 class="ad-supported-title">Unlimited free resources</h4>
+            <p class="ad-supported-description">Paid documents not included.</p>
+          </div>
+          <button type="button" class="ad-supported-button" id="adSupportedPlanButton" onclick="toggleAdSupportedPlan()">
+            {{ 'Turn off free' if session.get('ad_supported_access') else 'Continue free' }}
+          </button>
+        </section>
+        {% endif %}
 
         <!-- Dynamic Grid of Credit Packs -->
         <div id="buyCreditsGrid" class="buy-credits-grid">
-          <!-- Tier 1: Chai Top-up -->
-          <div class="buy-pack-card" onclick="selectCreditPack(10, 19)">
+          <div class="buy-pack-card featured">
             <div>
-              <div class="pack-badge">Chai Pack</div>
-              <span class="pack-discount-tag">51% OFF</span>
-              <div class="pack-views">10 Views</div>
-            </div>
-            <div>
-              <div class="pack-price"><span class="pack-orig">₹39</span>₹19</div>
-              <div class="pack-unit">₹1.90 / view</div>
-              <button type="button" class="pack-buy-btn" onclick="event.stopPropagation(); selectCreditPack(10, 19)">Get 10 Views</button>
-            </div>
-          </div>
-
-          <!-- Tier 2: Most Popular (62% OFF) -->
-          <div class="buy-pack-card featured" onclick="selectCreditPack(65, 49)">
-            <div>
-              <div class="pack-badge featured-badge urgency-badge">🔥 82% Pick This</div>
-              <div style="display:flex; justify-content:center; gap:4px; flex-wrap:wrap;">
-                <span class="pack-discount-tag">62% OFF</span>
-                <span class="pack-bonus-tag">+15 Free</span>
-              </div>
+              <div class="pack-badge featured-badge">Most popular</div>
               <div class="pack-views">65 Views</div>
             </div>
             <div>
-              <div class="pack-price"><span class="pack-orig">₹129</span>₹49</div>
-              <div class="pack-unit">₹0.75 / view</div>
-              <button type="button" class="pack-buy-btn featured-btn" onclick="event.stopPropagation(); selectCreditPack(65, 49)">Claim 65 Views</button>
+              <div class="pack-price">₹49</div>
+              <button type="button" class="pack-buy-btn featured-btn" onclick="selectCreditPack(65, 49)">Buy 65 views</button>
             </div>
           </div>
 
-          <!-- Tier 3: Semester Pro (Best Value) -->
-          <div class="buy-pack-card" onclick="selectCreditPack(160, 99)">
+          <div class="buy-pack-card">
             <div>
-              <div class="pack-badge featured-badge">⭐ Best Value</div>
-              <div style="display:flex; justify-content:center; gap:4px; flex-wrap:wrap;">
-                <span class="pack-discount-tag">67% OFF</span>
-                <span class="pack-bonus-tag">+40 Free</span>
-              </div>
+              <div class="pack-badge">Best value</div>
               <div class="pack-views">160 Views</div>
             </div>
             <div>
-              <div class="pack-price"><span class="pack-orig">₹299</span>₹99</div>
-              <div class="pack-unit">₹0.61 / view</div>
-              <button type="button" class="pack-buy-btn" onclick="event.stopPropagation(); selectCreditPack(160, 99)">Get 160 Views</button>
+              <div class="pack-price">₹99</div>
+              <button type="button" class="pack-buy-btn" onclick="selectCreditPack(160, 99)">Buy 160 views</button>
             </div>
           </div>
-
-          <!-- Tier 4: Ultimate Exam Destroyer Pass -->
-          <div class="buy-pack-card" onclick="selectCreditPack(500, 199)">
-            <div>
-              <div class="pack-badge">👑 Ultimate Pass</div>
-              <div style="display:flex; justify-content:center; gap:4px; flex-wrap:wrap;">
-                <span class="pack-discount-tag">72% OFF</span>
-                <span class="pack-bonus-tag">+100 Free</span>
-              </div>
-              <div class="pack-views">500 Views</div>
-            </div>
-            <div>
-              <div class="pack-price"><span class="pack-orig">₹699</span>₹199</div>
-              <div class="pack-unit">₹0.39 / view</div>
-              <button type="button" class="pack-buy-btn" onclick="event.stopPropagation(); selectCreditPack(500, 199)">Get 500 Views</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Trust Badges Row -->
-        <div class="pay-trust-strip">
-          <span class="pay-trust-item">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Instant UPI QR & Apps
-          </span>
-          <span>•</span>
-          <span class="pay-trust-item">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            Never Expires
-          </span>
-          <span>•</span>
-          <span class="pay-trust-item">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            Verified Solutions
-          </span>
-        </div>
-
-        <!-- Integrated Sponsored Partner Advertisement & Student Perk -->
-        <div class="pay-sponsor-ad">
-          <div class="pay-sponsor-info">
-            <span class="pay-sponsor-badge">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-              SPONSORED PARTNER PERK
-            </span>
-            <div class="pay-sponsor-text">Get 0% Gateway Fees on Google Pay, PhonePe & Paytm</div>
-            <div class="pay-sponsor-sub">Supports free campus peer access • Instant activation on payment</div>
-          </div>
-          <a href="https://araplhn.org/4/6fb79dd9f780432692f5cdf35bfb4dcf" target="_blank" rel="noopener noreferrer sponsored" class="pay-sponsor-btn" title="Academic resource partner">
-            <span>Explore Partner</span>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </a>
         </div>
 
         <div id="buyCreditsStatus" style="margin-top: 0.75rem; font-size: 0.82rem; text-align: center; font-weight: 600;"></div>
-        <div id="buyCreditsAlt" style="margin-top: 0.65rem; text-align: center; font-size: 0.8rem; color: #64748b;">
-          Want views for free? <a href="/upload" style="color: #0071E3; font-weight: 600; text-decoration: none;">Upload a paper</a> to earn +3 views!
-        </div>
+        <p class="buy-credits-footnote">One-time · credits never expire</p>
       </div>
     </div>
 
@@ -1803,77 +1807,31 @@
       window.renderTierPacks = function(tierData) {
         if (!tierData || !tierData.packs) return;
         var grid = document.getElementById('buyCreditsGrid');
-        var sub = document.getElementById('buyCreditsSubtitle');
-        var badge = document.getElementById('buyCreditsSaleBadge');
-        var alt = document.getElementById('buyCreditsAlt');
-
-        if (tierData.discount_pct === 90 || tierData.is_promo) {
-          if (sub) sub.innerHTML = '🚀 <strong>Launch Special Promotion:</strong> <strong>90% OFF</strong> applied for your first 90 days! Top-up packs start from just <strong>₹4</strong>.';
-          if (badge) {
-            badge.textContent = '🔥 90% Launch Offer Active';
-            badge.style.color = '#4338ca';
-            badge.style.background = '#e0e7ff';
-          }
-          if (alt) alt.style.display = 'block';
-        } else if (tierData.tier === 'disposable') {
-          if (sub) sub.innerHTML = '⚠️ <strong>Direct Pay Required:</strong> Temporary email domains do not receive free view credits or discounts. Choose a pack to unlock instant access.';
-          if (badge) {
-            badge.textContent = '🔒 Direct Pay (0% OFF)';
-            badge.style.color = '#475569';
-            badge.style.background = '#e2e8f0';
-          }
-          if (alt) alt.style.display = 'none';
-        } else if (tierData.tier === 'gmail') {
-          if (sub) sub.innerHTML = '⚡ <strong>Standard User Offer:</strong> <strong>20% OFF</strong> applied on all view packs for personal accounts.';
-          if (badge) {
-            badge.textContent = '✨ 20% Discount Active';
-            badge.style.color = '#0284c7';
-            badge.style.background = '#e0f2fe';
-          }
-          if (alt) alt.style.display = 'block';
-        } else {
-          if (sub) sub.innerHTML = '🎓 <strong>Campus Special:</strong> Verified college email applied! Up to <strong>72% OFF</strong> flash discount.';
-          if (badge) {
-            badge.textContent = '⏱️ Campus Flash Sale Active';
-            badge.style.color = '#dc2626';
-            badge.style.background = '#fee2e2';
-          }
-          if (alt) alt.style.display = 'block';
-        }
 
         if (grid) {
           var html = '';
-          tierData.packs.forEach(function(p, idx) {
+          tierData.packs.filter(function(p) {
+            return p.pack === 65 || p.pack === 160;
+          }).forEach(function(p) {
             var isFeatured = (p.pack === 65);
             var cardClass = 'buy-pack-card' + (isFeatured ? ' featured' : '');
             var btnClass = 'pack-buy-btn' + (isFeatured ? ' featured-btn' : '');
-            var badgeText = p.badge || (isFeatured ? '🔥 Most Popular' : '');
-            var bonusHtml = p.bonus ? '<span class="pack-bonus-tag">' + p.bonus + '</span>' : '';
-            var discountHtml = (p.discount && p.discount !== '0% OFF') ? '<span class="pack-discount-tag">' + p.discount + '</span>' : '';
-            var origHtml = (p.original && p.original > p.price) ? '<span class="pack-orig">₹' + p.original + '</span>' : '';
-            var unitPrice = (p.price / p.views).toFixed(2);
+            var label = isFeatured ? 'Most popular' : 'Best value';
 
-            var tagRow = '';
-            if (discountHtml || bonusHtml) {
-              tagRow = '<div style="display:flex; justify-content:center; gap:4px; flex-wrap:wrap; margin-bottom:0.2rem;">' + discountHtml + bonusHtml + '</div>';
-            }
-
-            html += '<div class="' + cardClass + '" onclick="selectCreditPack(' + p.pack + ', ' + p.price + ')">' +
+            html += '<div class="' + cardClass + '">' +
               '<div>' +
-                (badgeText ? '<div class="pack-badge' + (isFeatured ? ' featured-badge urgency-badge' : '') + '">' + badgeText + '</div>' : '') +
-                tagRow +
+                '<div class="pack-badge' + (isFeatured ? ' featured-badge' : '') + '">' + label + '</div>' +
                 '<div class="pack-views">' + p.views + ' Views</div>' +
               '</div>' +
               '<div>' +
-                '<div class="pack-price">' + origHtml + '₹' + Math.round(p.price) + '</div>' +
-                '<div class="pack-unit">₹' + unitPrice + ' / view</div>' +
-                '<button type="button" class="' + btnClass + '" onclick="event.stopPropagation(); selectCreditPack(' + p.pack + ', ' + p.price + ')">' +
-                  (p.pack === 65 ? 'Claim ' : 'Get ') + p.views + ' Views' +
+                '<div class="pack-price">₹' + Math.round(p.price) + '</div>' +
+                '<button type="button" class="' + btnClass + '" onclick="selectCreditPack(' + p.pack + ', ' + p.price + ')">' +
+                  'Buy ' + p.views + ' views' +
                 '</button>' +
               '</div>' +
             '</div>';
           });
-          grid.innerHTML = html;
+          if (html) grid.innerHTML = html;
         }
       };
 
@@ -1882,9 +1840,9 @@
         if (!m) return;
         var title = document.getElementById('buyCreditsTitle');
         if (isExhausted) {
-          if (title) title.innerHTML = '⚠️ Views Exhausted — Top Up';
+          if (title) title.textContent = 'Keep studying';
         } else {
-          if (title) title.innerHTML = '💎 Buy View Credits';
+          if (title) title.textContent = 'Add views';
         }
         m.style.display = 'flex';
 
@@ -1898,9 +1856,21 @@
               if (data && data.success) {
                 window._cachedTierPacks = data;
                 window.renderTierPacks(data);
+              } else {
+                var status = document.getElementById('buyCreditsStatus');
+                if (status) {
+                  status.style.color = '#b64400';
+                  status.textContent = (data && data.message) || 'Could not refresh view-pack prices.';
+                }
               }
             })
-            .catch(function() {});
+            .catch(function() {
+              var status = document.getElementById('buyCreditsStatus');
+              if (status) {
+                status.style.color = '#b64400';
+                status.textContent = 'Could not refresh view-pack prices. Please try again.';
+              }
+            });
         }
       };
 
@@ -1909,6 +1879,43 @@
         if (m) m.style.display = 'none';
         var s = document.getElementById('buyCreditsStatus');
         if (s) s.textContent = '';
+      };
+
+      window.toggleAdSupportedPlan = async function() {
+        var plan = document.getElementById('adSupportedPlan');
+        var button = document.getElementById('adSupportedPlanButton');
+        var status = document.getElementById('buyCreditsStatus');
+        if (!plan || !button) return;
+
+        var enable = plan.dataset.enabled !== 'true';
+        button.disabled = true;
+        if (status) {
+          status.style.color = '#6e6e73';
+          status.textContent = enable ? 'Enabling free access…' : 'Turning off free access…';
+        }
+
+        try {
+          var response = await fetch('/api/ad-supported-access', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': document.getElementById('adSupportedCsrf').value
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ enabled: enable, page_path: window.location.pathname })
+          });
+          var result = await response.json();
+          if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Could not update your free plan.');
+          }
+          window.location.reload();
+        } catch (error) {
+          button.disabled = false;
+          if (status) {
+            status.style.color = '#b64400';
+            status.textContent = error.message || 'Could not update your free plan. Please try again.';
+          }
+        }
       };
 
       window.selectCreditPack = async function(packViews, priceInr) {
@@ -1971,9 +1978,32 @@
     <script>
       document.addEventListener('DOMContentLoaded', function () {
         setTimeout(function () {
-          if (typeof window.openBuyCreditsModal === 'function') {
-            window.openBuyCreditsModal(true);
+          var modal = document.getElementById('buyCreditsModal');
+          if (!modal || typeof window.openBuyCreditsModal !== 'function') return;
+
+          var now = new Date();
+          var today = [
+            now.getFullYear(),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0')
+          ].join('-');
+          var userId = {{ session.get('user', {}).get('uid', 'anonymous')|tojson }};
+          var storageKey = 'abhihub:views-exhausted-prompt-date:' + userId;
+
+          try {
+            if (window.localStorage.getItem(storageKey) === today) return;
+            window.localStorage.setItem(storageKey, today);
+          } catch (storageError) {
+            console.warn('Could not store the daily views prompt date.', storageError);
+            try {
+              if (window.sessionStorage.getItem(storageKey) === today) return;
+              window.sessionStorage.setItem(storageKey, today);
+            } catch (sessionStorageError) {
+              console.warn('Could not store the session views prompt date.', sessionStorageError);
+            }
           }
+
+          window.openBuyCreditsModal(true);
         }, 700);
       });
     </script>

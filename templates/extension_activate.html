@@ -1,0 +1,19 @@
+{% set hide_popups = true %}
+{% set disable_ads = true %}
+{% extends 'p_struct.html' %}
+{% block title %}Activate LNT Automation | AbhiHub{% endblock %}
+{% block content %}
+<main id="lntActivation" data-user-id="{{ user_id or '' }}"
+      style="max-width:680px;margin:64px auto;padding:24px;text-align:center;">
+  <h1>Activate LNT Automation</h1>
+  {% if user_id %}
+  <p id="lntActivationStatus" role="status" aria-live="polite">Checking this browser's license…</p>
+  <p>If activation does not finish, keep this page open and refresh after signing in.</p>
+  {% else %}
+  <p id="lntActivationStatus" role="status" aria-live="polite">Sign in to AbhiHub to activate your license.</p>
+  <a class="button button-elevated"
+     href="{{ url_for('auth.login', next='/extension/activate') }}">Sign in with AbhiHub</a>
+  {% endif %}
+  <p><a href="{{ url_for('extensions.lnt_automation_landing') }}">View LNT Automation plans</a></p>
+</main>
+{% endblock %}

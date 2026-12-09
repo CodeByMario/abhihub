@@ -1,0 +1,288 @@
+{% set hide_popups = true %}
+{% set disable_ads = true %}
+{% extends 'p_struct.html' %}
+{% block title %}LNT Automation Extension | AbhiHub{% endblock %}
+{% block content %}
+<style>
+  .lnt-page { max-width: 1080px; margin: 0 auto; padding: 48px 20px 96px; color: #172033; }
+  .lnt-hero { text-align: center; padding: 48px 16px 36px; }
+  .lnt-eyebrow { color: #0876d1; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  .lnt-hero h1 { max-width: 760px; margin: 12px auto; font-size: clamp(2.2rem, 6vw, 4.4rem); line-height: 1.03; letter-spacing: -.055em; }
+  .lnt-hero p { max-width: 650px; margin: 16px auto 0; color: #596579; font-size: 1.12rem; line-height: 1.7; }
+  .lnt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .lnt-plan { display: flex; flex-direction: column; min-height: 250px; padding: 24px; border: 1px solid #dce4ef; border-radius: 20px; background: #fff; box-shadow: 0 12px 35px rgba(27, 46, 75, .07); }
+  .lnt-plan h2 { margin: 0; font-size: 1.2rem; }
+  .lnt-price { margin: 16px 0 8px; font-size: 2.4rem; font-weight: 800; letter-spacing: -.04em; }
+  .lnt-plan p { color: #596579; line-height: 1.55; }
+  .lnt-plan button, .lnt-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: auto; padding: 0 18px; border: 0; border-radius: 12px; background: #0876d1; color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .lnt-plan button:hover, .lnt-primary:hover { background: #075fa9; }
+  .lnt-highlight { border-color: #0876d1; box-shadow: 0 16px 44px rgba(8, 118, 209, .15); }
+  .lnt-note { margin: 24px auto; max-width: 720px; text-align: center; color: #647084; font-size: .93rem; line-height: 1.6; }
+  #lntPayStatus { min-height: 24px; margin: 20px 0; text-align: center; color: #334155; }
+  .lnt-section { margin: 56px 0; }
+  .lnt-section > h2 { margin: 0 0 12px; text-align: center; font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -.035em; }
+  .lnt-section-intro { max-width: 700px; margin: 0 auto 24px; color: #596579; text-align: center; line-height: 1.65; }
+  .lnt-benefits, .lnt-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .lnt-info-card { padding: 22px; border: 1px solid #dce4ef; border-radius: 16px; background: #fff; }
+  .lnt-info-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .lnt-info-card p, .lnt-info-card li { color: #596579; line-height: 1.6; }
+  .lnt-info-card p { margin: 0; }
+  .lnt-info-card ol { margin: 12px 0 0; padding-left: 20px; }
+  .lnt-info-card li + li { margin-top: 7px; }
+  .lnt-callout { max-width: 760px; margin: 24px auto 0; padding: 16px 18px; border-left: 4px solid #0876d1; border-radius: 8px; background: #eff6ff; color: #334155; line-height: 1.6; }
+  .lnt-faq { max-width: 800px; margin: 0 auto; }
+  .lnt-faq details { padding: 16px 0; border-bottom: 1px solid #dce4ef; }
+  .lnt-faq summary { color: #172033; font-weight: 700; cursor: pointer; }
+  .lnt-faq details p { margin: 10px 0 0; color: #596579; line-height: 1.65; }
+  .lnt-ad { position: fixed; z-index: 20; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px; padding: 4px; border-top: 1px solid #dbe3ee; background: rgba(248, 250, 252, .97); }
+  .lnt-ad iframe { width: 320px; max-width: 100%; height: 50px; border: 0; }
+  @media (max-width: 760px) {
+    .lnt-page { padding: 24px 16px 88px; }
+    .lnt-hero { padding: 28px 4px; }
+    .lnt-grid, .lnt-benefits, .lnt-steps { grid-template-columns: 1fr; }
+    .lnt-plan { min-height: 220px; }
+    .lnt-section { margin: 40px 0; }
+  }
+</style>
+
+<main class="lnt-page">
+  <section class="lnt-hero">
+    <div class="lnt-eyebrow">Built for L&amp;T EduTech learners</div>
+    <h1>Spend less time managing lecture playback.</h1>
+    <p>LNT Automation helps you move through eligible L&amp;T EduTech lecture videos with fewer repetitive clicks. Choose what to automate, keep control with the on-page switches, and continue at your own pace.</p>
+    <p><a class="lnt-primary" href="#lnt-plans">See plans and get started</a></p>
+  </section>
+
+  <section class="lnt-section" aria-labelledby="lnt-benefits-title">
+    <h2 id="lnt-benefits-title">How it helps</h2>
+    <p class="lnt-section-intro">The extension focuses on lecture playback—not your coursework or account.</p>
+    <div class="lnt-benefits">
+      <article class="lnt-info-card">
+        <h3>Fewer repetitive steps</h3>
+        <p>Automatically start eligible videos and move to another lesson when playback finishes, so you spend less time clicking through the player.</p>
+      </article>
+      <article class="lnt-info-card">
+        <h3>Choose what runs</h3>
+        <p>Use the Abhi-Auto panel on the L&amp;T learning page to turn the automation on or off and adjust playback options.</p>
+      </article>
+      <article class="lnt-info-card">
+        <h3>One account, one browser</h3>
+        <p>Activate with your AbhiHub account. Your license is bound to the first browser device you activate.</p>
+      </article>
+    </div>
+    <div class="lnt-callout">
+      LNT Automation assists with video playback and lesson navigation. It does not answer quizzes or submit coursework; L&amp;T handles playback progress as usual. Keep your browser open while videos play; browser or device power settings may interrupt background playback.
+    </div>
+  </section>
+
+  <section class="lnt-section" aria-labelledby="lnt-use-title">
+    <h2 id="lnt-use-title">How to use it</h2>
+    <p class="lnt-section-intro">After installation and activation, open your usual L&amp;T EduTech learning page.</p>
+    <div class="lnt-benefits">
+      <article class="lnt-info-card">
+        <h3>1. Open a lecture</h3>
+        <p>Sign in to L&amp;T EduTech as usual and open a course or lecture page supported by the extension.</p>
+      </article>
+      <article class="lnt-info-card">
+        <h3>2. Set your preferences</h3>
+        <p>Use the Abhi-Auto panel to choose options such as Auto play, Auto switch, Play incomplete, Start with pending, and Play in background.</p>
+      </article>
+      <article class="lnt-info-card">
+        <h3>3. Stay in control</h3>
+        <p>Turn off the master switch whenever you want to pause automation. Your course progress and learning decisions remain yours.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="lnt-section" aria-labelledby="lnt-install-title">
+    <h2 id="lnt-install-title">Install in Chrome or Chromium</h2>
+    <p class="lnt-section-intro">A desktop Chrome/Chromium browser is required. This extension is not currently offered for mobile browsers, Safari, or Firefox.</p>
+    <div class="lnt-steps">
+      <article class="lnt-info-card">
+        <h3>Get the extension</h3>
+        <ol>
+          <li>Sign in to AbhiHub and choose a license plan below.</li>
+          <li>After payment is verified, use the download link on this page.</li>
+          <li>Extract the downloaded ZIP to a folder you will keep.</li>
+        </ol>
+      </article>
+      <article class="lnt-info-card">
+        <h3>Load it in your browser</h3>
+        <ol>
+          <li>Open <code>chrome://extensions</code>.</li>
+          <li>Turn on <strong>Developer mode</strong>.</li>
+          <li>Select <strong>Load unpacked</strong> and choose the extracted extension folder containing <code>manifest.json</code>.</li>
+        </ol>
+      </article>
+      <article class="lnt-info-card">
+        <h3>Activate this browser</h3>
+        <ol>
+          <li>Stay signed in to AbhiHub in the same browser profile.</li>
+          <li><a href="{{ url_for('extensions.extension_activation_page') }}">Open the activation page</a> to validate and bind your license.</li>
+          <li>Return to L&amp;T EduTech and refresh the lecture page.</li>
+        </ol>
+      </article>
+    </div>
+    <div class="lnt-callout">
+      Activation binds your license to one browser device. If you replace or reset that device, contact support for an admin-approved reset. Keep the extracted folder in place; Chrome needs it to load the extension.
+    </div>
+  </section>
+
+  <section class="lnt-section" id="lnt-plans" aria-labelledby="lnt-plans-title">
+    <h2 id="lnt-plans-title">Choose your access plan</h2>
+    <p class="lnt-section-intro">Secure checkout uses AbhiHub's existing Razorpay payment flow. Your license is activated after payment verification.</p>
+    <div class="lnt-grid" aria-label="License plans">
+      <article class="lnt-plan">
+        <h2>6 months</h2>
+        <div class="lnt-price">&#8377;499</div>
+        <p>One device, with license access for six calendar months.</p>
+        <button type="button" data-plan="lnt_6mo" {% if lifetime_active %}disabled{% endif %}>Choose 6 months</button>
+      </article>
+      <article class="lnt-plan lnt-highlight">
+        <h2>1 year</h2>
+        <div class="lnt-price">&#8377;999</div>
+        <p>One device, with license access for one calendar year.</p>
+        <button type="button" data-plan="lnt_1yr" {% if lifetime_active %}disabled{% endif %}>Choose 1 year</button>
+      </article>
+      <article class="lnt-plan">
+        <h2>Lifetime</h2>
+        <div class="lnt-price">&#8377;2,000</div>
+        <p>One device, with no expiry. Future timed plans are disabled once lifetime access is active.</p>
+        <button type="button" data-plan="lnt_lifetime" {% if lifetime_active %}disabled{% endif %}>
+          {{ 'Lifetime active' if lifetime_active else 'Choose lifetime' }}
+        </button>
+      </article>
+    </div>
+
+    <div id="lntPayStatus" role="status" aria-live="polite">
+      {% if lifetime_active %}A lifetime license is already active on this account.
+      {% elif has_license %}Your {{ license_plan }} license is active. New purchases extend access after the current expiry.
+      {% else %}Sign in to purchase. License activation is completed after payment verification.{% endif %}
+    </div>
+    <p class="lnt-note">
+      {% if has_license %}<a class="lnt-primary" href="{{ url_for('extensions.download_extension') }}">Download the extension</a>{% endif %}
+      {% if not logged_in %}<a href="{{ url_for('auth.login', next='/lnt-automation') }}">Sign in to purchase</a>.{% endif %}
+      <a href="{{ url_for('extensions.extension_activation_page') }}">Activate an existing license</a>.
+      Timed renewals extend access after the current expiry. An active lifetime license prevents additional purchases on that account.
+    </p>
+  </section>
+
+  <section class="lnt-section" aria-labelledby="lnt-faq-title">
+    <h2 id="lnt-faq-title">Common questions</h2>
+    <div class="lnt-faq">
+      <details>
+        <summary>Do I need to activate on the same browser where I use L&amp;T EduTech?</summary>
+        <p>Yes. Sign in to AbhiHub and open the activation page in the same browser profile where you installed the extension. The first successful activation binds the license to that device.</p>
+      </details>
+      <details>
+        <summary>What happens if I change devices?</summary>
+        <p>A license is limited to one device. Contact support if you need a device reset; active licenses on the account will be reset together.</p>
+      </details>
+      <details>
+        <summary>What happens when a timed plan expires?</summary>
+        <p>Automation is disabled when the license expires. A new timed purchase extends from the current expiry when access is still active.</p>
+      </details>
+      <details>
+        <summary>Does it work while my browser is closed?</summary>
+        <p>No. The extension works inside your browser, and background playback can still be interrupted by browser or device power settings.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<aside class="lnt-ad" aria-label="Advertisement">
+  <iframe src="/ad-frame.html?slot=320x50" title="Advertisement" loading="lazy"
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+</aside>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  var statusEl = document.getElementById('lntPayStatus');
+  var loggedIn = {{ logged_in | tojson }};
+  function status(message) { statusEl.textContent = message; }
+
+  document.querySelectorAll('[data-plan]').forEach(function (button) {
+    button.addEventListener('click', async function () {
+      if (!loggedIn) {
+        window.location.href = {{ url_for('auth.login', next='/lnt-automation') | tojson }};
+        return;
+      }
+      if (typeof window.Razorpay !== 'function') {
+        status('Razorpay Checkout could not be loaded. Please refresh and try again.');
+        return;
+      }
+
+      var originalText = button.textContent;
+      button.disabled = true;
+      status('Creating secure checkout…');
+      try {
+        var response = await fetch('/api/payment/initiate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ extension_plan: button.dataset.plan })
+        });
+        var order = await response.json();
+        if (!response.ok || !order.success || !order.order_id) {
+          if (response.status === 401) {
+            window.location.href = {{ url_for('auth.login', next='/lnt-automation') | tojson }};
+            return;
+          }
+          throw new Error(order.error || order.message || 'Unable to start checkout.');
+        }
+
+        var checkout = new Razorpay({
+          key: order.key_id,
+          amount: order.amount,
+          currency: order.currency || 'INR',
+          name: 'AbhiHub',
+          description: 'LNT Automation license',
+          order_id: order.order_id,
+          prefill: order.prefill || {},
+          theme: { color: '#0876d1' },
+          handler: async function (payment) {
+            status('Verifying payment…');
+            try {
+              var verifyResponse = await fetch('/api/payment/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  razorpay_order_id: payment.razorpay_order_id,
+                  razorpay_payment_id: payment.razorpay_payment_id,
+                  razorpay_signature: payment.razorpay_signature
+                })
+              });
+              var result = await verifyResponse.json();
+              if (!verifyResponse.ok || !result.success) {
+                throw new Error(result.error || 'Payment verification is still pending.');
+              }
+              window.location.href = '/extension/download';
+            } catch (error) {
+              status(error.message + ' Your payment will also be reconciled by the payment webhook.');
+              button.disabled = false;
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              button.disabled = false;
+              button.textContent = originalText;
+              status('Checkout closed. You can try again.');
+            }
+          }
+        });
+        checkout.on('payment.failed', function (event) {
+          button.disabled = false;
+          button.textContent = originalText;
+          status((event.error && event.error.description) || 'Payment failed.');
+        });
+        checkout.open();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = originalText;
+        status(error.message || 'Unable to start checkout.');
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

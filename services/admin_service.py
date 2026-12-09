@@ -223,7 +223,7 @@ def list_users(
     degree: Optional[str] = None,
     sort_by: str = 'recent',
     page: int = 1,
-    limit: int = 12
+    limit: int = 25
 ) -> Dict[str, Any]:
     """List users with filtering, sorting, and pagination."""
     db = get_db()
@@ -1946,15 +1946,25 @@ def get_search_and_trending_insights(days: int = 30) -> Dict[str, Any]:
         log.warning(f"[get_search_and_trending_insights] Search analytics query note: {e}")
 
     try:
-        # Trending documents (high views & likes)
-        doc_res = db.table('documents').select('id, title, document_category, price, is_paid, view_count, like_count, created_at').eq('status', 'approved').order('view_count', desc=True).limit(20).execute()
+        # Trending / popular documents (high views, likes, bookmarks)
+        doc_res = db.table('documents').select(
+            'id, title, document_category, price, is_paid, view_count, like_count, bookmark_count, created_at, subjects(name, subject_code)'
+        ).eq('status', 'approved').order('view_count', desc=True).limit(50).execute()
         for d in (doc_res.data or []):
             d['category'] = d.get('document_category') or 'Notes'
+            subj = d.get('subjects') if isinstance(d.get('subjects'), dict) else {}
+            d['subject_name'] = subj.get('name') or ''
             trending_files.append(d)
     except Exception as e:
         log.warning(f"[get_search_and_trending_insights] Trending files note: {e}")
 
     funnel_data = get_abandoned_funnel_insights(days=days)
+    feature_popularity = {}
+    try:
+        from methods.feature_telemetry import get_feature_analytics_summary
+        feature_popularity = get_feature_analytics_summary(days=days)
+    except Exception as fe:
+        log.warning(f"[get_search_and_trending_insights] Feature popularity note: {fe}")
 
     return {
         'success': True,
@@ -1962,7 +1972,8 @@ def get_search_and_trending_insights(days: int = 30) -> Dict[str, Any]:
         'zero_result_searches': zero_searches,
         'trending_files': trending_files,
         'funnel_stats': funnel_data.get('funnel_stats', {}),
-        'incomplete_actions': funnel_data.get('incomplete_actions', [])
+        'incomplete_actions': funnel_data.get('incomplete_actions', []),
+        'feature_popularity': feature_popularity,
     }
 
 
@@ -2936,31 +2947,55 @@ def get_user_activity_timeline(
             except Exception as e:
                 log.warning(f"[Timeline] Registration error: {e}")
 
-        # 6. Incomplete / Abandoned Actions from security_audit_logs
-        if not event_type or event_type in ('abandoned', 'incomplete', 'drop_off'):
+        # 6. Feature Usage, Device Telemetry & Abandoned Actions from security_audit_logs
+        if not event_type or event_type in ('feature_usage', 'search', 'abandoned', 'incomplete', 'drop_off'):
             try:
                 ab_res = client.table('security_audit_logs').select(
-                    'id, event, metadata, detected_at'
-                ).eq('user_id', user_id).order('detected_at', desc=True).limit(30).execute()
+                    'id, event, ip_address, user_agent, metadata, detected_at'
+                ).eq('user_id', user_id).order('detected_at', desc=True).limit(80).execute()
+                from methods.feature_telemetry import _parse_ua_device
                 for r in (ab_res.data or []):
                     meta = r.get('metadata') or {}
-                    action = meta.get('action')
-                    if meta.get('category') == 'feature_usage' and action in ('abandoned', 'drop_off', 'incomplete'):
-                        feat = str(meta.get('feature') or 'Feature').replace('_', ' ').title()
-                        step = meta.get('step') or 'Initiated but discarded'
-                        reason = meta.get('reason') or 'Left before completion'
-                        events.append({
-                            'id': r.get('id'),
-                            'event_type': 'abandoned',
-                            'action': f"⚠️ Abandoned {feat}: {step}",
-                            'entity_id': feat,
-                            'device': 'Web',
-                            'ip': '—',
-                            'metadata': {'feature': feat, 'step': step, 'reason': reason},
-                            'created_at': r.get('detected_at')
-                        })
+                    if meta.get('category') != 'feature_usage':
+                        continue
+                    action = meta.get('action') or 'interact'
+                    feat = str(meta.get('feature') or str(r.get('event') or '').replace('feature:', '') or 'Feature')
+                    dev_obj = meta.get('device') if isinstance(meta.get('device'), dict) else {}
+                    if not dev_obj.get('os'):
+                        dev_obj = {**_parse_ua_device(r.get('user_agent', '')), **dev_obj}
+                    dev_label = f"{dev_obj.get('os', 'Unknown')} • {dev_obj.get('browser', 'Browser')} ({dev_obj.get('type', 'desktop')})"
+                    net_obj = meta.get('network') if isinstance(meta.get('network'), dict) else {}
+                    is_abandoned = action in ('abandoned', 'drop_off', 'incomplete')
+                    if event_type in ('abandoned', 'incomplete', 'drop_off') and not is_abandoned:
+                        continue
+                    if event_type == 'search' and 'search' not in feat.lower():
+                        continue
+                    ev_type = 'abandoned' if is_abandoned else 'feature_usage'
+                    ev_action = (
+                        f"⚠️ Abandoned {feat.replace('_', ' ').title()}: {meta.get('step') or 'Initiated'}"
+                        if is_abandoned
+                        else f"{feat.replace('_', ' ').title()} ({action})"
+                    )
+                    events.append({
+                        'id': r.get('id'),
+                        'event_type': ev_type,
+                        'action': ev_action,
+                        'entity_id': meta.get('path') or feat,
+                        'device': dev_label,
+                        'ip': r.get('ip_address') or '—',
+                        'metadata': {
+                            'screen': dev_obj.get('screen'),
+                            'viewport': dev_obj.get('viewport'),
+                            'network': net_obj.get('effective_type'),
+                            'country': net_obj.get('country'),
+                            'city': net_obj.get('city'),
+                            'step': meta.get('step'),
+                            'reason': meta.get('reason'),
+                        },
+                        'created_at': r.get('detected_at')
+                    })
             except Exception as e:
-                log.warning(f"[Timeline] Abandoned logs note: {e}")
+                log.warning(f"[Timeline] Feature/abandoned logs note: {e}")
 
         # Sort all chronologically descending
         events.sort(key=lambda x: str(x.get('created_at') or ''), reverse=True)

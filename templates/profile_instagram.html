@@ -765,356 +765,99 @@
 
 <div class="up-page">
 
-  <!-- ── Hero Profile Card ── -->
-  <div class="up-hero">
-    <div class="up-avatar-wrap">
-      <div class="up-avatar">
-        {{ (peer.get('name') or 'S').split()[0][0].upper() if peer.get('name') else 'S' }}
-      </div>
-      <div class="up-avatar-status" title="Active on AbhiHub"></div>
-    </div>
-
-    <h1 class="up-name">
-      {{ peer.get('name') or 'Student' }}
-      {% if peer.get('is_verified') %}
-      <span class="up-verified-badge" title="Verified Academic Contributor">✓</span>
-      {% endif %}
-    </h1>
-
-    <div class="up-campus-pill">
-      <span>🏛️ {{ peer.get('college_name') or 'AbhiHub Student' }}</span>
-      {% if peer.get('department_name') %}
-      <span>· 🔬 {{ peer.get('department_name') }}</span>
-      {% endif %}
-    </div>
-
-    {% if peer.get('is_private') %}
-    <div style="background:rgba(255,255,255,0.08); padding:0.25rem 0.8rem; border-radius:999px; font-size:0.78rem; color:#cbd5e1; display:inline-flex; align-items:center; gap:0.35rem; margin-bottom:0.45rem; border:1px solid rgba(255,255,255,0.15);">🔒 Private Profile</div>
-    {% endif %}
-    {% if is_founding_ambassador %}
-    <div style="background:#fef3c7; color:#92400e; padding:0.25rem 0.8rem; border-radius:999px; font-size:0.8rem; font-weight: 600; margin-bottom:0.45rem; display:inline-block; border:1px solid #fde68a;">👑 Founding Campus Ambassador</div>
-    {% endif %}
-
-    {% if peer.get('rank_title') %}
-    <div class="up-rank-badge">🏆 {{ peer.get('rank_title') }}</div>
-    {% endif %}
-
-    <div class="up-stats">
-      <div class="up-stat-box">
-        <div class="up-stat-num">{{ uploads|length }}</div>
-        <div class="up-stat-lbl">Shared</div>
-      </div>
-      <div class="up-stat-box">
-        <div class="up-stat-num">{{ peer.get('reputation_score', 0) }}</div>
-        <div class="up-stat-lbl">Study XP</div>
-      </div>
-      <div class="up-stat-box">
-        <div class="up-stat-num">{{ referred|length }}</div>
-        <div class="up-stat-lbl">Viewed</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── MemoryWall availability ── -->
-  {% if memory_wall.get('exists') and memory_wall.get('is_open') %}
-  <a class="up-wall-status" href="{{ memory_wall.get('url') }}" aria-label="Open {{ peer.get('name', 'student') }}'s MemoryWall">
-    <span class="up-wall-status-icon" aria-hidden="true">🧠</span>
-    <span><strong>MemoryWall is open</strong><span>{{ memory_wall.get('response_count', 0) }} memory {{ 'entry' if memory_wall.get('response_count', 0) == 1 else 'entries' }} collected · Leave a message</span></span>
-  </a>
-  {% elif memory_wall.get('exists') %}
-  <div class="up-wall-status" aria-label="MemoryWall is closed">
-    <span class="up-wall-status-icon" aria-hidden="true">🔒</span>
-    <span><strong>MemoryWall is closed</strong><span>This student has finished collecting memories.</span></span>
-  </div>
-  {% endif %}
-
-  <!-- ── Match banner (shown only on mutual crush) ── -->
-  {% if crush_state.get('is_match') %}
-  <div class="up-match-banner" id="matchBanner">
-    <span class="match-emoji">💞</span>
-    <h3>It's a Match!</h3>
-    <p>You and {{ peer.get('name', 'this student') }} both have a crush on each other 🎉</p>
-  </div>
-  {% endif %}
-
-  <!-- ── Action buttons ── -->
-  <div class="up-actions">
-    {% if not crush_state.get('is_self') %}
-    <a href="/chat/{{ peer.get('id') }}" class="up-btn up-btn-chat">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      <span>Chat with {{ peer.get('name', 'Peer').split()[0] }}</span>
-    </a>
-    {% endif %}
-    {% if memory_wall.get('exists') and memory_wall.get('is_open') %}
-    <a href="{{ memory_wall.get('url') }}" class="up-btn up-btn-wall" aria-label="Open MemoryWall">
-      🧠 <span>Memory Wall<small>{{ memory_wall.get('response_count', 0) }} entries</small></span>
-    </a>
-    {% else %}
-    <span class="up-btn up-btn-wall inactive" role="button" aria-disabled="true" title="This student has not created an open MemoryWall">
-      🧠 <span>Memory Wall<small>{% if memory_wall.get('exists') %}Wall closed{% else %}Not created yet{% endif %}</small></span>
-    </span>
-    {% endif %}
-    <button class="up-btn up-btn-share" id="shareProfileBtn"
-      data-url="{{ request.url_root.rstrip('/') }}/u/{{ peer.get('id') }}">
-      🔗 Share Profile
-    </button>
-  </div>
-
-  <!-- ── Earned Badges & Honors ── -->
-  {% if badges and badges|length > 0 %}
-  <div class="up-card">
-    <div class="up-card-title">
-      <span>🏅 Earned Badges &amp; Campus Honors</span>
-      <span class="up-card-badge">{{ badges|length }} Badges</span>
-    </div>
-    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:0.75rem; margin-top:0.75rem;">
-      {% for b in badges %}
-      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:0.85rem; display:flex; flex-direction:column; gap:0.35rem;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:1.5rem;">{{ b.icon }}</span>
-          <span style="font-size:0.68rem; font-weight: 600; padding:0.15rem 0.45rem; border-radius:999px; {% if b.rarity == 'Legendary' %}background:#fef3c7; color:#92400e;{% elif b.rarity == 'Rare' %}background:#e0e7ff; color:#3730a3;{% else %}background:#f1f5f9; color:#475569;{% endif %}">{{ b.rarity }}</span>
+  <!-- Clean Native Profile Card -->
+  <section class="sk-card" style="padding:clamp(1.25rem,3vw,2rem); border-radius:20px; background:var(--sk-fill,#fff); border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08)); box-shadow:0 4px 20px rgba(0,0,0,0.04); margin-bottom:1.25rem;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+      <div style="display:flex; align-items:center; gap:1rem; min-width:0;">
+        <div style="width:64px; height:64px; border-radius:50%; background:var(--sk-body-link-color,#0071e3); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:700; flex-shrink:0;">
+          {{ (peer.get('name') or 'S').split()[0][0].upper() if peer.get('name') else 'S' }}
         </div>
-        <div style="font-weight: 600; font-size:0.9rem; color:#ffffff;">{{ b.name }}</div>
-        <div style="font-size:0.75rem; color:#94a3b8; line-height:1.3;">{{ b.description }}</div>
-        {% if b.earned_at %}
-        <div style="font-size:0.68rem; color:#64748b; margin-top:auto; padding-top:0.35rem;">Unlocked {{ b.earned_at[:10] }}</div>
+        <div style="min-width:0;">
+          <h1 style="margin:0; font-size:clamp(1.25rem,2.5vw,1.65rem); font-weight:700; color:var(--sk-headline-text-color,#1d1d1f); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span>{{ peer.get('name') or 'Student' }}</span>
+            {% if peer.get('is_verified') %}
+            <span style="font-size:0.72rem; font-weight:700; padding:2px 7px; border-radius:980px; background:rgba(0,113,227,0.1); color:var(--sk-body-link-color,#0071e3);" title="Verified Contributor">✓ Verified</span>
+            {% endif %}
+            {% if peer.get('is_private') %}
+            <span style="font-size:0.72rem; font-weight:600; padding:2px 8px; border-radius:980px; background:var(--sk-fill-tertiary,rgba(0,0,0,0.06)); color:var(--sk-glyph-gray-secondary,#6e6e73);">🔒 Private</span>
+            {% endif %}
+          </h1>
+          <div style="font-size:0.86rem; color:var(--sk-glyph-gray-secondary,#6e6e73); margin-top:4px;">
+            {{ peer.get('college_name') or 'AbhiHub Student' }}
+            {% if peer.get('department_name') %} · {{ peer.get('department_name') }}{% endif %}
+            {% if peer.get('pursuing_year') %} · Year {{ peer.get('pursuing_year') }}{% endif %}
+          </div>
+          <div style="display:flex; gap:12px; margin-top:8px; font-size:0.82rem; color:var(--sk-body-text-color,#1d1d1f);">
+            <span><strong>{{ uploads|length }}</strong> Shared Materials</span>
+            {% if peer.get('rank_title') %}
+            <span>&bull; <strong>{{ peer.get('rank_title') }}</strong></span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+        {% if not crush_state.get('is_self') %}
+        <a href="/chat/{{ peer.get('id') }}" class="button button-elevated" style="text-decoration:none;">
+          Message
+        </a>
         {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- ── Academic Credentials ── -->
-  <div class="up-card">
-    <div class="up-card-title">
-      <span>🎓 Academic Credentials</span>
-      <span class="up-card-badge">Verified Campus</span>
-    </div>
-    <div class="up-info-grid">
-      <div class="up-info-item">
-        <span class="up-info-icon">🏛️</span>
-        <div>
-          <span class="up-info-label">College / University</span>
-          <span class="up-info-value {% if not peer.get('college_name') %}empty{% endif %}">
-            {{ peer.get('college_name') or 'Not set' }}
-          </span>
-        </div>
-      </div>
-      <div class="up-info-item">
-        <span class="up-info-icon">🔬</span>
-        <div>
-          <span class="up-info-label">Department / Branch</span>
-          <span class="up-info-value {% if not peer.get('department_name') %}empty{% endif %}">
-            {{ peer.get('department_name') or 'Not set' }}
-          </span>
-        </div>
-      </div>
-      <div class="up-info-item">
-        <span class="up-info-icon">📚</span>
-        <div>
-          <span class="up-info-label">Year of Study</span>
-          <span class="up-info-value {% if not peer.get('pursuing_year') %}empty{% endif %}">
-            {% if peer.get('pursuing_year') %}Year {{ peer.get('pursuing_year') }}{% else %}Not set{% endif %}
-          </span>
-        </div>
-      </div>
-      <div class="up-info-item">
-        <span class="up-info-icon">📅</span>
-        <div>
-          <span class="up-info-label">Admission / Joined</span>
-          <span class="up-info-value {% if not peer.get('year_of_joining') %}empty{% endif %}">
-            {{ peer.get('year_of_joining') or 'Not set' }}
-          </span>
-        </div>
+        <button type="button" class="button button-secondary button-elevated" id="shareProfileBtn" data-url="{{ request.url_root.rstrip('/') }}/u/{{ peer.get('id') }}">
+          Share Profile
+        </button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- ── Campus Peers & Study Network ── -->
-  {% if campus_peers %}
-  <div class="up-card">
-    <div class="up-peers-header">
-      <div class="up-card-title" style="margin-bottom:0;">
-        <span>👥 Campus Peers & Study Network</span>
-      </div>
-      <span class="up-card-badge">{{ campus_peers|length }} active</span>
-    </div>
-    <p class="up-peers-sub">Connect, exchange study materials, and chat directly with students in your network.</p>
-    <div class="up-peers-grid">
-      {% for cp in campus_peers %}
-      {% set cp_initial = (cp.name or 'S').split()[0][0].upper() %}
-      {% set tag_cls = 'classmate' if cp.get('network_tag') == 'Classmate' else ('campus-peer' if cp.get('network_tag') == 'Campus Peer' else 'study-network') %}
-      <div class="up-peer-card">
-        <div>
-          <div class="up-peer-top">
-            <div class="up-peer-avatar-wrap">
-              <div class="up-peer-avatar">
-                {{ cp_initial }}
-              </div>
-              <div class="up-peer-dot" title="Active Peer"></div>
-            </div>
-            <div class="up-peer-main">
-              <div class="up-peer-name-row">
-                <a href="/u/{{ cp.id }}" class="up-peer-name" title="{{ cp.name }}">
-                  {{ cp.name }}
-                </a>
-                {% if cp.is_verified %}
-                <span class="up-peer-verified" title="Verified Contributor">✓</span>
-                {% endif %}
-              </div>
-              <span class="up-peer-tag {{ tag_cls }}">{{ cp.get('network_tag', 'Peer') }}</span>
-            </div>
-          </div>
-
-          <div class="up-peer-details">
-            {% if cp.college_name %}
-            <div class="up-peer-detail-item" title="{{ cp.college_name }}">
-              <span>🏛️</span>
-              <span>{{ cp.college_name }}</span>
-            </div>
-            {% endif %}
-            {% if cp.department_name %}
-            <div class="up-peer-detail-item" title="{{ cp.department_name }}">
-              <span>🔬</span>
-              <span>{{ cp.department_name }}</span>
-            </div>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="up-peer-meta-row">
-          <div class="up-peer-xp" title="Study XP & Contribution Score">
-            <span>⚡ {{ cp.reputation_score }} XP</span>
-          </div>
-          <div class="up-peer-btns">
-            <a href="/u/{{ cp.id }}" class="up-peer-view-btn" title="View Profile">
-              Profile
-            </a>
-            <a href="/chat/{{ cp.id }}" class="up-peer-chat-btn" title="Chat with {{ cp.name }}">
-              <span>💬</span> Chat
-            </a>
-          </div>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- ── Crush button ── -->
-  {% if not crush_state.get('is_self') %}
-  <div class="up-crush-wrap">
-    <button
-      id="crushBtn"
-      class="up-crush-btn {% if crush_state.get('is_crush') %}active{% else %}default{% endif %}"
-      data-target="{{ peer.get('id') }}"
-      data-crushed="{{ 'true' if crush_state.get('is_crush') else 'false' }}"
-      {% if not crush_state.get('is_crush') and crush_state.get('crushes_remaining', 2) == 0 %}disabled{% endif %}
-    >
-      {% if crush_state.get('is_crush') %}
-        💖 You have a crush on {{ peer.get('name', 'them').split()[0] }}
-      {% else %}
-        🤍 Mark as Crush
-      {% endif %}
-    </button>
-    <div class="up-crush-quota" id="crushQuota">
-      {% if crush_state.get('is_crush') %}
-        Tap to remove crush
-      {% elif crush_state.get('crushes_remaining', 2) == 0 %}
-        💔 No crushes left this year
-      {% else %}
-        {{ crush_state.get('crushes_remaining', 2) }} crush{{ 'es' if crush_state.get('crushes_remaining', 2) != 1 else '' }} remaining this year
-      {% endif %}
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- ── Share strip ── -->
-  <div class="up-share-strip">
-    <span class="up-share-lbl">Invite to Campus Hub:</span>
-    <a class="up-share-btn wa" target="_blank" rel="noopener"
-       href="https://wa.me/?text={{ ('Join me on AbhiHub: ' ~ request.url_root.rstrip('/') ~ '/signup?ref=' ~ peer.get('referral_code','')) | urlencode }}">
-      📲 WhatsApp
-    </a>
-    <button class="up-share-btn cp"
-      data-url="{{ request.url_root.rstrip('/') }}/signup?ref={{ peer.get('referral_code','') }}"
-      onclick="copyLink(this.dataset.url, 'Invite link copied!')">
-      📋 Copy Invite
-    </button>
-  </div>
-
-  <!-- ── Shared Materials ── -->
-  <div class="up-card">
-    <div class="up-card-title">
-      <span>📤 Shared Materials</span>
-      <span class="up-card-badge">{{ uploads|length }} items</span>
+  <!-- Shared Materials -->
+  <section class="sk-card" style="padding:clamp(1.1rem,2.5vw,1.5rem); border-radius:20px; background:var(--sk-fill,#fff); border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08)); margin-bottom:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h2 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--sk-headline-text-color,#1d1d1f);">Shared Study Materials</h2>
+      <span style="font-size:0.8rem; color:var(--sk-glyph-gray-secondary,#6e6e73);">{{ uploads|length }} item{{ '' if uploads|length == 1 else 's' }}</span>
     </div>
     {% if uploads %}
-    <div class="up-file-grid">
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:0.85rem;">
       {% for f in uploads %}
-      {% set ft = f.get('type','papers').lower() %}
-      <a href="/resources/{{ f['record_id'] }}" class="up-file-card">
-        <img src="/static/premium/icon/{% if 'notes' in ft %}notes.gif{% elif 'practical' in ft %}practicals.gif{% else %}papers.gif{% endif %}"
-             class="up-file-icon" alt="{{ f.get('type','Paper') }}">
-        <p class="up-file-name" title="{{ f.get('file-name','') }}">{{ f.get('file-name','Untitled') }}</p>
-        <div class="up-file-meta">
-          <span>{{ f.get('subject','') }}</span>
-          {% if f.get('views') %}<span>· 👁 {{ f.get('views') }}</span>{% endif %}
+      <a href="/resources/{{ f['record_id'] }}" style="text-decoration:none; color:inherit; padding:0.9rem; border-radius:14px; border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08)); background:var(--sk-fill-tertiary,rgba(0,0,0,0.02)); display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span style="font-size:0.7rem; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:980px; background:rgba(0,113,227,0.1); color:var(--sk-body-link-color,#0071e3);">{{ f.get('type','Paper') }}</span>
+          {% if f.get('views') %}<span style="font-size:0.74rem; color:var(--sk-glyph-gray-secondary,#6e6e73);">{{ f.get('views') }} views</span>{% endif %}
         </div>
-        <span class="up-file-badge">{{ f.get('type','paper') }}</span>
+        <div style="font-weight:600; font-size:0.9rem; line-height:1.35; color:var(--sk-headline-text-color,#1d1d1f);">{{ f.get('file-name','Untitled') }}</div>
+        {% if f.get('subject') %}
+        <div style="font-size:0.78rem; color:var(--sk-glyph-gray-secondary,#6e6e73);">{{ f.get('subject') }}</div>
+        {% endif %}
       </a>
       {% endfor %}
     </div>
     {% else %}
-    <div class="up-empty">
-      <div class="up-empty-icon">📂</div>
-      <p>No shared materials yet.</p>
+    <div style="padding:2rem 1rem; text-align:center; color:var(--sk-glyph-gray-secondary,#6e6e73); font-size:0.88rem;">
+      No shared materials yet.
     </div>
     {% endif %}
-  </div>
+  </section>
 
-  <!-- ── Buyer & Student Reviews ── -->
-  {% if buyer_reviews and buyer_reviews|length > 0 %}
-  <div class="up-card">
-    <div class="up-card-title">
-      <span>💬 Verified Student Reviews</span>
-      <span class="up-card-badge">{{ buyer_reviews|length }} Reviews</span>
+  <!-- College Mates / Campus Peers -->
+  {% if campus_peers %}
+  <section class="sk-card" style="padding:clamp(1.1rem,2.5vw,1.5rem); border-radius:20px; background:var(--sk-fill,#fff); border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08));">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h2 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--sk-headline-text-color,#1d1d1f);">College Mates</h2>
+      <span style="font-size:0.8rem; color:var(--sk-glyph-gray-secondary,#6e6e73);">{{ campus_peers|length }} peers</span>
     </div>
-    <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:0.75rem;">
-      {% for r in buyer_reviews %}
-      <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:0.85rem;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-          <strong style="color:#ffffff; font-size:0.88rem;">{{ r.reviewer_name }}</strong>
-          <span style="color:#94a3b8; font-size:0.75rem;">{{ r.created_at }}</span>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:0.75rem;">
+      {% for cp in campus_peers %}
+      <a href="/u/{{ cp.id }}" style="text-decoration:none; color:inherit; padding:0.75rem 0.9rem; border-radius:14px; border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08)); background:var(--sk-fill-tertiary,rgba(0,0,0,0.02)); display:flex; align-items:center; gap:0.7rem;">
+        <div style="width:36px; height:36px; border-radius:50%; background:var(--sk-body-link-color,#0071e3); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.88rem; flex-shrink:0;">
+          {{ (cp.name or 'S').split()[0][0].upper() }}
         </div>
-        <p style="margin:0; font-size:0.82rem; color:#cbd5e1; line-height:1.4;">{{ r.content }}</p>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- ── Referred Materials ── -->
-  {% if referred %}
-  <div class="up-card">
-    <div class="up-card-title">
-      <span>📖 Recently Studied & Viewed</span>
-      <span class="up-card-badge">{{ referred|length }} items</span>
-    </div>
-    <div class="up-file-grid">
-      {% for f in referred %}
-      {% set ft = f.get('type','notes').lower() %}
-      <a href="/resources/{{ f['record_id'] }}" class="up-file-card">
-        <img src="/static/premium/icon/{% if 'notes' in ft %}notes.gif{% elif 'practical' in ft %}practicals.gif{% else %}papers.gif{% endif %}"
-             class="up-file-icon" alt="{{ f.get('type','Notes') }}">
-        <p class="up-file-name" title="{{ f.get('file-name','') }}">{{ f.get('file-name','Untitled') }}</p>
-        <div class="up-file-meta"><span>{{ f.get('subject','') }}</span></div>
-        <span class="up-file-badge">{{ f.get('type','notes') }}</span>
+        <div style="min-width:0;">
+          <div style="font-weight:600; font-size:0.86rem; color:var(--sk-headline-text-color,#1d1d1f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cp.name }}</div>
+          <div style="font-size:0.74rem; color:var(--sk-glyph-gray-secondary,#6e6e73); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cp.get('department_name') or cp.get('college_name') or 'Campus Peer' }}</div>
+        </div>
       </a>
       {% endfor %}
     </div>
-  </div>
+  </section>
   {% endif %}
 
 </div>
@@ -1122,10 +865,7 @@
 <div id="up-toast"></div>
 
 <script>
-const PEER_ID = '{{ peer.get("id") }}';
-
-// ── Toast helper ──
-function showToast(msg, duration = 2800) {
+function showToast(msg, duration = 2600) {
   const t = document.getElementById('up-toast');
   if (!t) return;
   t.textContent = msg;
@@ -1133,112 +873,15 @@ function showToast(msg, duration = 2800) {
   setTimeout(() => t.classList.remove('show'), duration);
 }
 
-// ── Copy link ──
-function copyLink(url, msg) {
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(url).then(() => showToast('✅ ' + msg)).catch(() => showToast(url));
-    return;
-  }
-  const input = document.createElement('textarea');
-  input.value = url;
-  input.setAttribute('readonly', '');
-  input.style.position = 'fixed';
-  input.style.opacity = '0';
-  document.body.appendChild(input);
-  input.select();
-  try {
-    document.execCommand('copy');
-    showToast('✅ ' + msg);
-  } catch (e) {
-    showToast(url);
-  }
-  input.remove();
-}
-
-// ── Share profile button ──
 document.getElementById('shareProfileBtn')?.addEventListener('click', function() {
   const url = this.dataset.url;
   if (navigator.share) {
     navigator.share({ title: '{{ peer.get("name","Student") }} on AbhiHub', url }).catch(() => {});
+  } else if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('Profile link copied!')).catch(() => showToast(url));
   } else {
-    copyLink(url, 'Profile link copied!');
+    showToast(url);
   }
 });
-
-// ── Crush toggle ──
-const crushBtn = document.getElementById('crushBtn');
-if (crushBtn) {
-  crushBtn.addEventListener('click', async function() {
-    if (this.disabled) return;
-    this.disabled = true;
-    const wasCrushed = this.dataset.crushed === 'true';
-
-    try {
-      const res = await fetch(`/api/crush/${PEER_ID}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await res.json();
-
-      if (!data.success) {
-        showToast('❌ ' + (data.message || 'Could not update crush'));
-        this.disabled = false;
-        return;
-      }
-
-      const isCrush = data.is_crush;
-      const isMatch = data.is_match;
-      const peerName = '{{ peer.get("name","them").split()[0] }}';
-
-      this.dataset.crushed = isCrush ? 'true' : 'false';
-      this.className = 'up-crush-btn ' + (isCrush ? 'active' : 'default');
-      this.innerHTML = isCrush
-        ? `💖 You have a crush on ${peerName}`
-        : '🤍 Mark as Crush';
-
-      // Update quota text
-      const quota = document.getElementById('crushQuota');
-      if (quota) {
-        if (isCrush) {
-          quota.textContent = 'Tap to remove crush';
-        } else {
-          // Re-fetch remaining count
-          const sr = await fetch(`/api/crush/status/${PEER_ID}`);
-          const sd = await sr.json();
-          const rem = sd.crushes_remaining ?? 2;
-          quota.textContent = rem === 0
-            ? '💔 No crushes left this year'
-            : `${rem} crush${rem !== 1 ? 'es' : ''} remaining this year`;
-          if (rem === 0) this.disabled = true;
-        }
-      }
-
-      // Match banner
-      if (isMatch) {
-        let banner = document.getElementById('matchBanner');
-        if (!banner) {
-          banner = document.createElement('div');
-          banner.id = 'matchBanner';
-          banner.className = 'up-match-banner';
-          banner.innerHTML = `<span class="match-emoji">💞</span><h3>It's a Match!</h3><p>You and ${peerName} both have a crush on each other 🎉</p>`;
-          crushBtn.closest('.up-crush-wrap').insertAdjacentElement('beforebegin', banner);
-        }
-        showToast('💞 It\'s a match! You both like each other!', 4000);
-      } else if (!isCrush) {
-        document.getElementById('matchBanner')?.remove();
-        showToast('💔 Crush removed');
-      } else {
-        showToast('💖 Crush marked!');
-      }
-
-    } catch (e) {
-      showToast('❌ Network error');
-    } finally {
-      if (this.dataset.crushed !== 'false' || (document.getElementById('crushQuota')?.textContent || '').includes('remaining')) {
-        this.disabled = false;
-      }
-    }
-  });
-}
 </script>
 {% endblock %}

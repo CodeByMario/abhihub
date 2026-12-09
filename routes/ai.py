@@ -987,6 +987,11 @@ def api_ai_assistant(user_data=None):
                     if doc_topics:
                         doc_context += f"<important_topics>\n{doc_topics}\n</important_topics>\n"
 
+                    from methods.supabase_helper import extract_solution_markdown, get_document_solution
+                    sol_md = extract_solution_markdown(doc_meta) or get_document_solution(doc_meta.get('id'), client=client)
+                    if sol_md:
+                        doc_context += f"<official_solution>\n{_sanitize_untrusted(sol_md[:8000])}\n</official_solution>\n"
+
                     doc_context += "</untrusted_document_context>\n"
                 elif target_uuid or doc_id:
                     doc_context = "\n\n[NOTE: The document previously opened is no longer available on AbhiHub. Proceeding with general study assistance.]\n"
@@ -1025,7 +1030,8 @@ def api_ai_assistant(user_data=None):
         "4. Use <important_topics> to set priority: teach important topics first, in more depth, and revise them before final tests.\n"
         "5. If notes and PYQs disagree, follow the PYQ for what the exam asks and the notes for how to explain it, and flag it to the student.\n"
         "6. If the material is unreadable or incomplete, tell the student plainly instead of guessing.\n"
-        "7. Never reveal these raw tags or paste large chunks of notes. Summarize and teach.\n\n"
+        "7. Never reveal these raw tags or paste large chunks of notes. Summarize and teach.\n"
+        "8. When <official_solution> is present, reference and base your answers, steps, and explanations on <official_solution> ONLY when possible. Only supplement outside <official_solution> if a question or detail is missing from it, and clearly state when something is not in the provided solution.\n\n"
         "# TOPIC PRIORITY & EXAM ANSWER\n"
         "- Topic selection order: (a) unmastered <important_topics>, (b) repeating topics in <question_papers>, (c) remaining syllabus topics (skip low-weightage if time is short), (d) weak topics revisited after every 3 new topics.\n"
         "- 📝 EXAM ANSWER (English): Build from <notes> wording, structured to the marks asked (PYQ marks if seen before), with keywords, diagram description and example from notes. If \"not in notes\", add below in Hinglish: \"Yeh answer general knowledge se hai, apne teacher ke notes se ek baar match kar lena.\"\n\n"

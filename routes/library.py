@@ -211,6 +211,10 @@ def leaderboard():
             'data': paged_items
         }), 200
 
+    user_profile = session.get('profile') if isinstance(session.get('profile'), dict) else {}
+    user_college_id = user_profile.get('college_id') or ''
+    user_college_name = user_profile.get('college_name') or ''
+
     response = make_response(render_template(
         'leaderboard.html',
         leaderboard=leaderboard_data,
@@ -222,6 +226,8 @@ def leaderboard():
         start_idx=start_idx + 1 if total_items > 0 else 0,
         end_idx=end_idx,
         college_id=college_id,
+        user_college_id=user_college_id,
+        user_college_name=user_college_name,
         current_user=user_info,
         user_standing=user_standing
     ))
@@ -1054,12 +1060,15 @@ def resource_landing(slug):
         except Exception:
             pass
     has_ocr = bool(ocr_text)
+    from methods.supabase_helper import extract_solution_markdown, get_document_solution
+    solution_markdown = extract_solution_markdown(document) or get_document_solution(doc_id, client=client)
 
     return app.render_template(
         'resource.html',
         document=document,
         has_ocr=has_ocr,
         ocr_text=ocr_text,
+        solution_markdown=solution_markdown,
         display_title=display_title,
         direct_pdf_url=direct_pdf_url,
         pdf_access_token=pdf_access_token,

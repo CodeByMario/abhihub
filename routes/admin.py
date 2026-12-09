@@ -173,6 +173,29 @@ def admin_file_detail_page(doc_id):
     return render_template('admin/file_detail.html', doc_id=doc_id)
 
 
+@admin_bp.route('/api/admin/files/<doc_id>/solution', methods=['GET', 'POST'])
+@auth_required
+@admin_required
+def admin_file_solution_api(doc_id):
+    """Get or save Markdown solution for a question paper."""
+    from methods.supabase_helper import get_document_solution, save_document_solution
+    if request.method == 'GET':
+        return jsonify({
+            'success': True,
+            'doc_id': doc_id,
+            'solution_markdown': get_document_solution(doc_id),
+        })
+
+    payload = request.get_json(silent=True) or {}
+    solution_md = payload.get('solution_markdown', '')
+    if not isinstance(solution_md, str):
+        return jsonify({'success': False, 'error': 'solution_markdown must be a string'}), 400
+    result = save_document_solution(doc_id, solution_md)
+    if not result.get('success'):
+        return jsonify({'success': False, 'error': result.get('message', 'Save failed')}), 500
+    return jsonify({'success': True, 'doc_id': doc_id, 'solution_markdown': result.get('solution_markdown', '')})
+
+
 @admin_bp.route('/admin/files/duplicates')
 @admin_bp.route('/admin/duplicates')
 @auth_required
@@ -211,6 +234,16 @@ def admin_analytics_dashboard():
 def admin_economy_dashboard():
     """Admin economy dashboard: edit scoring config, view level distribution."""
     return render_template('admin_economy.html')
+
+
+@admin_bp.route('/api/admin/ads/views', methods=['GET'])
+@auth_required
+@admin_required
+def admin_get_ad_views():
+    """Return tracked ad impressions (which ad, where, and who viewed it)."""
+    from methods.ad_control import get_ad_views_analytics
+    limit = min(max(1, request.args.get('limit', 100, type=int)), 300)
+    return jsonify({'success': True, **get_ad_views_analytics(limit=limit)})
 
 
 @admin_bp.route('/admin/api/ads', methods=['GET'])
@@ -1351,7 +1384,7 @@ def admin_get_users():
         degree = request.args.get('category', '').strip()
         sort_by = request.args.get('sort', 'recent').strip()
         page = max(1, request.args.get('page', 1, type=int))
-        limit = min(max(1, request.args.get('limit', 12, type=int)), 100)
+        limit = min(max(1, request.args.get('limit', 25, type=int)), 100)
 
         result = list_users(
             search=search,
@@ -3004,7 +3037,7 @@ def admin_get_files():
         search = request.args.get('q', '').strip()
         status = request.args.get('status', '').strip()
         page = max(1, request.args.get('page', 1, type=int))
-        limit = min(max(1, request.args.get('limit', 12, type=int)), 100)
+        limit = min(max(1, request.args.get('limit', 25, type=int)), 100)
 
         result = list_files(search=search, status=status, page=page, limit=limit)
         return jsonify(result)

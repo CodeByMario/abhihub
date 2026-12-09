@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Abhi-Auto",
+  "version": "1.1.0",
+  "description": "Auto play, auto switch and background play for L&T EduTech lectures.",
+  "minimum_chrome_version": "121",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "lnt-automation@abhihub.edu.eu.org",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "authenticationInfo",
+          "personallyIdentifyingInfo"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "host_permissions": [
+    "https://learn.lntedutech.com/*",
+    "https://lmsplayerpremium.lntedutech.com/*",
+    "https://www.abhihub.edu.eu.org/*"
+  ],
+  "permissions": ["storage", "tabs", "alarms"],
+  "background": {
+    "scripts": ["background.js"],
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://learn.lntedutech.com/*",
+        "https://lmsplayerpremium.lntedutech.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://learn.lntedutech.com/*",
+        "https://lmsplayerpremium.lntedutech.com/*"
+      ],
+      "js": ["bg-main.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.abhihub.edu.eu.org/extension/activate*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

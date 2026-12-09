@@ -167,6 +167,10 @@ def fulfill_order_transaction(order_id: str, verified_amount: float, doc_id: str
     })
 
     is_credits = 'Credits-' in admin_notes_prev or 'pack=' in admin_notes_prev or 'credits' in admin_notes_prev.lower()
+    is_extension_license = any(
+        part.startswith('extension_plan=')
+        for part in admin_notes_prev.split(';')
+    )
     if is_credits:
         if not is_already_completed:
             pack_size = 0
@@ -205,7 +209,7 @@ def fulfill_order_transaction(order_id: str, verified_amount: float, doc_id: str
                         "[PHONEPE] Error applying credit pack (error_type=%s)",
                         type(cred_err).__name__,
                     )
-    elif not doc_id and not is_credits:
+    elif not doc_id and not is_credits and not is_extension_license:
         try:
             from data.tea_supporters import add_tea_supporter
             s_name = ''
@@ -258,14 +262,19 @@ def razorpay_webhook():
         amount = (payment_entity.get('amount') or 0) / 100.0
         notes = payment_entity.get('notes') or {}
         plan_id = notes.get('plan_id', 'day_pass')
+        extension_plan = notes.get('extension_plan', '')
         user_id = notes.get('user_id')
 
         rec = get_transaction_record(order_id) if order_id else {}
+        if not extension_plan:
+            for part in str(rec.get('admin_notes', '')).split(';'):
+                if part.startswith('extension_plan='):
+                    extension_plan = part.split('=', 1)[1].strip()
         if not user_id:
             user_id = rec.get('user_id', '')
 
         # Fulfill premium subscription idempotently
-        if user_id:
+        if user_id and not extension_plan:
             fulfill_premium_subscription(payment_id=payment_id, user_id=user_id, plan_id=plan_id)
 
         # Legacy doc-purchase fulfillment fallback
@@ -277,6 +286,9 @@ def razorpay_webhook():
                     doc_id = part.replace('doc_id=', '').strip()
         if order_id:
             fulfill_order_transaction(order_id, amount, doc_id=doc_id, user_id=user_id, source="razorpay_webhook")
+        if extension_plan and user_id:
+            from methods.extension_licenses import create_extension_license
+            create_extension_license(payment_id, user_id, extension_plan, amount)
         logging.info(f'[RZP WEBHOOK] Captured order: {order_id} (pay_id={payment_id}, plan={plan_id})')
 
     elif event == 'payment.failed' and order_id:

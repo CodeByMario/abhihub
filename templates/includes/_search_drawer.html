@@ -377,6 +377,10 @@
       <p class="typography-body-reduced" style="margin: 0 0 4px; font-weight: 600;">No papers found</p>
       <p class="typography-caption sk-text-secondary" style="margin: 0;">Try different keywords or reset filters.</p>
     </div>
+
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
   </div>
 
   <div class="sd-footer">

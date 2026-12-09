@@ -258,8 +258,8 @@
 
         document.addEventListener('click', onDocumentClick);
 
-        // Initial fetch + visibility-aware polling (throttled to >= 2 min)
-        if (window.__CURRENT_USER__ && window.__CURRENT_USER__.uid) {
+        // Initial fetch + visibility-aware polling (throttled to >= 2 min; skip inside embedded app-shell iframes)
+        if (window === window.top && window.__CURRENT_USER__ && window.__CURRENT_USER__.uid) {
             var _lastNotifFetch = 0;
             try { _lastNotifFetch = Number(sessionStorage.getItem('abhihub_notifs_ts') || 0); } catch (_) {}
             var throttledFetch = function (silent) {
