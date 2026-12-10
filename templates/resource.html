@@ -638,10 +638,13 @@ body.zen-active .image-canvas img {
         <span>🧩 Solve It</span>
       </button>
       {% endif %}
+    </div>
 
-      {% if has_ocr and ocr_text %}
-      <div class="ap-tarika-learn-group" style="display:inline-flex; align-items:center; gap:6px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.28); border-radius:999px; padding:3px 4px 3px 10px;">
-        <select id="resourceTarikaModel" aria-label="Choose AI Model" style="background:transparent; border:none; color:inherit; font-size:12px; font-weight:600; outline:none; cursor:pointer; max-width:140px;">
+    {% if has_ocr and ocr_text %}
+    <!-- Secondary AI Study Tools Row -->
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:10px;">
+      <div class="ap-tarika-learn-group" style="display:inline-flex; align-items:center; gap:4px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.22); border-radius:999px; padding:3px 4px 3px 10px;">
+        <select id="resourceTarikaModel" aria-label="Choose AI Model" style="background:transparent; border:none; color:inherit; font-size:12px; font-weight:600; outline:none; cursor:pointer; max-width:125px;">
           <option value="mercury-3">⚡ Mercury-3</option>
           <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
           <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
@@ -652,14 +655,14 @@ body.zen-active .image-canvas img {
           <option value="deepseek/deepseek-r1">DeepSeek R1</option>
           <option value="openrouter/auto">OpenRouter Auto</option>
         </select>
-        <button type="button" class="ap-btn-primary" style="padding:6px 14px; font-size:12.5px; border-radius:999px;"
+        <button type="button" class="ap-btn-primary" style="padding:5px 12px; font-size:12px; border-radius:999px;"
           onclick="startLearnWithTarika()">
           <span>✨ Learn with Tarika</span>
         </button>
       </div>
 
-      <div class="ap-tarika-learn-group" style="display:inline-flex; align-items:center; gap:6px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:999px; padding:3px 4px 3px 10px;">
-        <select id="externalAiAgent" aria-label="Choose External AI Agent" style="background:transparent; border:none; color:inherit; font-size:12px; font-weight:600; outline:none; cursor:pointer; max-width:155px;">
+      <div class="ap-tarika-learn-group" style="display:inline-flex; align-items:center; gap:4px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.22); border-radius:999px; padding:3px 4px 3px 10px;">
+        <select id="externalAiAgent" aria-label="Choose External AI Agent" style="background:transparent; border:none; color:inherit; font-size:12px; font-weight:600; outline:none; cursor:pointer; max-width:120px;">
           <optgroup label="Global AI">
             <option value="chatgpt">ChatGPT</option>
             <option value="gemini">Gemini</option>
@@ -675,13 +678,13 @@ body.zen-active .image-canvas img {
             <option value="bharatgpt">BharatGPT</option>
           </optgroup>
         </select>
-        <button type="button" id="extOcrPromptBtn" class="ap-btn-secondary" style="padding:6px 13px; font-size:12.5px; border-radius:999px;"
+        <button type="button" id="extOcrPromptBtn" class="ap-btn-secondary" style="padding:5px 12px; font-size:12px; border-radius:999px;"
           onclick="launchOcrWithAgent(this)">
-          <span>🚀 Copy &amp; Open AI</span>
+          <span>🚀 Open in AI</span>
         </button>
       </div>
-      {% endif %}
     </div>
+    {% endif %}
 
     <!-- Micro Academic Trust Strip -->
     <div class="ap-provenance-strip">
@@ -701,6 +704,178 @@ body.zen-active .image-canvas img {
       </div>
     </div>
   </section>
+
+  <!-- 2b. Community Metadata Prompt (One Question at a Time when info is missing) -->
+  <div id="missingMetaCard" style="display:none; max-width:860px; margin:0 auto 1.1rem; padding:14px 18px; border-radius:16px; background:var(--sk-fill-secondary, #f8fafc); border:1px solid var(--sk-fill-gray-tertiary-alpha, #e2e8f0); box-shadow:0 4px 16px rgba(15,23,42,0.04);">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:15px;">✨</span>
+        <span style="font-size:13px; font-weight:700; color:var(--sk-headline-text-color, #0f172a);">Help improve AbhiHub</span>
+        <span id="missingMetaStep" style="font-size:11.5px; font-weight:600; color:#64748b; background:#e2e8f0; padding:1px 8px; border-radius:999px;"></span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" id="missingMetaSkipBtn" onclick="skipMissingMetaQuestion()" style="background:none; border:none; font-size:12px; font-weight:600; color:#64748b; cursor:pointer; padding:2px 6px;">Skip</button>
+        <button type="button" onclick="document.getElementById('missingMetaCard').style.display='none'" aria-label="Close" style="background:none; border:none; font-size:16px; line-height:1; color:#94a3b8; cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    <div id="missingMetaPrompt" style="font-size:13.5px; font-weight:600; color:var(--sk-body-text-color, #1e293b); margin-bottom:10px;"></div>
+    <div id="missingMetaOptions" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"></div>
+    <div id="missingMetaFeedback" style="display:none; font-size:12.5px; font-weight:600; color:#15803d; margin-top:6px;"></div>
+  </div>
+
+  <script>
+  (function initMissingMetaPrompt() {
+    const docId = {{ (document.id or '') | tojson }};
+    if (!docId) return;
+
+    const curSem = {{ (document.semester or '') | tojson }};
+    const curCat = {{ (document.document_category or '') | tojson }};
+    const curSubtype = {{ (document.exam_type or document.unit or '') | tojson }};
+    const curYear = {{ (document.year or '') | tojson }};
+
+    const questions = [];
+    if (!curSem) {
+      questions.push({
+        field: 'semester',
+        prompt: 'Which semester is this file for?',
+        options: ['1', '2', '3', '4', '5', '6', '7', '8'].map(s => ({ label: `Sem ${s}`, value: s }))
+      });
+    }
+    if (!curCat || String(curCat).toLowerCase() === 'other') {
+      questions.push({
+        field: 'document_category',
+        prompt: 'What type of study material is this?',
+        options: [
+          { label: 'PYQ (Paper)', value: 'papers' },
+          { label: 'Notes', value: 'notes' },
+          { label: 'Lab Manual', value: 'practical' },
+          { label: 'Syllabus', value: 'syllabus' },
+          { label: 'Question Bank', value: 'question_bank' },
+          { label: 'Assignment', value: 'assignment' }
+        ]
+      });
+    }
+    if (!curSubtype) {
+      questions.push({
+        field: 'exam_type',
+        prompt: 'Which exam or unit does this cover?',
+        allowCustom: true,
+        options: ['CAE-1', 'CAE-2', 'ESE', 'All Units', 'Unit 1', 'Unit 2', 'Unit 3', 'Unit 4'].map(v => ({ label: v, value: v }))
+      });
+    }
+    if (!curYear) {
+      questions.push({
+        field: 'year',
+        prompt: 'Which academic year is this from?',
+        options: ['2026', '2025', '2024', '2023', '2022'].map(y => ({ label: y, value: y }))
+      });
+    }
+
+    if (questions.length === 0) return;
+
+    let idx = 0;
+    const card = document.getElementById('missingMetaCard');
+    const stepEl = document.getElementById('missingMetaStep');
+    const promptEl = document.getElementById('missingMetaPrompt');
+    const optsEl = document.getElementById('missingMetaOptions');
+    const fbEl = document.getElementById('missingMetaFeedback');
+    const skipBtn = document.getElementById('missingMetaSkipBtn');
+
+    function renderQuestion() {
+      if (idx >= questions.length) {
+        if (stepEl) stepEl.style.display = 'none';
+        if (skipBtn) skipBtn.style.display = 'none';
+        promptEl.textContent = 'Thank you for helping improve AbhiHub!';
+        optsEl.innerHTML = '';
+        fbEl.style.display = 'none';
+        setTimeout(() => { card.style.display = 'none'; }, 2200);
+        return;
+      }
+      const q = questions[idx];
+      stepEl.textContent = `${idx + 1} / ${questions.length}`;
+      promptEl.textContent = q.prompt;
+      fbEl.style.display = 'none';
+      optsEl.innerHTML = '';
+
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt.label;
+        btn.style.cssText = 'padding:5px 12px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; color:#0f172a; font-size:12px; font-weight:600; cursor:pointer; transition:all 120ms ease;';
+        btn.onmouseenter = () => { btn.style.borderColor = '#0071e3'; btn.style.color = '#0071e3'; };
+        btn.onmouseleave = () => { btn.style.borderColor = '#cbd5e1'; btn.style.color = '#0f172a'; };
+        btn.onclick = () => submitAnswer(q.field, opt.value, btn);
+        optsEl.appendChild(btn);
+      });
+
+      if (q.allowCustom) {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.name = 'missing_meta_custom';
+        inp.autocomplete = 'off';
+        inp.setAttribute('data-lpignore', 'true');
+        inp.placeholder = 'Other (e.g. Unit 5)';
+        inp.style.cssText = 'padding:5px 10px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; color:#0f172a; font-size:12px; width:135px; outline:none;';
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.textContent = 'Save';
+        goBtn.style.cssText = 'padding:5px 12px; border-radius:999px; border:none; background:#0071e3; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
+        goBtn.onclick = () => {
+          const val = inp.value.trim();
+          if (val) submitAnswer(q.field, val, goBtn);
+        };
+        optsEl.appendChild(inp);
+        optsEl.appendChild(goBtn);
+      }
+    }
+
+    const bgQueue = [];
+    let bgRunning = false;
+    async function flushBgQueue() {
+      if (bgRunning) return;
+      bgRunning = true;
+      while (bgQueue.length > 0) {
+        const job = bgQueue.shift();
+        try {
+          await fetch(`/api/documents/${encodeURIComponent(docId)}/suggest-meta`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify(job)
+          });
+        } catch (_) {}
+      }
+      bgRunning = false;
+    }
+
+    function submitAnswer(field, value, clickedBtn) {
+      optsEl.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      if (clickedBtn) {
+        clickedBtn.style.background = '#0071e3';
+        clickedBtn.style.borderColor = '#0071e3';
+        clickedBtn.style.color = '#fff';
+      }
+      fbEl.textContent = '✓ Saved! Thanks for helping fellow students.';
+      fbEl.style.display = 'block';
+
+      const payload = {};
+      payload[field] = value;
+      bgQueue.push(payload);
+      flushBgQueue();
+
+      idx += 1;
+      setTimeout(renderQuestion, 320);
+    }
+
+    window.skipMissingMetaQuestion = function () {
+      idx += 1;
+      renderQuestion();
+    };
+
+    card.style.display = 'block';
+    renderQuestion();
+  })();
+  </script>
 
   <!-- 3. The Document Cinema Stage (The Product as Hero - 60% of Section Visual Area) -->
   <section class="ap-stage-container" id="apCinemaStage">
@@ -1793,6 +1968,17 @@ body.zen-active .image-canvas img {
               {% endfor %}
             </select>
           </div>
+
+          <div class="ap-field-row" style="margin-bottom:0;">
+            <label class="ap-field-label" for="editDocDegree">Degree / Course</label>
+            <select id="editDocDegree" class="ap-select-input">
+              <option value="">Select Degree</option>
+              {% set cur_deg = document.degree or document.program or '' %}
+              {% for d in ['B.Tech', 'M.Tech', 'B.Sc', 'M.Sc', 'BCA', 'MCA', 'BBA', 'MBA', 'Diploma', 'Ph.D', 'Other'] %}
+              <option value="{{ d }}" {% if cur_deg|lower == d|lower %}selected{% endif %}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
         </div>
 
         <!-- Subject & Subject Code Grid -->
@@ -1802,7 +1988,6 @@ body.zen-active .image-canvas img {
               <label class="ap-field-label" for="editDocSubject" style="margin-bottom:0;">Subject *</label>
               <button type="button" onclick="toggleAddNewSubjectBox(true)" style="background:none; border:none; color:var(--ap-blue, #0071e3); font-size:0.75rem; font-weight:600; cursor:pointer; padding:0;">+ Add New Subject</button>
             </div>
-            <input type="text" id="editDocSubjectFilter" oninput="filterEditSubjectOptions(this.value)" placeholder="Search subjects in list..." class="ap-text-input micro" style="margin-bottom:5px; font-size:12px; padding:5px 8px;">
             <select id="editDocSubject" class="ap-select-input" onchange="onEditSubjectSelectChange()">
               {% if document.subject %}
               <option value="{{ document.subject.id or document.subject_id }}" selected data-code="{{ document.subject.subject_code or '' }}" data-name="{{ document.subject.name or '' }}">{{ document.subject.name }}{% if document.subject.subject_code %} ({{ document.subject.subject_code }}){% endif %}</option>
@@ -1816,8 +2001,8 @@ body.zen-active .image-canvas img {
           </div>
 
           <div class="ap-field-row" style="margin-bottom:0;">
-            <label class="ap-field-label" for="editDocSubjectCode">Subject Code</label>
-            <input type="text" id="editDocSubjectCode" value="{{ document.subject.subject_code if (document.subject and document.subject.subject_code) else (document.subject_code or '') }}" placeholder="e.g. CS501 / 0012" class="ap-text-input uppercase" oninput="updateGeneratedTitlePreview()" style="margin-top:27px;">
+            <label class="ap-field-label" for="editDocSubjectCode">Subject Code(s)</label>
+            <input type="text" id="editDocSubjectCode" value="{{ document.subject.subject_code if (document.subject and document.subject.subject_code) else (document.subject_code or '') }}" placeholder="e.g. CS501, UITL501" class="ap-text-input uppercase" oninput="updateGeneratedTitlePreview()">
           </div>
         </div>
 
@@ -1883,7 +2068,6 @@ body.zen-active .image-canvas img {
             <button type="button" id="autoSyncTitleBtn" onclick="forceSyncTitleFromFields()" style="background:none; border:none; color:var(--ap-blue, #0071e3); font-size:0.75rem; font-weight:600; cursor:pointer; padding:0;">⚡ Auto-Format Title</button>
           </div>
           <input type="text" id="editDocTitle" value="{{ document.title or '' }}" required class="ap-text-input" style="font-weight:600;">
-          <span style="font-size:0.72rem; color:#64748b; margin-top:3px; display:block;">Formatted automatically from College, Branch, Subject, Code, Category, and Semester.</span>
         </div>
 
         <div class="ap-field-row">
@@ -2229,14 +2413,20 @@ body.zen-active .image-canvas img {
       </button>
     </div>
 
-    <!-- Inspector Body (Unified One-Place Form) -->
-    <div class="ap-inspector-body" style="padding:1.5rem; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:1.25rem;">
+    <!-- Inspector Section Tabs -->
+    <div style="display:flex; gap:6px; padding:10px 1.5rem; border-bottom:1px solid var(--ap-border-subtle, #e2e8f0); background:var(--ap-surface-alt, #f8fafc);">
+      <button type="button" class="meta-tab-btn active" data-tab="academic" onclick="switchMetaInspectorTab('academic')" style="padding:6px 14px; border-radius:999px; border:1px solid #0071e3; background:#0071e3; color:#fff; font-size:12.5px; font-weight:600; cursor:pointer;">1. Academic</button>
+      <button type="button" class="meta-tab-btn" data-tab="content" onclick="switchMetaInspectorTab('content')" style="padding:6px 14px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer;">2. File &amp; Details</button>
+      <button type="button" class="meta-tab-btn" data-tab="pricing" onclick="switchMetaInspectorTab('pricing')" style="padding:6px 14px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer;">3. Pricing</button>
+    </div>
+
+    <!-- Inspector Body (Tabbed Sections) -->
+    <div class="ap-inspector-body" style="padding:1.25rem 1.5rem; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:1rem;">
       
       <!-- 1. ACADEMIC LOCATION & TAXONOMY -->
-      <div class="ap-inspector-section">
+      <div class="ap-inspector-section" id="metaTabAcademic">
         <div class="ap-inspector-section-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-weight:700; letter-spacing:0.04em; text-transform:uppercase; font-size:12px; color:var(--ap-secondary);">1. Academic Location &amp; Taxonomy</span>
-          <span style="font-size:11.5px; color:var(--ap-tertiary);">Upload Catalog Mapping</span>
         </div>
 
         <div class="inspector-step-card" style="display:flex; flex-direction:column; gap:12px;">
@@ -2298,7 +2488,6 @@ body.zen-active .image-canvas img {
           <div class="ap-field-wrap" style="margin-top:2px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
               <label class="ap-field-label" style="margin:0;">Semester</label>
-              <span id="metaSemHint" style="font-size:11px; color:var(--ap-secondary);">8 Semesters (B.Tech)</span>
             </div>
             <div class="sem-badges-wrap" id="metaSemesterBadgeGroup">
               {% for s in range(1, 9) %}
@@ -2314,7 +2503,7 @@ body.zen-active .image-canvas img {
               <label class="ap-field-label" style="margin:0; font-weight:600;">Subject *</label>
               <button type="button" id="metaToggleAddSubjBtn" onclick="toggleMetaInlineSubjPanel()" class="meta-title-sync-btn" title="Create a new subject entry if missing">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>+ Create Subject</span>
+                <span>Create Subject</span>
               </button>
             </div>
 
@@ -2369,8 +2558,8 @@ body.zen-active .image-canvas img {
         </div>
       </div>
 
-      <!-- 2. FILE CLASSIFICATION & CONTENT (EXACT UPLOAD FORM STEP 2) -->
-      <div class="ap-inspector-section">
+      <!-- 2. FILE CLASSIFICATION & CONTENT -->
+      <div class="ap-inspector-section" id="metaTabContent" style="display:none;">
         <div class="ap-inspector-section-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-weight:700; letter-spacing:0.04em; text-transform:uppercase; font-size:12px; color:var(--ap-secondary);">2. File Classification &amp; Identity</span>
         </div>
@@ -2519,36 +2708,16 @@ body.zen-active .image-canvas img {
             <input type="hidden" id="metaDocYear" data-field="academic_year" value="{{ cur_year }}">
           </div>
 
-          <!-- Topics / Keywords -->
-          <div class="ap-field-wrap">
-            <label class="ap-field-label">Topics Covered (Keywords for search &amp; indexing)</label>
-            <input type="text" id="metaTopicsCovered" data-field="topics_covered" value="{{ document.topics_covered or '' }}" placeholder="Unit 1, Unit 2, Sorting, Graphs, Fourier" class="ap-input">
-          </div>
-
-          <!-- Difficulty & Publication Status -->
-          <div class="ap-form-grid-2">
-            <div class="ap-field-wrap">
-              <label class="ap-field-label">Difficulty Level</label>
-              <div class="ap-select-box">
-                <select id="metaDifficultyLevel" data-field="difficulty_level" class="ap-select">
-                  <option value="easy" {% if document.difficulty_level == 'easy' %}selected{% endif %}>Easy</option>
-                  <option value="medium" {% if document.difficulty_level == 'medium' or not document.difficulty_level %}selected{% endif %}>Medium</option>
-                  <option value="hard" {% if document.difficulty_level == 'hard' %}selected{% endif %}>Hard</option>
-                </select>
-                <svg class="ap-select-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </div>
-            </div>
-
-            <div class="ap-field-wrap">
-              <label class="ap-field-label">Publication Status</label>
-              <div class="ap-select-box">
-                <select id="metaStatus" data-field="status" class="ap-select">
-                  <option value="approved" {% if document.status == 'approved' or not document.status %}selected{% endif %}>Approved (Live)</option>
-                  <option value="hidden" {% if document.status == 'hidden' %}selected{% endif %}>Hidden (Hold)</option>
-                  <option value="pending" {% if document.status == 'pending' %}selected{% endif %}>Pending Verification</option>
-                </select>
-                <svg class="ap-select-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </div>
+          <!-- Publication Status -->
+          <div class="ap-field-wrap" style="max-width:280px;">
+            <label class="ap-field-label">Publication Status</label>
+            <div class="ap-select-box">
+              <select id="metaStatus" data-field="status" class="ap-select">
+                <option value="approved" {% if document.status == 'approved' or not document.status %}selected{% endif %}>Approved (Live)</option>
+                <option value="hidden" {% if document.status == 'hidden' %}selected{% endif %}>Hidden (Hold)</option>
+                <option value="pending" {% if document.status == 'pending' %}selected{% endif %}>Pending Verification</option>
+              </select>
+              <svg class="ap-select-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
           </div>
 
@@ -2560,9 +2729,9 @@ body.zen-active .image-canvas img {
         </div>
       </div>
 
-      <!-- 3. MONETIZATION & PRICING (EXACT UPLOAD FORM STEP 3) -->
+      <!-- 3. MONETIZATION & PRICING -->
       {% set is_paid_val = true if (pricing and pricing.is_paid) else false %}
-      <div class="ap-inspector-section">
+      <div class="ap-inspector-section" id="metaTabPricing" style="display:none;">
         <div class="ap-inspector-section-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-weight:700; letter-spacing:0.04em; text-transform:uppercase; font-size:12px; color:var(--ap-secondary);">3. Monetization &amp; Pricing</span>
         </div>
@@ -3417,7 +3586,8 @@ body.zen-active .image-canvas img {
         var isSel = (String(s.id) === String(targetId));
         if (isSel) foundSelected = true;
         var code = s.subject_code || '';
-        var semLabel = s.semester ? (' [Sem ' + s.semester + ']') : '';
+        var semVal = Array.isArray(s.semester) ? s.semester.filter(Boolean).join(',') : s.semester;
+        var semLabel = semVal ? (' [Sem ' + semVal + ']') : '';
         var disp = (code ? (s.name + ' (' + code + ')') : s.name) + semLabel;
         html += `<option value="${s.id}" data-name="${s.name}" data-code="${code}" data-sem="${s.semester || ''}" ${isSel ? 'selected' : ''}>${disp}</option>`;
       });
@@ -3552,15 +3722,12 @@ body.zen-active .image-canvas img {
     var sem = document.getElementById('editDocSemester')?.value || '1';
     var yr = document.getElementById('editDocYear')?.value?.trim() || '2025';
 
+    var primaryCode = String(subjCode || '').split(/[,;|/]+/)[0].trim().toUpperCase();
+    var cleanSubj = String(subjName || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
     var parts = [];
-    if (collegeAbbr) parts.push(collegeAbbr);
-    if (branchAbbr) parts.push(branchAbbr);
-
-    var subjPart = subjName;
-    if (subjCode) {
-      subjPart = subjCode + ' - ' + subjName;
+    if (cleanSubj) {
+      parts.push(primaryCode ? (cleanSubj + ' (' + primaryCode + ')') : cleanSubj);
     }
-    if (subjPart) parts.push(subjPart);
 
     var midPart = catText;
     if (detail) midPart += ' (' + detail + ')';
@@ -3587,6 +3754,7 @@ body.zen-active .image-canvas img {
 
     var collegeId = document.getElementById('editDocCollege')?.value || null;
     var branchId = document.getElementById('editDocBranch')?.value || null;
+    var degreeVal = document.getElementById('editDocDegree')?.value || null;
     var subjSelect = document.getElementById('editDocSubject');
     var subjectId = subjSelect ? subjSelect.value : null;
     var subjectCode = document.getElementById('editDocSubjectCode')?.value?.trim() || null;
@@ -3623,6 +3791,7 @@ body.zen-active .image-canvas img {
         coupon_discount: couponDiscount,
         college_id: collegeId,
         department_id: branchId,
+        degree: degreeVal,
         subject_id: (subjectId && subjectId !== '__ADD_NEW__') ? subjectId : null,
         subject_code: subjectCode,
         semester: semester,
@@ -3963,12 +4132,13 @@ body.zen-active .image-canvas img {
   function syncMetaRealTimeTitle(force = false) {
     if (metaManualTitleEdited && !force) return;
 
-    var subjectName = document.getElementById('metaSubjectName')?.value?.trim() || '';
+    var subjectName = (document.getElementById('metaSubjectName')?.value?.trim() || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+    var primaryCode = String(document.getElementById('metaSubjectCode')?.value || '').split(/[,;|/]+/)[0].trim().toUpperCase();
     var cat = document.getElementById('metaDocCategory')?.value || 'notes';
     var catLabelMap = {
       'notes': 'Notes',
-      'papers': 'PYQ Paper',
-      'practical': 'Practical Lab',
+      'papers': 'PYQ',
+      'practical': 'Lab Manual',
       'assignment': 'Assignment',
       'question_bank': 'Question Bank',
       'syllabus': 'Syllabus'
@@ -3980,7 +4150,7 @@ body.zen-active .image-canvas img {
 
     var parts = [];
     if (subjectName) {
-      parts.push(subjectName);
+      parts.push(primaryCode ? (subjectName + ' (' + primaryCode + ')') : subjectName);
     } else {
       var prog = (document.getElementById('metaProgramSelect')?.value || 'B.Tech').toUpperCase();
       parts.push(prog);
@@ -4080,6 +4250,21 @@ body.zen-active .image-canvas img {
     syncMetaRealTimeTitle();
   }
 
+  window.switchMetaInspectorTab = function(tab) {
+    var map = { academic: 'metaTabAcademic', content: 'metaTabContent', pricing: 'metaTabPricing' };
+    Object.keys(map).forEach(function(k) {
+      var pane = document.getElementById(map[k]);
+      if (pane) pane.style.display = (k === tab) ? 'block' : 'none';
+    });
+    document.querySelectorAll('.meta-tab-btn').forEach(function(btn) {
+      var active = btn.getAttribute('data-tab') === tab;
+      btn.classList.toggle('active', active);
+      btn.style.background = active ? '#0071e3' : '#fff';
+      btn.style.borderColor = active ? '#0071e3' : '#cbd5e1';
+      btn.style.color = active ? '#fff' : '#334155';
+    });
+  };
+
   // Dynamic Subjects Fetch with Dropdown Suggestion Engine & Typo-Tolerance
   var _metaSubjDebounce = null;
 
@@ -4111,7 +4296,8 @@ body.zen-active .image-canvas img {
         opt.setAttribute('data-name', s.name);
         opt.setAttribute('data-code', s.subject_code || '');
         opt.setAttribute('data-sem', s.semester || '');
-        var semLabel = s.semester ? (' [Sem ' + s.semester + ']') : '';
+        var semVal = Array.isArray(s.semester) ? s.semester.filter(Boolean).join(',') : s.semester;
+        var semLabel = semVal ? (' [Sem ' + semVal + ']') : '';
         opt.textContent = (s.subject_code ? (s.name + ' (' + s.subject_code + ')') : s.name) + semLabel;
         if (curSubjId && String(s.id) === String(curSubjId)) {
           opt.selected = true;
@@ -4222,7 +4408,8 @@ body.zen-active .image-canvas img {
                 o.setAttribute('data-name', s.name);
                 o.setAttribute('data-code', s.subject_code || '');
                 o.setAttribute('data-sem', s.semester || '');
-                var semLabel = s.semester ? (' [Sem ' + s.semester + ']') : '';
+                var semVal = Array.isArray(s.semester) ? s.semester.filter(Boolean).join(',') : s.semester;
+        var semLabel = semVal ? (' [Sem ' + semVal + ']') : '';
                 o.textContent = (s.subject_code ? (s.name + ' (' + s.subject_code + ')') : s.name) + semLabel;
                 subjectSelect.insertBefore(o, subjectSelect.options[1] || null);
               }

@@ -171,6 +171,205 @@ def validate_uuid(val):
         log.debug(f"validate_uuid failed for {val!r}: {e}")
         return False
 
+_DEGREE_ONLY_NAMES = {
+    'btech', 'b.tech', 'b tech', 'mtech', 'm.tech', 'm tech',
+    'bsc', 'b.sc', 'b sc', 'msc', 'm.sc', 'm sc',
+    'bca', 'mca', 'mba', 'bba', 'diploma', 'phd', 'ph.d', 'ph d',
+    'be', 'b.e', 'me', 'm.e', 'bcom', 'b.com', 'mcom', 'm.com',
+}
+
+
+def is_degree_only_name(name: str) -> bool:
+    """Return True if name is solely a degree label (e.g. B.Tech, M.Tech, B.Sc)."""
+    if not name:
+        return False
+    cleaned = re.sub(r'\s+', ' ', str(name).strip().lower())
+    return cleaned in _DEGREE_ONLY_NAMES or re.sub(r'[^a-z0-9]', '', cleaned) in _DEGREE_ONLY_NAMES
+
+
+def norm_taxonomy_name(name: str) -> str:
+    """Normalize an entity name for uniqueness/deduplication."""
+    return re.sub(r'\s+', ' ', str(name or '').strip().lower())
+
+
+def parse_taxonomy_codes(raw) -> List[str]:
+    """Parse single, list, or delimited subject/college codes into a unique uppercase list."""
+    items = raw if isinstance(raw, (list, tuple, set)) else re.split(r'[,;|/]+', str(raw or ''))
+    seen, out = set(), []
+    for item in items:
+        c = str(item or '').strip().upper()
+        if c and c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def merge_taxonomy_codes(*values) -> str:
+    """Merge multiple code strings/lists into a deduplicated comma-separated string."""
+    merged = []
+    seen = set()
+    for val in values:
+        for code in parse_taxonomy_codes(val):
+            if code not in seen:
+                seen.add(code)
+                merged.append(code)
+    return ', '.join(merged)
+
+
+def dedupe_colleges(rows: List[dict]) -> List[dict]:
+    """Deduplicate colleges by normalized name and aggregate multiple codes/abbreviations."""
+    by_name = {}
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        name = (row.get('name') or '').strip()
+        key = norm_taxonomy_name(name)
+        if not key:
+            continue
+        codes = parse_taxonomy_codes(row.get('college_codes') or row.get('abbreviation') or row.get('short_name'))
+        if key not in by_name:
+            entry = dict(row)
+            entry['name'] = name
+            entry['college_codes'] = codes
+            joined = ', '.join(codes)
+            entry['abbreviation'] = joined or None
+            entry['short_name'] = joined or None
+            by_name[key] = entry
+        else:
+            existing = by_name[key]
+            existing['college_codes'] = parse_taxonomy_codes(existing.get('college_codes', []) + codes)
+            joined = ', '.join(existing['college_codes'])
+            existing['abbreviation'] = joined or existing.get('abbreviation')
+            existing['short_name'] = joined or existing.get('short_name')
+            for cnt_k in ('doc_count', 'document_count', 'waitlist_count'):
+                if cnt_k in row or cnt_k in existing:
+                    existing[cnt_k] = int(existing.get(cnt_k) or 0) + int(row.get(cnt_k) or 0)
+    return list(by_name.values())
+
+
+def dedupe_departments(rows: List[dict]) -> List[dict]:
+    """Filter out degree-only entries and deduplicate departments by normalized name."""
+    by_name = {}
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        name = (row.get('name') or row.get('branch_name') or '').strip()
+        if not name or is_degree_only_name(name):
+            continue
+        key = norm_taxonomy_name(name)
+        if key not in by_name:
+            entry = dict(row)
+            entry['name'] = name
+            entry['branch_name'] = name
+            if entry.get('id') and not entry.get('branch_id'):
+                entry['branch_id'] = entry['id']
+            if entry.get('abbreviation') and not entry.get('short_name'):
+                entry['short_name'] = entry['abbreviation']
+            by_name[key] = entry
+    return list(by_name.values())
+
+
+def clean_subject_title_artifacts(text: str) -> str:
+    """Strip accidental TomSelect badge suffixes (e.g. PracticalGHRCE, TheoryGHRCE) from text."""
+    if not text:
+        return ''
+    cleaned = re.sub(r'\)\s*(Practical|Theory)[A-Z0-9_-]*', ')', str(text))
+    cleaned = re.sub(r'\s*(Practical|Theory)[A-Z]{2,}\b', '', cleaned)
+    return re.sub(r'\s{2,}', ' ', cleaned).strip()
+
+
+def format_document_title_and_filename(
+    subject_name: str = '',
+    subject_code: str = '',
+    col_abbr: str = '',
+    dept_abbr: str = '',
+    category: str = 'notes',
+    detail: str = '',
+    semester: str = '',
+    year: str = '',
+    custom_title: str = '',
+    orig_ext: str = '.pdf',
+) -> tuple:
+    """Build a clean, non-redundant document title and standardized filename using only the primary code."""
+    clean_subj = clean_subject_title_artifacts(subject_name)
+    # Strip trailing parenthetical code list if already embedded in subject_name
+    clean_subj_base = re.sub(r'\s*\([^)]*\)\s*$', '', clean_subj).strip() or clean_subj
+    codes = parse_taxonomy_codes(subject_code)
+    primary_code = codes[0] if codes else ''
+
+    cat_map = {
+        'notes': 'Notes',
+        'papers': 'PYQ',
+        'pyq': 'PYQ',
+        'paper': 'PYQ',
+        'practical': 'Lab Manual',
+        'syllabus': 'Syllabus',
+        'assisment': 'Assignment',
+        'assignment': 'Assignment',
+        'question_bank': 'Question Bank',
+    }
+    cat_label = cat_map.get(str(category or 'notes').lower(), str(category or 'Notes').replace('_', ' ').title())
+
+    clean_custom = clean_subject_title_artifacts(custom_title)
+    if clean_custom and clean_custom.lower() != clean_subj_base.lower():
+        final_title = clean_custom
+    else:
+        subj_part = f"{clean_subj_base} ({primary_code})" if (clean_subj_base and primary_code) else (clean_subj_base or primary_code or 'Study Material')
+        mid_part = f"{cat_label} ({detail})" if detail else cat_label
+        tail_parts = []
+        if semester:
+            tail_parts.append(f"Sem {semester}")
+        if year:
+            tail_parts.append(f"({year})")
+        tail_part = " ".join(tail_parts)
+        final_title = " - ".join([p for p in (subj_part, mid_part, tail_part) if p])
+
+    final_title = final_title.replace('GHRCEG', 'GHRCE').replace('ABA', 'MBA')
+
+    subj_abbr = make_acronym(clean_subj_base) if clean_subj_base else ''
+    sem_tag = f"Sem{semester}" if semester else ''
+    ext = orig_ext if str(orig_ext or '').startswith('.') else f".{orig_ext or 'pdf'}"
+    fn_parts = [p for p in [col_abbr, dept_abbr, subj_abbr, primary_code, cat_label.replace(' ', ''), sem_tag, str(year or '')] if p]
+    clean_fn_parts = [re.sub(r'[^a-zA-Z0-9]', '', str(p)) for p in fn_parts]
+    clean_fn_parts = [p for p in clean_fn_parts if p]
+    filename = ("_".join(clean_fn_parts) if clean_fn_parts else "study_material") + ext
+    return final_title, filename
+
+
+def dedupe_subjects(rows: List[dict]) -> List[dict]:
+    """Filter out degree-only entries, deduplicate subjects by name, and merge subject codes."""
+    by_name = {}
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        name = (row.get('name') or '').strip()
+        if not name or is_degree_only_name(name):
+            continue
+        key = norm_taxonomy_name(name)
+        codes = parse_taxonomy_codes(row.get('subject_codes') or row.get('subject_code'))
+        dept_id = str(row.get('department_id') or '').strip()
+        sem_val = row.get('semester')
+        sem_items = sem_val if isinstance(sem_val, list) else ([sem_val] if sem_val not in (None, '', 0, '0') else [])
+        if key not in by_name:
+            entry = dict(row)
+            entry['name'] = name
+            entry['subject_codes'] = codes
+            entry['subject_code'] = ', '.join(codes) if codes else ''
+            entry['department_ids'] = [dept_id] if dept_id else []
+            entry['semesters'] = list(dict.fromkeys(sem_items))
+            by_name[key] = entry
+        else:
+            existing = by_name[key]
+            existing['subject_codes'] = parse_taxonomy_codes(existing.get('subject_codes', []) + codes)
+            existing['subject_code'] = ', '.join(existing['subject_codes']) if existing['subject_codes'] else ''
+            if dept_id and dept_id not in existing['department_ids']:
+                existing['department_ids'].append(dept_id)
+            for sv in sem_items:
+                if sv not in existing['semesters']:
+                    existing['semesters'].append(sv)
+    return list(by_name.values())
+
+
 def get_all_colleges() -> Dict:
     cached = _cache_get('all_colleges')
     if cached is not None and cached:
@@ -179,22 +378,20 @@ def get_all_colleges() -> Dict:
     if not client: return {"success": False, "data": []}
     try:
         response = client.table("colleges").select("*").order("name").execute()
-        for c in (response.data or []):
-            c['short_name'] = c.get('abbreviation')
-        if response.data:
-            _cache_set('all_colleges', response.data)
-        return {"success": True, "data": response.data or []}
+        data = dedupe_colleges(response.data or [])
+        if data:
+            _cache_set('all_colleges', data)
+        return {"success": True, "data": data}
     except Exception as e:
         log.error(f"[Supabase] get_all_colleges error: {e}")
         admin = init_supabase_admin()
         if admin:
             try:
                 res2 = admin.table("colleges").select("*").order("name").execute()
-                for c in (res2.data or []):
-                    c['short_name'] = c.get('abbreviation')
-                if res2.data:
-                    _cache_set('all_colleges', res2.data)
-                return {"success": True, "data": res2.data or []}
+                data2 = dedupe_colleges(res2.data or [])
+                if data2:
+                    _cache_set('all_colleges', data2)
+                return {"success": True, "data": data2}
             except Exception as e2:
                 log.error(f"[Supabase] admin get_all_colleges error: {e2}")
         return {"success": False, "data": []}
@@ -656,26 +853,20 @@ def get_all_branches() -> Dict:
     if not client: return {"success": False, "data": []}
     try:
         response = client.table("departments").select("*").order("name").execute()
-        for b in (response.data or []):
-            b['short_name'] = b.get('abbreviation')
-            b['branch_id'] = b.get('id')
-            b['branch_name'] = b.get('name')
-        if response.data:
-            _cache_set('all_branches', response.data)
-        return {"success": True, "data": response.data or []}
+        data = dedupe_departments(response.data or [])
+        if data:
+            _cache_set('all_branches', data)
+        return {"success": True, "data": data}
     except Exception as e:
         log.error(f"[Supabase] get_all_branches error: {e}")
         admin = init_supabase_admin()
         if admin:
             try:
                 res2 = admin.table("departments").select("*").order("name").execute()
-                for b in (res2.data or []):
-                    b['short_name'] = b.get('abbreviation')
-                    b['branch_id'] = b.get('id')
-                    b['branch_name'] = b.get('name')
-                if res2.data:
-                    _cache_set('all_branches', res2.data)
-                return {"success": True, "data": res2.data or []}
+                data2 = dedupe_departments(res2.data or [])
+                if data2:
+                    _cache_set('all_branches', data2)
+                return {"success": True, "data": data2}
             except Exception as e2:
                 log.error(f"[Supabase] admin get_all_branches error: {e2}")
         return {"success": False, "data": []}
@@ -1200,55 +1391,11 @@ def save_file_record(
         return {'success': False, 'message': str(e)}
 
 def verify_hierarchy(college_id: str, branch_id: str, subject_id: str) -> bool:
-    """Verifies that the provided academic hierarchy is valid."""
+    """Allow any college, branch, and unique subject combination without cross-branch/college restrictions."""
     client = init_supabase() or init_supabase_admin()
-    if not client: return False
-    try:
-        # 1. Verify subject belongs to department (branch)
-        if subject_id and branch_id:
-            sub_res = client.table('subjects').select('id, department_id').eq('id', subject_id).execute()
-            if sub_res.data:
-                sub_dept_id = str(sub_res.data[0].get('department_id') or '')
-                if sub_dept_id and sub_dept_id != str(branch_id):
-                    is_allowed_cross = False
-                    # Allow if both departments belong to the same college (inter-departmental / shared curriculum)
-                    if college_id:
-                        cd_res = client.table('college_departments').select('department_id').eq('college_id', college_id).execute()
-                        if cd_res.data:
-                            c_depts = {str(item.get('department_id')) for item in cd_res.data}
-                            if sub_dept_id in c_depts and str(branch_id) in c_depts:
-                                is_allowed_cross = True
-
-                    # Allow if branch is First Year / General / Basic Sciences / Common
-                    if not is_allowed_cross:
-                        dept_res = client.table('departments').select('name').eq('id', branch_id).execute()
-                        if dept_res.data:
-                            dname = (dept_res.data[0].get('name') or '').lower()
-                            if any(k in dname for k in ['first year', 'basic science', 'general', 'humanities', 'common', 'applied science', 'fy']):
-                                is_allowed_cross = True
-
-                    if not is_allowed_cross:
-                        logging.warning(f"[verify_hierarchy] Subject {subject_id} belongs to dept {sub_dept_id}, mismatched with selected branch {branch_id}")
-                        return False
-                
-        # 2. Verify department belongs to college
-        if branch_id and college_id:
-            cd_res = client.table('college_departments').select('*').eq('college_id', college_id).execute()
-            # If the college has registered departments, verify membership; if none configured, allow valid department
-            if cd_res.data:
-                matching = any(str(item.get('department_id')) == str(branch_id) for item in cd_res.data)
-                if not matching:
-                    return False
-            else:
-                # Fallback: check if branch_id is a valid registered department in departments table
-                dept_res = client.table('departments').select('id').eq('id', branch_id).execute()
-                if not dept_res.data:
-                    return False
-
-        return True
-    except Exception as e:
-        logging.error(f"[Supabase] Error in verify_hierarchy: {e}")
-        return True
+    if not client:
+        return False
+    return True
 
 def get_registered_storage_ids() -> set:
     """Returns a set of strings in format 'storage_provider_id' for all registered files."""
@@ -2980,8 +3127,8 @@ def _notify_uploader_of_view(doc_id: str, viewer_id: str, viewer_email: str):
         client.table('notifications').insert({
             'user_id': uploader_id,
             'type': 'file_view',
-            'title': '\U0001f441\ufe0f Your file was viewed!',
-            'message': f'{viewer_name} just viewed \u201c{doc_title}\u201d',
+            'title': 'Someone is learning from your notes!',
+            'message': f'{viewer_name} just checked out \u201c{doc_title}\u201d \u2014 your upload is helping classmates!',
             'action_url': None,
             'is_read': False
         }).execute()
@@ -3038,13 +3185,13 @@ def notify_all_new_upload(doc_id: str, title: str, uploader_id: str = None, subj
     if not client or not doc_id:
         return
     
-    clean_title = (title or "New Study Material").strip()
+    clean_title = clean_subject_title_artifacts(title or "New Study Material").strip()
     if len(clean_title) > 60:
         clean_title = clean_title[:57] + "..."
-    
+
     action_url = f"/resource/{doc_id}"
-    notif_title = "AbhiHub · New File Uploaded"
-    notif_message = f'"{clean_title}" was just uploaded for {subject}. Tap to open and view.' if subject else f'"{clean_title}" was just uploaded. Tap to open and view.'
+    notif_title = f"Fresh {subject} notes just landed!" if subject else "Fresh study material just landed!"
+    notif_message = f'"{clean_title}" is ready to explore \u2014 take a quick look before class!'
 
     # 1. In-App Notifications: Insert for all registered profiles in batches
     try:

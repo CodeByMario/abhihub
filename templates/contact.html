@@ -134,19 +134,19 @@
     <div class="method-card">
       <div class="icon">📧</div>
       <h3>Email Us</h3>
-      <p>For detailed inquiries and support.</p>
+      <p>Support &amp; questions.</p>
       <a href="mailto:info@abhihub.edu.eu.org">info@abhihub.edu.eu.org</a>
     </div>
     <div class="method-card">
       <div class="icon">🐙</div>
       <h3>GitHub Issues</h3>
-      <p>Found a bug? Open an issue.</p>
+      <p>Report a bug.</p>
       <a href="https://github.com/CodeByMario/abhihub/issues" target="_blank" rel="noopener">Open an Issue</a>
     </div>
     <div class="method-card">
       <div class="icon">💼</div>
       <h3>LinkedIn</h3>
-      <p>Connect with the AbhiHub team.</p>
+      <p>Meet the team.</p>
       <a href="https://www.linkedin.com/company/abhihub" target="_blank" rel="noopener">AbhiHub</a>
     </div>
   </div>
@@ -154,66 +154,30 @@
   <!-- Contact form -->
   <div class="info-card sr">
     <h2>Send us a Message</h2>
+    <div id="planPillWrap" style="display:none; margin-bottom:14px;">
+      <span id="planPillText" style="display:inline-block; padding:4px 12px; border-radius:999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:12.5px; font-weight:600;"></span>
+    </div>
     <form id="contactForm" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="c-name">Full Name *</label>
-          <input type="text" id="c-name" placeholder="Your full name" required>
-        </div>
-        <div class="form-group">
-          <label for="c-email">Email Address *</label>
-          <input type="email" id="c-email" placeholder="you@example.com" required>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="c-phone">Phone / WhatsApp *</label>
-          <input type="tel" id="c-phone" placeholder="+91 98765 43210" required>
-        </div>
-        <div class="form-group">
-          <label for="c-org">College / Coaching Institute / Org</label>
-          <input type="text" id="c-org" placeholder="e.g., GHRCE, ABC Classes">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="c-plan">Plan / Enquiry Type *</label>
-          <select id="c-plan" required>
-            <option value="">Select plan or topic</option>
-            <option value="Student - Study Pack / Semester Pass (₹49–₹149)">Student — Study Pack / Semester Pass (₹49–₹149)</option>
-            <option value="Coaching - Starter Batch (₹499/mo)">Coaching — Starter Batch (₹499/mo)</option>
-            <option value="Coaching - Institute Pro (₹1,499/mo)">Coaching — Institute Pro (₹1,499/mo)</option>
-            <option value="College - Verified Department Hub (₹2,999/yr)">College — Verified Department Hub (₹2,999/yr)</option>
-            <option value="College - Full Campus Suite (₹7,999/yr)">College — Full Campus Suite (₹7,999/yr)</option>
-            <option value="Developer - Open Source / Core Collaborator">Developer — Open Source / Collaborator</option>
-            <option value="General Support / Technical">General Support / Technical</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="c-meeting-mode">Preferred Contact / Meeting Mode</label>
-          <select id="c-meeting-mode">
-            <option value="Google Meet (Video)">Google Meet (Video)</option>
-            <option value="Phone Call">Phone Call</option>
-            <option value="WhatsApp">WhatsApp</option>
-            <option value="Email">Email</option>
-          </select>
-        </div>
+      <input type="hidden" id="c-plan" value="General Inquiry">
+      <div class="form-group">
+        <label for="c-name">1. Your Name *</label>
+        <input type="text" id="c-name" placeholder="Your full name" required>
       </div>
       <div class="form-group">
-        <label for="c-meeting-time">Preferred Meeting Date &amp; Time (Optional)</label>
-        <input type="datetime-local" id="c-meeting-time">
+        <label for="c-contact">2. Email or WhatsApp / Phone *</label>
+        <input type="text" id="c-contact" placeholder="you@example.com or +91 98765 43210" required>
       </div>
       <div class="form-group">
-        <label for="c-message">Message / Requirements *</label>
-        <textarea id="c-message" placeholder="Tell us your batch size, department needs, or questions..." required></textarea>
+        <label for="c-message">3. How can we help? *</label>
+        <textarea id="c-message" placeholder="Your question or requirements..." required></textarea>
       </div>
       {% if TURNSTILE_SITEKEY %}
       <div class="turnstile-wrap">
         <div class="cf-turnstile" data-sitekey="{{ TURNSTILE_SITEKEY }}" data-action="turnstile-spin-v2"></div>
       </div>
       {% endif %}
-      <button type="submit" class="btn-submit" id="contactSubmit">Send Message →</button>
+      <button type="submit" class="btn-submit" id="contactSubmit">Send Inquiry →</button>
       <div id="contactMsg"></div>
     </form>
   </div>
@@ -259,14 +223,17 @@ document.querySelectorAll('.faq-btn').forEach(btn => {
 
 // Pre-select plan from ?plan= query param
 (function() {
-  var p = new URLSearchParams(location.search).get('plan');
-  var sel = document.getElementById('c-plan');
-  if (p && sel) {
-    for (var i = 0; i < sel.options.length; i++) {
-      if (sel.options[i].value.toLowerCase().indexOf(p.toLowerCase()) !== -1) {
-        sel.selectedIndex = i;
-        break;
-      }
+  var p = (new URLSearchParams(location.search).get('plan') || '').trim();
+  if (p) {
+    var planInp = document.getElementById('c-plan');
+    var wrap = document.getElementById('planPillWrap');
+    var pill = document.getElementById('planPillText');
+    if (planInp) planInp.value = p;
+    if (pill) pill.textContent = 'Inquiry for: ' + p;
+    if (wrap) wrap.style.display = 'block';
+    var message = document.getElementById('c-message');
+    if (message && !message.value) {
+      message.value = "Hi, I'm interested in " + p + ". Please share details.";
     }
   }
 })();
@@ -274,20 +241,16 @@ document.querySelectorAll('.faq-btn').forEach(btn => {
 // Contact form
 document.getElementById('contactForm').addEventListener('submit', async function(e) {
   e.preventDefault();
-  const name         = document.getElementById('c-name').value.trim();
-  const email        = document.getElementById('c-email').value.trim();
-  const phone        = document.getElementById('c-phone').value.trim();
-  const organization = document.getElementById('c-org').value.trim();
-  const plan         = document.getElementById('c-plan').value;
-  const meeting_mode = document.getElementById('c-meeting-mode').value;
-  const meeting_time = document.getElementById('c-meeting-time').value;
-  const message      = document.getElementById('c-message').value.trim();
+  const name    = document.getElementById('c-name').value.trim();
+  const contact = document.getElementById('c-contact').value.trim();
+  const plan    = document.getElementById('c-plan').value.trim() || 'General Inquiry';
+  const message = document.getElementById('c-message').value.trim();
   const hasTurnstile = !!document.querySelector('.cf-turnstile');
   const token        = document.querySelector('[name="cf-turnstile-response"]')?.value || '';
   const msg          = document.getElementById('contactMsg');
   const btn          = document.getElementById('contactSubmit');
 
-  if (!name || !email || !phone || !plan || !message) { showMsg('error', 'Please fill in all required fields.'); return; }
+  if (!name || !contact || !message) { showMsg('error', 'Please fill in all 3 fields.'); return; }
   if (hasTurnstile && !token) { showMsg('error', 'Please complete the security check.'); return; }
 
   btn.textContent = 'Sending…'; btn.disabled = true;
@@ -296,18 +259,18 @@ document.getElementById('contactForm').addEventListener('submit', async function
     const res  = await fetch('/api/contact', {
       method:'POST',
       headers:{'Content-Type':'application/json', 'X-CSRFToken': csrfToken},
-      body: JSON.stringify({name, email, phone, organization, plan, subject: plan, meeting_mode, meeting_time, message, turnstile_token:token})
+      body: JSON.stringify({name, contact, plan, subject: plan, message, turnstile_token:token})
     });
     const data = await res.json();
     if (data.success) {
-      showMsg('success', '✅ Enquiry sent! We will contact you shortly to confirm your meeting.');
+      showMsg('success', '✅ Inquiry sent! We will reach out shortly.');
       this.reset(); window.turnstile?.reset();
     } else {
       window.turnstile?.reset();
       showMsg('error', '❌ ' + (data.error || 'Failed to send. Please try again.'));
     }
   } catch { window.turnstile?.reset(); showMsg('error', '❌ Network error. Please try again.'); }
-  finally { btn.textContent = 'Send Message →'; btn.disabled = false; }
+  finally { btn.textContent = 'Send Inquiry →'; btn.disabled = false; }
 
   function showMsg(type, text) {
     msg.className = type; msg.textContent = text; msg.style.display = 'block';

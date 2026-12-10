@@ -451,7 +451,7 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
                 'view_count, like_count, bookmark_count, created_at, description, '
                 'college_id, department_id, subject_id, search_text, '
                 'profiles!documents_uploader_id_fkey(full_name), '
-                'subjects(id, name, subject_code, semester), colleges(id, name)'
+                'subjects(id, name, subject_code, semester), colleges(id, name, abbreviation), departments(id, name, abbreviation)'
             )
             fallback_select_fields = (
                 'id, title, file_url, document_category, file_type, status, '
@@ -1343,6 +1343,8 @@ def execute_search_v3(
         is_paid = False
         price_val = 0.0
         doc_year = str(doc.get('created_at', ''))[:4] if doc.get('created_at') else ''
+        doc_sem = doc.get('semester') or subj.get('semester') or ''
+        doc_subtype = doc.get('exam_type') or doc.get('unit') or ''
         try:
             if doc_desc_raw.startswith('{'):
                 desc_json = json.loads(doc_desc_raw)
@@ -1352,6 +1354,10 @@ def execute_search_v3(
                     price_val = float(pricing.get('price', 0))
                 if desc_json.get('year'):
                     doc_year = str(desc_json.get('year'))
+                if not doc_sem and desc_json.get('semester'):
+                    doc_sem = desc_json.get('semester')
+                if not doc_subtype:
+                    doc_subtype = desc_json.get('exam_type') or desc_json.get('unit') or ''
             elif 'Year:' in doc_desc_raw:
                 doc_year = doc_desc_raw.split('Year:')[1].split('|')[0].strip()
         except Exception:
@@ -1360,12 +1366,24 @@ def execute_search_v3(
         counts[tier] += 1
         counts['total'] += 1
 
+        from methods.supabase_helper import make_acronym, parse_taxonomy_codes
         dept = doc.get('departments') or {}
-        _c_abbr = (col.get('abbreviation') or col.get('name') or 'college').lower()
-        _d_abbr = (dept.get('abbreviation') or dept.get('name') or 'dept').lower()
+        col_name = col.get('name') or ''
+        col_abbr_raw = (col.get('abbreviation') or '').strip()
+        col_abbr = parse_taxonomy_codes(col_abbr_raw)[0] if col_abbr_raw else (make_acronym(col_name) if col_name else '')
+        dept_abbr = (dept.get('abbreviation') or '').strip() or (make_acronym(dept.get('name')) if dept.get('name') else '')
+        subj_abbr = make_acronym(subj_name) if subj_name and subj_name != 'General' else ''
+        subj_codes_list = parse_taxonomy_codes(subj_code)
+        primary_subj_code = subj_codes_list[0] if subj_codes_list else ''
+
+        _c_abbr = (col_abbr or col_name or 'college').lower()
+        _d_abbr = (dept_abbr or dept.get('name') or 'dept').lower()
         _raw_slug = f"{_c_abbr}-{_d_abbr}-{str(subj_name or 'subject').lower()}-{str(doc_title or 'file').lower()}"
         _slug_prefix = re.sub(r'[^a-z0-9]+', '-', _raw_slug).strip('-')
         _canon_slug = f"{_slug_prefix}-{doc.get('id')}" if doc.get('id') else ''
+
+        if isinstance(doc_sem, list):
+            doc_sem = doc_sem[0] if doc_sem else ''
 
         results.append({
             'record_id': doc.get('id'),
@@ -1375,8 +1393,14 @@ def execute_search_v3(
             'type': doc.get('document_category') or 'Papers',
             'file-type': doc.get('file_type') or 'pdf',
             'subject': subj_name,
-            'subject_code': subj_code,
-            'college': col.get('name') or '',
+            'subject_abbr': subj_abbr,
+            'subject_code': primary_subj_code,
+            'subject_codes': subj_codes_list,
+            'college': col_name,
+            'college_abbr': col_abbr,
+            'department_abbr': dept_abbr,
+            'semester': str(doc_sem) if doc_sem else '',
+            'sub_type': str(doc_subtype).strip() if doc_subtype else '',
             'author': uploader_name,
             'view_count': views,
             'like_count': likes,

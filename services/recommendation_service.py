@@ -461,10 +461,11 @@ def dispatch_exam_countdown_reminders():
                         try:
                             from methods.supabase_helper import log_notification
                             log_notification(
-                                user_id=uid,
-                                title=f"Exam in {days} Days: {sub_code or sub_name}",
-                                body=f"Your {s.get('exam_type', 'THEORY')} exam is scheduled for {s['exam_date']}. Check your recommended preparation materials.",
-                                link="/#section-recommended"
+                                uid,
+                                'exam_reminder',
+                                f"{sub_code or sub_name} exam in {days} days!",
+                                f"Scheduled for {s['exam_date']} — we picked top notes and PYQs to help you breeze through it.",
+                                url="/#section-recommended"
                             )
                             notifications_sent += 1
                         except Exception:

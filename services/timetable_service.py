@@ -234,10 +234,11 @@ def notify_students_of_schedule_change(department_id: str, semester: str, subjec
             uid = s.get('id')
             if uid:
                 log_notification(
-                    user_id=uid,
-                    title=f"Timetable Update: {sub_name}",
-                    body=f"Exam date moved from {old_date} to {new_date}. Your exam recommendations have been updated.",
-                    link="/#section-recommended"
+                    uid,
+                    'timetable',
+                    f"Heads up: {sub_name} date updated",
+                    f"Moved from {old_date} to {new_date} — check out your updated study picks!",
+                    url="/#section-recommended"
                 )
     except Exception as e:
         logging.warning(f"[TimetableService] Notification dispatch error: {e}")

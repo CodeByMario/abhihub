@@ -16,6 +16,7 @@
 <div style="display:flex; gap:0.5rem; margin-bottom:1.25rem; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
     <button class="btn-action primary" id="tabBtnFailures" onclick="switchReportTab('failures')"><i class="fas fa-bug"></i> Content & Viewer Failures</button>
     <button class="btn-action" id="tabBtnTickets" onclick="switchReportTab('tickets')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-headset"></i> Support Tickets</button>
+    <button class="btn-action" id="tabBtnInquiries" onclick="switchReportTab('inquiries')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-envelope-open-text"></i> Inquiries</button>
 </div>
 
 <!-- TAB 1: VIEWER & CONTENT FAILURE REPORTS -->
@@ -74,6 +75,30 @@
     </div>
 </div>
 
+<!-- TAB 3: INQUIRIES -->
+<div id="tabInquiries" style="display:none;">
+    <div class="data-card">
+        <div class="table-responsive" style="border:none;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Contact (Email / Phone)</th>
+                        <th>Plan / Topic</th>
+                        <th>Message</th>
+                        <th>Submitted</th>
+                        <th>Label</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="inquiriesTbody">
+                    <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading inquiries...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <script>
 let currentTab = 'failures';
 
@@ -81,26 +106,32 @@ function switchReportTab(tab) {
     currentTab = tab;
     const tabF = document.getElementById('tabFailures');
     const tabT = document.getElementById('tabTickets');
+    const tabI = document.getElementById('tabInquiries');
     const btnF = document.getElementById('tabBtnFailures');
     const btnT = document.getElementById('tabBtnTickets');
+    const btnI = document.getElementById('tabBtnInquiries');
 
     tabF.style.display = tab === 'failures' ? 'block' : 'none';
     tabT.style.display = tab === 'tickets' ? 'block' : 'none';
+    if (tabI) tabI.style.display = tab === 'inquiries' ? 'block' : 'none';
 
-    btnF.className = tab === 'failures' ? 'btn-action primary' : 'btn-action';
-    btnF.style.background = tab === 'failures' ? '' : 'transparent';
-    btnF.style.color = tab === 'failures' ? '' : 'var(--text-secondary)';
-
-    btnT.className = tab === 'tickets' ? 'btn-action primary' : 'btn-action';
-    btnT.style.background = tab === 'tickets' ? '' : 'transparent';
-    btnT.style.color = tab === 'tickets' ? '' : 'var(--text-secondary)';
+    const setBtn = (b, active) => {
+        if (!b) return;
+        b.className = active ? 'btn-action primary' : 'btn-action';
+        b.style.background = active ? '' : 'transparent';
+        b.style.color = active ? '' : 'var(--text-secondary)';
+    };
+    setBtn(btnF, tab === 'failures');
+    setBtn(btnT, tab === 'tickets');
+    setBtn(btnI, tab === 'inquiries');
 
     loadActiveTab();
 }
 
 function loadActiveTab() {
     if (currentTab === 'failures') loadFailures();
-    else loadTickets();
+    else if (currentTab === 'tickets') loadTickets();
+    else loadInquiries();
 }
 
 let failuresCache = [];
@@ -282,8 +313,116 @@ function resolveTicket(ticketId) {
     });
 }
 
+async function loadInquiries() {
+    const tbody = document.getElementById('inquiriesTbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading inquiries...</td></tr>';
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const labels = [
+        { value: 'unlabeled', text: 'Unlabeled' },
+        { value: 'client', text: 'Client' },
+        { value: 'lead', text: 'Lead' },
+        { value: 'potential_lead', text: 'Potential lead' },
+        { value: 'flagged', text: 'Flagged' }
+    ];
+    try {
+        const res = await fetch('/api/admin/contact-messages');
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load inquiries');
+        const msgs = data.messages || [];
+        if (!msgs.length) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--text-muted);">No inquiries yet!</td></tr>';
+            return;
+        }
+        tbody.innerHTML = msgs.map(m => {
+            const contact = m.contact || m.email || m.phone || '—';
+            const plan = m.plan || m.subject || 'General Inquiry';
+            const dt = (m.timestamp || '').slice(0, 16).replace('T', ' ');
+            const label = labels.some(option => option.value === m.inquiry_label) ? m.inquiry_label : 'unlabeled';
+            return `
+                <tr>
+                    <td><strong style="color:var(--text-primary);">${esc(m.name || 'User')}</strong></td>
+                    <td><span style="font-size:0.82rem; color:var(--text-secondary);">${esc(contact)}</span></td>
+                    <td><span class="role-badge admin">${esc(plan)}</span></td>
+                    <td style="max-width:340px; font-size:0.82rem; color:var(--text-primary); white-space:pre-wrap;">${esc(m.message || '')}</td>
+                    <td><span style="font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted);">${esc(dt)}</span></td>
+                    <td>
+                        <select class="inquiry-label-select" data-inquiry-id="${esc(m.id)}" aria-label="Label inquiry from ${esc(m.name || 'User')}">
+                            ${labels.map(option => `<option value="${option.value}"${option.value === label ? ' selected' : ''}>${option.text}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td style="text-align:right;">
+                        <button type="button" class="btn-action danger inquiry-delete-button" data-inquiry-id="${esc(m.id)}" style="font-size:0.75rem; padding:0.25rem 0.5rem;">Delete</button>
+                    </td>
+                </tr>`;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--accent-rose);">Error loading inquiries: ${esc(e.message)}</td></tr>`;
+    }
+}
+
+async function updateInquiryLabel(select) {
+    select.disabled = true;
+    try {
+        const res = await fetch(`/api/admin/contact-messages/${encodeURIComponent(select.dataset.inquiryId)}/label`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify({ label: select.value })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to update inquiry label');
+        showAdminToast('Inquiry label updated.', 'success');
+    } catch (e) {
+        showAdminToast(e.message || 'Network error updating inquiry label', 'error');
+        loadInquiries();
+    } finally {
+        select.disabled = false;
+    }
+}
+
+function deleteContactMessage(messageId) {
+    openConfirmModal({
+        title: 'Delete Inquiry',
+        message: 'Permanently delete this inquiry?',
+        confirmText: 'Delete Inquiry',
+        danger: true,
+        requireReason: false,
+        onConfirm: async () => {
+            try {
+                const res = await fetch(`/api/admin/contact-messages/${encodeURIComponent(messageId)}`, {
+                    method: 'DELETE',
+                    headers: { 'X-CSRFToken': getCsrfToken() }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Failed to delete inquiry');
+                showAdminToast('Inquiry deleted.', 'success');
+                loadInquiries();
+            } catch (e) {
+                showAdminToast(e.message || 'Network error deleting inquiry', 'error');
+            }
+        }
+    });
+}
+
+const inquiriesTbody = document.getElementById('inquiriesTbody');
+if (inquiriesTbody) {
+    inquiriesTbody.addEventListener('change', event => {
+        const select = event.target.closest('.inquiry-label-select');
+        if (select) updateInquiryLabel(select);
+    });
+    inquiriesTbody.addEventListener('click', event => {
+        const button = event.target.closest('.inquiry-delete-button');
+        if (button) deleteContactMessage(button.dataset.inquiryId);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    loadActiveTab();
+    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam === 'inquiries' || tabParam === 'tickets') {
+        switchReportTab(tabParam);
+    } else {
+        loadActiveTab();
+    }
 });
 </script>
 {% endblock %}

@@ -252,10 +252,11 @@ def fulfill_request_with_document(request_id: str, document_id: str, responder_i
                 try:
                     from methods.supabase_helper import log_notification
                     log_notification(
-                        user_id=requester_id,
-                        title="Material Request Fulfilled!",
-                        body=f"Study material has been uploaded for your request on {subject_name}.",
-                        link=f"/document/{document_id}"
+                        requester_id,
+                        'request_fulfilled',
+                        f"Your {subject_name} request is ready!",
+                        f"A classmate just shared material for {subject_name} — tap to check it out now!",
+                        url=f"/resources/{document_id}"
                     )
                 except Exception:
                     pass

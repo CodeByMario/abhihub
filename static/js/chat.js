@@ -1834,19 +1834,13 @@ async function initChatAcademicTaxonomy() {
     const semVal = semSelect?.value || '';
     const semNum = semVal.replace(/\D/g, '');
 
-    if (!branchId || branchId === '__new__') {
-      subjSelect.innerHTML = '<option value="" disabled selected>Select branch first</option>';
-      const newOpt = document.createElement('option');
-      newOpt.value = '__new__';
-      newOpt.textContent = '➕ + Add New Subject...';
-      subjSelect.appendChild(newOpt);
-      updateAutoTitle();
-      return;
-    }
-
     subjSelect.innerHTML = '<option value="" disabled selected>Loading subjects…</option>';
     try {
-      const url = `/api/subjects?department_id=${encodeURIComponent(branchId)}${semNum ? '&semester=' + semNum : ''}`;
+      const params = new URLSearchParams();
+      if (branchId && branchId !== '__new__') params.append('department_id', branchId);
+      if (semNum) params.append('semester', semNum);
+      const qs = params.toString();
+      const url = qs ? `/api/subjects?${qs}` : '/api/subjects';
       const res = await fetch(url);
       const data = await res.json();
       const subjects = data.subjects || [];

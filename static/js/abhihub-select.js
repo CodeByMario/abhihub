@@ -5,6 +5,19 @@ const AbhiHubSelect = {
     instances: {},
     apiCache: {},
     
+    isDegreeOnlyName(name) {
+        if (!name) return false;
+        const cleaned = String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+        const compact = cleaned.replace(/[^a-z0-9]/g, '');
+        const degs = new Set([
+            'btech', 'b.tech', 'b tech', 'mtech', 'm.tech', 'm tech',
+            'bsc', 'b.sc', 'b sc', 'msc', 'm.sc', 'm sc',
+            'bca', 'mca', 'mba', 'bba', 'diploma', 'phd', 'ph.d', 'ph d',
+            'be', 'b.e', 'me', 'm.e', 'bcom', 'b.com', 'mcom', 'm.com'
+        ]);
+        return degs.has(cleaned) || degs.has(compact);
+    },
+
     getSubjectMeta(name, code) {
         if (!name) return { abbr: '', aliases: '' };
         const cleanName = name.toLowerCase().trim();
@@ -133,7 +146,8 @@ const AbhiHubSelect = {
                     fetch(url)
                         .then(r => r.json())
                         .then(json => {
-                            const items = json.subjects || json.data || [];
+                            const items = (json.subjects || json.data || [])
+                .filter(s => !this.isDegreeOnlyName(s.name || ''));
                             const activeCol = AbhiHubSelect.getActiveCollegeAbbr();
                             const results = items.map(s => {
                                 const code = s.subject_code ? ` (${s.subject_code})` : '';
@@ -306,7 +320,8 @@ const AbhiHubSelect = {
                     this.apiCache['/api/departments'] = json;
                 }
             }
-            const items = json.departments || json.branches || json.data || [];
+            const items = (json.departments || json.branches || json.data || [])
+                .filter(d => !this.isDegreeOnlyName(d.name || d.branch_name || ''));
             ts.clearOptions();
             items.forEach(d => {
                 const name = d.name || d.branch_name || '';
@@ -383,7 +398,8 @@ const AbhiHubSelect = {
                     this.apiCache[deptCacheKey] = json;
                 }
             }
-            const items = json.subjects || json.data || [];
+            const items = (json.subjects || json.data || [])
+                .filter(s => !this.isDegreeOnlyName(s.name || ''));
             ts.clearOptions();
             const activeCol = AbhiHubSelect.getActiveCollegeAbbr();
             items.forEach(s => {
@@ -419,74 +435,66 @@ const AbhiHubSelect = {
         const el = document.getElementById(selectId);
         const ts = this.instances[selectId];
         if (!el || !ts) return;
-        
+
+        const entity = el.dataset.entity;
+        const prevVal = ts.getValue();
+
+        if (entity === 'subject') {
+            await this.loadSubjects(selectId);
+            if (prevVal && ts.options[prevVal]) {
+                ts.setValue(prevVal, true);
+            }
+            return;
+        }
+
+        if (!parentValue && (entity === 'department' || entity === 'branch')) {
+            await this.loadDepartments(selectId);
+            if (prevVal && ts.options[prevVal]) {
+                ts.setValue(prevVal, true);
+            }
+            return;
+        }
+
         ts.clear();
         ts.clearOptions();
-        
+
         if (!parentValue) {
             ts.disable();
-            // Also trigger change to clear its children
             el.dispatchEvent(new Event('change'));
             return;
         }
-        
+
         ts.disable();
         ts.settings.placeholder = 'Loading...';
         if (ts.control_input) ts.control_input.placeholder = 'Loading...';
-        
+
         try {
-            const entity = el.dataset.entity;
-            const parentParam = el.dataset.parentParam || 'college_id'; // dynamic fallback
-            
             let url = '';
-            if (entity === 'department' || entity === 'branch') url = `/api/departments?college_id=${parentValue}`;
-            else if (entity === 'semester') url = `/api/semesters?department_id=${parentValue}`;
-            else if (entity === 'subject') {
-                const semEl = parentEl || (el.dataset.parent ? document.getElementById(el.dataset.parent) : el.closest('.meta-form-wrap')?.querySelector('.semester-select'));
-                const deptEl = semEl ? (semEl.dataset.parent ? document.getElementById(semEl.dataset.parent) : semEl.closest('.meta-form-wrap')?.querySelector('.branch-select')) : null;
-                const deptId = deptEl ? deptEl.value : null;
-                
-                const isUploadForm = el.closest('#uploadForm') !== null;
-                if (isUploadForm) {
-                    url = `/api/subjects?department_id=${deptId}`;
-                } else {
-                    url = `/api/subjects?department_id=${deptId}&semester=${parentValue}`;
-                }
-            }
-            
+            if (entity === 'department' || entity === 'branch') url = `/api/departments?college_id=${encodeURIComponent(parentValue)}`;
+            else if (entity === 'semester') url = `/api/semesters?department_id=${encodeURIComponent(parentValue)}`;
+
             let json;
             if (this.apiCache[url]) {
                 json = this.apiCache[url];
-            } else if (window.AbhiHubIDB && (entity === 'department' || entity === 'branch')) {
-                const cachedDepts = await window.AbhiHubIDB.getDepartments(parentValue);
-                if (cachedDepts && cachedDepts.length > 0) {
-                    json = { success: true, departments: cachedDepts };
-                    this.apiCache[url] = json;
-                }
-            } else if (window.AbhiHubIDB && entity === 'subject') {
-                const deptEl = parentEl || document.getElementById(el.dataset.parent);
-                const deptId = deptEl ? deptEl.value : null;
-                const cachedSubs = await window.AbhiHubIDB.getSubjects(deptId);
-                if (cachedSubs && cachedSubs.length > 0) {
-                    json = { success: true, subjects: cachedSubs };
-                    this.apiCache[url] = json;
-                }
-            }
-            if (!json) {
+            } else {
                 const response = await fetch(url);
                 json = await response.json();
                 this.apiCache[url] = json;
             }
-            
+
             const dataKey = (entity === 'branch' || entity === 'department') ? 'departments' : `${entity}s`;
             let items = json[dataKey] || json.departments || json.branches || json.data || [];
-            
-            if ((entity === 'department' || entity === 'branch') && items.length === 0) {
-                try {
-                    const fallbackRes = await fetch('/api/departments');
-                    const fallbackJson = await fallbackRes.json();
-                    items = fallbackJson.departments || fallbackJson.branches || fallbackJson.data || [];
-                } catch(_) {}
+
+            if (entity === 'department' || entity === 'branch') {
+                items = items.filter(d => !this.isDegreeOnlyName(d.name || d.branch_name || ''));
+                if (items.length === 0) {
+                    try {
+                        const fallbackRes = await fetch('/api/departments');
+                        const fallbackJson = await fallbackRes.json();
+                        items = (fallbackJson.departments || fallbackJson.branches || fallbackJson.data || [])
+                            .filter(d => !this.isDegreeOnlyName(d.name || d.branch_name || ''));
+                    } catch(_) {}
+                }
             }
 
             items.forEach(item => {
@@ -498,7 +506,11 @@ const AbhiHubSelect = {
                     ts.addOption({ value: String(val), text: text, code: code });
                 }
             });
-            
+
+            if (prevVal && ts.options[prevVal]) {
+                ts.setValue(prevVal, true);
+            }
+
             ts.settings.placeholder = 'Select ' + entity;
             if (ts.control_input) ts.control_input.placeholder = 'Select ' + entity;
             ts.enable();
@@ -508,7 +520,7 @@ const AbhiHubSelect = {
             if (ts.control_input) ts.control_input.placeholder = 'Error loading options';
             ts.enable();
         }
-        
+
         // Trigger change to cascade down to children
         el.dispatchEvent(new Event('change'));
     },
@@ -548,7 +560,7 @@ function openEntityModal(entityType, targetSelectId, initialInput, parentValue, 
             html += `<input type="text" id="inlineEntityAbbr" class="modern-input" style="padding: 0.6rem; margin-bottom: 8px; font-size: 0.9rem;" placeholder="${entityType === 'college' ? 'Short Name' : 'Abbreviation'} (Optional)">`;
         } else if (entityType === 'subject') {
             html += `<input type="number" id="inlineEntitySemester" class="modern-input" style="padding: 0.6rem; margin-bottom: 8px; font-size: 0.9rem;" placeholder="Semester (1-8)" value="${parentValue || ''}">`;
-            html += `<input type="text" id="inlineEntityCode" class="modern-input" style="padding: 0.6rem; margin-bottom: 8px; font-size: 0.9rem;" placeholder="Subject Code (Optional)">`;
+            html += `<input type="text" id="inlineEntityCode" class="modern-input" style="padding: 0.6rem; margin-bottom: 8px; font-size: 0.9rem;" placeholder="Subject Code(s) e.g. CSL301, UITL301 (Optional)">`;
         }
         
         html += `<div style="display: flex; gap: 8px;">

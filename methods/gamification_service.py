@@ -241,16 +241,16 @@ def award_badge(user_id: str, badge_slug: str, college_id: Optional[str] = None,
             log_notification(
                 user_id,
                 'badge_unlocked',
-                f"Badge Unlocked: {b_icon} {b_name}!",
-                f"Congratulations! You've earned the {b_meta.get('rarity', 'Campus')} badge '{b_name}'. View it in your Account.",
+                f"You unlocked {b_icon} {b_name}!",
+                f"Nice work! You just earned the {b_meta.get('rarity', 'Campus')} '{b_name}' badge — tap to see it on your profile.",
                 url='/settings'
             )
             try:
                 from push_notifications import send_notification
                 send_notification(
                     user_id,
-                    f"Badge Unlocked: {b_icon} {b_name}!",
-                    f"You've earned the {b_meta.get('rarity')} badge '{b_name}'!",
+                    f"You unlocked {b_icon} {b_name}!",
+                    f"Nice work! You just earned the {b_meta.get('rarity', 'Campus')} '{b_name}' badge — tap to see it!",
                     url='/settings',
                     tag=f"badge-{badge_slug}",
                     category='gamification'

@@ -1803,7 +1803,7 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
         # 2. File & Moderation metrics
         total_files_res = db.table('documents').select('id', count='exact').execute()
         total_files = total_files_res.count or 0
-        new_files_res = db.table('documents').select('id, created_at, status', count='exact').gte('created_at', since_date).execute()
+        new_files_res = db.table('documents').select('id, title, document_category, created_at, status', count='exact').gte('created_at', since_date).order('created_at', desc=True).execute()
         new_files = new_files_res.count or 0
         period_docs = new_files_res.data or []
         pending_files_res = db.table('documents').select('id', count='exact').eq('status', 'pending').execute()
@@ -1848,11 +1848,128 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
         approved_period_files = len([d for d in period_docs if d.get('status') == 'approved'])
         pending_period_files = len([d for d in period_docs if d.get('status') == 'pending'])
 
-        # 6. Conversion Funnel
-        views_res = db.table('document_views').select('id', count='exact').gte('accessed_at', since_date).execute()
-        total_views = views_res.count or max(1, len(completed_tx) * 12)
-        total_previews = int(total_views * 0.45)
+        # 6. Real User Activity & Conversion Funnel
+        views_res = db.table('document_views').select('id, user_id', count='exact').gte('accessed_at', since_date).limit(5000).execute()
+        total_views = views_res.count if views_res.count is not None else len(views_res.data or [])
+        active_readers = len({r.get('user_id') for r in (views_res.data or []) if r.get('user_id')})
+
+        def _safe_count(tbl: str, ts_col: str) -> int:
+            try:
+                r = db.table(tbl).select('id', count='exact').gte(ts_col, since_date).limit(1).execute()
+                return int(r.count or 0)
+            except Exception:
+                return 0
+
+        searches_count = _safe_count('search_analytics', 'created_at')
+        likes_count = _safe_count('document_likes', 'created_at')
+        bookmarks_count = _safe_count('document_bookmarks', 'created_at')
+        total_previews = bookmarks_count + likes_count
         total_purchases = len(completed_tx)
+
+        cat_counts = {}
+        recent_uploads = []
+        for idx, doc in enumerate(period_docs):
+            cat_raw = (doc.get('document_category') or 'other').strip().lower()
+            cat_counts[cat_raw] = cat_counts.get(cat_raw, 0) + 1
+            if idx < 6:
+                recent_uploads.append({
+                    'id': doc.get('id'),
+                    'title': doc.get('title') or 'Untitled Document',
+                    'category': doc.get('document_category') or 'notes',
+                    'status': doc.get('status') or 'approved',
+                    'created_at': (doc.get('created_at') or '')[:10],
+                })
+
+        most_used_features = sorted([
+            {'name': 'Document Reader (Views)', 'count': int(total_views or 0), 'icon': 'fa-eye', 'color': 'var(--accent-indigo)'},
+            {'name': 'Search', 'count': searches_count, 'icon': 'fa-search', 'color': 'var(--accent-sky)'},
+            {'name': 'File Uploads', 'count': int(new_files or 0), 'icon': 'fa-cloud-upload-alt', 'color': 'var(--accent-emerald)'},
+            {'name': 'Saves / Bookmarks', 'count': bookmarks_count, 'icon': 'fa-bookmark', 'color': 'var(--accent-amber)'},
+            {'name': 'Likes / Appreciation', 'count': likes_count, 'icon': 'fa-heart', 'color': '#ef4444'},
+            {'name': 'Paid Unlocks', 'count': int(total_purchases or 0), 'icon': 'fa-shopping-cart', 'color': '#8b5cf6'},
+        ], key=lambda x: x['count'], reverse=True)
+
+        # 7. Real Ads Performance (ad_campaigns + ad_events)
+        ads_perf = {
+            'active_campaigns': 0,
+            'total_campaigns': 0,
+            'impressions': 0,
+            'clicks': 0,
+            'leads': 0,
+            'dismisses': 0,
+            'ctr': 0.0,
+            'top_campaigns': [],
+        }
+        try:
+            camps_res = db.table('ad_campaigns').select('id, title, status').limit(200).execute()
+            camps = camps_res.data or []
+            ads_perf['total_campaigns'] = len(camps)
+            ads_perf['active_campaigns'] = sum(1 for c in camps if (c.get('status') or '').lower() == 'active')
+
+            ev_res = db.table('ad_events').select('campaign_id, event_type').gte('created_at', since_date).limit(5000).execute()
+            ev_rows = ev_res.data or []
+            camp_stats = {}
+            for ev in ev_rows:
+                cid = ev.get('campaign_id')
+                et = (ev.get('event_type') or '').lower()
+                if et == 'impression':
+                    ads_perf['impressions'] += 1
+                elif et == 'click':
+                    ads_perf['clicks'] += 1
+                elif et == 'form_submit':
+                    ads_perf['leads'] += 1
+                elif et == 'dismiss':
+                    ads_perf['dismisses'] += 1
+                if cid:
+                    cs = camp_stats.setdefault(cid, {'impressions': 0, 'clicks': 0, 'leads': 0})
+                    if et == 'impression':
+                        cs['impressions'] += 1
+                    elif et == 'click':
+                        cs['clicks'] += 1
+                    elif et == 'form_submit':
+                        cs['leads'] += 1
+
+            if ads_perf['impressions'] > 0:
+                ads_perf['ctr'] = round((ads_perf['clicks'] / ads_perf['impressions']) * 100, 1)
+
+            camp_title_map = {c['id']: (c.get('title') or 'Campaign') for c in camps if c.get('id')}
+            top_camps = []
+            for cid, cs in camp_stats.items():
+                ctr = round((cs['clicks'] / cs['impressions'] * 100), 1) if cs['impressions'] > 0 else 0.0
+                top_camps.append({
+                    'id': cid,
+                    'title': camp_title_map.get(cid, 'Campaign'),
+                    'impressions': cs['impressions'],
+                    'clicks': cs['clicks'],
+                    'leads': cs['leads'],
+                    'ctr': ctr,
+                })
+            top_camps.sort(key=lambda x: (x['impressions'], x['clicks']), reverse=True)
+            ads_perf['top_campaigns'] = top_camps[:5]
+        except Exception as ad_err:
+            log.warning(f"[get_admin_dashboard_metrics] Ads perf note: {ad_err}")
+
+        # 8. 3rd-Party Tools Status (inspect actual template/config wiring)
+        import os as _os
+        def _has_tag(rel_path: str, needle: str) -> bool:
+            try:
+                p = _os.path.join(_os.path.dirname(_os.path.dirname(__file__)), rel_path)
+                with open(p, 'r', encoding='utf-8', errors='ignore') as f:
+                    return needle in f.read()
+            except Exception:
+                return False
+
+        ga_active = _has_tag('templates/google_tag.html', 'G-EH5BGS9BEG')
+        gtm_active = _has_tag('templates/p_struct.html', 'GTM-PNJKMCRV')
+        clarity_active = _has_tag('templates/p_struct.html', 'yfrzyxgek1') and _has_tag('templates/app_shell.html', 'yfrzyxgek1')
+        adsense_active = _has_tag('templates/p_struct.html', 'ca-pub-8274846157272362')
+
+        third_party_tools = [
+            {'name': 'Google Analytics (GA4)', 'id': 'G-EH5BGS9BEG', 'status': 'active' if ga_active else 'inactive', 'detail': 'Consent Mode v2 + gtag.js'},
+            {'name': 'Microsoft Clarity', 'id': 'yfrzyxgek1', 'status': 'active' if clarity_active else 'inactive', 'detail': 'Heatmaps & session replay'},
+            {'name': 'Google Tag Manager', 'id': 'GTM-PNJKMCRV', 'status': 'active' if gtm_active else 'inactive', 'detail': 'Container tag in base layout'},
+            {'name': 'Google AdSense', 'id': 'ca-pub-8274846157272362', 'status': 'active' if adsense_active else 'inactive', 'detail': 'Auto ads & gated slots'},
+        ]
 
         sorted_days = sorted(days_map.items())
         chart_labels = [k[5:] for k, v in sorted_days]
@@ -1877,6 +1994,18 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
                 'pending_manual': pending_manual,
                 'open_reports': open_reports
             },
+            'user_activity': {
+                'active_readers': active_readers,
+                'total_views': int(total_views or 0),
+                'searches': searches_count,
+                'bookmarks': bookmarks_count,
+                'likes': likes_count,
+                'uploads_by_category': cat_counts,
+                'recent_uploads': recent_uploads,
+            },
+            'most_used_features': most_used_features,
+            'ads_performance': ads_perf,
+            'third_party_tools': third_party_tools,
             'charts': {
                 'labels': chart_labels,
                 'revenue': chart_revenue,

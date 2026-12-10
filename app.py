@@ -442,12 +442,16 @@ def enforce_api_rate_limit():
         limit_name = 'API_RATE_LIMIT_PER_USER'
         default_limit = 300
     else:
-        # Use only the socket peer address here. X-Forwarded-For is untrusted
-        # unless the deployment explicitly normalizes it at the WSGI boundary.
+        original_environ = request.environ.get('werkzeug.proxy_fix.orig', {})
         kind = 'ip'
-        principal = request.remote_addr or 'unknown'
+        principal = original_environ.get('REMOTE_ADDR') or request.remote_addr or 'unknown'
         limit_name = 'API_RATE_LIMIT_PER_IP'
         default_limit = 60
+    identity_label = (
+        str(user.get('email') or user_id).strip()
+        if user_id and isinstance(user, dict)
+        else principal
+    )
 
     try:
         max_requests = max(1, int(os.getenv(limit_name, str(default_limit))))
@@ -463,6 +467,8 @@ def enforce_api_rate_limit():
         principal,
         max_requests=max_requests,
         window_seconds=window_seconds,
+        scope='API',
+        identity_label=identity_label,
     )
     if not allowed:
         response = jsonify({

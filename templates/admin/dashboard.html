@@ -172,6 +172,123 @@
     </div>
 </div>
 
+<!-- CHARTS GRID 3: USER ACTIVITY & MOST USED FEATURES -->
+<div class="dashboard-charts-grid" style="margin-top:1.5rem;">
+    <!-- Most Used Features -->
+    <div class="data-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">Most Used Features</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Live Period Usage</span>
+        </div>
+        <div id="mostUsedFeaturesList" style="display:flex; flex-direction:column; gap:0.9rem;">
+            <div style="color:var(--text-muted); font-size:0.82rem;">Loading real usage metrics...</div>
+        </div>
+    </div>
+
+    <!-- User Activity & Recent Uploads -->
+    <div class="data-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">User Activity &amp; Recent Uploads</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);" id="dispActiveReadersBadge">0 active readers</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.6rem; margin-bottom:1rem;">
+            <div style="padding:0.6rem 0.75rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.7rem; color:var(--text-muted);">Searches</div>
+                <strong style="font-size:1rem; color:var(--text-primary);" id="dispActSearches">0</strong>
+            </div>
+            <div style="padding:0.6rem 0.75rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.7rem; color:var(--text-muted);">Saves</div>
+                <strong style="font-size:1rem; color:var(--text-primary);" id="dispActBookmarks">0</strong>
+            </div>
+            <div style="padding:0.6rem 0.75rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.7rem; color:var(--text-muted);">Likes</div>
+                <strong style="font-size:1rem; color:var(--text-primary);" id="dispActLikes">0</strong>
+            </div>
+        </div>
+        <div id="recentUploadsList" style="display:flex; flex-direction:column; gap:0.5rem;">
+            <div style="color:var(--text-muted); font-size:0.82rem;">Loading recent uploads...</div>
+        </div>
+    </div>
+</div>
+
+<!-- CHARTS GRID 4: ADS PERFORMANCE & 3RD-PARTY TOOLS -->
+<div class="dashboard-charts-grid" style="margin-top:1.5rem;">
+    <!-- Ads Performance -->
+    <div class="data-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">Ads Performance</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);" id="dispAdsCampaignsBadge">0 active</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.55rem; margin-bottom:1rem;">
+            <div style="padding:0.6rem 0.7rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.68rem; color:var(--text-muted);">Impressions</div>
+                <strong style="font-size:0.95rem; color:var(--text-primary);" id="dispAdImpressions">0</strong>
+            </div>
+            <div style="padding:0.6rem 0.7rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.68rem; color:var(--text-muted);">Clicks</div>
+                <strong style="font-size:0.95rem; color:var(--text-primary);" id="dispAdClicks">0</strong>
+            </div>
+            <div style="padding:0.6rem 0.7rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.68rem; color:var(--text-muted);">CTR</div>
+                <strong style="font-size:0.95rem; color:var(--accent-emerald);" id="dispAdCtr">0%</strong>
+            </div>
+            <div style="padding:0.6rem 0.7rem; border-radius:8px; background:var(--border-subtle);">
+                <div style="font-size:0.68rem; color:var(--text-muted);">Leads</div>
+                <strong style="font-size:0.95rem; color:var(--text-primary);" id="dispAdLeads">0</strong>
+            </div>
+        </div>
+        <div id="topAdCampaignsList" style="display:flex; flex-direction:column; gap:0.5rem;">
+            <div style="color:var(--text-muted); font-size:0.82rem;">Loading campaign metrics...</div>
+        </div>
+    </div>
+
+    <!-- 3rd-Party Tools Status -->
+    <div class="data-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">3rd-Party Tools Status</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Analytics &amp; Tags</span>
+        </div>
+        <div id="thirdPartyToolsList" style="display:flex; flex-direction:column; gap:0.65rem;">
+            <div style="color:var(--text-muted); font-size:0.82rem;">Checking integrations...</div>
+        </div>
+    </div>
+</div>
+
+<section class="data-card" style="margin-top:1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+        <div>
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">API Rate-Limit Activity</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin:0.35rem 0 0;">
+                Recent users and IPs, usage in the current window, and blocked requests.
+            </p>
+        </div>
+        <button class="btn-action" type="button" onclick="loadRateLimitActivity()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);">
+            <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+    </div>
+    <div id="rateLimitScope" role="status" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem;">
+        Loading rate-limit activity...
+    </div>
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.8rem;">
+            <thead>
+                <tr style="color:var(--text-muted); border-bottom:1px solid var(--border-subtle);">
+                    <th style="padding:0.65rem;">User / IP</th>
+                    <th style="padding:0.65rem;">Type</th>
+                    <th style="padding:0.65rem;">Scope</th>
+                    <th style="padding:0.65rem;">Requests / Limit</th>
+                    <th style="padding:0.65rem;">Blocked</th>
+                    <th style="padding:0.65rem;">Status</th>
+                    <th style="padding:0.65rem;">Last Limited</th>
+                </tr>
+            </thead>
+            <tbody id="rateLimitRows">
+                <tr><td colspan="7" style="padding:0.75rem; color:var(--text-muted);">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <script>
 let revenueChartInstance = null;
 let uploadsChartInstance = null;
@@ -287,10 +404,168 @@ async function loadDashboard(bypassCache = false) {
         if (appEl) appEl.style.width = appRatio + '%';
         const pendEl = document.getElementById('dispPendingUploadsBar');
         if (pendEl) pendEl.style.width = pendRatio + '%';
+
+        // Most Used Features (real DB counts)
+        const featList = document.getElementById('mostUsedFeaturesList');
+        const features = data.most_used_features || [];
+        if (featList) {
+            const maxFeat = Math.max(1, ...features.map(f => Number(f.count || 0)));
+            featList.innerHTML = features.length ? features.map(f => {
+                const pct = Math.min(100, Math.round(((f.count || 0) / maxFeat) * 100));
+                return `
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.3rem;">
+                        <span style="color:var(--text-secondary);"><i class="fas ${f.icon || 'fa-chart-bar'}"></i> ${f.name}</span>
+                        <strong style="color:var(--text-primary);">${f.count || 0}</strong>
+                    </div>
+                    <div style="height:7px; background:var(--border-subtle); border-radius:4px; overflow:hidden;">
+                        <div style="height:100%; width:${pct}%; background:${f.color || 'var(--accent-indigo)'};"></div>
+                    </div>
+                </div>`;
+            }).join('') : '<div style="color:var(--text-muted); font-size:0.82rem;">No feature activity in this period.</div>';
+        }
+
+        // User Activity & Recent Uploads (real DB data)
+        const ua = data.user_activity || {};
+        const actBadge = document.getElementById('dispActiveReadersBadge');
+        if (actBadge) actBadge.textContent = `${ua.active_readers || 0} active readers`;
+        const actSearchEl = document.getElementById('dispActSearches');
+        if (actSearchEl) actSearchEl.textContent = ua.searches || 0;
+        const actBmEl = document.getElementById('dispActBookmarks');
+        if (actBmEl) actBmEl.textContent = ua.bookmarks || 0;
+        const actLikeEl = document.getElementById('dispActLikes');
+        if (actLikeEl) actLikeEl.textContent = ua.likes || 0;
+
+        const recList = document.getElementById('recentUploadsList');
+        const recUploads = ua.recent_uploads || [];
+        if (recList) {
+            recList.innerHTML = recUploads.length ? recUploads.map(u => {
+                const stColor = u.status === 'approved' ? '#10b981' : (u.status === 'pending' ? '#f59e0b' : '#94a3b8');
+                return `
+                <a href="/resources/${u.id}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; background:var(--border-subtle); text-decoration:none; font-size:0.8rem;">
+                    <span style="color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1;">${u.title}</span>
+                    <span style="font-size:0.7rem; color:${stColor}; font-weight:700; text-transform:uppercase; flex-shrink:0;">${u.category} · ${u.status}</span>
+                </a>`;
+            }).join('') : '<div style="color:var(--text-muted); font-size:0.82rem;">No uploads in this period.</div>';
+        }
+
+        // Ads Performance
+        const adsPerf = data.ads_performance || {};
+        const adsBadge = document.getElementById('dispAdsCampaignsBadge');
+        if (adsBadge) adsBadge.textContent = `${adsPerf.active_campaigns || 0} active / ${adsPerf.total_campaigns || 0} total`;
+        const adImpEl = document.getElementById('dispAdImpressions');
+        if (adImpEl) adImpEl.textContent = adsPerf.impressions || 0;
+        const adClkEl = document.getElementById('dispAdClicks');
+        if (adClkEl) adClkEl.textContent = adsPerf.clicks || 0;
+        const adCtrEl = document.getElementById('dispAdCtr');
+        if (adCtrEl) adCtrEl.textContent = `${adsPerf.ctr || 0}%`;
+        const adLeadEl = document.getElementById('dispAdLeads');
+        if (adLeadEl) adLeadEl.textContent = adsPerf.leads || 0;
+
+        const topCampsEl = document.getElementById('topAdCampaignsList');
+        const topCamps = adsPerf.top_campaigns || [];
+        if (topCampsEl) {
+            topCampsEl.innerHTML = topCamps.length ? topCamps.map(c => `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; background:var(--border-subtle); font-size:0.8rem;">
+                    <span style="color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1;">${c.title}</span>
+                    <span style="font-size:0.72rem; color:var(--text-secondary); flex-shrink:0;">${c.impressions} imp · ${c.clicks} clk (${c.ctr}%)</span>
+                </div>
+            `).join('') : '<div style="color:var(--text-muted); font-size:0.82rem;">No ad events recorded in this period.</div>';
+        }
+
+        // 3rd-Party Tools Status
+        const toolsEl = document.getElementById('thirdPartyToolsList');
+        const tools = data.third_party_tools || [];
+        if (toolsEl) {
+            toolsEl.innerHTML = tools.length ? tools.map(t => {
+                const isAct = t.status === 'active';
+                const badgeBg = isAct ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)';
+                const badgeColor = isAct ? '#10b981' : '#ef4444';
+                return `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; background:var(--border-subtle);">
+                    <div style="min-width:0;">
+                        <div style="font-size:0.82rem; font-weight:600; color:var(--text-primary);">${t.name}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">${t.id} · ${t.detail}</div>
+                    </div>
+                    <span style="font-size:0.7rem; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:999px; background:${badgeBg}; color:${badgeColor}; flex-shrink:0;">${t.status}</span>
+                </div>`;
+            }).join('') : '<div style="color:var(--text-muted); font-size:0.82rem;">No integrations found.</div>';
+        }
     } catch (e) {
         showAdminToast('Network error loading dashboard', 'error');
     } finally {
         if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+    }
+}
+
+async function loadRateLimitActivity() {
+    const body = document.getElementById('rateLimitRows');
+    const scope = document.getElementById('rateLimitScope');
+    if (!body || !scope) return;
+
+    try {
+        const response = await fetch('/api/admin/rate-limits?limit=100', {
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Failed to load rate-limit activity');
+        }
+
+        body.replaceChildren();
+        const entries = data.rate_limits || [];
+        if (!entries.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 7;
+            cell.textContent = 'No recent API activity is being tracked.';
+            cell.style.cssText = 'padding:0.75rem; color:var(--text-muted);';
+            row.appendChild(cell);
+            body.appendChild(row);
+        }
+
+        entries.forEach(entry => {
+            const row = document.createElement('tr');
+            row.style.borderBottom = '1px solid var(--border-subtle)';
+            const status = entry.limited_now ? 'At limit' : 'Within limit';
+            const lastLimited = entry.last_limited_at
+                ? new Date(entry.last_limited_at * 1000).toLocaleString()
+                : 'Never';
+            const values = [
+                entry.identity,
+                entry.identity_type,
+                entry.scope,
+                `${entry.requests} / ${entry.limit} per ${entry.window_seconds}s`,
+                entry.blocked_requests,
+                status,
+                lastLimited
+            ];
+
+            values.forEach((value, index) => {
+                const cell = document.createElement('td');
+                cell.textContent = String(value == null ? '' : value);
+                cell.style.padding = '0.65rem';
+                if (index === 0) cell.style.fontWeight = '600';
+                if (index === 5) {
+                    cell.style.color = entry.limited_now ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+                }
+                row.appendChild(cell);
+            });
+            body.appendChild(row);
+        });
+
+        scope.textContent = `${entries.length} recent identities · ${data.scope}; counters reset when the process restarts.`;
+    } catch (error) {
+        body.replaceChildren();
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.textContent = 'Unable to load rate-limit activity.';
+        cell.style.cssText = 'padding:0.75rem; color:var(--accent-rose);';
+        row.appendChild(cell);
+        body.appendChild(row);
+        scope.textContent = 'Rate-limit status is temporarily unavailable.';
     }
 }
 
@@ -392,6 +667,8 @@ function renderUploadsChart(labels, values) {
 
 document.addEventListener('DOMContentLoaded', () => {
     loadDashboard();
+    loadRateLimitActivity();
+    window.setInterval(loadRateLimitActivity, 30000);
 });
 </script>
 {% endblock %}

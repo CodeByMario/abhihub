@@ -217,6 +217,7 @@
     opacity: 0.7;
   }
   .ss-results { display: flex; flex-direction: column; gap: 8px; }
+  @keyframes sdSpin { to { transform: rotate(360deg); } }
   .sd-result-item {
     display: flex;
     align-items: center;
@@ -228,9 +229,24 @@
     background: var(--sk-fill);
     color: var(--sk-body-text-color);
     text-decoration: none;
-    transition: border-color 120ms linear, background 120ms linear;
+    transition: border-color 150ms ease, background 150ms ease, transform 150ms ease, box-shadow 150ms ease, padding 150ms ease;
   }
-  .sd-result-item:hover { border-color: var(--sk-body-link-color); background: var(--sk-fill-secondary); }
+  .sd-result-item:hover {
+    border-color: var(--sk-body-link-color);
+    background: var(--sk-fill-secondary);
+    transform: scale(1.015);
+    padding: 15px 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    position: relative;
+    z-index: 2;
+  }
+  .sd-result-item:hover .sd-result-title,
+  .sd-result-item:hover .sd-result-sub {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    word-break: break-word;
+  }
   .sd-result-main { flex: 1; min-width: 0; }
   .sd-result-title {
     margin: 0 0 2px;
@@ -361,6 +377,10 @@
   </div>
 
   <div class="sd-results-body">
+    <div id="sdTopStatus" role="status" aria-live="polite" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; margin-bottom:8px; border-radius:10px; background:var(--sk-fill-tertiary, #f1f5f9); border:1px solid var(--sk-fill-gray-tertiary-alpha, #e2e8f0); font-size:12px; font-weight:600; color:var(--sk-glyph-gray-secondary, #475569);">
+      <span id="sdTopStatusText" style="display:inline-flex; align-items:center; gap:7px;"></span>
+      <button type="button" id="sdTopRetryBtn" onclick="window.__sdRetrySearch && window.__sdRetrySearch()" style="display:none; background:none; border:none; color:var(--sk-body-link-color, #0071e3); font-size:12px; font-weight:700; cursor:pointer; padding:0;">Retry</button>
+    </div>
     <div id="sdLoader" role="status" aria-label="Loading results" style="display: none;">
       <div class="sd-skeleton-card"></div>
       <div class="sd-skeleton-card"></div>
@@ -426,17 +446,46 @@
       localStorage.setItem('abhihub_recent_docs', JSON.stringify(list.slice(0, 40)));
     } catch (e) {}
   }
+  function formatUploadDate(rawDate) {
+    if (!rawDate) return '';
+    const d = new Date(rawDate);
+    if (Number.isNaN(d.getTime())) return String(rawDate).slice(0, 10);
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function formatFileTypeLabel(rawType) {
+    const t = String(rawType || '').trim().toLowerCase();
+    if (t === 'papers' || t === 'paper' || t === 'pyq') return 'PYQ';
+    if (t === 'notes') return 'Notes';
+    if (t === 'practical') return 'Lab Manual';
+    if (t === 'syllabus') return 'Syllabus';
+    if (t === 'question_bank') return 'Question Bank';
+    if (t === 'assisment' || t === 'assignment') return 'Assignment';
+    return t ? (t.charAt(0).toUpperCase() + t.slice(1)) : 'Material';
+  }
+
   function extractDocTags(file) {
     const rawTitle = (file['file-name'] || file.title || '').toLowerCase();
     const rawCat = (file.type || file.document_category || '').toLowerCase();
     const text = `${rawCat} ${rawTitle}`;
     const tags = [];
-    const examMatch = text.match(/\b(cae[\s-]?[12]|ese|end[\s-]?sem|mid[\s-]?sem|mse|tae|backlog|unit[\s-]?test|class[\s-]?test)\b/i);
-    if (examMatch) tags.push(examMatch[0].toUpperCase().replace(/[\s-]+/g, ' ').replace('END SEM', 'Endsem').replace('MID SEM', 'Midsem'));
-    const unitMatch = text.match(/\b(all[\s-]?units?|unit[\s-]?[1-8]|practical[\s-]?[1-9][0-2]?|exp(?:eriment)?[\s-]?[1-9][0-2]?)\b/i);
-    if (unitMatch) tags.push(unitMatch[0].replace(/[\s-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
-    if (/\bhand\s*written\b/i.test(text)) tags.push('Handwritten');
-    else if (/\bprinted|typed|slides|ppt\b/i.test(text)) tags.push('Printed');
+    const seen = new Set();
+    const pushTag = (val) => {
+      const clean = String(val || '').trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        tags.push(clean);
+      }
+    };
+    if (file.sub_type) pushTag(file.sub_type);
+    const examMatch = text.match(/\b(cae[\s-]?[123]|ese|end[\s-]?sem|mid[\s-]?sem|mse|tae|backlog|unit[\s-]?test|class[\s-]?test)\b/i);
+    if (examMatch) pushTag(examMatch[0].toUpperCase().replace(/[\s-]+/g, '-').replace('END-SEM', 'ESE').replace('MID-SEM', 'Midsem'));
+    const unitMatch = text.match(/\b(all[\s-]?units?|unit[\s-]?[1-8]|u[1-8](?:,u?[1-8])*|practical[\s-]?[1-9][0-2]?|exp(?:eriment)?[\s-]?[1-9][0-2]?)\b/i);
+    if (unitMatch) pushTag(unitMatch[0].replace(/[\s-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
+    const semRaw = file.semester || (rawTitle.match(/\bsem(?:ester)?[\s-]*([1-8])\b/i)?.[1] || '');
+    if (semRaw) pushTag(`Sem ${semRaw}`);
+    if (/\bhand\s*written\b/i.test(text)) pushTag('Handwritten');
+    else if (/\bprinted|typed|slides|ppt\b/i.test(text)) pushTag('Printed');
     return tags;
   }
 
@@ -509,12 +558,34 @@
     updateFilterBadge();
 
     const loader = document.getElementById('sdLoader');
+    const topStatus = document.getElementById('sdTopStatus');
+    const topStatusText = document.getElementById('sdTopStatusText');
+    const topRetryBtn = document.getElementById('sdTopRetryBtn');
     const noResults = document.getElementById('sdNoResults');
     const container = document.getElementById('sdSearchResults');
     const countEl = document.getElementById('sdResultCount');
 
-    if (loader) loader.style.display = 'block';
+    const setTopStatus = (msg, { spinning = false, retry = false, isError = false } = {}) => {
+      if (!topStatus || !topStatusText) return;
+      if (!msg) {
+        topStatus.style.display = 'none';
+        return;
+      }
+      topStatus.style.display = 'flex';
+      topStatus.style.borderColor = isError ? '#fecaca' : 'var(--sk-fill-gray-tertiary-alpha, #e2e8f0)';
+      topStatus.style.background = isError ? '#fef2f2' : 'var(--sk-fill-tertiary, #f1f5f9)';
+      topStatus.style.color = isError ? '#b91c1c' : 'var(--sk-glyph-gray-secondary, #475569)';
+      const spinnerHtml = spinning
+        ? '<span style="width:12px; height:12px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; display:inline-block; animation:sdSpin 0.7s linear infinite;"></span>'
+        : '';
+      topStatusText.innerHTML = `${spinnerHtml}<span>${escapeHtml(msg)}</span>`;
+      if (topRetryBtn) topRetryBtn.style.display = retry ? 'inline-block' : 'none';
+    };
+
+    window.__sdRetrySearch = () => runLiveSearch();
+
     if (noResults) noResults.style.display = 'none';
+    setTopStatus('');
     if (_abortCtrl) _abortCtrl.abort();
     _abortCtrl = new AbortController();
 
@@ -545,11 +616,6 @@
       renderSearchPage();
     };
 
-    if (_clientCache.has(qs)) {
-      renderData(_clientCache.get(qs));
-      return;
-    }
-
     const CACHE_KEY = 'abhihub_search_cache_v1';
     const CACHE_TTL_MS = 30 * 60 * 1000;
     const readStore = () => {
@@ -574,30 +640,26 @@
 
     let store = readStore() || { version: null, checkedAt: 0, entries: {} };
     const nowMs = Date.now();
-    if (!store.checkedAt || (nowMs - store.checkedAt) > 300000) {
-      fetch('/api/v2/search/version').then(r => r.ok ? r.json() : null).then(vData => {
-        if (!vData || !vData.v) return;
-        const cur = readStore() || { version: null, checkedAt: 0, entries: {} };
-        if (cur.version && cur.version !== vData.v) {
-          _clientCache.clear();
-          writeStore({ version: vData.v, checkedAt: Date.now(), entries: {} });
-        } else {
-          cur.version = vData.v;
-          cur.checkedAt = Date.now();
-          writeStore(cur);
-        }
-      }).catch(() => {});
+    const hit = store.entries[qs];
+    let cachedResults = null;
+    if (_clientCache.has(qs)) {
+      cachedResults = _clientCache.get(qs);
+    } else if (hit && hit.ts && (nowMs - hit.ts) < CACHE_TTL_MS && hit.data && Array.isArray(hit.data.results)) {
+      cachedResults = hit.data.results;
+      _clientCache.set(qs, cachedResults);
     }
 
-    const hit = store.entries[qs];
-    if (hit && hit.ts && (nowMs - hit.ts) < CACHE_TTL_MS && hit.data && Array.isArray(hit.data.results)) {
-      _clientCache.set(qs, hit.data.results);
-      renderData(hit.data.results);
-      return;
+    if (cachedResults) {
+      renderData(cachedResults);
+      setTopStatus('Checking for new files...', { spinning: true });
+    } else {
+      if (loader) loader.style.display = 'block';
+      setTopStatus('Searching...', { spinning: true });
     }
 
     try {
       const res = await fetch(`/api/v2/search?${qs}`, { signal: _abortCtrl.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const results = data.results || [];
       if (_clientCache.size > 40) _clientCache.clear();
@@ -610,9 +672,31 @@
         store.entries[qs] = { ts: Date.now(), data };
         writeStore(store);
       }
-      renderData(results);
+
+      if (cachedResults && container && results.length) {
+        const existingIds = new Set(cachedResults.map(r => String(r.record_id || r.id || '')));
+        const newItems = results.filter(r => !existingIds.has(String(r.record_id || r.id || '')));
+        if (newItems.length > 0) {
+          if (noResults) noResults.style.display = 'none';
+          const frag = document.createDocumentFragment();
+          newItems.forEach(item => frag.appendChild(createResultCard(item)));
+          container.insertBefore(frag, container.firstChild);
+          _results = [...newItems, ...cachedResults];
+          _rendered += newItems.length;
+          if (countEl) countEl.textContent = `${_results.length} result${_results.length !== 1 ? 's' : ''}`;
+        }
+      } else {
+        renderData(results);
+      }
+      setTopStatus('');
     } catch (err) {
-      if (err.name !== 'AbortError' && loader) loader.style.display = 'none';
+      if (err.name === 'AbortError') return;
+      if (loader) loader.style.display = 'none';
+      if (cachedResults) {
+        setTopStatus('Waiting for connection — showing cached results', { retry: true, isError: true });
+      } else {
+        setTopStatus('Waiting for connection — tap Retry to try again', { retry: true, isError: true });
+      }
     }
   }
 
@@ -628,16 +712,22 @@
     a.href = docUrl;
 
     const subj = file.subject || file.subject_name;
-    const code = file.subject_code || file.code || '';
-    const subjLabel = (subj && subj !== 'General') ? (code && !subj.includes(code) ? `${subj} (${code})` : subj) : code;
-    const docTitle = (file['file-name'] || file.title || '').trim() || subjLabel || 'Document';
-    const cat = (file.type || file.document_category || 'Paper').trim().replace(/s$/i, '');
-    const meta = [cat, subjLabel, file.college, file.year].filter(Boolean).join(' · ');
+    const subjAbbr = file.subject_abbr || '';
+    const code = (file.subject_code || file.code || '').split(/[,;|/]+/)[0].trim();
+    const subjShort = subjAbbr || (subj && subj !== 'General' ? subj : '');
+    const subjLabel = subjShort ? (code && !subjShort.includes(code) ? `${subjShort} (${code})` : subjShort) : code;
+    const colAbbr = file.college_abbr || file.college || '';
+    const docTitle = (file['file-name'] || file.title || '').trim() || subj || 'Document';
+    const cat = formatFileTypeLabel(file.type || file.document_category);
+    const author = (file.author && file.author !== 'Anonymous') ? `By ${file.author}` : '';
+    const uploadDate = formatUploadDate(file.date) || (file.year ? String(file.year) : '');
+    const meta = [cat, subjLabel, colAbbr, author, uploadDate].filter(Boolean).join(' · ');
     const isPaid = Boolean(file.is_paid && parseFloat(file.price) > 0);
     const isViewed = docId && getRecentIds().has(docId);
     const tags = extractDocTags(file);
+    const badgeTags = [cat, ...tags].filter((v, i, arr) => v && arr.indexOf(v) === i);
     const tagsHtml = (isViewed ? '<span class="sd-tag is-viewed">Viewed</span>' : '') +
-      tags.map(t => `<span class="sd-tag">${escapeHtml(t)}</span>`).join('');
+      badgeTags.map(t => `<span class="sd-tag">${escapeHtml(t)}</span>`).join('');
 
     a.innerHTML = `
       <div class="sd-result-main">
@@ -646,7 +736,7 @@
         ${tagsHtml ? `<div class="sd-tags">${tagsHtml}</div>` : ''}
       </div>
       <div class="sd-result-right">
-        <span class="${isPaid ? 'sd-price-paid' : 'sd-price-free'}">${isPaid ? `₹${parseFloat(file.price)}` : 'Free'}</span>
+        ${isPaid ? `<span class="sd-price-paid">₹${parseFloat(file.price)}</span>` : ''}
         <span class="sk-text-secondary" aria-hidden="true">›</span>
       </div>`;
 

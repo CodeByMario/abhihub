@@ -242,41 +242,24 @@ def label_store_room_paper():
                 except Exception:
                     pass
 
+        from methods.supabase_helper import format_document_title_and_filename
         if col_abbr == 'GHRCEG':
             col_abbr = 'GHRCE'
         if dept_abbr == 'ABA':
             dept_abbr = 'MBA'
 
-        if not subj_abbr and subject_name:
-            subj_abbr = make_acronym(subject_name)
-
-        # Standardize title: CollegeAbbr - DeptAbbr - SubjAbbr (SubjectCode) - Details
-        prefix_tags = [p for p in [col_abbr, dept_abbr, subj_abbr] if p]
-        header = " - ".join(prefix_tags)
-        if subj_code and subj_code not in header:
-            header = f"{header} ({subj_code})" if header else subj_code
-
-        cat_title = document_category.replace('_', ' ').title()
-        exam_title = exam_type.upper() if exam_type else ''
-        details_list = [p for p in [exam_title, cat_title, str(year)] if p]
-        details_str = " · ".join(details_list)
-
-        if not custom_title or custom_title.lower() == subject_name.lower():
-            final_title = f"{header} - {details_str}" if header else (details_str or subject_name)
-        elif header and not custom_title.startswith(col_abbr) and not custom_title.startswith(header) and header not in custom_title:
-            final_title = f"{header} - {custom_title}"
-        else:
-            final_title = custom_title or subject_name
-
-        final_title = final_title.replace('GHRCEG', 'GHRCE').replace('ABA', 'MBA')
-
-        # Standardize filename: CollegeAbbr_DeptAbbr_SubjAbbr_SubjCode_Exam_Category_Year.ext
-        fn_components = [p for p in [col_abbr, dept_abbr, subj_abbr, subj_code, exam_title, cat_title.replace(' ', ''), str(year)] if p]
-        if fn_components:
-            clean_filename = "_".join(re.sub(r'[^a-zA-Z0-9]', '', c) for c in fn_components) + f".{file_ext}"
-            clean_filename = clean_filename.replace('GHRCEG', 'GHRCE').replace('ABA', 'MBA')
-        else:
-            clean_filename = filename
+        final_title, clean_filename = format_document_title_and_filename(
+            subject_name=subject_name,
+            subject_code=subj_code,
+            col_abbr=col_abbr,
+            dept_abbr=dept_abbr,
+            category=document_category,
+            detail=exam_type.upper() if exam_type else '',
+            semester=str(semester or ''),
+            year=str(year or ''),
+            custom_title=custom_title,
+            orig_ext=f".{file_ext}",
+        )
 
         result = save_file_record(
             user_id=user_id or user_email.split('@')[0],
@@ -544,24 +527,20 @@ def edit_store_room_label():
 
         if col_abbr == 'GHRCEG':
             col_abbr = 'GHRCE'
+        from methods.supabase_helper import format_document_title_and_filename
         if dept_abbr == 'ABA':
             dept_abbr = 'MBA'
-
-        if not subj_abbr and subject_name:
-            subj_abbr = make_acronym(subject_name)
-
-        prefix_tags = [p for p in [col_abbr, dept_abbr, subj_abbr] if p]
-        header = " - ".join(prefix_tags)
-        if subj_code and subj_code not in header:
-            header = f"{header} ({subj_code})" if header else subj_code
-
-        cat_title = document_category.replace('_', ' ').title()
-        exam_title = exam_type.upper() if exam_type else ''
-        details_list = [p for p in [exam_title, cat_title, str(year) if year else ''] if p]
-        details_str = " · ".join(details_list)
-
-        final_title = custom_title or (f"{header} - {details_str}" if header else (details_str or subject_name or doc.get('title')))
-        final_title = final_title.replace('GHRCEG', 'GHRCE').replace('ABA', 'MBA')
+        final_title, _ = format_document_title_and_filename(
+            subject_name=subject_name,
+            subject_code=subj_code,
+            col_abbr=col_abbr,
+            dept_abbr=dept_abbr,
+            category=document_category,
+            detail=exam_type.upper() if exam_type else '',
+            semester=str(semester or ''),
+            year=str(year or ''),
+            custom_title=custom_title or doc.get('title') or '',
+        )
 
         import json
         desc_obj = {}

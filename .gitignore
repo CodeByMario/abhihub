@@ -55,11 +55,18 @@ trash/
 temp/
 dev/
 release/
+!release/
+release/*
+!release/build-production-artifact.py
+!release/production-manifest.json
 tools/
 tests/
 !tests/
 tests/*
 !tests/test_extension_licenses.py
+!tests/test_production_artifact.py
+!tests/test_api_rate_limiter.py
+!tests/test_api_rate_limit_middleware.py
 persona_tests/
 software-development/
 dist/
@@ -116,3 +123,5 @@ INTERNAL_LINKING_PLAN.md
 KEYWORD_MAPPING.md
 ORGANIC_CONVERSION_PLAN.md
 automation_test_report.md
+
+.anyindex

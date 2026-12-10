@@ -87,9 +87,9 @@ def send_upload_notification(user_id: str, user_email: str, file_name: str, subj
     try:
         from push_notifications import send_notification
         
-        title = "AbhiHub · Document Published"
+        title = "Your upload is live!"
         clean_name = str(file_name or 'study material')[:40]
-        body = f"Your {doc_type.lower() if doc_type else 'document'} '{clean_name}' is now live and accessible to students."
+        body = f"Great news — your {doc_type.lower() if doc_type else 'notes'} '{clean_name}' is ready for classmates to explore. See how it looks!"
         url = f"/resource/{file_id}" if file_id else "/dashboard"
         icon = "/static/images/android-chrome-192x192.png"
         tag = f"upload-{file_id}" if file_id else "upload-published"

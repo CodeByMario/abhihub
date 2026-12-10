@@ -1227,23 +1227,24 @@ def api_get_branches():
 
 @api_bp.route('/api/departments', methods=['GET'])
 def api_get_departments():
-    """Return departments for a college, or all departments if not filtered."""
+    """Return all unique departments (prioritizing college-linked ones if college_id is given, with no restriction)."""
     from cache_manager import get_cache
     from methods.supabase_helper import get_departments_by_college, get_all_branches
     cache = get_cache()
     college_id = request.args.get('college_id', '').strip()
-    if college_id:
-        result = get_departments_by_college(college_id)
-        return jsonify({'success': result.get('success', False), 'departments': result.get('data', [])}), 200
-    
+
     def fetch_all_depts():
         res = get_all_branches()
         return res.get('data', []) if res.get('success') else []
-    
-    if cache:
-        depts = cache.get_cached("departments:all", level=cache.L1, ttl=cache.LONG, fetcher=fetch_all_depts)
-        return jsonify({'success': True, 'departments': depts}), 200
-    return jsonify({'success': True, 'departments': fetch_all_depts()}), 200
+
+    depts = cache.get_cached("departments:all:v2", level=cache.L1, ttl=cache.LONG, fetcher=fetch_all_depts) if cache else fetch_all_depts()
+    if college_id and depts:
+        linked_res = get_departments_by_college(college_id)
+        linked_ids = {str(d.get('id')) for d in (linked_res.get('data') or []) if d.get('id')}
+        if linked_ids:
+            depts = sorted(depts, key=lambda d: 0 if str(d.get('id')) in linked_ids else 1)
+
+    return jsonify({'success': True, 'departments': depts}), 200
 
 
 @api_bp.route('/api/semesters', methods=['GET'])
@@ -1256,15 +1257,17 @@ def api_get_semesters():
 
 @api_bp.route('/api/subjects', methods=['GET'])
 def api_get_subjects():
-    """Return subjects for a department/college, or search through all subjects by keyword."""
+    """Return all unique subjects (no branch/college restriction) with merged subject codes."""
+    import difflib
+    import re
     from cache_manager import get_cache
+    from methods.supabase_helper import init_supabase, init_supabase_admin, dedupe_subjects
     cache = get_cache()
     department_id = request.args.get('department_id', '').strip()
     college_id = request.args.get('college_id', '').strip()
     semester = request.args.get('semester', type=int)
     query = request.args.get('q', '').strip()
 
-    from methods.supabase_helper import init_supabase, init_supabase_admin
     client = init_supabase() or init_supabase_admin()
     if not client:
         return jsonify({'success': False, 'subjects': []}), 200
@@ -1279,7 +1282,6 @@ def api_get_subjects():
             pass
 
     def _enrich(subjs):
-        import re
         for s in (subjs or []):
             if isinstance(s, dict):
                 nl = (s.get('name') or '').lower()
@@ -1290,135 +1292,93 @@ def api_get_subjects():
                     s.setdefault('college_abbr', col_abbr)
         return subjs
 
-    if query:
-        cache_key = f"subjects_search:{query.lower()}:{college_id or 'all'}:{department_id or 'all'}:{semester or 0}"
-        def search_fetcher():
-            import difflib
-            import re
-            from methods.search_api import DEFAULT_SUBJECT_ALIASES
-            clean_q = query.strip()
-            q_lower = clean_q.lower()
-            search_terms = [clean_q]
-            if q_lower in DEFAULT_SUBJECT_ALIASES:
-                search_terms.extend(DEFAULT_SUBJECT_ALIASES[q_lower])
-            filter_clauses = [f"name.ilike.%{t}%" for t in search_terms] + [f"subject_code.ilike.%{clean_q}%"]
-            or_filter = ",".join(filter_clauses)
-            try:
-                # 1. Search in current department across all semesters
-                q = client.table("subjects").select("id, name, subject_code, semester, department_id")
-                if department_id:
-                    q = q.eq("department_id", department_id)
-                elif college_id:
-                    cd_res = client.table("college_departments").select("department_id").eq("college_id", college_id).execute()
-                    c_depts = [r['department_id'] for r in (cd_res.data or []) if r.get('department_id')]
-                    if c_depts:
-                        q = q.in_("department_id", c_depts)
-                res = q.or_(or_filter).order("name").limit(60).execute()
-                results = res.data or []
-
-                # 2. If not found in current department/college, search globally across all departments
-                if not results and (department_id or college_id):
-                    res_global = client.table("subjects").select("id, name, subject_code, semester, department_id").or_(or_filter).order("name").limit(60).execute()
-                    results = res_global.data or []
-
-                # 3. Acronym & typo-tolerant fuzzy matching (e.g. 'dsa' -> 'Data Structures and Algorithms', 'opreating' -> 'Operating System')
-                if not results:
-                    base_q = client.table("subjects").select("id, name, subject_code, semester, department_id")
-                    if department_id:
-                        pool = base_q.eq("department_id", department_id).execute().data or []
-                        if not pool:
-                            pool = client.table("subjects").select("id, name, subject_code, semester, department_id").limit(200).execute().data or []
-                    else:
-                        pool = base_q.limit(200).execute().data or []
-
-                    stops = {'and', 'of', 'the', 'in', 'for', 'to', 'with', 'on', 'at', 'a', 'an', '&'}
-                    for s in pool:
-                        s_name = (s.get('name') or '').lower()
-                        words = re.sub(r'[^a-zA-Z0-9\s]', ' ', s_name).split()
-                        acr = ''.join(w[0] for w in words if w not in stops)
-                        acr_all = ''.join(w[0] for w in words)
-                        if q_lower in (acr, acr_all) or acr == q_lower:
-                            results.append(s)
-
-                    if not results:
-                        pool_names = {s['name'].lower(): s for s in pool if s.get('name')}
-                        close = difflib.get_close_matches(clean_q.lower(), list(pool_names.keys()), n=5, cutoff=0.55)
-                        results = [pool_names[c] for c in close if c in pool_names]
-
-                return results
-            except Exception:
-                return []
-
-        subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.SHORT, fetcher=search_fetcher) if cache else search_fetcher()
-        return jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
-
-    if not department_id:
-        if college_id:
-            cache_key = f"subjects:college:{college_id}:{semester or 0}"
-            def fetch_college_subjects():
-                try:
-                    cd_res = client.table("college_departments").select("department_id").eq("college_id", college_id).execute()
-                    c_depts = [r['department_id'] for r in (cd_res.data or []) if r.get('department_id')]
-                    if not c_depts:
-                        return []
-                    res = client.table("subjects").select("id, name, subject_code, semester, department_id").in_("department_id", c_depts).order("name").limit(300).execute()
-                    subjs = res.data or []
-                    if semester and subjs:
-                        s_int = int(semester)
-                        def _matches_sem(s):
-                            v = s.get('semester')
-                            return (s_int in v) if isinstance(v, list) else (v == s_int)
-                        subjs.sort(key=lambda s: 0 if _matches_sem(s) else 1)
-                    return subjs
-                except Exception:
-                    return []
-            subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_college_subjects) if cache else fetch_college_subjects()
-            return jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
-
-        cache_key = "subjects:all_popular"
-        def fetch_all():
-            try:
-                res = client.table("subjects").select("id, name, subject_code, semester, department_id").order("name").limit(200).execute()
-                return res.data or []
-            except Exception:
-                return []
-        subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_all) if cache else fetch_all()
-        return jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
-
-    cache_key = f"subjects:{department_id}:{semester or 0}"
-    def fetch_subjects():
+    def fetch_all_unique():
         try:
-            # Fetch all subjects for the department so no semester is excluded
-            res = client.table("subjects").select("id, name, subject_code, semester, department_id").eq("department_id", department_id).order("name").execute()
-            subjs = res.data or []
-            if semester and subjs:
-                # Prioritize currently selected semester first
-                s_int = int(semester)
-                def _matches_sem(s):
-                    v = s.get('semester')
-                    return (s_int in v) if isinstance(v, list) else (v == s_int)
-                subjs.sort(key=lambda s: 0 if _matches_sem(s) else 1)
-            return subjs
+            rows = []
+            offset = 0
+            chunk = 1000
+            while True:
+                res = client.table("subjects").select("id, name, subject_code, semester, department_id").order("name").range(offset, offset + chunk - 1).execute()
+                batch = res.data or []
+                rows.extend(batch)
+                if len(batch) < chunk:
+                    break
+                offset += chunk
+            return dedupe_subjects(rows)
         except Exception:
             return []
 
+    all_subjects = cache.get_cached("subjects:all_unique:v2", level=cache.L1, ttl=cache.LONG, fetcher=fetch_all_unique) if cache else fetch_all_unique()
+
+    if query:
+        clean_q = query.strip()
+        q_lower = clean_q.lower()
+        from methods.search_api import DEFAULT_SUBJECT_ALIASES
+        search_terms = [q_lower] + [t.lower() for t in DEFAULT_SUBJECT_ALIASES.get(q_lower, [])]
+        stops = {'and', 'of', 'the', 'in', 'for', 'to', 'with', 'on', 'at', 'a', 'an', '&'}
+
+        results = []
+        for s in all_subjects:
+            s_name = (s.get('name') or '').lower()
+            codes = [c.lower() for c in (s.get('subject_codes') or [])]
+            code_str = (s.get('subject_code') or '').lower()
+            if any(t in s_name for t in search_terms) or any(q_lower in c for c in codes) or q_lower in code_str:
+                results.append(s)
+
+        if not results:
+            for s in all_subjects:
+                s_name = (s.get('name') or '').lower()
+                words = re.sub(r'[^a-zA-Z0-9\s]', ' ', s_name).split()
+                acr = ''.join(w[0] for w in words if w not in stops)
+                acr_all = ''.join(w[0] for w in words)
+                if q_lower in (acr, acr_all) or acr == q_lower:
+                    results.append(s)
+
+        if not results:
+            pool_names = {s['name'].lower(): s for s in all_subjects if s.get('name')}
+            close = difflib.get_close_matches(q_lower, list(pool_names.keys()), n=8, cutoff=0.5)
+            results = [pool_names[c] for c in close if c in pool_names]
+
+        return jsonify({'success': True, 'subjects': _enrich(results[:80])}), 200
+
+    # Prioritize matching department/semester first, but NEVER restrict or hide other branches' subjects
+    ordered = list(all_subjects)
+    if department_id or semester:
+        s_int = int(semester) if semester else None
+        def _sort_key(s):
+            dept_match = 0 if (department_id and (department_id == str(s.get('department_id') or '') or department_id in (s.get('department_ids') or []))) else 1
+            if s_int:
+                sems = s.get('semesters') or ([s.get('semester')] if s.get('semester') else [])
+                sem_match = 0 if any((s_int in sv if isinstance(sv, list) else sv == s_int) for sv in sems) else 1
+            else:
+                sem_match = 0
+            return (dept_match, sem_match, (s.get('name') or '').lower())
+        ordered.sort(key=_sort_key)
+
+    response = jsonify({'success': True, 'subjects': _enrich(ordered)}), 200
     if cache:
-        subjects = cache.get_cached(cache_key, level=cache.L1, ttl=cache.LONG, fetcher=fetch_subjects)
-        response = jsonify({'success': True, 'subjects': _enrich(subjects)}), 200
-        cache.set_cache_headers(response[0], max_age=cache.LONG, stale_while_revalidate=True, stale_if_error=86400)
-        return response
-    return jsonify({'success': True, 'subjects': _enrich(fetch_subjects())}), 200
+        cache.set_cache_headers(response[0], max_age=cache.SHORT, stale_while_revalidate=True, stale_if_error=86400)
+    return response
 
 
 @api_bp.route('/api/subjects', methods=['POST'])
 @auth_required
 def api_add_subject(user_data=None):
     import re
+    from cache_manager import get_cache
+    from methods.supabase_helper import is_degree_only_name, norm_taxonomy_name, merge_taxonomy_codes, parse_taxonomy_codes
     data = request.get_json() or {}
     name = (data.get('name') or '').strip()
-    code = (data.get('subject_code') or '').strip()
-    dept_id = (data.get('department_id') or '').strip()
+    raw_codes = data.get('subject_codes') or data.get('subject_code') or ''
+    merged_code = merge_taxonomy_codes(raw_codes)
+    dept_id = (data.get('department_id') or '').strip() or None
     semester_input = data.get('semester') or data.get('semesters')
+
+    if not name:
+        return jsonify({'success': False, 'message': 'Subject name is required'}), 400
+    if is_degree_only_name(name):
+        return jsonify({'success': False, 'message': 'Degree names (e.g. B.Tech, M.Tech, B.Sc) belong in the Degree field, not Subject'}), 400
+
     sem_list = []
     if isinstance(semester_input, list):
         for s in semester_input:
@@ -1431,9 +1391,24 @@ def api_add_subject(user_data=None):
 
     client = init_supabase()
     try:
+        # Enforce unique subject by normalized name; merge additional subject codes onto existing subject
+        norm_target = norm_taxonomy_name(name)
+        existing_rows = client.table('subjects').select('id, name, subject_code, department_id, semester').ilike('name', name).execute().data or []
+        matched = next((r for r in existing_rows if norm_taxonomy_name(r.get('name')) == norm_target), None)
+        if matched:
+            updated_code = merge_taxonomy_codes(matched.get('subject_code'), merged_code)
+            if updated_code != (matched.get('subject_code') or ''):
+                client.table('subjects').update({'subject_code': updated_code or None}).eq('id', matched['id']).execute()
+                matched['subject_code'] = updated_code
+            matched['subject_codes'] = parse_taxonomy_codes(matched.get('subject_code'))
+            cache = get_cache()
+            if cache:
+                cache.delete("subjects:all_unique:v2")
+            return jsonify({'success': True, 'subject': matched, 'merged': True}), 200
+
         insert_data = {
             'name': name,
-            'subject_code': code or None,
+            'subject_code': merged_code or None,
             'department_id': dept_id
         }
         if sem_list:
@@ -1441,6 +1416,8 @@ def api_add_subject(user_data=None):
             
         res = client.table('subjects').insert(insert_data).execute()
         subj = res.data[0] if res.data else {}
+        if subj:
+            subj['subject_codes'] = parse_taxonomy_codes(subj.get('subject_code'))
         
         if subj and name:
             words = [w for w in re.split(r'\W+', name) if w and w.lower() not in ['and', 'of', 'the', '&']]
@@ -1454,7 +1431,10 @@ def api_add_subject(user_data=None):
                     }).execute()
                 except Exception:
                     pass
-                    
+
+        cache = get_cache()
+        if cache:
+            cache.delete("subjects:all_unique:v2")
         return jsonify({'success': True, 'subject': subj}), 200
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 400
@@ -1463,17 +1443,43 @@ def api_add_subject(user_data=None):
 @api_bp.route('/api/colleges', methods=['POST'])
 @auth_required
 def api_add_college(user_data=None):
+    from cache_manager import get_cache
+    from methods.supabase_helper import norm_taxonomy_name, merge_taxonomy_codes, parse_taxonomy_codes, _cache
     data = request.get_json() or {}
     name = (data.get('name') or '').strip()
-    abbr = (data.get('abbreviation') or '').strip()
+    raw_abbr = data.get('college_codes') or data.get('abbreviation') or data.get('short_name') or ''
+    merged_abbr = merge_taxonomy_codes(raw_abbr)
     if not name:
         return jsonify({'success': False, 'message': 'College name required'}), 400
     if len(name) > 200:
         return jsonify({'success': False, 'message': 'College name too long (max 200 chars)'}), 400
     client = init_supabase()
     try:
-        res = client.table('colleges').insert({'name': name, 'abbreviation': abbr or None}).execute()
+        norm_target = norm_taxonomy_name(name)
+        existing_rows = client.table('colleges').select('id, name, abbreviation').ilike('name', name).execute().data or []
+        matched = next((r for r in existing_rows if norm_taxonomy_name(r.get('name')) == norm_target), None)
+        if matched:
+            updated_abbr = merge_taxonomy_codes(matched.get('abbreviation'), merged_abbr)
+            if updated_abbr != (matched.get('abbreviation') or ''):
+                client.table('colleges').update({'abbreviation': updated_abbr or None}).eq('id', matched['id']).execute()
+                matched['abbreviation'] = updated_abbr
+            matched['short_name'] = matched.get('abbreviation')
+            matched['college_codes'] = parse_taxonomy_codes(matched.get('abbreviation'))
+            _cache.pop('all_colleges', None)
+            cache = get_cache()
+            if cache:
+                cache.delete('dropdowns:colleges:v2')
+            return jsonify({'success': True, 'college': matched, 'merged': True}), 200
+
+        res = client.table('colleges').insert({'name': name, 'abbreviation': merged_abbr or None}).execute()
         college = res.data[0] if res.data else {}
+        if college:
+            college['short_name'] = college.get('abbreviation')
+            college['college_codes'] = parse_taxonomy_codes(college.get('abbreviation'))
+        _cache.pop('all_colleges', None)
+        cache = get_cache()
+        if cache:
+            cache.delete('dropdowns:colleges:v2')
         return jsonify({'success': True, 'college': college}), 200
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 400
@@ -1482,23 +1488,40 @@ def api_add_college(user_data=None):
 @api_bp.route('/api/departments', methods=['POST'])
 @auth_required
 def api_add_department(user_data=None):
+    from cache_manager import get_cache
+    from methods.supabase_helper import is_degree_only_name, norm_taxonomy_name, _cache
     data = request.get_json() or {}
     name = (data.get('name') or '').strip()
     abbr = (data.get('abbreviation') or '').strip()
     college_id = (data.get('college_id') or '').strip()
     if not name:
         return jsonify({'success': False, 'message': 'Department name required'}), 400
+    if is_degree_only_name(name):
+        return jsonify({'success': False, 'message': 'Degree names (e.g. B.Tech, M.Tech, B.Sc) belong in the Degree field, not Department'}), 400
     if len(name) > 120 or len(abbr) > 20:
         return jsonify({'success': False, 'message': 'Name too long (max 120) or abbreviation too long (max 20)'}), 400
     client = init_supabase()
     try:
+        norm_target = norm_taxonomy_name(name)
+        existing_rows = client.table('departments').select('id, name, abbreviation').ilike('name', name).execute().data or []
+        matched = next((r for r in existing_rows if norm_taxonomy_name(r.get('name')) == norm_target), None)
+        if matched:
+            return jsonify({'success': True, 'department': matched, 'merged': True}), 200
+
         res = client.table('departments').insert({'name': name, 'abbreviation': abbr or None}).execute()
         dept = res.data[0] if res.data else {}
         dept_id = dept.get('id')
         if dept_id and college_id:
-            client.table('college_departments').insert(
-                {'college_id': college_id, 'department_id': dept_id}
-            ).execute()
+            try:
+                client.table('college_departments').insert(
+                    {'college_id': college_id, 'department_id': dept_id}
+                ).execute()
+            except Exception:
+                pass
+        _cache.pop('all_branches', None)
+        cache = get_cache()
+        if cache:
+            cache.delete('departments:all:v2')
         return jsonify({'success': True, 'department': dept}), 200
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 400
@@ -1594,32 +1617,27 @@ def api_save_document():
         if not public_id or not secure_url:
             return jsonify({'success': False, 'message': 'Missing Cloudinary metadata'}), 400
         
-        # Build standardized title
-        import re
-        from methods.supabase_helper import make_acronym
-        col_abbr = ''
-        dept_abbr = ''
-        subj_abbr = ''
-        
-        if college_id:
-            col_abbr = college_id[:4].upper() if len(college_id) > 4 else college_id.upper()
-        if branch_id:
-            dept_abbr = branch_id[:4].upper() if len(branch_id) > 4 else branch_id.upper()
-        if subject:
-            subj_abbr = make_acronym(subject)
-        
-        prefix_tags = [p for p in [col_abbr, dept_abbr, subj_abbr] if p]
-        header = " - ".join(prefix_tags)
-        if not title:
-            cat_title = document_type.replace('_', ' ').title()
-            title = f"{header} - {cat_title} {year}" if header else f"{cat_title} {year}"
+        # Build standardized title & filename
+        import os
+        from methods.supabase_helper import format_document_title_and_filename
+        ext = os.path.splitext(original_filename or '')[1] or '.pdf'
+        title, clean_file_name = format_document_title_and_filename(
+            subject_name=subject,
+            subject_code=subject_code,
+            category=document_type,
+            detail=exam_type,
+            semester=str(semester or ''),
+            year=str(year or ''),
+            custom_title=title,
+            orig_ext=ext,
+        )
         
         # Save the record
         from methods.supabase_helper import save_file_record
         result = save_file_record(
             user_id=user_id,
             user_email=user_email,
-            file_name=original_filename or (public_id.split('/')[-1].split('.')[0] if '/' in public_id else public_id),
+            file_name=clean_file_name,
             file_url=secure_url,
             file_type=file_type,
             file_size=file_size,
@@ -3303,48 +3321,58 @@ def api_contact():
 
     turnstile_token = data.get('turnstile_token', '')
     turnstile_secret = os.environ.get('TURNSTILE_SECRET', '')
-    if not turnstile_secret:
-        logging.warning('[Turnstile] TURNSTILE_SECRET not set')
-        return jsonify({'success': False, 'error': 'Server misconfiguration'}), 500
-    try:
-        client_ip = request.headers.get('X-Forwarded-For', request.remote_addr) or ''
-        ts_resp = requests.post(
-            'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-            data={'secret': turnstile_secret, 'response': turnstile_token, 'remoteip': client_ip},
-            timeout=5
-        )
-        ts_resp.raise_for_status()
-        ts_result = ts_resp.json()
-    except Exception as e:
-        logging.warning(f'[Turnstile] siteverify error: {e}')
-        return jsonify({'success': False, 'error': 'Security check failed'}), 403
+    turnstile_sitekey = os.environ.get('TURNSTILE_SITEKEY', '')
+    if turnstile_secret and turnstile_sitekey:
+        if not turnstile_token:
+            return jsonify({'success': False, 'error': 'Please complete the security check'}), 403
+        try:
+            client_ip = request.headers.get('X-Forwarded-For', request.remote_addr) or ''
+            ts_resp = requests.post(
+                'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+                data={'secret': turnstile_secret, 'response': turnstile_token, 'remoteip': client_ip},
+                timeout=5
+            )
+            ts_resp.raise_for_status()
+            ts_result = ts_resp.json()
+        except Exception as e:
+            logging.warning(f'[Turnstile] siteverify error: {e}')
+            return jsonify({'success': False, 'error': 'Security check failed'}), 403
 
-    if not ts_result.get('success'):
-        return jsonify({'success': False, 'error': 'Security check failed'}), 403
+        if not ts_result.get('success'):
+            return jsonify({'success': False, 'error': 'Security check failed'}), 403
 
     name = (data.get('name') or '').strip()[:100]
+    contact_val = (data.get('contact') or '').strip()[:200]
     email = (data.get('email') or '').strip()[:200]
     phone = (data.get('phone') or '').strip()[:30]
+    if contact_val:
+        if '@' in contact_val and not email:
+            email = contact_val
+        elif not phone:
+            phone = contact_val[:30]
     organization = (data.get('organization') or '').strip()[:150]
     plan = (data.get('plan') or '').strip()[:100]
     meeting_time = (data.get('meeting_time') or '').strip()[:60]
     meeting_mode = (data.get('meeting_mode') or '').strip()[:40]
-    subject = (data.get('subject') or plan or 'Plan Enquiry').strip()[:200]
+    subject = (data.get('subject') or plan or 'General Inquiry').strip()[:200]
     message = (data.get('message') or '').strip()[:5000]
 
-    if not name or not email or not message or '@' not in email or '.' not in email.split('@')[-1]:
-        return jsonify({'success': False, 'error': 'Invalid or missing fields'}), 400
+    has_contact = bool((email and '@' in email and '.' in email.split('@')[-1]) or (phone and len(phone) >= 6))
+    if not name or not has_contact or not message:
+        return jsonify({'success': False, 'error': 'Please provide your name, email or phone, and message.'}), 400
 
     msg = {
         'name': name,
         'email': email,
         'phone': phone,
+        'contact': contact_val or email or phone,
         'organization': organization,
         'plan': plan,
         'meeting_time': meeting_time,
         'meeting_mode': meeting_mode,
         'subject': subject,
         'message': message,
+        'status': 'new',
         'timestamp': datetime.now().isoformat()
     }
     os.makedirs('data', exist_ok=True)
@@ -3363,9 +3391,9 @@ def api_contact():
         if admin_emails:
             send_notification_to_users(
                 admin_emails,
-                title=f"New Enquiry: {plan or subject}",
-                body=f"{name} ({organization or email})" + (f" · Meet: {meeting_time}" if meeting_time else ""),
-                url="/admin/notifications"
+                title=f"New Inquiry: {plan or subject}",
+                body=f"{name} ({email or phone})",
+                url="/admin/reports?tab=inquiries"
             )
     except Exception:
         pass
@@ -3941,40 +3969,21 @@ def api_chat_upload_file():
             except Exception:
                 pass
 
-    if not subj_abbr and subject_val:
-        subj_abbr = make_acronym(subject_val)
-
+    from methods.supabase_helper import format_document_title_and_filename
     unit_val = (request.form.get('unit') or '').strip()
-    unit_clean = re.sub(r'[^a-zA-Z0-9]', '', unit_val) or 'Full'
-    cat_title = cat_clean.capitalize()
-
-    # Form descriptive title: CollegeAbbr - DeptAbbr - SubjAbbr (SubjectCode) - Topic/Unit/Category
-    prefix_tags = [p for p in [col_abbr, dept_abbr, subj_abbr] if p]
-    header = " - ".join(prefix_tags)
-    if subj_code and subj_code not in header:
-        header = f"{header} ({subj_code})" if header else subj_code
-
-    custom_topic = ''
-    if title_raw and title_raw.lower() != subject_val.lower() and not title_raw.startswith(header):
-        custom_topic = title_raw
-
-    desc_parts = []
-    if custom_topic:
-        desc_parts.append(custom_topic)
-    if unit_val and unit_val.lower() not in (custom_topic.lower() if custom_topic else ''):
-        desc_parts.append(unit_val)
-    desc_parts.append(cat_title)
-    if year_val:
-        desc_parts.append(year_val)
-
-    descriptive_title = f"{header} - {' · '.join(desc_parts)}" if header else " · ".join(desc_parts)
-
-    # Form descriptive filename: CollegeAbbr_DeptAbbr_SubjAbbr_SubjCode_Unit_Category_Year.ext
     ext = os.path.splitext(orig_name)[1] or '.pdf'
-    fn_components = [p for p in [col_abbr, dept_abbr, subj_abbr, subj_code, unit_clean, cat_title, year_val] if p]
-    if not fn_components:
-        fn_components = [os.path.splitext(orig_name)[0] or 'study_material']
-    descriptive_filename = "_".join(re.sub(r'[^a-zA-Z0-9]', '', c) for c in fn_components) + ext
+    descriptive_title, descriptive_filename = format_document_title_and_filename(
+        subject_name=subject_val,
+        subject_code=subj_code,
+        col_abbr=col_abbr,
+        dept_abbr=dept_abbr,
+        category=cat_clean,
+        detail=unit_val,
+        semester=str(semester_val or ''),
+        year=str(year_val or ''),
+        custom_title=title_raw,
+        orig_ext=ext,
+    )
 
     safe_name = f"chat_{int(time.time())}_{_get_uid()[:8]}_{descriptive_filename}"
     upload_dir = os.path.join(current_app.static_folder or 'static', 'uploads', 'chat')

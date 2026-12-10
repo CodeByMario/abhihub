@@ -1648,8 +1648,8 @@ def upload():
                     client_sb.table('notifications').insert({
                         'user_id': user_id,
                         'type': 'upload_flagged_for_admin',
-                        'title': f"Upload needs verification: {original_filename[:35]}",
-                        'message': f"Uploaded file ({upload_result.get('secure_url')}) flagged: {err_detail}. Admin review to keep or delete.",
+                        'title': f"Quick check on your upload: {original_filename[:35]}",
+                        'message': "Your file is saved and queued for a quick quality check. We'll let you know as soon as it's live!",
                         'is_read': False
                     }).execute()
 

@@ -142,30 +142,35 @@ def leaderboard():
     user_uid = (user_info.get('uid') or user_info.get('id')) if isinstance(user_info, dict) else None
     principal = str(user_uid or (user_info.get('email') if isinstance(user_info, dict) else None) or request.remote_addr or 'anon').strip().lower()
     kind = 'user' if user_uid else 'ip'
+    identity_label = (
+        str(user_info.get('email') or user_uid).strip()
+        if user_uid and isinstance(user_info, dict)
+        else principal
+    )
     max_reqs = 120 if user_uid else 60
 
-    try:
-        from methods.api_rate_limiter import check_api_rate_limit
-        allowed, retry_after = check_api_rate_limit(
-            f"leaderboard_{kind}",
-            principal,
-            max_requests=max_reqs,
-            window_seconds=60
-        )
-        if not allowed:
-            if request.headers.get('Accept') == 'application/json' or request.args.get('format') == 'json':
-                return jsonify({
-                    'success': False,
-                    'message': 'Rate limit exceeded. Please wait a moment and try again.',
-                    'retry_after': retry_after
-                }), 429, {'Retry-After': str(retry_after)}
-            from app import _render_unified_error
-            body, code = _render_unified_error(429, "Too Many Requests", f"Please wait {retry_after} seconds before refreshing the leaderboard.")
-            resp = make_response(body, code)
-            resp.headers['Retry-After'] = str(retry_after)
-            return resp
-    except Exception:
-        pass  # Fail open if rate limiter encounters transient error
+    from methods.api_rate_limiter import check_api_rate_limit
+    allowed, retry_after = check_api_rate_limit(
+        f"leaderboard_{kind}",
+        principal,
+        max_requests=max_reqs,
+        window_seconds=60,
+        scope='Leaderboard',
+        identity_label=identity_label,
+    )
+
+    if not allowed:
+        if request.headers.get('Accept') == 'application/json' or request.args.get('format') == 'json':
+            return jsonify({
+                'success': False,
+                'message': 'Rate limit exceeded. Please wait a moment and try again.',
+                'retry_after': retry_after
+            }), 429, {'Retry-After': str(retry_after)}
+        from app import _render_unified_error
+        body, code = _render_unified_error(429, "Too Many Requests", f"Please wait {retry_after} seconds before refreshing the leaderboard.")
+        resp = make_response(body, code)
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp
 
     # 2. Multi-Level Caching (L1/L2)
     college_id = request.args.get('college_id')
@@ -1683,69 +1688,83 @@ def api_save_document_recommendations(doc_id):
 
 @library_bp.route('/api/documents/<doc_id>/suggest-meta', methods=['POST'])
 def api_suggest_document_metadata(doc_id):
-    """Crowdsource missing document metadata; auto-updates Supabase once >= 4 users agree."""
-    import os
-    from collections import Counter
+    """Update missing document metadata fields (semester, type, subtype, year, subject) when a viewer helps complete them."""
     data = request.get_json(silent=True) or {}
-    allowed = ('subject', 'exam_type', 'year', 'semester')
+    allowed = ('subject', 'document_category', 'type', 'exam_type', 'subtype', 'unit', 'year', 'semester')
     submitted = {k: str(data.get(k) or '').strip()[:100] for k in allowed if str(data.get(k) or '').strip()}
     if not submitted:
         return jsonify({'success': False, 'message': 'Provide at least one field.'}), 400
 
-    voter = str((session.get('user') or {}).get('uid') or request.remote_addr or 'anon')
-    votes_path = os.path.join('data', 'metadata_votes.json')
-    try:
-        store = json.load(open(votes_path, 'r', encoding='utf-8')) if os.path.exists(votes_path) else {}
-    except Exception:
-        store = {}
+    # Normalize aliases: type -> document_category, subtype -> exam_type
+    if 'type' in submitted and 'document_category' not in submitted:
+        submitted['document_category'] = submitted.pop('type')
+    if 'subtype' in submitted and 'exam_type' not in submitted:
+        submitted['exam_type'] = submitted.pop('subtype')
 
-    doc_votes = store.setdefault(str(doc_id), {})
-    counts = {}
-    winners = {}
-    for field, val in submitted.items():
-        field_votes = doc_votes.setdefault(field, {})
-        field_votes[voter] = val
-        tallies = Counter(v.lower() for v in field_votes.values())
-        best_norm, best_cnt = tallies.most_common(1)[0]
-        counts[field] = best_cnt
-        if best_cnt >= 4:
-            winners[field] = next(v for v in field_votes.values() if v.lower() == best_norm)
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'message': 'Database unavailable.'}), 500
 
-    os.makedirs('data', exist_ok=True)
-    with open(votes_path, 'w', encoding='utf-8') as f:
-        json.dump(store, f)
+    def _apply_meta_bg():
+        try:
+            res = client.table('documents').select('id, document_category, exam_type, description').eq('id', doc_id).limit(1).execute()
+            if not res.data:
+                return
+            row = res.data[0]
+            raw_d = row.get('description')
+            try:
+                desc = json.loads(raw_d) if isinstance(raw_d, str) and raw_d.strip().startswith('{') else (dict(raw_d) if isinstance(raw_d, dict) else {})
+            except Exception:
+                desc = {}
 
-    updated_fields = []
-    if winners:
-        client = init_supabase()
-        if client:
-            res = client.table('documents').select('id, title, description, exam_type').eq('id', doc_id).limit(1).execute()
-            if res.data:
-                row = res.data[0]
-                raw_d = row.get('description')
-                try:
-                    desc = json.loads(raw_d) if isinstance(raw_d, str) and raw_d.strip().startswith('{') else (dict(raw_d) if isinstance(raw_d, dict) else {})
-                except Exception:
-                    desc = {}
-                patch = {}
-                if 'subject' in winners:
-                    desc['subject'] = winners['subject']
-                    updated_fields.append('subject')
-                if 'year' in winners:
-                    desc['year'] = winners['year']
-                    updated_fields.append('year')
-                if 'semester' in winners:
-                    desc['semester'] = winners['semester']
-                    updated_fields.append('semester')
-                if 'exam_type' in winners:
-                    patch['exam_type'] = winners['exam_type']
+            patch = {}
+            updated_fields = []
+            valid_cats = {'notes', 'papers', 'practical', 'syllabus', 'question_bank', 'assignment', 'other'}
+
+            if 'document_category' in submitted:
+                cat_val = submitted['document_category'].lower()
+                if cat_val == 'pyq':
+                    cat_val = 'papers'
+                cur_cat = (row.get('document_category') or '').strip().lower()
+                if cat_val in valid_cats and (not cur_cat or cur_cat == 'other'):
+                    patch['document_category'] = cat_val
+                    updated_fields.append('document_category')
+
+            if 'exam_type' in submitted:
+                cur_exam = (row.get('exam_type') or '').strip()
+                cur_unit = str(desc.get('unit') or '').strip()
+                if not cur_exam and not cur_unit:
+                    val = submitted['exam_type']
+                    if any(k in val.lower() for k in ('unit', 'all units', 'exp', 'practical')):
+                        desc['unit'] = val
+                    else:
+                        patch['exam_type'] = val
+                        desc['exam_type'] = val
                     updated_fields.append('exam_type')
+
+            if 'unit' in submitted and not str(desc.get('unit') or '').strip():
+                desc['unit'] = submitted['unit']
+                updated_fields.append('unit')
+
+            if 'semester' in submitted and not str(desc.get('semester') or '').strip():
+                sem_digits = ''.join(ch for ch in submitted['semester'] if ch.isdigit())
+                if sem_digits and 1 <= int(sem_digits) <= 8:
+                    desc['semester'] = int(sem_digits)
+                    updated_fields.append('semester')
+
+            if 'year' in submitted and not str(desc.get('year') or '').strip():
+                yr_digits = ''.join(ch for ch in submitted['year'] if ch.isdigit())
+                if len(yr_digits) == 4:
+                    desc['year'] = yr_digits
+                    updated_fields.append('year')
+
+            if 'subject' in submitted and not str(desc.get('subject') or '').strip():
+                desc['subject'] = submitted['subject']
+                updated_fields.append('subject')
+
+            if updated_fields:
                 patch['description'] = json.dumps(desc)
                 client.table('documents').update(patch).eq('id', doc_id).execute()
-                for field in updated_fields:
-                    doc_votes.pop(field, None)
-                with open(votes_path, 'w', encoding='utf-8') as f:
-                    json.dump(store, f)
                 try:
                     import app
                     c = getattr(app, 'cache', None)
@@ -1753,5 +1772,14 @@ def api_suggest_document_metadata(doc_id):
                         c.invalidate(f"doc_rich:{doc_id}")
                 except Exception:
                     pass
+                try:
+                    from methods.search_api import _DOCUMENTS_CACHE
+                    _DOCUMENTS_CACHE['ts'] = 0
+                except Exception:
+                    pass
+        except Exception as e:
+            logging.warning(f"[SuggestMetaBG] Failed for {doc_id}: {e}")
 
-    return jsonify({'success': True, 'counts': counts, 'threshold': 4, 'updated_fields': updated_fields})
+    import threading
+    threading.Thread(target=_apply_meta_bg, daemon=True).start()
+    return jsonify({'success': True, 'queued': True, 'submitted_fields': list(submitted.keys())}), 202

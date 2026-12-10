@@ -8,6 +8,8 @@ import json
 import time
 import logging
 import re
+import tempfile
+import uuid
 from datetime import datetime, timezone
 
 from flask import (
@@ -39,17 +41,53 @@ from methods.supabase_helper import (
 admin_bp = Blueprint('admin', __name__)
 
 CONTACT_FILE = os.path.join('data', 'contact_messages.json')
+CONTACT_INQUIRY_LABELS = {'unlabeled', 'client', 'lead', 'potential_lead', 'flagged'}
 
 
 def _load_contact_messages():
-    """Load contact messages from JSON file, swallowing exceptions."""
+    """Load contact messages from the local JSON file."""
     if not os.path.exists(CONTACT_FILE):
         return []
+    with open(CONTACT_FILE, 'r', encoding='utf-8') as f:
+        messages = json.load(f)
+    if not isinstance(messages, list) or any(not isinstance(message, dict) for message in messages):
+        raise ValueError('Contact messages must be a list of objects')
+    return messages
+
+
+def _ensure_contact_message_ids(messages):
+    seen_ids = set()
+    changed = False
+    for message in messages:
+        message_id = message.get('id')
+        if not isinstance(message_id, str) or not message_id.strip() or message_id in seen_ids:
+            message_id = uuid.uuid4().hex
+            message['id'] = message_id
+            changed = True
+        seen_ids.add(message_id)
+    return changed
+
+
+def _save_contact_messages(messages):
+    os.makedirs(os.path.dirname(CONTACT_FILE) or '.', exist_ok=True)
+    temp_path = None
     try:
-        with open(CONTACT_FILE, 'r') as f:
-            return json.load(f)
-    except Exception:
-        return []
+        with tempfile.NamedTemporaryFile(
+            mode='w',
+            encoding='utf-8',
+            dir=os.path.dirname(CONTACT_FILE) or '.',
+            delete=False
+        ) as temp_file:
+            temp_path = temp_file.name
+            json.dump(messages, temp_file, ensure_ascii=False)
+        os.replace(temp_path, CONTACT_FILE)
+    except (OSError, TypeError, ValueError):
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                logging.warning('[Admin inquiries] Failed to remove temporary contact-message file')
+        raise
 
 
 def _trigger_indexnow_helper(urls: list):
@@ -1021,8 +1059,62 @@ def admin_adjust_wallet():
 @auth_required
 @admin_required
 def get_contact_messages():
-    messages = _load_contact_messages()
-    return jsonify({'success': True, 'messages': messages})
+    try:
+        messages = _load_contact_messages()
+        if _ensure_contact_message_ids(messages):
+            _save_contact_messages(messages)
+        return jsonify({'success': True, 'messages': messages})
+    except (OSError, ValueError, TypeError):
+        logging.exception('[Admin inquiries] Failed to load contact messages')
+        return jsonify({'success': False, 'error': 'Unable to load inquiries'}), 500
+
+
+@admin_bp.route('/api/admin/contact-messages/<message_id>/label', methods=['POST'])
+@auth_required
+@admin_required
+def update_contact_message_label(message_id):
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'A JSON object is required'}), 400
+    label = str(data.get('label', '')).strip().lower()
+    if label not in CONTACT_INQUIRY_LABELS:
+        return jsonify({'success': False, 'error': 'Invalid inquiry label'}), 400
+
+    try:
+        messages = _load_contact_messages()
+        _ensure_contact_message_ids(messages)
+        message = next((item for item in messages if item.get('id') == message_id), None)
+        if message is None:
+            return jsonify({'success': False, 'error': 'Inquiry not found'}), 404
+
+        message['inquiry_label'] = label
+        _save_contact_messages(messages)
+    except (OSError, ValueError, TypeError):
+        logging.exception('[Admin inquiries] Failed to update inquiry label')
+        return jsonify({'success': False, 'error': 'Unable to update inquiry label'}), 500
+
+    log_admin_action('contact_inquiry_label_updated', target=message_id, details={'label': label})
+    return jsonify({'success': True, 'label': label})
+
+
+@admin_bp.route('/api/admin/contact-messages/<message_id>', methods=['DELETE'])
+@auth_required
+@admin_required
+def delete_contact_message(message_id):
+    try:
+        messages = _load_contact_messages()
+        _ensure_contact_message_ids(messages)
+        remaining_messages = [item for item in messages if item.get('id') != message_id]
+        if len(remaining_messages) == len(messages):
+            return jsonify({'success': False, 'error': 'Inquiry not found'}), 404
+
+        _save_contact_messages(remaining_messages)
+    except (OSError, ValueError, TypeError):
+        logging.exception('[Admin inquiries] Failed to delete inquiry')
+        return jsonify({'success': False, 'error': 'Unable to delete inquiry'}), 500
+
+    log_admin_action('contact_inquiry_deleted', target=message_id)
+    return jsonify({'success': True})
 
 
 @admin_bp.route('/api/admin/subscribers', methods=['GET'])
@@ -1129,6 +1221,21 @@ def get_admin_broadcast_stats():
 
 
 # ─── System Health & Logs ───────────────────────────────────────────────────
+
+@admin_bp.route('/api/admin/rate-limits', methods=['GET'])
+@auth_required
+@admin_required
+def get_admin_rate_limit_activity():
+    """Return recent in-process API rate-limit activity for admins."""
+    from methods.api_rate_limiter import get_api_rate_limit_stats
+
+    limit = min(max(request.args.get('limit', 100, type=int), 1), 200)
+    return jsonify({
+        'success': True,
+        'scope': 'current application process',
+        'rate_limits': get_api_rate_limit_stats(limit=limit),
+    })
+
 
 @admin_bp.route('/api/admin/system-health', methods=['GET'])
 @auth_required
