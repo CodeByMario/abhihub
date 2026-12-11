@@ -50,11 +50,6 @@
 <meta name="distribution" content="Global">
 <meta name="rating" content="General">
 
-<!-- Google AdSense: Single canonical load (IS_PRODUCTION + noindex safe). -->
-{% if IS_PRODUCTION and not is_noindex and not disable_ads and ads_allowed %}
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8274846157272362" crossorigin="anonymous"></script>
-{% endif %}
-
 <!-- 3. Robots Directives -->
 {% if is_noindex %}
 <meta name="robots" content="noindex, nofollow">

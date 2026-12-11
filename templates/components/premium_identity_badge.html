@@ -1,0 +1,10 @@
+{% macro premium_identity_badge(active, compact=false) -%}
+  {% if active %}
+  <span class="premium-identity-badge{% if compact %} premium-identity-badge--compact{% endif %}" title="Active Premium member" aria-label="Premium member">
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M8 1.25 9.9 5.1l4.25.62-3.08 3 .73 4.23L8 10.95l-3.8 2 .73-4.23-3.08-3 4.25-.62L8 1.25Z" fill="currentColor"/>
+    </svg>
+    <span>Premium</span>
+  </span>
+  {% endif %}
+{%- endmacro %}

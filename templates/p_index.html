@@ -1858,7 +1858,7 @@
                 <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.5rem;">
                   <div style="width:36px; height:36px; border-radius:50%; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center; font-weight: 600;">${init}</div>
                   <div style="overflow:hidden;">
-                    <div style="font-weight: 600; font-size:0.85rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.full_name || 'Student'}</div>
+                    <div style="font-weight: 600; font-size:0.85rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.full_name || 'Student'} ${u.is_premium ? '<span class="premium-identity-badge premium-identity-badge--compact" aria-label="Premium member">★ Premium</span>' : ''}</div>
                     <div style="font-size:0.75rem; color:#64748b;">${u.college_name || 'AbhiHub'}</div>
                   </div>
                 </div>

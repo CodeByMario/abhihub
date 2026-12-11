@@ -392,6 +392,15 @@ def authorize():
         except Exception as ref_err:
             logging.warning("[AUTH] Referral crediting failed (error_type=%s)", type(ref_err).__name__)
 
+    try:
+        from methods.supabase_helper import award_qualified_referral_reward
+        award_qualified_referral_reward(user_data['id'], client=client)
+    except Exception as referral_err:
+        logging.warning(
+            "[AUTH] Qualified referral reward check failed (error_type=%s)",
+            type(referral_err).__name__,
+        )
+
     return jsonify({'success': True, 'message': 'Authenticated', 'user': session['user']}), 200
 
 
@@ -2179,17 +2188,21 @@ def api_get_my_notifications():
 
     try:
         from methods.wallet_service import _get_client
-        prof_res = _get_client().table('profiles').select('role, subscription_tier').eq('id', user_id).limit(1).execute()
+        prof_res = _get_client().table('profiles').select('role, subscription_tier, subscription_expires_at').eq('id', user_id).limit(1).execute()
         if prof_res and prof_res.data and len(prof_res.data) > 0:
             p_data = prof_res.data[0]
             user_meta['account_type'] = (p_data.get('role') or 'student').capitalize()
-            user_meta['subscription_tier'] = (p_data.get('subscription_tier') or 'free').capitalize()
+            from methods.payment_plans import is_user_premium
+            user_meta['is_premium'] = is_user_premium(p_data)[0]
+            user_meta['subscription_tier'] = 'Premium' if user_meta['is_premium'] else 'Free'
         else:
             user_meta['account_type'] = 'Student'
             user_meta['subscription_tier'] = 'Free'
+            user_meta['is_premium'] = False
     except Exception:
         user_meta['account_type'] = 'Student'
         user_meta['subscription_tier'] = 'Free'
+        user_meta['is_premium'] = False
 
     return jsonify({'success': True, 'data': items, 'unread': unread, 'user_meta': user_meta}), 200
 
@@ -2400,6 +2413,8 @@ def extract_document_pricing(document):
 def has_document_access(user_id, doc_id, document=None):
     """Check if user has full access to a document (free, owner, admin, or purchased)."""
     from methods.supabase_helper import get_document_by_id_rich
+    from data.pricing import has_premium_file_access
+
     if not document:
         doc_res = get_document_by_id_rich(doc_id)
         if not doc_res.get('success'):
@@ -2409,6 +2424,11 @@ def has_document_access(user_id, doc_id, document=None):
     pricing = extract_document_pricing(document)
     is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0)) > 0
     if not is_paid:
+        return True
+
+    if not document.get('id'):
+        document['id'] = doc_id
+    if has_premium_file_access(user_id, document):
         return True
 
     user = session.get('user', {})
@@ -3611,8 +3631,9 @@ def _getSuggestedPeers(client, uid):
         my_college_id = my_prof.data[0].get('college_id')
         if my_college_id:
             sg = client.table('profiles').select(
-                'id, full_name, email, rank_title, reputation_score, is_verified, colleges(name)'
+                'id, full_name, email, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, colleges(name)'
             ).eq('college_id', my_college_id).neq('id', uid).order('reputation_score', desc=True).limit(8).execute()
+            from methods.payment_plans import is_user_premium
             for s in (sg.data or []):
                 col = s.get('colleges') or {}
                 suggested.append({
@@ -3622,7 +3643,8 @@ def _getSuggestedPeers(client, uid):
                     'rank_title': s.get('rank_title', 'Student'),
                     'reputation_score': s.get('reputation_score', 0),
                     'college_name': col.get('name') or '',
-                    'is_verified': s.get('is_verified', False)
+                    'is_verified': s.get('is_verified', False),
+                    'is_premium': is_user_premium(s)[0],
                 })
     except Exception as e:
         logging.error(f"[_getSuggestedPeers] {e}")
@@ -3792,9 +3814,10 @@ def chat_search_peers():
             return jsonify({'success': False, 'users': [], 'suggested': [], 'error': 'DB error'}), 500
 
         res = client.table('profiles').select(
-            'id, full_name, email, rank_title, reputation_score, is_verified, college_id, colleges(name)'
+            'id, full_name, email, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name)'
         ).or_(f'full_name.ilike.%{clean_q}%,email.ilike.%{clean_q}%').limit(10).execute()
         users = []
+        from methods.payment_plans import is_user_premium
         for u in (res.data or []):
             col = u.get('colleges') or {}
             users.append({
@@ -3805,6 +3828,7 @@ def chat_search_peers():
                 'reputation_score': u.get('reputation_score', 0),
                 'college_name': col.get('name') or '',
                 'is_verified': u.get('is_verified', False),
+                'is_premium': is_user_premium(u)[0],
             })
         return jsonify({'success': True, 'users': users, 'suggested': _getSuggestedPeers(client, uid)})
     except Exception as e:

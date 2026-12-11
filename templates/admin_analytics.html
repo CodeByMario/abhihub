@@ -359,6 +359,37 @@
       </table>
     </div>
   </div>
+
+  <div class="section-title">
+    <span>File Waiting Screen Activity</span>
+    <span class="badge badge-warn" id="waitingScreenCount">Loading…</span>
+  </div>
+  <div class="chart-card" style="margin-bottom: 2rem;">
+    <p style="color:var(--dash-muted);font-size:0.8rem;margin:0 0 0.75rem;">
+      Free users who reached a file’s waiting screen. Records are retained for 90 days.
+    </p>
+    <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+      <button type="button" class="dash-btn" id="waitingScreenPrev" onclick="changeWaitingScreenPage(-1)">Previous</button>
+      <span id="waitingScreenPageLabel" style="font-size:0.8rem;color:var(--dash-muted);">Page 1</span>
+      <button type="button" class="dash-btn" id="waitingScreenNext" onclick="changeWaitingScreenPage(1)">Next</button>
+    </div>
+    <div style="overflow-x:auto;max-height:420px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>User</th>
+            <th>Email</th>
+            <th>File</th>
+            <th>File ID</th>
+          </tr>
+        </thead>
+        <tbody id="waitingScreenActivityBody">
+          <tr><td colspan="5" class="loading">Loading waiting-screen records…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -377,6 +408,7 @@
   };
   
   const charts = {};
+  let waitingScreenPage = 1;
   function destroyChart(name) {
     if (charts[name]) { charts[name].destroy(); delete charts[name]; }
   }
@@ -398,6 +430,58 @@
       return await res.json();
     } catch (err) {
       return { success: false, error: err.message };
+    }
+
+    function escapeWaitingScreenText(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char];
+      });
+    }
+
+    async function loadWaitingScreenActivity() {
+      const body = document.getElementById('waitingScreenActivityBody');
+      const count = document.getElementById('waitingScreenCount');
+      const days = getDays();
+      const result = await fetchEndpoint(`/api/admin/analytics/waiting-screen-views?days=${days}&limit=100&page=${waitingScreenPage}`);
+      if (!result.success || !body) {
+        if (body) body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--dash-danger)">Could not load waiting-screen records.</td></tr>';
+        if (count) count.textContent = 'Unavailable';
+        return;
+      }
+
+      const rows = result.data || [];
+      if (count) count.textContent = `${result.count || 0} records`;
+      const pageLabel = document.getElementById('waitingScreenPageLabel');
+      const previous = document.getElementById('waitingScreenPrev');
+      const next = document.getElementById('waitingScreenNext');
+      if (pageLabel) pageLabel.textContent = `Page ${result.page || waitingScreenPage} of ${result.page_count || 1}`;
+      if (previous) previous.disabled = waitingScreenPage <= 1;
+      if (next) next.disabled = waitingScreenPage >= (result.page_count || 1);
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--dash-muted)">No waiting-screen visits in this period.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = rows.map(row => {
+        const time = row.created_at ? new Date(row.created_at).toLocaleString() : '—';
+        const userHref = row.user_id ? `/admin/users/${encodeURIComponent(row.user_id)}` : '';
+        const fileHref = row.file_id ? `/admin/files/${encodeURIComponent(row.file_id)}` : '';
+        const userName = escapeWaitingScreenText(row.user_name || 'Unknown user');
+        const fileTitle = escapeWaitingScreenText(row.file_title || 'Unknown file');
+        const userCell = userHref
+          ? `<a class="action-link" href="${userHref}">${userName}</a>`
+          : userName;
+        const fileCell = fileHref
+          ? `<a class="action-link" href="${fileHref}">${fileTitle}</a>`
+          : fileTitle;
+        return `<tr>
+          <td style="white-space:nowrap">${escapeWaitingScreenText(time)}</td>
+          <td>${userCell}</td>
+          <td>${escapeWaitingScreenText(row.user_email || '—')}</td>
+          <td>${fileCell}</td>
+          <td style="font-family:monospace;font-size:0.75rem">${escapeWaitingScreenText(row.file_id || '—')}</td>
+        </tr>`;
+      }).join('');
     }
   }
 
@@ -641,17 +725,25 @@
     }
   }
 
+  function changeWaitingScreenPage(delta) {
+    waitingScreenPage = Math.max(1, waitingScreenPage + delta);
+    loadWaitingScreenActivity();
+  }
+
   function loadAllData() {
+    waitingScreenPage = 1;
     loadSentimentAnalytics();
     loadKPIs();
     loadDailyViews();
     loadColleges();
     loadDevices();
     loadFeatureAnalytics();
+    loadWaitingScreenActivity();
   }
 
   // Auto-refresh every 20 seconds for real-time live monitoring
   setInterval(loadSentimentAnalytics, 20000);
+  setInterval(loadWaitingScreenActivity, 20000);
 
   document.addEventListener('DOMContentLoaded', loadAllData);
 </script>

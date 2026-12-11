@@ -2,12 +2,12 @@
 methods/ad_manager.py — Adsterra Banner Ad Engine & Intensity Governor
 ======================================================================
 Strict Hard Caps (Admin cannot override):
-1. FEATURE_ADS flag defaults to OFF (commercial use on Vercel Hobby is prohibited).
+1. FEATURE_ADS defaults to ON; set it to false to disable ads.
 2. Max 3 ads on screen.
 3. NEVER for Premium / VIP users.
 4. NEVER when queue status is 'ready' or 'exhausted'.
 5. ONLY on the waiting screen.
-6. NO popunder/social bar/push scripts (only 300x250, 728x90, 468x60, 320x50, native).
+6. NO popunder/social bar/push scripts; use fixed-size banner placements only.
 7. Each ad runs in its own sandboxed iframe WITHOUT allow-same-origin.
 """
 import os
@@ -21,7 +21,7 @@ logger = logging.getLogger("ad.manager")
 
 # Hard Caps
 MAX_ADS_PER_SCREEN = 3
-ALLOWED_SLOTS = {'300x250', '728x90', '468x60', '320x50', 'native'}
+ALLOWED_SLOTS = {'300x250', '728x90', '468x60', '320x50'}
 
 DEFAULT_CONFIG = {
     'level': 2,           # 0=Off, 1=Light, 2=Standard (default), 3=Boosted
@@ -32,8 +32,8 @@ DEFAULT_CONFIG = {
 
 
 def is_ads_feature_enabled() -> bool:
-    """FEATURE_ADS defaults to False (Vercel Hobby compliance)."""
-    val = os.getenv("FEATURE_ADS", "false").lower()
+    """Ads are enabled by default; FEATURE_ADS=false disables them."""
+    val = os.getenv("FEATURE_ADS", "true").lower()
     return val in ("1", "true", "yes", "on")
 
 
@@ -172,8 +172,8 @@ def resolve_waiting_screen_ads(
         delay_s = 3
         min_eta_s = 5
     elif level == 3:
-        # Boosted: 300x250 + adaptive banner + native, delay 2s, min ETA 15s
-        slots = ['300x250', banner, 'native']
+        # Boosted: 300x250 + adaptive banner + small banner, delay 2s, min ETA 15s
+        slots = ['300x250', banner, '320x50']
         delay_s = 2
         min_eta_s = 15
 
@@ -189,5 +189,4 @@ def resolve_waiting_screen_ads(
         'slots': slots,
         'delay_s': delay_s,
         'min_eta_s': min_eta_s,
-        'sponsor_url': 'https://araplhn.org/4/6fb79dd9f780432692f5cdf35bfb4dcf'
     }

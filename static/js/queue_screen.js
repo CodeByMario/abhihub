@@ -31,7 +31,7 @@
       slots.forEach(slot => {
         const iframe = document.createElement('iframe');
         iframe.src = `/ad-frame.html?slot=${encodeURIComponent(slot)}`;
-        iframe.sandbox = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+        iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
         iframe.loading = 'lazy';
         iframe.title = 'Advertisement';
         iframe.style.border = 'none';
@@ -48,9 +48,6 @@
         } else if (slot === '320x50') {
           iframe.width = '320';
           iframe.height = '50';
-        } else {
-          iframe.width = '100%';
-          iframe.height = '250';
         }
 
         frameWrap.appendChild(iframe);

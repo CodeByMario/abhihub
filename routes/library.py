@@ -174,7 +174,7 @@ def leaderboard():
 
     # 2. Multi-Level Caching (L1/L2)
     college_id = request.args.get('college_id')
-    cache_key = f"leaderboard:v4:{college_id or 'all'}"
+    cache_key = f"leaderboard:v5:{college_id or 'all'}"
 
     def fetch_lb():
         result = get_leaderboard_data(college_id=college_id, limit=100)
@@ -403,7 +403,7 @@ def college_files(college_slug):
         dept_res = get_department_by_slug(department_slug, college_id=college_id)
 
     q = client.table('documents') \
-        .select('*, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(name, abbreviation), departments(name, abbreviation)') \
+        .select('*, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(name, abbreviation), departments(name, abbreviation)') \
         .eq('college_id', college_id) \
         .eq('status', 'approved') \
         .order('view_count', desc=True)
@@ -819,6 +819,22 @@ def resource_landing(slug):
             user_profile['tier'] = session.get('user', {}).get('tier', 'premium')
         gate = check_resource_access(viewer_key, profile=user_profile)
         if gate.get('locked'):
+            if current_user_id:
+                from services.admin_service import log_user_activity
+                if not log_user_activity(
+                    user_id=current_user_id,
+                    event_type='file_waiting_screen_view',
+                    entity_id=doc_id,
+                    metadata={
+                        'file_title': document.get('title') or 'Untitled',
+                        'page_path': request.path,
+                    },
+                ):
+                    current_app.logger.warning(
+                        "[ResourceQueue] Failed to record waiting-screen view for user=%s file=%s",
+                        current_user_id,
+                        doc_id,
+                    )
             resp = app.make_response(app.render_template(
                 'resource_locked.html',
                 document=document,
@@ -908,7 +924,7 @@ def resource_landing(slug):
             select_rich_fields = (
                 'id, title, document_category, file_type, file_url, price, is_paid, view_count, '
                 'subjects(name, subject_code), colleges(name, abbreviation), '
-                'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified)'
+                'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified, subscription_tier, subscription_expires_at)'
             )
             if subj_id and client:
                 sug_res = client.table('documents').select(select_rich_fields).eq('status', 'approved').eq('subject_id', subj_id).neq('id', doc_id).limit(4).execute()

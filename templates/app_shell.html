@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/01_tokens.css') }}?v=2026">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/02_base.css') }}?v=2026">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/navbar.css') }}?v=2026">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/notification-bell.css') }}?v=2026">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell-frame.css') }}?v=2026">
     <meta name="app-env" content="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}">
@@ -75,8 +76,10 @@
                 </button>
 
                 <!-- Brand Logo (visible on main tabs) -->
-                <a href="/home" id="shellBrandLink" class="shell-brand-link">
+                {% set premium_brand = is_current_user_premium() %}
+                <a href="/home" id="shellBrandLink" class="shell-brand-link{% if premium_brand %} premium-brand{% endif %}"{% if premium_brand %} data-premium-brand aria-label="AbhiHub Premium Home"{% else %} aria-label="AbhiHub Home"{% endif %}>
                     <span class="shell-logo-text kanit-bold">AbhiHub</span>
+                    {% if premium_brand %}<span class="premium-brand-suffix">Premium</span>{% endif %}
                 </a>
 
                 <!-- Dynamic Page Title (visible on sub-pages) -->
@@ -417,6 +420,7 @@
 
     <!-- Shell Controller Script -->
     <script src="{{ url_for('static', filename='js/app-shell.js') }}?v=2026" defer></script>
+    <script src="{{ url_for('static', filename='js/premium-brand-animation.js') }}?v=20261211_brand" defer></script>
     <script src="{{ url_for('static', filename='js/gesture-controller.js') }}?v=2026" defer></script>
 </body>
 </html>

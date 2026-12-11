@@ -8,6 +8,7 @@
 {% set og_image_width = '1200' %}
 {% set og_image_height = '630' %}
 {% extends 'p_struct.html' %}
+{% from "components/premium_identity_badge.html" import premium_identity_badge %}
 {% block content %}
 <style>
   :root {
@@ -633,7 +634,7 @@
           <div class="ap-avatar-rank">{{ user_standing.tier_icon or '🌱' }}</div>
         </div>
         <div class="ap-standing-info">
-          <h3>{{ current_user.name }} · {{ user_standing.tier_title or 'Beginner' }}</h3>
+          <h3>{{ current_user.name }} · {{ user_standing.tier_title or 'Beginner' }} {{ premium_identity_badge(user_standing.get('is_premium'), true) }}</h3>
           <div class="ap-standing-meta">
             <span><strong>{{ user_standing.total_xp }}</strong> XP</span>
             <span>&bull;</span>
@@ -741,6 +742,7 @@
             <div style="min-width:0; flex:1;">
               <div class="ap-row-name-line">
                 <span class="ap-row-name">{{ user.name }}</span>
+                {{ premium_identity_badge(user.get('is_premium'), true) }}
                 {% if current_user and current_user.uid == user.user_id %}
                 <span class="ap-you-badge">You</span>
                 {% endif %}

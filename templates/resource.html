@@ -1,4 +1,5 @@
 {% from 'components/media_card.html' import render_apple_card %}
+{% from "components/premium_identity_badge.html" import premium_identity_badge %}
 {% set cat_lower = ((document.document_category or '') ~ ' ' ~ (document.title or '') ~ ' ' ~ (document.description or
 '')) | lower %}
 {% set file_type = 'PYQ' if ('pyq' in cat_lower or 'paper' in cat_lower or 'exam' in cat_lower or 'ese' in cat_lower or
@@ -587,7 +588,9 @@ body.zen-active .image-canvas img {
       <span class="ap-pill">Hidden</span>
       {% endif %}
 
-      {% if pricing and pricing.is_paid and pricing.price %}
+      {% if pricing and pricing.is_paid and pricing.price and document.premium_free_access and has_access %}
+      <span class="ap-pill price">Included with Premium</span>
+      {% elif pricing and pricing.is_paid and pricing.price %}
       <span class="ap-pill price">₹{{ pricing.price }}</span>
       {% else %}
       <span class="ap-pill" style="color:#0071e3; background:rgba(0,113,227,0.06);">Free Access</span>
@@ -700,7 +703,7 @@ body.zen-active .image-canvas img {
       <span class="ap-provenance-dot">·</span>
       <div class="ap-provenance-item">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span>Uploaded by {% if document.uploader_id %}<a href="/u/{{ document.uploader_id }}" target="_blank" style="color:inherit; font-weight:600; text-decoration:none;">{{ uploader_name }}</a>{% else %}{{ uploader_name }}{% endif %}</span>
+        <span>Uploaded by {% if document.uploader_id %}<a href="/u/{{ document.uploader_id }}" target="_blank" style="color:inherit; font-weight:600; text-decoration:none;">{{ uploader_name }}</a>{% else %}{{ uploader_name }}{% endif %} {{ premium_identity_badge(document.get('uploader_is_premium'), true) }}</span>
       </div>
     </div>
   </section>
@@ -932,7 +935,7 @@ body.zen-active .image-canvas img {
       {% if pricing and pricing.is_paid and has_access %}
       <div style="padding:0.6rem 1.25rem; background:#f0fdf4; border-bottom:1px solid #bbf7d0; font-size:0.85rem; color:#166534; font-weight:600; display:flex; align-items:center; gap:0.4rem;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>Premium Unlocked — You have unrestricted access to all pages and high-resolution reading.</span>
+        <span>{% if document.premium_free_access %}This file is included with active Premium. Your account has unrestricted access to all pages and high-resolution reading.{% else %}Premium Unlocked — You have unrestricted access to all pages and high-resolution reading.{% endif %}</span>
       </div>
       {% endif %}
 
@@ -3218,6 +3221,13 @@ body.zen-active .image-canvas img {
     author.className = 'ap-comment-author';
     appendCommentText(author, nameStr);
     authorWrap.appendChild(author);
+    if (comment.profiles && comment.profiles.is_premium) {
+      var premiumBadge = document.createElement('span');
+      premiumBadge.className = 'premium-identity-badge premium-identity-badge--compact';
+      premiumBadge.textContent = '★ Premium';
+      premiumBadge.setAttribute('aria-label', 'Premium member');
+      authorWrap.appendChild(premiumBadge);
+    }
     meta.appendChild(authorWrap);
 
     if (comment.created_at) {

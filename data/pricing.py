@@ -48,6 +48,52 @@ def extract_document_pricing(document):
     return {}
 
 
+def has_premium_file_access(user_id, document):
+    """Return whether an active Premium subscriber qualifies for a document's Premium inclusion."""
+    if not isinstance(document, dict) or not user_id:
+        return False
+
+    try:
+        from methods.supabase_helper import init_supabase_admin, init_supabase
+        from methods.payment_plans import is_user_premium
+
+        client = init_supabase_admin() or init_supabase()
+        if not client:
+            logging.error("[DocumentAccess] Cannot verify Premium status: database client unavailable")
+            return False
+
+        result = client.table('profiles').select(
+            'subscription_tier, subscription_expires_at'
+        ).eq('id', str(user_id)).limit(1).execute()
+        profile = (result.data or [None])[0]
+        if not profile or not is_user_premium(profile)[0]:
+            return False
+
+        doc_id = document.get('id') or document.get('document_id') or document.get('record_id')
+        if not doc_id:
+            return False
+
+        # Resource pages may use a cached document projection. Read the access
+        # flag from the source row so admin changes take effect immediately.
+        access_result = client.table('documents').select(
+            'premium_free_access'
+        ).eq('id', str(doc_id)).limit(1).execute()
+        is_included = bool(
+            access_result.data
+            and access_result.data[0].get('premium_free_access')
+        )
+        document['premium_free_access'] = is_included
+        return is_included
+    except Exception as exc:
+        document['premium_free_access'] = False
+        logging.warning(
+            "[DocumentAccess] Premium status lookup failed for user=%s (%s)",
+            user_id,
+            type(exc).__name__,
+        )
+        return False
+
+
 def has_document_access(user_id, doc_id, document=None):
     """Check if user has full access to a document (free, owner, admin, or purchased)."""
     if not document:
@@ -62,6 +108,11 @@ def has_document_access(user_id, doc_id, document=None):
 
     # If document is not paid, it's public for everyone
     if not is_paid:
+        return True
+
+    if not document.get('id'):
+        document['id'] = doc_id
+    if has_premium_file_access(user_id, document):
         return True
 
     # Check 1: Admin (session is_admin or role == 'admin')

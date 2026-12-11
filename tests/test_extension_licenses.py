@@ -274,6 +274,70 @@ def test_verified_extension_payment_creates_license_with_stored_plan_and_amount(
     create_license.assert_called_once_with("pay-extension", USER_ID, "lnt_6mo", 499.0)
 
 
+def test_payment_verification_rejects_unknown_or_foreign_orders():
+    from app import app
+
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user"] = {"uid": USER_ID}
+
+    with patch("data.transactions.get_transaction_record", return_value={}):
+        unknown = client.post(
+            "/api/payment/verify",
+            json={
+                "razorpay_order_id": "missing-order",
+                "razorpay_payment_id": "pay-unknown",
+                "razorpay_signature": "valid",
+            },
+        )
+    assert unknown.status_code == 404
+
+    with patch("data.transactions.get_transaction_record", return_value={"user_id": "another-user"}), \
+         patch("methods.razorpay_service.verify_payment_signature") as verify_signature:
+        foreign = client.post(
+            "/api/payment/verify",
+            json={
+                "razorpay_order_id": "order-foreign",
+                "razorpay_payment_id": "pay-foreign",
+                "razorpay_signature": "valid",
+            },
+        )
+    assert foreign.status_code == 403
+    verify_signature.assert_not_called()
+
+
+def test_razorpay_checkout_is_enabled_by_default_and_can_be_disabled(monkeypatch):
+    from methods.payment_plans import is_payments_feature_enabled
+
+    monkeypatch.delenv("FEATURE_PAYMENTS", raising=False)
+    assert is_payments_feature_enabled() is True
+
+    monkeypatch.setenv("FEATURE_PAYMENTS", "false")
+    assert is_payments_feature_enabled() is False
+
+
+def test_razorpay_order_reports_missing_oci_credentials():
+    from app import app
+
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user"] = {"uid": USER_ID}
+
+    with patch("methods.payment_plans.is_payments_feature_enabled", return_value=True), \
+         patch(
+             "methods.razorpay_service.create_order",
+             side_effect=ValueError("Razorpay API credentials not configured"),
+         ), \
+         patch("routes.payments.init_supabase", return_value=None):
+        response = client.post(
+            "/api/payment/initiate",
+            json={"amount": 49, "purpose": "Payment"},
+        )
+
+    assert response.status_code == 503
+    assert "Configure its API credentials in Oracle Cloud" in response.get_json()["error"]
+
+
 def test_captured_extension_webhook_creates_license_without_premium_upgrade():
     from app import app
 

@@ -1,9 +1,94 @@
 import os
-from flask import Blueprint, render_template, session, redirect, url_for, request
+import logging
+from flask import Blueprint, render_template, session, redirect, url_for, request, abort
 from routes.seo import sitemap_page
 from routes.auth import auth_required
 
 site_bp = Blueprint('site', __name__)
+
+
+def _render_premium_offer(slug=None):
+    from services import premium_offer_service
+
+    try:
+        offer = premium_offer_service.get_offer(slug=slug)
+    except Exception:
+        logging.exception("[PremiumOffer] Could not load the offer page")
+        abort(503)
+    if not offer:
+        abort(404 if slug else 503)
+
+    user = session.get('user') or {}
+    user_id = user.get('uid') or user.get('id')
+    try:
+        claim = premium_offer_service.get_user_claim(user_id) if user_id else None
+        referral_progress = premium_offer_service.get_referral_progress(user_id)
+        claim_count = premium_offer_service.get_claim_count()
+        claims_remaining = max(0, offer['max_claims'] - claim_count)
+        offer_url = url_for('site.premium_offer_by_slug', slug=offer['slug'], _external=True)
+        outcome = request.args.get('outcome', '')
+        messages = {
+            'success': ('success', 'Premium is active. Your six-month access has been added to your account.'),
+            'already_claimed': ('info', 'This account has already claimed this offer.'),
+            'sold_out': ('info', 'All 20 free Premium passes have been claimed. Thank you for being part of AbhiHub.'),
+            'referrals_required': ('info', 'Invite two friends. Each must verify their email and complete their profile before you can claim.'),
+            'ineligible': ('error', 'This offer is only available to accounts created by December 12, 2026 (IST).'),
+            'offer_unavailable': ('info', 'This offer is not accepting claims right now.'),
+            'already_lifetime_premium': ('info', 'Your account already has lifetime Premium access.'),
+            'account_not_found': ('error', 'We could not verify this account. Please sign in again and retry.'),
+        }
+        feedback = messages.get(outcome)
+        return render_template(
+            'premium_offer.html',
+            offer=offer,
+            offer_available=premium_offer_service.offer_is_available(offer) and claims_remaining > 0,
+            claim_count=claim_count,
+            claims_remaining=claims_remaining,
+            qualified_referrals=min(2, referral_progress['qualified_referrals']),
+            total_referrals=referral_progress['total_referrals'],
+            is_claimed=bool(claim),
+            claim=claim,
+            user_signed_in=bool(user_id),
+            feedback=feedback,
+            eligibility_cutoff=premium_offer_service.ELIGIBILITY_CUTOFF_LABEL,
+            offer_url=offer_url,
+            seo_title=offer['title'] + " | AbhiHub Premium Offer",
+            seo_description=offer['description'],
+            canonical_url=offer_url,
+            noindex=False,
+            disable_ads=True,
+        )
+    except Exception:
+        logging.exception("[PremiumOffer] Could not render the offer page")
+        abort(503)
+
+
+@site_bp.route('/premium-offer')
+def premium_offer():
+    return _render_premium_offer()
+
+
+@site_bp.route('/offers/<slug>')
+def premium_offer_by_slug(slug):
+    return _render_premium_offer(slug=slug)
+
+
+@site_bp.route('/premium-offer/claim', methods=['POST'])
+@auth_required
+def claim_premium_offer():
+    from services.premium_offer_service import claim_offer
+
+    user = session.get('user') or {}
+    user_id = user.get('uid') or user.get('id')
+    try:
+        result = claim_offer(user_id)
+    except ValueError:
+        abort(401)
+    except Exception:
+        logging.exception("[PremiumOffer] Claim transaction failed")
+        abort(503)
+
+    return redirect(url_for('site.premium_offer', outcome=result['status']))
 
 
 @site_bp.route('/about')

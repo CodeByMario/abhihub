@@ -2,21 +2,21 @@
 methods/payment_plans.py — Premium Plans, Webhook Verification & Signed URLs
 =============================================================================
 Manages Razorpay premium subscription tiers, HMAC signature validation,
-atomic payment idempotency via Redis, entitlement lifecycle, and 15m signed URLs.
+database-backed payment idempotency, entitlement lifecycle, and 15m signed URLs.
 """
 import os
 import hmac
 import hashlib
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
-from methods.redis_client import get_redis_client, cache_delete
+from methods.redis_client import cache_delete
 
 logger = logging.getLogger("payment.plans")
 
-# Feature Flag (Default OFF for Vercel Hobby compliance)
+# Feature flag defaults to enabled for the Oracle Cloud deployment.
 def is_payments_feature_enabled() -> bool:
-    return os.getenv("FEATURE_PAYMENTS", "false").lower() in ("1", "true", "yes", "on")
+    return os.getenv("FEATURE_PAYMENTS", "true").lower() in ("1", "true", "yes", "on")
 
 # Official Premium Plans
 PREMIUM_PLANS: Dict[str, Dict[str, Any]] = {
@@ -113,62 +113,62 @@ def fulfill_premium_subscription(
     payment_id: str,
     user_id: str,
     plan_id: str,
-    supabase_client: Any = None
+    supabase_client: Any = None,
+    order_id: Optional[str] = None,
 ) -> Tuple[bool, str]:
     """
-    Fulfills a premium subscription idempotently.
-    Idempotency: writes payment_id to Redis using SETNX.
-    If payment_id was already processed, returns (True, 'already_fulfilled') immediately.
+    Fulfill a Premium payment through the database's atomic idempotency RPC.
     """
     if not payment_id or not user_id:
         return False, "payment_id and user_id required"
+    if plan_id not in PREMIUM_PLANS:
+        return False, "invalid_plan"
 
-    r = get_redis_client()
-    idempotency_key = f"payment:seen:{payment_id}"
-
-    # Atomic idempotency gate: returns False if key already exists
-    # In Upstash / standard Redis, set(key, value, nx=True, ex=ttl)
-    was_set = False
     try:
-        # Check if already present
-        if r.get(idempotency_key):
-            logger.info("[PAYMENTS] Payment %s already fulfilled (idempotent hit)", payment_id)
-            return True, "already_fulfilled"
-        r.setex(idempotency_key, 86400 * 30, "1")
-        was_set = True
-    except Exception as e:
-        logger.warning("[PAYMENTS] Idempotency store warning: %s", e)
+        from methods.supabase_helper import init_supabase_admin, init_supabase
+        client = supabase_client or init_supabase_admin() or init_supabase()
+        if not client:
+            return False, "premium entitlement storage unavailable"
 
-    plan = PREMIUM_PLANS.get(plan_id, PREMIUM_PLANS['day_pass'])
-    duration_s = plan['duration_seconds']
+        result = client.rpc(
+            "fulfill_premium_subscription",
+            {
+                "p_payment_id": payment_id,
+                "p_order_id": order_id or payment_id,
+                "p_user_id": user_id,
+                "p_plan_id": plan_id,
+            },
+        ).execute()
+        rows = result.data or []
+        row = rows[0] if isinstance(rows, list) and rows else rows
+        status = row.get("result_status") if isinstance(row, dict) else None
+        if status not in ("fulfilled", "already_fulfilled", "already_premium"):
+            return False, status or "invalid fulfillment response"
 
-    now_utc = datetime.now(timezone.utc)
-    premium_until = (now_utc + timedelta(seconds=duration_s)).isoformat()
+        if status != "already_premium":
+            try:
+                cache_delete(f"user:profile:{user_id}")
+                cache_delete(f"user:{user_id}")
+            except Exception as cache_err:
+                logger.warning(
+                    "[PAYMENTS] Entitlement cache invalidation failed (error_type=%s)",
+                    type(cache_err).__name__,
+                )
 
-    # Update Supabase user record
-    client = supabase_client
-    if client is None:
-        try:
-            from methods.supabase_helper import init_supabase_admin, init_supabase
-            client = init_supabase_admin() or init_supabase()
-        except Exception:
-            client = None
-
-    if client:
-        try:
-            client.table('profiles').update({
-                'subscription_tier': 'premium',
-                'subscription_expires_at': premium_until
-            }).eq('id', user_id).execute()
-        except Exception as db_err:
-            logger.error("[PAYMENTS] Supabase profile update error: %s", db_err)
-
-    # Invalidate cached user profiles
-    cache_delete(f"user:profile:{user_id}")
-    cache_delete(f"user:{user_id}")
-
-    logger.info("[PAYMENTS] User %s upgraded to Premium until %s via plan %s", user_id, premium_until, plan_id)
-    return True, "success"
+        logger.info(
+            "[PAYMENTS] Payment %s entitlement status=%s user=%s plan=%s",
+            payment_id,
+            status,
+            user_id,
+            plan_id,
+        )
+        return True, status
+    except Exception as db_err:
+        logger.error(
+            "[PAYMENTS] Premium fulfillment failed (error_type=%s)",
+            type(db_err).__name__,
+        )
+        return False, "premium entitlement fulfillment unavailable"
 
 
 def generate_signed_document_url(doc_id_or_path: str, file_url: str = "", expires_in: int = 900) -> str:

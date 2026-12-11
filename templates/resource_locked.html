@@ -287,7 +287,7 @@
       frameBox.style.cssText = 'display:flex; justify-content:center; align-items:center; overflow:hidden; min-height:50px;';
       var ifr = document.createElement('iframe');
       ifr.src = '/ad-frame.html?slot=' + encodeURIComponent(slot);
-      ifr.sandbox = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+      ifr.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
       ifr.loading = 'lazy';
       ifr.style.cssText = 'border:0; max-width:100%; height:' + (slot === '300x250' ? '250px' : (slot === '728x90' ? '90px' : '50px')) + '; width:' + (slot === '300x250' ? '300px' : (slot === '728x90' ? '100%' : '320px')) + ';';
       frameBox.appendChild(ifr);

@@ -12,7 +12,7 @@ from methods.supabase_helper import (
     get_student_profile, get_all_colleges, get_all_branches,
     create_or_update_student_profile, get_user_file_history,
     get_reputation_stats, get_user_notifications, get_peer_recommended_files,
-    get_dashboard_summary_data, init_supabase, validate_uuid
+    get_dashboard_summary_data, init_supabase, init_supabase_admin, validate_uuid
 )
 
 app_pages_bp = Blueprint('app_pages', __name__)
@@ -37,6 +37,7 @@ def home():
 
     # 1. Fetch user profile & college
     user_data = None
+    profile_data = {}
     file_history = []
     bookmarked_files = []
     college_name = ''
@@ -71,7 +72,7 @@ def home():
                 client = init_supabase()
                 if client:
                     u_res = client.table('documents').select(
-                        'id, title, document_category, file_type, file_url, price, is_paid, created_at, view_count, status, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(abbreviation)'
+                        'id, title, document_category, file_type, file_url, price, is_paid, created_at, view_count, status, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
                     ).eq('uploader_id', user_id).order('created_at', desc=True).limit(8).execute()
                     for d in (u_res.data or []):
                         cat = (d.get('document_category') or '').lower()
@@ -140,7 +141,7 @@ def home():
                     client = init_supabase()
                     if client:
                         p_res = client.table('documents').select(
-                            'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(abbreviation)'
+                            'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
                         ).in_('id', purchased_doc_ids[:8]).execute()
                         purchased_files = []
                         for p in (p_res.data or []):
@@ -170,7 +171,7 @@ def home():
                     bm_ids = [r['document_id'] for r in (bm_res.data or []) if r.get('document_id')]
                     if bm_ids:
                         b_docs = client.table('documents').select(
-                            'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(abbreviation)'
+                            'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
                         ).in_('id', bm_ids).execute()
                         for p in (b_docs.data or []):
                             np = dict(p)
@@ -327,7 +328,7 @@ def home():
             client = init_supabase()
             if client:
                 m_res = client.table('documents').select(
-                    'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(abbreviation)'
+                    'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
                 ).in_('id', missing_ids).execute()
                 fetched_map = {doc['id']: doc for doc in (m_res.data or [])}
                 for did, h in missing_history:
@@ -483,6 +484,46 @@ def home():
                         if len(recommended_files) >= 8:
                             break
 
+    is_premium = False
+    if user_id:
+        try:
+            premium_client = init_supabase_admin() or init_supabase()
+            if premium_client:
+                premium_profile = premium_client.table('profiles').select(
+                    'subscription_tier, subscription_expires_at'
+                ).eq('id', user_id).limit(1).execute()
+                if premium_profile.data:
+                    from methods.payment_plans import is_user_premium
+                    is_premium = is_user_premium(premium_profile.data[0])[0]
+        except Exception as e:
+            logging.warning(
+                "[Dashboard] Premium entitlement lookup failed (%s)",
+                type(e).__name__,
+            )
+
+    premium_relevant_files = []
+    premium_trending_files = []
+    if is_premium:
+        try:
+            from services.recommendation_service import get_premium_home_recommendations
+            recommendation_profile = dict(profile_data or {})
+            recommendation_profile.setdefault('college_id', user_data.get('college_id'))
+            recommendation_profile.setdefault('department_id', user_data.get('branch_id'))
+            premium_recommendations = get_premium_home_recommendations(
+                profile=recommendation_profile,
+                recommended_files=recommended_files,
+                limit=6,
+            )
+            premium_relevant_files = premium_recommendations.get('relevant_files', [])
+            premium_trending_files = premium_recommendations.get('trending_files', [])
+        except Exception as e:
+            logging.warning(
+                "[Dashboard] Premium recommendations unavailable (%s)",
+                type(e).__name__,
+            )
+
+    user_data['is_premium'] = is_premium
+
     community_feedbacks = []
     user_college_id = user_data.get('college_id') or None
     from methods.channel_service import get_featured_channels
@@ -525,7 +566,10 @@ def home():
         trending_notes=trending_notes,
         recent_notes=recent_notes,
         community_feedbacks=community_feedbacks,
-        featured_channels=featured_channels
+        featured_channels=featured_channels,
+        is_premium=is_premium,
+        premium_relevant_files=premium_relevant_files,
+        premium_trending_files=premium_trending_files,
     )
 
 
@@ -560,7 +604,7 @@ def history():
             client = init_supabase()
             if client:
                 m_res = client.table('documents').select(
-                    'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name), colleges(abbreviation)'
+                    'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
                 ).in_('id', doc_ids).execute()
                 fetched_map = {doc['id']: doc for doc in (m_res.data or [])}
                 for h in paged_history:
@@ -811,6 +855,8 @@ def settings():
     merged_user_data = dict(user_info)
     if profile:
         merged_user_data.update(profile)
+    from methods.payment_plans import is_user_premium
+    is_premium, premium_until = is_user_premium(merged_user_data)
 
     try:
         import app
@@ -828,6 +874,8 @@ def settings():
                            user_data=merged_user_data,
                            user=user_info,
                            profile=profile,
+                           is_premium=is_premium,
+                           premium_until=premium_until,
                            colleges=colleges,
                            branches=branches,
                            badges=user_badges)
@@ -2045,6 +2093,7 @@ def instagram_profile(user_id):
     from flask import abort
     import app
     from methods.supabase_helper import init_supabase, init_supabase_admin
+    from methods.payment_plans import is_user_premium
 
     client = init_supabase_admin() or init_supabase()
     if not client:
@@ -2070,8 +2119,8 @@ def instagram_profile(user_id):
     try:
         pr = None
         for sel in (
-            'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id, show_identity, is_private, colleges(name), departments(name, abbreviation)',
-            'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id',
+            'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id, show_identity, is_private, subscription_tier, subscription_expires_at, colleges(name), departments(name, abbreviation)',
+            'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id, subscription_tier, subscription_expires_at',
         ):
             try:
                 pr = client.table('profiles').select(sel).eq('id', target_id).limit(1).execute()
@@ -2109,6 +2158,7 @@ def instagram_profile(user_id):
             'rank_title': p.get('rank_title', 'Student'),
             'reputation_score': p.get('reputation_score', 0),
             'is_verified': p.get('is_verified', False),
+            'is_premium': is_user_premium(p)[0],
             'referral_code': p.get('referral_code', ''),
             'college_name': college_name,
             'department_name': dept_name,
@@ -2213,6 +2263,7 @@ def instagram_profile(user_id):
                 'rank_title': cp.get('rank_title') or 'Student',
                 'reputation_score': int(cp.get('reputation_score') or 0),
                 'is_verified': bool(cp.get('is_verified', False)),
+                'is_premium': is_user_premium(cp)[0],
                 'college_name': c_name,
                 'department_name': d_name,
                 'network_tag': tag,
@@ -2222,7 +2273,7 @@ def instagram_profile(user_id):
         if dept_id:
             try:
                 res_d = client.table('profiles').select(
-                    'id, full_name, rank_title, reputation_score, is_verified, college_id, colleges(name), department_id, departments(name, abbreviation)'
+                    'id, full_name, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
                 ).neq('id', user_id).eq('department_id', dept_id).order('reputation_score', desc=True).limit(6).execute()
                 for cp in (res_d.data or []):
                     if cp.get('id') not in seen_ids:
@@ -2235,7 +2286,7 @@ def instagram_profile(user_id):
         if col_id and len(campus_peers) < 6:
             try:
                 res_c = client.table('profiles').select(
-                    'id, full_name, rank_title, reputation_score, is_verified, college_id, colleges(name), department_id, departments(name, abbreviation)'
+                    'id, full_name, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
                 ).neq('id', user_id).eq('college_id', col_id).order('reputation_score', desc=True).limit(6).execute()
                 for cp in (res_c.data or []):
                     if cp.get('id') not in seen_ids:
@@ -2248,7 +2299,7 @@ def instagram_profile(user_id):
         if len(campus_peers) < 6:
             try:
                 res_top = client.table('profiles').select(
-                    'id, full_name, rank_title, reputation_score, is_verified, college_id, colleges(name), department_id, departments(name, abbreviation)'
+                    'id, full_name, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
                 ).neq('id', user_id).order('reputation_score', desc=True).limit(10).execute()
                 for cp in (res_top.data or []):
                     if cp.get('id') not in seen_ids and len(campus_peers) < 6:

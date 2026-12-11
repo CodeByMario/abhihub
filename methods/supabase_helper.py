@@ -633,7 +633,7 @@ def get_recent_college_files(college_id: str, limit: int = 5) -> Dict:
     if not client: return {"success": False}
     try:
         response = client.table('documents')\
-            .select('*, subject:subjects(name, subject_code), uploader:profiles!documents_uploader_id_fkey(full_name)')\
+            .select('*, subject:subjects(name, subject_code), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)')\
             .eq('college_id', college_id)\
             .eq('status', 'approved')\
             .order('created_at', desc=True)\
@@ -702,7 +702,7 @@ def get_recent_department_files(college_id: str, dept_id: str, limit: int = 6) -
     if not client: return {"success": False}
     try:
         response = client.table('documents')\
-            .select('*, subject:subjects(name, subject_code), uploader:profiles!documents_uploader_id_fkey(full_name)')\
+            .select('*, subject:subjects(name, subject_code), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)')\
             .eq('college_id', college_id)\
             .eq('department_id', dept_id)\
             .eq('status', 'approved')\
@@ -753,7 +753,7 @@ def get_recent_subject_files(subject_ids: list, limit: int = 10) -> Dict:
     if not client: return {"success": False}
     try:
         response = client.table('documents')\
-            .select('*, college:colleges(name, abbreviation), subject:subjects(name, subject_code, semester), uploader:profiles!documents_uploader_id_fkey(full_name)')\
+            .select('*, college:colleges(name, abbreviation), subject:subjects(name, subject_code, semester), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)')\
             .in_('subject_id', subject_ids)\
             .order('created_at', desc=True)\
             .limit(limit)\
@@ -765,6 +765,41 @@ def get_recent_subject_files(subject_ids: list, limit: int = 10) -> Dict:
 def get_document_by_id_rich(doc_id: str) -> Dict:
     client = init_supabase()
     if not client: return {"success": False}
+
+    def _attach_uploader_premium(doc):
+        uploader_id = doc.get('uploader_id')
+        doc['uploader_is_premium'] = False
+        if not uploader_id:
+            return doc
+        try:
+            profile_res = client.table('profiles') \
+                .select('subscription_tier, subscription_expires_at') \
+                .eq('id', uploader_id).limit(1).execute()
+            if profile_res.data:
+                from methods.payment_plans import is_user_premium
+                doc['uploader_is_premium'] = is_user_premium(profile_res.data[0])[0]
+        except Exception as e:
+            log.warning("[Supabase] Premium status lookup failed for resource uploader: %s", type(e).__name__)
+        return doc
+
+    def _attach_premium_file_access(doc):
+        if doc.get('premium_free_access') is None:
+            try:
+                flag_res = client.table('documents').select(
+                    'premium_free_access'
+                ).eq('id', doc_id).limit(1).execute()
+                doc['premium_free_access'] = bool(
+                    flag_res.data and flag_res.data[0].get('premium_free_access')
+                )
+            except Exception as e:
+                doc['premium_free_access'] = False
+                log.warning(
+                    "[Supabase] Premium file access lookup failed for %s: %s",
+                    doc_id,
+                    type(e).__name__,
+                )
+        return _attach_uploader_premium(doc)
+
     try:
         # Use high-performance catalog view (Phase 4)
         response = client.table('v_documents_catalog')\
@@ -782,7 +817,7 @@ def get_document_by_id_rich(doc_id: str) -> Dict:
                 doc['department'] = {'name': doc.get('department_name'), 'abbreviation': doc.get('department_abbr')} if doc.get('department_name') else None
             if 'uploader' not in doc:
                 doc['uploader'] = {'full_name': doc.get('uploader_name'), 'role': doc.get('uploader_role'), 'reputation_score': doc.get('uploader_reputation')} if doc.get('uploader_name') else None
-            return {"success": True, "data": doc}
+            return {"success": True, "data": _attach_premium_file_access(doc)}
     except Exception:
         pass
 
@@ -794,7 +829,7 @@ def get_document_by_id_rich(doc_id: str) -> Dict:
             .limit(1)\
             .execute()
         if response.data:
-            return {"success": True, "data": response.data[0]}
+            return {"success": True, "data": _attach_premium_file_access(response.data[0])}
     except Exception as e:
         log.warning("[Supabase] Rich document lookup failed for %s: %s", doc_id, e)
 
@@ -807,7 +842,7 @@ def get_document_by_id_rich(doc_id: str) -> Dict:
             .limit(1)\
             .execute()
         if response.data:
-            return {"success": True, "data": response.data[0]}
+            return {"success": True, "data": _attach_premium_file_access(response.data[0])}
         return {"success": False, "message": "Document not found"}
     except Exception as e:
         return {"success": False, "message": str(e)}
@@ -2124,13 +2159,22 @@ def get_comments(document_id: str) -> Dict:
     client = init_supabase()
     if not client: return {'success': False, 'data': []}
     try:
+        from methods.payment_plans import is_user_premium
         res = client.table('document_comments') \
-            .select('id, content, created_at, user_id, profiles(full_name, role)') \
+            .select('id, content, created_at, user_id, profiles(full_name, role, subscription_tier, subscription_expires_at)') \
             .eq('document_id', document_id) \
             .eq('is_deleted', False) \
             .order('created_at', desc=False) \
             .execute()
-        return {'success': True, 'data': res.data if res.data else []}
+        comments = res.data or []
+        for comment in comments:
+            profile = comment.get('profiles') or {}
+            comment['profiles'] = {
+                'full_name': profile.get('full_name'),
+                'role': profile.get('role'),
+                'is_premium': is_user_premium(profile)[0],
+            }
+        return {'success': True, 'data': comments}
     except Exception as e:
         return {'success': False, 'data': [], 'message': str(e)}
 
@@ -2355,6 +2399,7 @@ def create_or_update_student_profile(user_id: str, profile_data: dict) -> Dict:
             }).execute()
             logging.info(f"[Profile] teachers upsert result: {teacher_res.data}")
 
+        award_qualified_referral_reward(user_id)
         return {'success': True, 'message': 'Profile updated successfully'}
 
     except Exception as e:
@@ -2880,11 +2925,30 @@ def get_leaderboard_data(college_id: str = None, limit: int = 50) -> Dict:
     client = init_supabase()
     if not client: return {'success': False, 'data': []}
 
+    def _premium_statuses(user_ids):
+        user_ids = list(dict.fromkeys(user_id for user_id in user_ids if user_id))
+        if not user_ids:
+            return {}
+        try:
+            from methods.payment_plans import is_user_premium
+            profiles = client.table('profiles') \
+                .select('id, subscription_tier, subscription_expires_at') \
+                .in_('id', user_ids).execute()
+            return {
+                profile.get('id'): is_user_premium(profile)[0]
+                for profile in (profiles.data or [])
+            }
+        except Exception as e:
+            logging.warning("[Leaderboard] Premium status lookup failed: %s", type(e).__name__)
+            return {}
+
     def _build_from_view():
         query = client.table('leaderboard_view').select('*').gt('total_xp', 0)
         if college_id and str(college_id).strip().lower() != 'all':
             query = query.eq('college_id', college_id)
         res = query.order('total_xp', desc=True).limit(limit).execute()
+        rows = res.data or []
+        premium_statuses = _premium_statuses([row.get('user_id') for row in rows])
         leaderboard = []
 
         # Colleges lookup
@@ -2908,7 +2972,7 @@ def get_leaderboard_data(college_id: str = None, limit: int = 50) -> Dict:
         except Exception:
             pass
 
-        for i, row in enumerate(res.data or []):
+        for i, row in enumerate(rows):
             xp = float(row.get('total_xp') or 0)
             badges = []
             if xp >= 1000: badges.append('Legend')
@@ -2930,13 +2994,15 @@ def get_leaderboard_data(college_id: str = None, limit: int = 50) -> Dict:
                 'college_name': colleges_dict.get(cid, ''),
                 'upload_count': upload_counts.get(uid, 0),
                 'students_helped': helped,
-                'badges': badges
+                'badges': badges,
+                'is_premium': premium_statuses.get(uid, False),
             })
         return leaderboard
 
     def _build_from_ranks():
         """Fallback: build leaderboard from calculate_user_ranks() + reputation stats."""
         ranks = calculate_user_ranks()
+        premium_statuses = _premium_statuses([r.get('uploader_id') for r in ranks[:limit]])
         leaderboard = []
         for i, r in enumerate(ranks[:limit]):
             uid = r.get('uploader_id')
@@ -2958,7 +3024,8 @@ def get_leaderboard_data(college_id: str = None, limit: int = 50) -> Dict:
                 'college_name': '',
                 'upload_count': r.get('upload_count', 0),
                 'students_helped': r.get('upload_count', 0),
-                'badges': badges
+                'badges': badges,
+                'is_premium': premium_statuses.get(uid, False),
             })
         return leaderboard
 
@@ -3629,10 +3696,11 @@ def search_users_db(query_str: str, limit: int = 20) -> list:
         if not q: return []
         
         users_map = {}
+        from methods.payment_plans import is_user_premium
 
         # 1. Search profiles table
         try:
-            res = client.table('profiles').select('id, full_name, email, reputation_score, rank_title, is_verified, college_id, colleges(name)').or_(f"full_name.ilike.%{q}%,email.ilike.%{q}%").limit(limit).execute()
+            res = client.table('profiles').select('id, full_name, email, reputation_score, rank_title, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name)').or_(f"full_name.ilike.%{q}%,email.ilike.%{q}%").limit(limit).execute()
             for u in (res.data or []):
                 uid = u.get('id')
                 col = u.get('colleges') or {}
@@ -3644,6 +3712,7 @@ def search_users_db(query_str: str, limit: int = 20) -> list:
                     'reputation_score': u.get('reputation_score', 0),
                     'rank_title': u.get('rank_title', 'Student'),
                     'is_verified': u.get('is_verified', False),
+                    'is_premium': is_user_premium(u)[0],
                     'college_name': col.get('name') or '',
                     'uploads_count': 0
                 }
@@ -3687,9 +3756,10 @@ def get_user_peer_materials_db(target_user_id: str) -> dict:
     if not client: return {'success': False, 'uploads': [], 'referred': []}
     try:
         # 1. Fetch user's profile info
-        prof_res = client.table('profiles').select('id, full_name, email, reputation_score, rank_title, referral_code, colleges(name)').eq('id', target_user_id).limit(1).execute()
+        prof_res = client.table('profiles').select('id, full_name, email, reputation_score, rank_title, referral_code, subscription_tier, subscription_expires_at, colleges(name)').eq('id', target_user_id).limit(1).execute()
         prof = (prof_res.data or [{}])[0]
         col = prof.get('colleges') or {}
+        from methods.payment_plans import is_user_premium
 
         # 2. Fetch user's uploaded documents
         docs_res = client.table('documents').select('id, title, file_url, document_category, file_type, view_count, created_at, subjects(name)').eq('uploader_id', target_user_id).order('created_at', desc=True).limit(20).execute()
@@ -3738,6 +3808,7 @@ def get_user_peer_materials_db(target_user_id: str) -> dict:
                 'college_name': col.get('name') or '',
                 'reputation_score': prof.get('reputation_score', 0),
                 'rank_title': prof.get('rank_title', 'Student'),
+                'is_premium': is_user_premium(prof)[0],
                 'referral_code': prof.get('referral_code') or ''
             },
             'uploads': uploads,
@@ -3808,64 +3879,77 @@ def resolve_referrer_by_code(code: str) -> str | None:
     return None
 
 
-def register_referral(new_user_id: str, code: str, credit_inviter: int = 50, credit_invitee: int = 25) -> dict:
-    """Credit both sides when a new user signs up via a referral code.
+def award_qualified_referral_reward(invitee_id: str, client=None) -> dict:
+    """Grant the one-time 5-credit referral reward after email and profile verification."""
+    database = init_supabase_admin() or client or init_supabase()
+    if not database:
+        return {'success': False, 'message': 'Supabase unavailable'}
+    try:
+        result = database.rpc(
+            'award_qualified_referral_reward',
+            {'p_invitee_id': invitee_id},
+        ).execute()
+        rows = result.data or []
+        row = rows[0] if isinstance(rows, list) and rows else rows
+        if not isinstance(row, dict) or not row.get('result_status'):
+            raise RuntimeError('Referral reward returned an invalid response')
+        return {
+            'success': row['result_status'] in (
+                'awarded',
+                'already_rewarded',
+                'not_referred',
+                'email_unverified',
+                'profile_incomplete',
+            ),
+            'status': row['result_status'],
+            'referrer_id': row.get('referrer_id'),
+        }
+    except Exception as e:
+        logging.error(
+            "[Referral] Qualified reward failed (error_type=%s)",
+            type(e).__name__,
+        )
+        return {'success': False, 'message': 'Qualified referral reward unavailable'}
 
-    - Sets referred_by on the new user (idempotent: only if not already set).
-    - Awards referral_credits to both the inviter and the invitee.
-    - Increments the inviter's referral_count.
-    Idempotent: safe to call more than once for the same (user, code) pair.
-    """
-    client = init_supabase()
+
+def register_referral(new_user_id: str, code: str) -> dict:
+    """Record a referral idempotently; issue 5 credits per side only when qualified."""
+    client = init_supabase_admin() or init_supabase()
     if not client:
         return {'success': False, 'message': 'Supabase unavailable'}
     try:
-        referrer_id = resolve_referrer_by_code(code)
-        if not referrer_id or referrer_id == new_user_id:
-            return {'success': False, 'message': 'No valid referrer for code'}
+        result = client.rpc(
+            'register_referral_attribution',
+            {'p_new_user_id': new_user_id, 'p_referrer_code': str(code).strip().upper()},
+        ).execute()
+        rows = result.data or []
+        row = rows[0] if isinstance(rows, list) and rows else rows
+        if not isinstance(row, dict) or not row.get('result_status'):
+            raise RuntimeError('Referral attribution returned an invalid response')
+        status = row['result_status']
+        if status not in ('attributed', 'already_referred'):
+            return {'success': False, 'message': status}
 
-        # Ensure new user profile exists in profiles
-        cur = client.table('profiles').select('referred_by, referral_credits, reputation_score').eq('id', new_user_id).limit(1).execute()
-        if not cur.data:
-            client.table('profiles').upsert({'id': new_user_id}).execute()
-            cur = client.table('profiles').select('referred_by, referral_credits, reputation_score').eq('id', new_user_id).limit(1).execute()
-
-        existing = (cur.data or [{}])[0].get('referred_by')
-        if existing == referrer_id:
-            return {'success': True, 'referrer_id': referrer_id,
-                    'credit_inviter': 0, 'credit_invitee': 0, 'note': 'already referred'}
-        if existing and existing != referrer_id:
-            return {'success': False, 'message': 'User already referred by another code'}
-
-        # Set referred_by and credit the invitee
-        cur_inv_row = (cur.data or [{}])[0]
-        client.table('profiles').update({
-            'referred_by': referrer_id,
-            'referral_credits': (cur_inv_row.get('referral_credits', 0) or 0) + credit_invitee,
-            'reputation_score': (cur_inv_row.get('reputation_score', 0) or 0) + credit_invitee,
-            'paper_quota_remaining': (cur_inv_row.get('paper_quota_remaining', 19) or 19) + credit_invitee,
-        }).eq('id', new_user_id).execute()
-
-        # Credit the inviter + bump count + award reputation points & quota
-        ref_data = client.table('profiles').select('referral_credits, referral_count, reputation_score, paper_quota_remaining').eq('id', referrer_id).limit(1).execute()
-        rd = (ref_data.data or [{}])[0]
-        client.table('profiles').update({
-            'referral_credits': (rd.get('referral_credits', 0) or 0) + credit_inviter,
-            'referral_count': (rd.get('referral_count', 0) or 0) + 1,
-            'reputation_score': (rd.get('reputation_score', 0) or 0) + credit_inviter,
-            'paper_quota_remaining': (rd.get('paper_quota_remaining', 19) or 19) + credit_inviter,
-        }).eq('id', referrer_id).execute()
-
-        return {'success': True, 'referrer_id': referrer_id,
-                'credit_inviter': credit_inviter, 'credit_invitee': credit_invitee}
+        reward = award_qualified_referral_reward(new_user_id, client=client)
+        if not reward.get('success'):
+            return {'success': False, 'message': reward.get('message')}
+        awarded = reward.get('status') == 'awarded'
+        return {
+            'success': True,
+            'referrer_id': row.get('referrer_id'),
+            'credit_inviter': 5 if awarded else 0,
+            'credit_invitee': 5 if awarded else 0,
+            'reward_status': reward.get('status'),
+        }
     except Exception as e:
-        msg = str(e)
-        # Distinguish a missing-column schema gap from other failures
-        if 'referral_credits' in msg or 'referral_count' in msg or '42703' in msg:
-            return {'success': False,
-                    'message': 'Referral credit columns missing — apply migrations/016_referral_credit_columns.sql'}
-        logging.error(f"[Referral] register_referral failed: {e}")
-        return {'success': False, 'message': msg}
+        logging.error(
+            "[Referral] Attribution failed (error_type=%s)",
+            type(e).__name__,
+        )
+        return {
+            'success': False,
+            'message': 'Referral setup unavailable; apply migration 050 first',
+        }
 
 
 

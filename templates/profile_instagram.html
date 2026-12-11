@@ -10,6 +10,7 @@
 {% set og_image_width = '1200' %}
 {% set og_image_height = '630' %}
 {% extends 'p_struct.html' %}
+{% from "components/premium_identity_badge.html" import premium_identity_badge %}
 
 {% block page_head %}
 <script type="application/ld+json">
@@ -775,6 +776,7 @@
         <div style="min-width:0;">
           <h1 style="margin:0; font-size:clamp(1.25rem,2.5vw,1.65rem); font-weight:700; color:var(--sk-headline-text-color,#1d1d1f); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span>{{ peer.get('name') or 'Student' }}</span>
+            {{ premium_identity_badge(peer.get('is_premium')) }}
             {% if peer.get('is_verified') %}
             <span style="font-size:0.72rem; font-weight:700; padding:2px 7px; border-radius:980px; background:rgba(0,113,227,0.1); color:var(--sk-body-link-color,#0071e3);" title="Verified Contributor">✓ Verified</span>
             {% endif %}
@@ -851,7 +853,10 @@
           {{ (cp.name or 'S').split()[0][0].upper() }}
         </div>
         <div style="min-width:0;">
-          <div style="font-weight:600; font-size:0.86rem; color:var(--sk-headline-text-color,#1d1d1f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cp.name }}</div>
+          <div style="display:flex; align-items:center; gap:0.35rem; min-width:0; flex-wrap:wrap;">
+            <span style="font-weight:600; font-size:0.86rem; color:var(--sk-headline-text-color,#1d1d1f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cp.name }}</span>
+            {{ premium_identity_badge(cp.get('is_premium'), true) }}
+          </div>
           <div style="font-size:0.74rem; color:var(--sk-glyph-gray-secondary,#6e6e73); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cp.get('department_name') or cp.get('college_name') or 'Campus Peer' }}</div>
         </div>
       </a>

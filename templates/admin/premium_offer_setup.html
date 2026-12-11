@@ -1,0 +1,26 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Premium Offer Setup Required{% endblock %}
+
+{% block admin_content %}
+<section style="max-width:760px; margin:clamp(1rem,5vw,3rem) auto; padding:clamp(1.25rem,4vw,2rem); border:1px solid var(--border-accent); border-radius:var(--radius-lg); background:var(--bg-surface); box-shadow:var(--card-shadow);">
+  <div style="display:flex; align-items:center; gap:.75rem; color:var(--accent-amber);">
+    <i class="fas fa-database" aria-hidden="true"></i>
+    <span style="font-size:.76rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase;">Database setup needed</span>
+  </div>
+  <h1 style="margin:.8rem 0; font-size:1.55rem; font-weight:800;">Premium Offer tables are not available yet</h1>
+  <p style="color:var(--text-secondary); line-height:1.65;">
+    Supabase returned <code>PGRST205</code> because it cannot find the offer tables in the
+    <code>abhihub</code> schema. Apply the migration below to the project database before managing or claiming the offer.
+  </p>
+  <ol style="display:grid; gap:.65rem; margin:1.1rem 0 1.25rem 1.2rem; color:var(--text-primary); line-height:1.55;">
+    <li>Open the Supabase SQL Editor for the project used by this app.</li>
+    <li>Run <code>migrations/048_six_month_premium_offer.sql</code>, then <code>migrations/049_six_month_premium_offer_cap.sql</code>, then <code>migrations/050_premium_offer_two_qualified_referrals.sql</code>.</li>
+    <li>Reload this page. The migration requests a PostgREST schema refresh.</li>
+  </ol>
+  <p style="margin:0; color:var(--text-secondary); font-size:.88rem;">
+    If the migration has already been applied, run
+    <code>NOTIFY pgrst, 'reload schema';</code> in the SQL Editor, then retry.
+  </p>
+</section>
+{% endblock %}

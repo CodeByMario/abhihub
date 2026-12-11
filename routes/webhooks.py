@@ -171,6 +171,10 @@ def fulfill_order_transaction(order_id: str, verified_amount: float, doc_id: str
         part.startswith('extension_plan=')
         for part in admin_notes_prev.split(';')
     )
+    is_premium_plan = any(
+        part.startswith('plan_id=')
+        for part in admin_notes_prev.split(';')
+    )
     if is_credits:
         if not is_already_completed:
             pack_size = 0
@@ -209,7 +213,7 @@ def fulfill_order_transaction(order_id: str, verified_amount: float, doc_id: str
                         "[PHONEPE] Error applying credit pack (error_type=%s)",
                         type(cred_err).__name__,
                     )
-    elif not doc_id and not is_credits and not is_extension_license:
+    elif not doc_id and not is_credits and not is_extension_license and not is_premium_plan:
         try:
             from data.tea_supporters import add_tea_supporter
             s_name = ''
@@ -261,11 +265,15 @@ def razorpay_webhook():
     if event == 'payment.captured' and payment_id:
         amount = (payment_entity.get('amount') or 0) / 100.0
         notes = payment_entity.get('notes') or {}
-        plan_id = notes.get('plan_id', 'day_pass')
+        plan_id = notes.get('plan_id') or ''
         extension_plan = notes.get('extension_plan', '')
         user_id = notes.get('user_id')
 
         rec = get_transaction_record(order_id) if order_id else {}
+        if not plan_id:
+            for part in str(rec.get('admin_notes', '')).split(';'):
+                if part.startswith('plan_id='):
+                    plan_id = part.split('=', 1)[1].strip()
         if not extension_plan:
             for part in str(rec.get('admin_notes', '')).split(';'):
                 if part.startswith('extension_plan='):
@@ -273,9 +281,22 @@ def razorpay_webhook():
         if not user_id:
             user_id = rec.get('user_id', '')
 
-        # Fulfill premium subscription idempotently
-        if user_id and not extension_plan:
-            fulfill_premium_subscription(payment_id=payment_id, user_id=user_id, plan_id=plan_id)
+        if plan_id and not extension_plan:
+            if not user_id:
+                logging.error("[RZP WEBHOOK] Premium payment has no associated user")
+                return jsonify({'error': 'Premium payment user is unavailable'}), 500
+            fulfilled, fulfillment_status = fulfill_premium_subscription(
+                payment_id=payment_id,
+                user_id=user_id,
+                plan_id=plan_id,
+                order_id=order_id,
+            )
+            if not fulfilled:
+                logging.error(
+                    "[RZP WEBHOOK] Premium fulfillment pending (status=%s)",
+                    fulfillment_status,
+                )
+                return jsonify({'error': 'Premium fulfillment pending'}), 500
 
         # Legacy doc-purchase fulfillment fallback
         doc_id = rec.get('doc_id', '')

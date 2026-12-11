@@ -84,6 +84,18 @@ def register_reporter_routes(app):
         limit = min(int(request.args.get('limit', 50)), 200)
         result = get_recent_activity(limit=limit)
         return jsonify(result), 200 if result.get('success') else 500
+
+    @app.route('/api/admin/analytics/waiting-screen-views', methods=['GET'])
+    @admin_required
+    def api_admin_waiting_screen_views():
+        """Return users, files, and timestamps for file waiting-screen visits."""
+        from services.admin_service import get_waiting_screen_activity
+
+        days = min(max(request.args.get('days', 30, type=int), 1), 90)
+        limit = min(max(request.args.get('limit', 100, type=int), 1), 200)
+        page = max(1, request.args.get('page', 1, type=int))
+        result = get_waiting_screen_activity(days=days, limit=limit, page=page)
+        return jsonify(result), 200 if result.get('success') else 500
     
     @app.route('/api/admin/analytics/trending-subjects', methods=['GET'])
     @admin_required

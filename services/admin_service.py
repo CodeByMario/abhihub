@@ -629,23 +629,47 @@ def list_files(
         return {'success': False, 'files': [], 'total': 0}
     try:
         offset = (max(1, page) - 1) * limit
-        q = db.table('documents').select(
-            'id, title, status, uploader_id, file_url, storage_provider, provider_public_id, '
-            'file_size_bytes, view_count, like_count, created_at, verification_notes, '
-            'profiles!documents_uploader_id_fkey(full_name, email)',
-            count='exact'
-        )
-        if search:
-            clean_s = search.replace('%', '')
-            q = q.ilike('title', f"%{clean_s}%")
-        if status and status.lower() != 'all':
-            q = q.eq('status', status.lower())
+        def fetch_page(include_premium_flag):
+            premium_field = 'premium_free_access, ' if include_premium_flag else ''
+            q = db.table('documents').select(
+                'id, title, status, uploader_id, file_url, storage_provider, provider_public_id, '
+                'file_size_bytes, view_count, like_count, created_at, verification_notes, '
+                f'is_paid, price, {premium_field}'
+                'profiles!documents_uploader_id_fkey(full_name, email)',
+                count='exact'
+            )
+            if search:
+                clean_s = search.replace('%', '')
+                q = q.ilike('title', f"%{clean_s}%")
+            if status and status.lower() != 'all':
+                q = q.eq('status', status.lower())
+            return q.order('created_at', desc=True).range(offset, offset + limit - 1).execute()
 
-        res = q.order('created_at', desc=True).range(offset, offset + limit - 1).execute()
+        try:
+            res = fetch_page(include_premium_flag=True)
+            premium_column_available = True
+        except Exception as query_error:
+            error_text = str(query_error)
+            missing_premium_column = (
+                'premium_free_access' in error_text
+                and ('42703' in error_text or 'does not exist' in error_text.lower())
+            )
+            if not missing_premium_column:
+                raise
+            log.warning(
+                "[list_files] Migration 052 is required to manage Premium file inclusion"
+            )
+            res = fetch_page(include_premium_flag=False)
+            premium_column_available = False
+
+        files = res.data or []
+        if not premium_column_available:
+            for file in files:
+                file['premium_free_access'] = False
         return {
             'success': True,
-            'files': res.data or [],
-            'total': res.count or len(res.data or []),
+            'files': files,
+            'total': res.count or len(files),
             'page': page,
             'limit': limit
         }
@@ -2956,6 +2980,89 @@ def log_user_activity(
     except Exception as e:
         log.debug(f"[log_user_activity] Ignored: {e}")
     return False
+
+
+def get_waiting_screen_activity(
+    days: int = 30,
+    limit: int = 100,
+    page: int = 1
+) -> Dict[str, Any]:
+    """Return admin-only records of users who reached a file waiting screen."""
+    try:
+        days = max(1, min(int(days), 90))
+        limit = max(1, min(int(limit), 200))
+        page = max(1, int(page))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        client = get_db('abhihub')
+        if not client:
+            return {'success': False, 'data': [], 'error': 'Database unavailable'}
+
+        result = client.table('user_activity_events') \
+            .select('id, user_id, entity_id, metadata, created_at', count='exact') \
+            .eq('event_type', 'file_waiting_screen_view') \
+            .gte('created_at', cutoff) \
+            .order('created_at', desc=True) \
+            .range((page - 1) * limit, page * limit - 1) \
+            .execute()
+        events = result.data or []
+        user_ids = list(dict.fromkeys(str(row['user_id']) for row in events if row.get('user_id')))
+        file_ids = list(dict.fromkeys(str(row['entity_id']) for row in events if row.get('entity_id')))
+
+        profiles_by_id = {}
+        if user_ids:
+            try:
+                profiles = client.table('profiles') \
+                    .select('id, full_name, email') \
+                    .in_('id', user_ids) \
+                    .execute()
+                profiles_by_id = {
+                    str(profile.get('id')): profile
+                    for profile in (profiles.data or [])
+                }
+            except Exception as e:
+                log.warning("[get_waiting_screen_activity] Profile details unavailable: %s", e)
+
+        documents_by_id = {}
+        if file_ids:
+            try:
+                documents = client.table('documents') \
+                    .select('id, title') \
+                    .in_('id', file_ids) \
+                    .execute()
+                documents_by_id = {
+                    str(document.get('id')): document
+                    for document in (documents.data or [])
+                }
+            except Exception as e:
+                log.warning("[get_waiting_screen_activity] File details unavailable: %s", e)
+
+        activity = []
+        for event in events:
+            user_id = str(event.get('user_id') or '')
+            file_id = str(event.get('entity_id') or '')
+            profile = profiles_by_id.get(user_id, {})
+            document = documents_by_id.get(file_id, {})
+            metadata = event.get('metadata') or {}
+            activity.append({
+                'id': event.get('id'),
+                'user_id': user_id,
+                'user_name': profile.get('full_name') or 'Unknown user',
+                'user_email': profile.get('email') or '',
+                'file_id': file_id,
+                'file_title': document.get('title') or metadata.get('file_title') or 'Unknown file',
+                'created_at': event.get('created_at'),
+            })
+        total = result.count if result.count is not None else len(activity)
+        return {
+            'success': True,
+            'data': activity,
+            'count': total,
+            'page': page,
+            'page_count': max(1, (total + limit - 1) // limit),
+        }
+    except Exception as e:
+        log.error("[get_waiting_screen_activity] Failed: %s", e)
+        return {'success': False, 'data': [], 'error': 'Unable to load waiting-screen activity'}
 
 
 def get_user_activity_timeline(

@@ -40,6 +40,18 @@
                 <span style="color:var(--text-secondary);">Pricing</span>
                 <span id="metaPrice">—</span>
             </div>
+            <div style="border-bottom:1px solid var(--border-subtle); padding-bottom:0.75rem;">
+                <label for="premiumFreeAccessToggle" style="display:flex; align-items:center; gap:0.55rem; font-weight:600;">
+                    <input type="checkbox" id="premiumFreeAccessToggle">
+                    Include with active Premium
+                </label>
+                <p style="font-size:0.76rem; color:var(--text-secondary); margin:0.35rem 0 0 1.65rem;">
+                    Non-Premium users still pay the listed price.
+                </p>
+                <button type="button" class="btn-action primary" id="savePremiumFreeAccess" onclick="savePremiumFreeAccess()" style="margin-top:0.65rem;">
+                    Save Premium Access
+                </button>
+            </div>
             <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
                 <span style="color:var(--text-secondary);">Status</span>
                 <span class="role-badge" id="metaStatus">approved</span>
@@ -55,7 +67,7 @@
     <div class="glass-panel" style="margin-bottom:0; display:flex; flex-direction:column;">
         <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;"><i class="fas fa-eye text-sky-400"></i> Inline Preview</h3>
         <div style="flex:1; min-height:420px; background:#000; border-radius:var(--radius-sm); overflow:hidden;">
-            <iframe id="filePreviewIframe" style="width:100%; height:100%; min-height:420px; border:none;" src="/resources/{{ doc_id }}?preview=true"></iframe>
+            <iframe id="filePreviewIframe" style="width:100%; height:100%; min-height:420px; border:none;" src="{{ url_for('admin.admin_file_preview', doc_id=doc_id) }}" title="File preview"></iframe>
         </div>
     </div>
 </div>
@@ -79,20 +91,54 @@ const currentDocId = "{{ doc_id }}";
 
 async function loadFileDetail() {
     try {
-        const res = await fetch(`/api/admin/files?search=${currentDocId}`);
+        const res = await fetch(`/api/admin/files/${currentDocId}/premium-access`);
         const data = await res.json();
-        const files = data.files || [];
-        const file = files.find(f => f.id === currentDocId) || files[0];
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not load file details');
+        const file = data.document;
         if (file) {
             document.getElementById('fileTitleHeader').innerHTML = `<i class="fas fa-file-pdf"></i> ${file.title || 'Document Detail'}`;
             document.getElementById('metaTitle').textContent = file.title || 'Untitled';
             document.getElementById('metaCollege').textContent = file.college_id || 'General';
-            document.getElementById('metaSubject').textContent = file.subject || 'Notes';
-            document.getElementById('metaPrice').textContent = file.is_paid ? '₹' + file.price : 'Free';
+            document.getElementById('metaSubject').textContent = 'Notes';
+            document.getElementById('metaPrice').textContent = file.is_paid
+                ? `₹${file.price}${file.premium_free_access ? ' · Premium included' : ''}`
+                : 'Free';
             document.getElementById('metaStatus').textContent = file.status || 'approved';
             document.getElementById('metaViews').textContent = file.view_count || 0;
+            document.getElementById('premiumFreeAccessToggle').checked =
+                Boolean(file.premium_free_access);
+            document.getElementById('premiumFreeAccessToggle').disabled =
+                !file.is_paid || Number(file.price || 0) <= 0;
+            document.getElementById('savePremiumFreeAccess').disabled =
+                !file.is_paid || Number(file.price || 0) <= 0;
         }
-    } catch (e) {}
+    } catch (error) {
+        showAdminToast(error.message || 'Could not load file details', 'error');
+    }
+}
+
+async function savePremiumFreeAccess() {
+    const button = document.getElementById('savePremiumFreeAccess');
+    button.disabled = true;
+    try {
+        const res = await fetch(`/api/admin/files/${currentDocId}/premium-access`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify({
+                premium_free_access: document.getElementById('premiumFreeAccessToggle').checked
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Could not save Premium access');
+        document.getElementById('premiumFreeAccessToggle').checked =
+            Boolean(data.document.premium_free_access);
+        showAdminToast('Premium file access updated.', 'success');
+        loadFileDetail();
+    } catch (error) {
+        showAdminToast(error.message || 'Could not save Premium access', 'error');
+    } finally {
+        button.disabled = false;
+    }
 }
 
 function approveCurrentFile() {

@@ -94,6 +94,41 @@
     border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
     color: var(--sk-headline-text-color);
   }
+  .home-premium-section {
+    margin: 20px 0;
+    padding: 26px;
+    border: 1px solid rgba(196, 160, 87, 0.34);
+    border-radius: 24px;
+    background:
+      radial-gradient(ellipse at 92% 0%, rgba(119, 88, 183, 0.18), transparent 42%),
+      linear-gradient(135deg, rgba(250, 247, 239, 0.96), rgba(246, 244, 252, 0.96));
+    box-shadow: 0 18px 48px rgba(62, 48, 96, 0.09);
+  }
+  .home-premium-section .home-sec-head { margin-bottom: 24px; }
+  .home-premium-section .premium-picks-group + .premium-picks-group { margin-top: 28px; }
+  .premium-picks-heading {
+    margin: 0 0 4px;
+    color: #38285c;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .premium-picks-note {
+    margin: 0 0 14px;
+    color: var(--sk-glyph-gray-secondary);
+    font-size: 0.88rem;
+  }
+  .home-premium-section .premium-included-card {
+    border-color: rgba(165, 126, 48, 0.32);
+    box-shadow: 0 10px 24px rgba(89, 67, 33, 0.08);
+  }
+  .premium-empty-state {
+    padding: 22px;
+    border: 1px dashed rgba(125, 102, 161, 0.32);
+    border-radius: 16px;
+    color: #625779;
+    background: rgba(255, 255, 255, 0.62);
+    text-align: center;
+  }
 
   @media (max-width: 1068px) {
     .home-hero { padding: 44px 0 36px; }
@@ -105,12 +140,14 @@
     .apple-cards-grid { grid-template-columns: 1fr; }
     .home-sec { padding: 24px 0; }
     .home-body { padding-top: 20px; padding-bottom: 48px; }
+    .home-premium-section { padding: 18px; border-radius: 18px; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 {% from 'components/media_card.html' import render_apple_card %}
+{% from 'components/premium_identity_badge.html' import premium_identity_badge %}
 
 <div class="sk-page">
   <!-- 1. Focused Hero: Sell Existing Notes + Browse Paid Study Packs -->
@@ -168,6 +205,54 @@
         {% endif %}
       </div>
     </section>
+
+    {% if is_premium %}
+    <section class="home-sec home-premium-section" id="section-premium-library">
+      <div class="home-sec-head">
+        <div>
+          <div style="margin-bottom:8px;">{{ premium_identity_badge(true) }}</div>
+          <h2 class="typography-promo-headline" style="margin:0;">Your Premium Library</h2>
+          <p class="typography-body-reduced" style="margin-top:5px;">
+            {% if user_data.get('branch_name') %}
+              Selected for {{ user_data.get('branch_name') }}{% if user_data.get('college_abbreviation') %} at {{ user_data.get('college_abbreviation') }}{% endif %}, plus what’s trending across AbhiHub.
+            {% else %}
+              Handpicked for your profile, plus what’s trending across AbhiHub.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if premium_relevant_files %}
+      <div class="premium-picks-group">
+        <h3 class="premium-picks-heading">Picked for you</h3>
+        <p class="premium-picks-note">Relevant to your college, department, and study recommendations.</p>
+        <div class="apple-cards-grid">
+          {% for file in premium_relevant_files %}
+            {{ render_apple_card(file, default_college_abbr) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if premium_trending_files %}
+      <div class="premium-picks-group">
+        <h3 class="premium-picks-heading">Trending with Premium members</h3>
+        <p class="premium-picks-note">Popular paid resources included with your active plan.</p>
+        <div class="apple-cards-grid">
+          {% for file in premium_trending_files %}
+            {{ render_apple_card(file, default_college_abbr) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if not premium_relevant_files and not premium_trending_files %}
+      <div class="premium-empty-state">
+        Your Premium Library is being curated. Included resources will appear here as they’re added.
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
 
     {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
       {% include 'ads/compact_banner.html' %}

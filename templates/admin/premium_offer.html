@@ -1,0 +1,87 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Free Premium Offer{% endblock %}
+
+{% block admin_content %}
+{% set active_checked = offer.is_active if not form_data else form_data.get('is_active') == 'on' %}
+<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+  <div>
+    <h1 style="font-size:1.6rem; font-weight:800; margin:0 0 .3rem;">Free Premium Offer</h1>
+    <p style="color:var(--text-secondary); margin:0;">Manage the public claim page, its share URL, and campaign schedule.</p>
+  </div>
+  <a class="btn-action" href="{{ offer_url }}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+    <i class="fas fa-arrow-up-right-from-square"></i> Preview public page
+  </a>
+</div>
+
+{% if saved %}
+<div role="status" style="padding:.85rem 1rem; margin-bottom:1rem; border-radius:10px; background:rgba(16,185,129,.12); color:var(--accent-emerald);">
+  Offer settings saved.
+</div>
+{% endif %}
+{% if error %}
+<div role="alert" style="padding:.85rem 1rem; margin-bottom:1rem; border-radius:10px; background:rgba(244,63,94,.12); color:var(--accent-rose);">
+  {{ error }}
+</div>
+{% endif %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1rem; margin-bottom:1.25rem;">
+  <section style="padding:1.1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);">
+    <div style="color:var(--text-secondary); font-size:.8rem;">Total successful claims</div>
+    <strong style="display:block; margin-top:.3rem; font-size:1.7rem;">{{ claim_count }} / {{ offer.max_claims }}</strong>
+    <span style="color:var(--text-secondary); font-size:.83rem;">{{ [offer.max_claims - claim_count, 0] | max }} passes remaining</span>
+  </section>
+  <section style="padding:1.1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);">
+    <div style="color:var(--text-secondary); font-size:.8rem;">Public URL</div>
+    <a href="{{ offer_url }}" target="_blank" rel="noopener noreferrer" style="display:block; margin-top:.35rem; overflow-wrap:anywhere; color:var(--accent-sky);">{{ offer_url }}</a>
+  </section>
+  <section style="padding:1.1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);">
+    <div style="color:var(--text-secondary); font-size:.8rem;">Offer terms</div>
+    <strong style="display:block; margin-top:.35rem;">6 months · 20 total passes · one claim per account</strong>
+    <span style="color:var(--text-secondary); font-size:.83rem;">Account created by December 12, 2026 (IST)</span>
+  </section>
+</div>
+
+<form method="post" action="{{ url_for('admin.admin_premium_offer_page') }}" style="padding:clamp(1rem,3vw,1.5rem); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); background:var(--bg-surface); box-shadow:var(--card-shadow);">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set form_data = form_data or {} %}
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem;">
+    <label style="display:grid; gap:.4rem;">
+      <span style="font-weight:700;">URL slug</span>
+      <input class="form-control" name="slug" required maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ form_data.get('slug', offer.slug) }}">
+      <small style="color:var(--text-secondary);">Lowercase letters, numbers, and hyphens. The permanent /premium-offer link remains available.</small>
+    </label>
+    <label style="display:grid; gap:.4rem;">
+      <span style="font-weight:700;">Headline</span>
+      <input class="form-control" name="title" required maxlength="100" value="{{ form_data.get('title', offer.title) }}">
+    </label>
+  </div>
+
+  <label style="display:grid; gap:.4rem; margin-top:1rem;">
+    <span style="font-weight:700;">Offer description</span>
+    <textarea class="form-control" name="description" rows="4" required maxlength="2000">{{ form_data.get('description', offer.description) }}</textarea>
+    <small style="color:var(--text-secondary);">The six-month duration and account creation cutoff are fixed offer terms and cannot be changed here.</small>
+  </label>
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; margin-top:1rem;">
+    <label style="display:grid; gap:.4rem;">
+      <span style="font-weight:700;">Starts at (IST)</span>
+      <input class="form-control" type="datetime-local" name="starts_at" required value="{{ form_data.get('starts_at', format_datetime_local(offer.starts_at)) }}">
+    </label>
+    <label style="display:grid; gap:.4rem;">
+      <span style="font-weight:700;">Stops at (IST, optional)</span>
+      <input class="form-control" type="datetime-local" name="ends_at" value="{{ form_data.get('ends_at', format_datetime_local(offer.ends_at)) }}">
+    </label>
+  </div>
+
+  <label style="display:flex; align-items:flex-start; gap:.7rem; margin-top:1.25rem; padding:1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
+    <input type="checkbox" name="is_active" style="margin-top:.25rem;" {% if active_checked %}checked{% endif %}>
+    <span><strong>Offer is active</strong><br><small style="color:var(--text-secondary);">Turn off to stop claims immediately. The scheduled start/end dates also control availability.</small></span>
+  </label>
+
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-top:1.25rem;">
+    <p style="max-width:560px; margin:0; color:var(--text-secondary); font-size:.83rem;">Existing claims remain valid if the offer is stopped or edited. Changes affect future visitors and claims only.</p>
+    <button class="btn-action primary" type="submit"><i class="fas fa-floppy-disk"></i> Save offer</button>
+  </div>
+</form>
+{% endblock %}

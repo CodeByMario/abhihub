@@ -67,6 +67,11 @@ tests/*
 !tests/test_production_artifact.py
 !tests/test_api_rate_limiter.py
 !tests/test_api_rate_limit_middleware.py
+!tests/test_premium_offer.py
+!tests/test_admin_alert_lookup.py
+!tests/test_premium_file_access.py
+!tests/test_premium_home_recommendations.py
+!tests/test_admin_file_preview.py
 persona_tests/
 software-development/
 dist/
@@ -84,6 +89,11 @@ exports/
 *.csv
 *.sql
 !migrations/047_extension_licenses.sql
+!migrations/048_six_month_premium_offer.sql
+!migrations/049_six_month_premium_offer_cap.sql
+!migrations/050_premium_offer_two_qualified_referrals.sql
+!migrations/051_premium_payment_fulfillments.sql
+!migrations/052_premium_file_access.sql
 *.sqlite*
 *.log
 

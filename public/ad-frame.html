@@ -10,16 +10,42 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      min-height: 100%;
       overflow: hidden;
+      background: transparent;
+    }
+    #ad-stage {
+      position: relative;
+      display: grid;
+      width: 100%;
+      height: 100%;
+      min-height: 50px;
+      place-items: center;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    #ad-container {
+      position: absolute;
+      inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: transparent;
+      overflow: hidden;
+    }
+    #ad-container iframe,
+    #ad-container img,
+    #ad-container video {
+      display: block;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      border: 0;
     }
   </style>
 </head>
 <body>
-  <div id="ad-container"></div>
+  <div id="ad-stage">
+    <div id="ad-container"></div>
+  </div>
   <script>
     (function() {
       var params = new URLSearchParams(window.location.search);
@@ -31,58 +57,45 @@
           format: 'iframe',
           height: 250,
           width: 300,
-          src: 'https://bauval.org/22/38e972ed330c9bd02a2e924b68a6f005/invoke.js'
+          src: 'https://www.highperformanceformat.com/38e972ed330c9bd02a2e924b68a6f005/invoke.js'
         },
         '728x90': {
           key: '26baa39cb6e5a40282f23f118a36f1f1',
           format: 'iframe',
           height: 90,
           width: 728,
-          src: 'https://bauval.org/22/26baa39cb6e5a40282f23f118a36f1f1/invoke.js'
+          src: 'https://www.highperformanceformat.com/26baa39cb6e5a40282f23f118a36f1f1/invoke.js'
         },
         '468x60': {
           key: '05e2972f50e9b57e3ca89cbc533599f5',
           format: 'iframe',
           height: 60,
           width: 468,
-          src: 'https://bauval.org/22/05e2972f50e9b57e3ca89cbc533599f5/invoke.js'
+          src: 'https://www.highperformanceformat.com/05e2972f50e9b57e3ca89cbc533599f5/invoke.js'
         },
         '320x50': {
           key: '4a09ebf29b57311c630ddb644d974a85',
           format: 'iframe',
           height: 50,
           width: 320,
-          src: 'https://bauval.org/22/4a09ebf29b57311c630ddb644d974a85/invoke.js'
+          src: 'https://www.highperformanceformat.com/4a09ebf29b57311c630ddb644d974a85/invoke.js'
         },
-        'native': {
-          containerId: 'container-5491b644188aaa93b979ae86d0742d00',
-          src: 'https://bauval.org/21/5491b644188aaa93b979ae86d0742d00'
-        }
       };
 
       var config = SLOTS[slot];
       if (!config) return;
 
-      if (slot === 'native') {
-        var container = document.createElement('div');
-        container.id = config.containerId;
-        document.getElementById('ad-container').appendChild(container);
-
-        var s = document.createElement('script');
-        s.async = true;
-        s.setAttribute('data-cfasync', 'false');
-        s.src = config.src;
-        document.body.appendChild(s);
-      } else {
-        window.atOptions = {
-          'key': config.key,
-          'format': config.format,
-          'height': config.height,
-          'width': config.width,
-          'params': {}
-        };
-        document.write('<scr' + 'ipt type="text/javascript" src="' + config.src + '"></scr' + 'ipt>');
-      }
+      window.atOptions = {
+        'key': config.key,
+        'format': config.format,
+        'height': config.height,
+        'width': config.width,
+        'params': {}
+      };
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = config.src;
+      document.body.appendChild(s);
     })();
   </script>
 </body>

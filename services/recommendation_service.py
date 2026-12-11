@@ -423,6 +423,133 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
     }
 
 
+def rank_premium_home_documents(documents, profile=None, recommended_ids=None, limit=6):
+    """Split Premium-included files into profile-relevant picks and a non-duplicated trending list."""
+    profile = profile or {}
+    recommended_ids = set(recommended_ids or [])
+    college_id = str(profile.get('college_id') or '')
+    department_id = str(profile.get('department_id') or profile.get('branch_id') or '')
+
+    def popularity(doc):
+        try:
+            return int(doc.get('view_count') or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    relevant = sorted(
+        documents,
+        key=lambda doc: (
+            0 if str(doc.get('id')) in recommended_ids else 1,
+            0 if department_id and str(doc.get('department_id') or '') == department_id else 1,
+            0 if college_id and str(doc.get('college_id') or '') == college_id else 1,
+            -popularity(doc),
+            str(doc.get('created_at') or ''),
+        ),
+    )[:limit]
+    relevant_ids = {str(doc.get('id')) for doc in relevant}
+    trending = sorted(
+        (doc for doc in documents if str(doc.get('id')) not in relevant_ids),
+        key=lambda doc: (-popularity(doc), str(doc.get('created_at') or '')),
+    )[:limit]
+    return relevant, trending
+
+
+def get_premium_home_recommendations(profile=None, recommended_files=None, limit=6):
+    """Load paid files admins included with Premium and personalize the home-page selections."""
+    profile = profile or {}
+    limit = min(max(int(limit), 1), 8)
+    client = init_supabase_admin() or init_supabase()
+    empty_result = {'relevant_files': [], 'trending_files': []}
+    if not client:
+        logging.warning("[PremiumHome] Database client unavailable")
+        return empty_result
+
+    projection = (
+        'id, title, document_category, file_type, file_url, price, is_paid, '
+        'premium_free_access, view_count, like_count, created_at, file_size_bytes, '
+        'description, college_id, department_id, subjects(name, subject_code), '
+        'profiles!documents_uploader_id_fkey(full_name, email), colleges(name, abbreviation)'
+    )
+
+    def base_query():
+        return client.table('documents').select(projection) \
+            .eq('status', 'approved') \
+            .eq('premium_free_access', True) \
+            .eq('is_paid', True) \
+            .gt('price', 0)
+
+    try:
+        candidates = {}
+
+        def add_rows(rows):
+            for row in rows or []:
+                if row.get('id'):
+                    candidates[str(row['id'])] = row
+
+        recommended_ids = []
+        for item in recommended_files or []:
+            if isinstance(item, dict):
+                doc_id = item.get('record_id') or item.get('document_id') or item.get('id')
+                if doc_id and str(doc_id) not in recommended_ids:
+                    recommended_ids.append(str(doc_id))
+        if recommended_ids:
+            add_rows(base_query().in_('id', recommended_ids[:30]).limit(30).execute().data)
+
+        department_id = profile.get('department_id') or profile.get('branch_id')
+        college_id = profile.get('college_id')
+        if department_id:
+            add_rows(
+                base_query().eq('department_id', department_id)
+                .order('view_count', desc=True).limit(limit * 3).execute().data
+            )
+        if college_id and len(candidates) < limit * 2:
+            add_rows(
+                base_query().eq('college_id', college_id)
+                .order('view_count', desc=True).limit(limit * 3).execute().data
+            )
+
+        trending_rows = base_query().order('view_count', desc=True).limit(limit * 3).execute().data or []
+        add_rows(trending_rows)
+        relevant, trending = rank_premium_home_documents(
+            list(candidates.values()),
+            profile=profile,
+            recommended_ids=recommended_ids,
+            limit=limit,
+        )
+
+        from methods.supabase_helper import _doc_to_json
+
+        def to_card(doc):
+            card = _doc_to_json(doc)
+            card.update({
+                'is_paid': True,
+                'price': float(doc.get('price') or 0),
+                'price_inr': float(doc.get('price') or 0),
+                'premium_free_access': True,
+                'premium_included_for_viewer': True,
+            })
+            return card
+
+        return {
+            'relevant_files': [to_card(doc) for doc in relevant],
+            'trending_files': [to_card(doc) for doc in trending],
+        }
+    except Exception as exc:
+        error_text = str(exc)
+        if 'premium_free_access' in error_text and (
+            '42703' in error_text or 'does not exist' in error_text.lower()
+        ):
+            logging.warning(
+                "[PremiumHome] Premium file access migration 052 is required before recommendations can load"
+            )
+        else:
+            logging.warning(
+                "[PremiumHome] Could not load Premium recommendations (%s)",
+                type(exc).__name__,
+            )
+        return empty_result
+
+
 def dispatch_exam_countdown_reminders():
     """
     Periodic job: Scans upcoming exam schedules and notifies students at 14, 7, and 3 days before exams.

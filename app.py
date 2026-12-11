@@ -250,6 +250,46 @@ def _score_item(item: dict, tokens: list[str]) -> float:
 
 # Initialize Flask app
 app = Flask(__name__)
+
+
+@app.template_global()
+def is_active_premium(profile):
+    from methods.payment_plans import is_user_premium
+    return is_user_premium(profile)[0]
+
+
+@app.template_global()
+def is_current_user_premium():
+    user = session.get('user') or {}
+    user_id = user.get('uid') or user.get('id')
+    if not user_id:
+        return False
+
+    cache_key = '_current_user_premium_brand_status'
+    cached_status = getattr(g, cache_key, None)
+    if cached_status is not None:
+        return cached_status
+
+    is_premium = False
+    try:
+        from methods.supabase_helper import init_supabase, init_supabase_admin
+        client = init_supabase_admin() or init_supabase()
+        if not client:
+            raise RuntimeError("Supabase client unavailable")
+        result = client.table('profiles') \
+            .select('subscription_tier, subscription_expires_at') \
+            .eq('id', user_id).limit(1).execute()
+        is_premium = is_active_premium(result.data[0]) if result.data else False
+    except Exception as e:
+        app.logger.warning(
+            "[PremiumIdentity] Could not verify current entitlement (error_type=%s)",
+            type(e).__name__,
+        )
+
+    setattr(g, cache_key, is_premium)
+    return is_premium
+
+
 from werkzeug.middleware.proxy_fix import ProxyFix
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 install_request_context(app)

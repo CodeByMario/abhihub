@@ -108,7 +108,7 @@ def initiate_payment():
     if not is_payments_feature_enabled():
         return jsonify({
             'success': False,
-            'message': 'Payments are currently disabled on this instance (Vercel Hobby compliance). Upgrade to Vercel Pro before enabling FEATURE_PAYMENTS.',
+            'message': 'Payments are currently disabled on this instance. Set FEATURE_PAYMENTS=true to enable Razorpay checkout.',
             'feature_disabled': True
         }), 503
 
@@ -251,6 +251,17 @@ def initiate_payment():
                 'purpose': purpose or (f"Document {doc_id}" if doc_id else "Payment")
             }
         )
+    except ValueError as e:
+        if 'credentials not configured' in str(e).lower():
+            logging.error("[RZP] Order creation unavailable: credentials are not configured")
+            return jsonify({
+                'success': False,
+                'error': 'Razorpay is not configured on this server. Configure its API credentials in Oracle Cloud.'
+            }), 503
+        if 'at least 100 paise' in str(e).lower():
+            return jsonify({'success': False, 'error': 'Payment amount must be at least ₹1.00'}), 400
+        logging.error("[RZP] Order creation failed (error_type=%s)", type(e).__name__)
+        return jsonify({'success': False, 'error': 'Payment provider unavailable. Please try again.'}), 500
     except Exception as e:
         logging.error("[RZP] Order creation failed (error_type=%s)", type(e).__name__)
         return jsonify({'success': False, 'error': 'Payment provider unavailable. Please try again.'}), 500
@@ -304,6 +315,16 @@ def verify_payment():
         return jsonify({'success': False, 'error': 'Missing required fields: order_id, payment_id, signature'}), 400
 
     rec = get_transaction_record(rzp_order_id)
+    if not rec:
+        return jsonify({'success': False, 'error': 'Payment order not found'}), 404
+
+    session_user_id = str(
+        session.get('user', {}).get('uid') or session.get('user', {}).get('id') or ''
+    ).strip()
+    order_user_id = str(rec.get('user_id') or '').strip()
+    if not session_user_id or not order_user_id or session_user_id != order_user_id:
+        return jsonify({'success': False, 'error': 'Payment order does not belong to this user'}), 403
+
     doc_id = rec.get('doc_id', '')
     plan_id = ''
     extension_plan = ''
@@ -339,7 +360,21 @@ def verify_payment():
             create_extension_license(rzp_payment_id, uid, extension_plan, float(rec.get('amount', 0)))
         if plan_id and uid:
             from methods.payment_plans import fulfill_premium_subscription
-            fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=uid, plan_id=plan_id)
+            fulfilled, fulfillment_status = fulfill_premium_subscription(
+                payment_id=rzp_payment_id,
+                user_id=uid,
+                plan_id=plan_id,
+                order_id=rzp_order_id,
+            )
+            if not fulfilled:
+                logging.error(
+                    "[RZP] Premium entitlement retry failed (status=%s)",
+                    fulfillment_status,
+                )
+                return jsonify({
+                    'success': False,
+                    'error': 'Payment is verified but Premium activation is pending. Do not pay again.',
+                }), 503
             if isinstance(session.get('user'), dict):
                 session['user']['is_premium'] = True
                 session['user']['tier'] = 'premium'
@@ -358,7 +393,21 @@ def verify_payment():
         create_extension_license(rzp_payment_id, user_id, extension_plan, amount)
     if plan_id and user_id:
         from methods.payment_plans import fulfill_premium_subscription
-        fulfill_premium_subscription(payment_id=rzp_payment_id, user_id=user_id, plan_id=plan_id)
+        fulfilled, fulfillment_status = fulfill_premium_subscription(
+            payment_id=rzp_payment_id,
+            user_id=user_id,
+            plan_id=plan_id,
+            order_id=rzp_order_id,
+        )
+        if not fulfilled:
+            logging.error(
+                "[RZP] Premium entitlement activation failed (status=%s)",
+                fulfillment_status,
+            )
+            return jsonify({
+                'success': False,
+                'error': 'Payment is verified but Premium activation is pending. Do not pay again.',
+            }), 503
         if isinstance(session.get('user'), dict):
             session['user']['is_premium'] = True
             session['user']['tier'] = 'premium'

@@ -137,6 +137,66 @@ def admin_promotions_page():
     return render_template('admin/promotions.html')
 
 
+@admin_bp.route('/admin/premium-offer', methods=['GET', 'POST'])
+@auth_required
+@admin_required
+def admin_premium_offer_page():
+    from services import premium_offer_service
+
+    error = None
+    status_code = 200
+    form_data = {}
+    if request.method == 'POST':
+        form_data = request.form
+        try:
+            offer_form = premium_offer_service.validate_offer_form(request.form)
+            saved_offer = premium_offer_service.save_offer(
+                offer_form,
+                actor_id=(session.get('user') or {}).get('uid') or (session.get('user') or {}).get('id'),
+            )
+            log_admin_action(
+                'update_premium_offer',
+                target=premium_offer_service.CAMPAIGN_ID,
+                details={
+                    'slug': saved_offer.get('slug'),
+                    'is_active': saved_offer.get('is_active'),
+                    'starts_at': saved_offer.get('starts_at'),
+                    'ends_at': saved_offer.get('ends_at'),
+                },
+            )
+            return redirect(url_for('admin.admin_premium_offer_page', saved='1'))
+        except ValueError as exc:
+            error = str(exc)
+            status_code = 400
+        except Exception:
+            current_app.logger.exception("[Admin PremiumOffer] Failed to save campaign settings")
+            error = "Could not save the offer. Check whether the URL slug is already in use and try again."
+            status_code = 503
+
+    try:
+        offer = premium_offer_service.get_offer()
+        if not offer:
+            raise RuntimeError("The Premium offer migration has not been applied")
+        claim_count = premium_offer_service.get_claim_count()
+    except Exception as exc:
+        current_app.logger.exception("[Admin PremiumOffer] Could not load campaign settings")
+        error_text = str(exc)
+        if ('PGRST205' in error_text or 'PGRST204' in error_text) and 'premium_offer_' in error_text:
+            return render_template('admin/premium_offer_setup.html'), 503
+        abort(503)
+
+    return render_template(
+        'admin/premium_offer.html',
+        offer=offer,
+        claim_count=claim_count,
+        error=error,
+        saved=request.args.get('saved') == '1',
+        form_data=form_data,
+        format_datetime_local=premium_offer_service.format_datetime_local,
+        offer_url=url_for('site.premium_offer_by_slug', slug=offer['slug'], _external=True),
+    ), status_code
+
+
 @admin_bp.route('/admin/search')
 @admin_bp.route('/admin/insights')
 @auth_required
@@ -209,6 +269,66 @@ def admin_files_page():
 def admin_file_detail_page(doc_id):
     """File detail view with metadata, stats, reports, and controls."""
     return render_template('admin/file_detail.html', doc_id=doc_id)
+
+
+@admin_bp.route('/admin/files/<doc_id>/preview')
+@auth_required
+@admin_required
+def admin_file_preview(doc_id):
+    """Render a file-only preview for administrators."""
+    from urllib.parse import urlencode
+    from methods.supabase_helper import get_document_by_id_rich
+    from routes.api import generate_pdf_token
+
+    result = get_document_by_id_rich(doc_id)
+    if not result.get('success'):
+        abort(404)
+
+    document = result.get('data') or {}
+    token = generate_pdf_token(doc_id)
+    stream_url = url_for(
+        'api.view_doc',
+        doc_id=doc_id,
+        filename='stream',
+        token=token,
+        stream=1,
+    )
+
+    file_url = document.get('file_url') or ''
+    if isinstance(file_url, (list, tuple)):
+        file_url = file_url[0] if file_url else ''
+    file_type = str(document.get('file_type') or '').strip().lower()
+    file_path = str(file_url).split('?', 1)[0].lower()
+    title = document.get('title') or document.get('file_name') or 'Document'
+
+    if file_type.startswith('image/') or file_type in {
+        'image', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif'
+    } or file_path.endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif')):
+        return render_template(
+            'admin/file_preview.html',
+            title=title,
+            preview_url=stream_url,
+            preview_type='image',
+        )
+
+    is_pdf = (
+        file_type in {'pdf', 'application/pdf'}
+        or file_path.endswith(('.pdf', '.txt'))
+        or str(document.get('file_name') or '').lower().endswith('.pdf')
+    )
+    if not is_pdf:
+        return render_template(
+            'admin/file_preview.html',
+            title=title,
+            preview_url='',
+            preview_type='unsupported',
+        )
+
+    viewer_url = url_for(
+        'static',
+        filename='pdfjs-6.1.200-dist/web/viewer.html',
+    )
+    return redirect(f'{viewer_url}?{urlencode({"file": stream_url, "download": "false"})}')
 
 
 @admin_bp.route('/api/admin/files/<doc_id>/solution', methods=['GET', 'POST'])
@@ -3151,6 +3271,84 @@ def admin_get_files():
     except Exception as e:
         logging.error("[admin_get_files] internal error")
         return jsonify({'success': False, 'error': 'An internal error occurred.'}), 500
+
+
+@admin_bp.route('/api/admin/files/<doc_id>/premium-access', methods=['GET', 'POST'])
+@auth_required
+@admin_required
+def admin_premium_file_access(doc_id):
+    """Read or update whether an active Premium subscription includes this paid file."""
+    client = init_supabase_admin()
+    if not client:
+        return jsonify({'success': False, 'error': 'Database client unavailable'}), 503
+
+    try:
+        if request.method == 'GET':
+            result = client.table('documents').select(
+                'id, title, college_id, status, view_count, is_paid, price, premium_free_access'
+            ).eq('id', doc_id).limit(1).execute()
+            if not result.data:
+                return jsonify({'success': False, 'error': 'Document not found'}), 404
+            return jsonify({'success': True, 'document': result.data[0]})
+
+        data = request.get_json(silent=True) or {}
+        premium_free_access = data.get('premium_free_access')
+        if not isinstance(premium_free_access, bool):
+            return jsonify({
+                'success': False,
+                'error': 'premium_free_access must be a boolean'
+            }), 400
+
+        update_query = client.table('documents').update({
+            'premium_free_access': premium_free_access
+        }).eq('id', doc_id)
+        if premium_free_access:
+            update_query = update_query.eq('is_paid', True).gt('price', 0)
+        result = update_query.select(
+            'id, is_paid, price, premium_free_access'
+        ).execute()
+        if not result.data:
+            if premium_free_access:
+                exists = client.table('documents').select('id').eq('id', doc_id).limit(1).execute()
+                if exists.data:
+                    return jsonify({
+                        'success': False,
+                        'error': 'Premium inclusion can only be enabled for paid files'
+                    }), 409
+            return jsonify({'success': False, 'error': 'Document not found'}), 404
+
+        log_admin_action(
+            'premium_file_access_updated',
+            target=doc_id,
+            details={'premium_free_access': premium_free_access},
+        )
+        try:
+            import app
+            if getattr(app, 'cache', None):
+                app.cache.invalidate(f"doc_rich:{doc_id}")
+        except Exception as cache_error:
+            logging.warning(
+                "[AdminPremiumFileAccess] Cache invalidation failed for %s: %s",
+                doc_id,
+                type(cache_error).__name__,
+            )
+
+        return jsonify({'success': True, 'document': result.data[0]})
+    except Exception as exc:
+        error_text = str(exc)
+        if 'premium_free_access' in error_text and (
+            '42703' in error_text or 'does not exist' in error_text.lower()
+        ):
+            return jsonify({
+                'success': False,
+                'error': 'Apply migration 052_premium_file_access.sql to manage Premium file inclusion'
+            }), 503
+        logging.error(
+            "[AdminPremiumFileAccess] Could not update premium access for %s: %s",
+            doc_id,
+            type(exc).__name__,
+        )
+        return jsonify({'success': False, 'error': 'Unable to update Premium file access'}), 500
 
 
 @admin_bp.route('/api/admin/files/<doc_id>', methods=['DELETE', 'POST'])

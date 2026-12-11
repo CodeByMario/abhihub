@@ -287,7 +287,10 @@ async function loadAllFiles(page = 1) {
                     <div style="font-size:0.75rem; color:var(--text-secondary);">${f.college_id || 'General'} · ${f.subject || 'Notes'}</div>
                 </td>
                 <td><span class="role-badge" style="background:rgba(99,102,241,0.15);">${f.status || 'approved'}</span></td>
-                <td><strong>${f.is_paid ? '₹' + f.price : 'Free'}</strong></td>
+                <td>
+                    <strong>${f.is_paid ? '₹' + f.price : 'Free'}</strong>
+                    ${f.is_paid && f.premium_free_access ? '<div style="font-size:0.72rem; color:#a78bfa;">Included with Premium</div>' : ''}
+                </td>
                 <td>${f.view_count || 0}</td>
                 <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${(f.created_at || '').slice(0, 10)}</span></td>
                 <td>
@@ -386,7 +389,7 @@ function quickDeleteFile(docId) {
 function openPdfPreview(docId, title) {
     document.getElementById('previewModalTitle').textContent = `Preview: ${title}`;
     const iframe = document.getElementById('pdfPreviewIframe');
-    iframe.src = `/resources/${docId}?preview=true`;
+    iframe.src = `/admin/files/${encodeURIComponent(docId)}/preview`;
     document.getElementById('docPreviewModal').classList.add('show');
 }
 

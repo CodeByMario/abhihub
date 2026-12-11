@@ -153,7 +153,7 @@ async function executePeerSearch() {
     container.innerHTML = data.users.map(u => `
       <div class="peer-user-card" data-action="viewPeerDetail" data-user-id="${u.id}">
         <div class="peer-user-info">
-          <h5>${u.name} ${u.is_verified ? '✔️' : ''}</h5>
+          <h5>${u.name} ${u.is_verified ? '✔️' : ''} ${u.is_premium ? '<span class="premium-identity-badge premium-identity-badge--compact" aria-label="Premium member">★ Premium</span>' : ''}</h5>
           <p>🏫 ${u.college_name || 'Student'} • ⚡ ${u.reputation_score} pts • 📤 ${u.uploads_count} uploads</p>
         </div>
         <button class="peer-view-btn">View Stuffs →</button>
@@ -181,7 +181,7 @@ async function viewPeerDetail(userId) {
     
     const u = data.user;
     header.innerHTML = `
-      <h4 class="peer-name">${u.name}</h4>
+      <h4 class="peer-name">${u.name} ${u.is_premium ? '<span class="premium-identity-badge premium-identity-badge--compact" aria-label="Premium member">★ Premium</span>' : ''}</h4>
       <p class="peer-meta">🏫 ${u.college_name || 'Student'} • Rank: ${u.rank_title} • ⚡ ${u.reputation_score} Pts</p>
     `;
     document.getElementById('peerRequestTargetName').innerText = u.name;

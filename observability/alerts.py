@@ -87,7 +87,7 @@ def notify_administrators(incident: Dict, client=None) -> Dict:
     try:
         admins = (
             client.table("profiles")
-            .select("id,email,role,is_admin")
+            .select("id,email,role")
             .eq("is_deleted", False)
             .execute()
         ).data or []
@@ -95,9 +95,14 @@ def notify_administrators(incident: Dict, client=None) -> Dict:
         log.error("admin lookup failed: %s", exc)
         return {"success": False, "error": "Administrator lookup failed", "sent": 0}
 
+    from routes.auth import ADMIN_EMAILS
+    active_admin_emails = set(ADMIN_EMAILS or ["abhihub.02@gmail.com"])
     admins = [
         admin for admin in admins
-        if (admin.get("is_admin") or str(admin.get("role", "")).lower() in ("admin", "superadmin"))
+        if (
+            str(admin.get("role", "")).lower() in ("admin", "superadmin")
+            or str(admin.get("email", "")).lower().strip() in active_admin_emails
+        )
     ]
     title = f"[{str(incident.get('severity', 'medium')).upper()}] {incident.get('name', 'System alert')}"
     body = str(incident.get("message", "A system alert requires attention"))[:500]

@@ -11,7 +11,9 @@
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=20261124_tokens">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261128_ds2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-protection.css') }}?v=20261110_ext_v2">
+    <script src="{{ url_for('static', filename='js/premium-brand-animation.js') }}?v=20261211_brand" defer></script>
     <script src="{{ url_for('static', filename='js/extension-shield.js') }}?v=20261110_ext_v2" defer></script>
     <script src="{{ url_for('static', filename='js/breakpoints.js') }}?v=20261124_bp"></script>
     <script src="{{ url_for('static', filename='js/utils.js') }}?v=20261124_utils" defer></script>
@@ -325,7 +327,7 @@
 
     <!-- Central SEO Template -->
     {% include 'includes/seo_head.html' %}
-    <!-- Google AdSense is loaded in seo_head.html (is_noindex + disable_ads gated). Removed duplicate here. -->
+    <!-- Third-party ad placements use the sandboxed Adsterra frame only. -->
 
     <!-- PWA Manifest & App Icons -->
     <link rel="manifest" href="/static/manifest.json">
@@ -376,9 +378,6 @@
     <!-- Global Card Navigation & Page Loading Transition -->
     {% include 'includes/_loading_spinner.html' %}
 
-    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
-      {% include 'ads/third_party.html' %}
-    {% endif %}
     <!-- ===== PROMO COMPONENTS ===== -->
     {% include 'includes/promo_card.html' %}
 
@@ -506,8 +505,10 @@
 
     <header>
         <nav class="main-nav" role="navigation" aria-label="Main navigation">
-            <a href="/" class="logo" style="text-decoration:none;" aria-label="AbhiHub Home">
+            {% set premium_brand = is_current_user_premium() %}
+            <a href="/" class="logo{% if premium_brand %} premium-brand{% endif %}" style="text-decoration:none;" aria-label="{{ 'AbhiHub Premium Home' if premium_brand else 'AbhiHub Home' }}"{% if premium_brand %} data-premium-brand{% endif %}>
                 <span class="logo-text">AbhiHub</span>
+                {% if premium_brand %}<span class="premium-brand-suffix">Premium</span>{% endif %}
             </a>
 
             <!-- Desktop Top Primary Navigation (1024px+) -->
@@ -599,6 +600,9 @@
             </div>
         </nav>
     </header>
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+      {% include 'ads/third_party.html' %}
+    {% endif %}
     <div id="globalnavCurtain" class="globalnav-curtain" onclick="window.closeGlobalNavFlyout && window.closeGlobalNavFlyout()"></div>
     <div id="globalnavFlyout" class="globalnav-flyout" aria-label="Navigation Submenu"></div>
     <nav id="globalnavDrawer" class="globalnav-drawer" aria-label="Mobile Navigation">
@@ -639,6 +643,10 @@
                                     <div class="notif-user-tags">
                                         <span class="notif-tag notif-tag-role" id="drawerAccountType">{{ (session.get('user', {}).get('role') or 'Student') | capitalize }}</span>
                                         <span class="notif-tag notif-tag-tier" id="drawerSubTier">{{ (session.get('user', {}).get('subscription_tier') or 'Free') | capitalize }}</span>
+                                        <span class="premium-identity-badge premium-identity-badge--compact" id="drawerPremiumBadge" hidden>
+                                            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.25 9.9 5.1l4.25.62-3.08 3 .73 4.23L8 10.95l-3.8 2 .73-4.23-3.08-3 4.25-.62L8 1.25Z" fill="currentColor"/></svg>
+                                            <span>Premium</span>
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -649,34 +657,36 @@
 
                         <!-- Views, Credits & Wallet Row -->
                         <div class="notif-stats-container">
-                            <div class="notif-stat-card">
+                            <a class="notif-stat-card notif-stat-link" href="{{ url_for('app_pages.settings') }}#section-study-credits" aria-label="Open study credits and paper views">
                                 <div class="notif-stat-label">Paper Views</div>
                                 <div class="notif-stat-val" id="drawerUserCredits">
                                     {{ session.get('paper_quota', {}).get('credits', 15) }}
                                 </div>
                                 <div class="notif-stat-sub">Remaining</div>
-                            </div>
-                            <div class="notif-stat-card">
+                            </a>
+                            <a class="notif-stat-card notif-stat-link" href="/wallet" aria-label="Open wallet balance and creator earnings">
                                 <div class="notif-stat-label">Wallet</div>
                                 <div class="notif-stat-val" id="drawerUserWallet">₹0.00</div>
                                 <div class="notif-stat-sub">Balance</div>
-                            </div>
-                            <div class="notif-stat-card">
+                            </a>
+                            <a class="notif-stat-card notif-stat-link" href="/creator/hub#overview" aria-label="Open Creator Hub and royalty details">
                                 <div class="notif-stat-label">Creator Share</div>
                                 <div class="notif-stat-val" id="drawerCreatorPct">90%</div>
                                 <div class="notif-stat-sub">Launch Deal</div>
-                            </div>
+                            </a>
                         </div>
 
                         <!-- Exclusive Offer & Deadline Box -->
                         <div class="notif-offer-box" id="drawerOfferBox">
-                            <div class="notif-offer-badge">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                <span>LAUNCH DEAL EXCLUSIVE</span>
-                            </div>
-                            <div class="notif-offer-text">
-                                <strong>90% Creator Royalties & Free Paper View Packs</strong>
-                            </div>
+                            <a href="/earnings" class="notif-offer-details-link" aria-label="View launch deal and creator earnings">
+                                <div class="notif-offer-badge">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                    <span>LAUNCH DEAL EXCLUSIVE</span>
+                                </div>
+                                <div class="notif-offer-text">
+                                    <strong>90% Creator Royalties & Free Paper View Packs</strong>
+                                </div>
+                            </a>
                             <div class="notif-offer-footer">
                                 <div class="notif-offer-deadline">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -897,10 +907,12 @@
                             if (d.user_meta.subscription_tier) {
                                 const subEl = document.getElementById('drawerSubTier');
                                 if (subEl) {
-                                    subEl.textContent = d.user_meta.subscription_tier;
-                                    subEl.classList.toggle('premium', d.user_meta.subscription_tier.toLowerCase() === 'premium');
+                                    subEl.textContent = d.user_meta.is_premium ? 'Premium' : 'Free';
+                                    subEl.classList.toggle('premium', !!d.user_meta.is_premium);
                                 }
                             }
+                            const premiumBadge = document.getElementById('drawerPremiumBadge');
+                            if (premiumBadge) premiumBadge.hidden = !d.user_meta.is_premium;
                             if (window._renderOfferClaimState) {
                                 window._renderOfferClaimState(
                                     !!d.user_meta.is_claimed,
