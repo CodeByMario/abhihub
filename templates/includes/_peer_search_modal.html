@@ -122,9 +122,6 @@ function viewPeerMaterialsModal(el) {
     document.getElementById('peerSearchResults').style.display = 'none';
     document.getElementById('peerDetailView').style.display = 'block';
     if (typeof viewPeerDetail === 'function') viewPeerDetail(peerId);
-  } else {
-    // Fallback: just start a chat with this peer (materials button acts as quick chat)
-    if (typeof startChatWith === 'function') startChatWith(peerId);
   }
 }
 

@@ -172,6 +172,10 @@
     font-size: 0.88rem;
     color: inherit;
     transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
   }
   [data-theme="dark"] .ob-role-btn { border-color: #3f3f46; }
   .ob-role-btn.active {
@@ -228,11 +232,47 @@
     text-align: center;
   }
   .ob-skip-btn:hover { text-decoration: underline; }
+  .ob-global-skip { position: absolute; top: 1rem; right: 1.1rem; z-index: 2; border: 0; background: transparent; color: var(--sk-glyph-gray-secondary, #6e6e73); font: 600 .78rem/1.3 var(--sk-font-text, sans-serif); padding: .4rem .55rem; border-radius: 980px; cursor: pointer; }
+  .ob-global-skip:hover { color: var(--sk-body-link-color, #0066cc); background: var(--sk-fill-tertiary, #f5f5f7); }
+  [data-theme="dark"] .ob-global-skip:hover { background: #333336; }
+
+  .onboarding-backdrop .onboarding-card {
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+    border-radius: 28px;
+    max-height: min(88vh, 760px);
+    overflow-y: auto;
+  }
+  .onboarding-backdrop .ob-title { font-weight: 600; letter-spacing: -0.02em; }
+  .onboarding-backdrop .ob-btn { border-radius: 980px; }
+  .onboarding-backdrop .ob-btn-secondary { border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16)); }
+  .ob-benefits { display: grid; gap: 0.55rem; margin: 0 0 1.5rem; padding: 1rem; text-align: left; border-radius: 18px; background: var(--sk-fill-tertiary, #f5f5f7); }
+  .ob-benefit { display: flex; align-items: center; gap: 0.65rem; font-size: 0.84rem; line-height: 1.4; color: var(--sk-body-text-color, #1d1d1f); }
+  .ob-benefit svg { flex: 0 0 18px; color: var(--sk-fill-blue, #0071e3); }
+  [data-theme="dark"] .ob-benefits { background: #242426; }
+  .ob-skip-btn { min-height: 40px; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  [data-theme="dark"] .ob-skip-btn { color: #a1a1a6; }
+
+  .setup-autocomplete { position: relative; }
+  .setup-autocomplete .ob-input,
+  .setup-autocomplete .onboard-input { padding-right: 2.75rem; }
+  .setup-autocomplete::after { content: ''; position: absolute; right: 1rem; top: 50%; width: 0.5rem; height: 0.5rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-70%) rotate(45deg); opacity: 0.55; pointer-events: none; }
+  .setup-suggestions { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: 240px; overflow-y: auto; margin: 0; padding: 5px; list-style: none; border: 1px solid var(--sk-fill-gray-tertiary, #d2d2d7); border-radius: 14px; background: var(--sk-fill, #fff); color: var(--sk-body-text-color, #1d1d1f); box-shadow: 0 12px 28px rgba(0,0,0,.16); }
+  [data-theme="dark"] .setup-suggestions { background: #242426; border-color: #424245; }
+  .setup-suggestions[hidden] { display: none; }
+  .setup-suggestions .autocomplete-option { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+  .setup-suggestions .autocomplete-option:hover, .setup-suggestions .autocomplete-option.is-active { background: var(--sk-fill-tertiary, #f5f5f7); }
+  [data-theme="dark"] .setup-suggestions .autocomplete-option:hover, [data-theme="dark"] .setup-suggestions .autocomplete-option.is-active { background: #333336; }
+  .autocomplete-option-title { font-size: .88rem; font-weight: 600; }
+  .autocomplete-option-detail, .autocomplete-empty { font-size: .75rem; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  .autocomplete-empty { padding: 10px 12px; }
+  .ob-type-hint { display: block; margin-top: 6px; font-size: .75rem; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  @media (max-width: 560px) { .onboarding-backdrop { padding: 12px; } .onboarding-backdrop .onboarding-card { padding: 1.5rem 1.25rem; border-radius: 22px; max-height: 92dvh; } }
 </style>
 
 <div id="onboardingModal" class="onboarding-backdrop" role="dialog" aria-modal="true" aria-labelledby="obModalTitle">
   <div class="onboarding-card">
     <input type="hidden" id="obCsrfToken" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+    <button type="button" class="ob-global-skip" onclick="OnboardingWizard.dismiss()">Skip setup</button>
 
     <!-- Progress Tracker (Hidden on Intro / Celebration) -->
     <div id="obProgressWrap" class="ob-progress-wrap" style="display:none;">
@@ -247,24 +287,21 @@
 
     <!-- ── SCREEN 0: WELCOME & PERKS INTRO ── -->
     <div id="obStep0" class="ob-step active">
-      <div class="ob-badge">✨ Student Welcome</div>
-      <h2 id="obModalTitle" class="ob-title">Welcome to AbhiHub! 🎓</h2>
+      <div class="ob-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+        Student setup
+      </div>
+      <h2 id="obModalTitle" class="ob-title">Welcome to AbhiHub</h2>
       <p class="ob-sub">Let's set up your personal exam vault so your question papers, handwritten notes, and campus quota are calibrated for you.</p>
 
-      <div style="background: rgba(37,99,235,0.06); border: 1px solid rgba(37,99,235,0.18); border-radius: 16px; padding: 1.15rem; margin-bottom: 1.5rem; text-align: left;">
-        <div style="font-size: 0.88rem; font-weight: 700; color: #1e40af; margin-bottom: 0.6rem;">What unlocks for you:</div>
-        <div style="display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.82rem; color: #334155;">
-          <div>🎁 <strong>{{ starting_views or (user_data.get('paper_quota_remaining', 5) if user_data else 5) }} Free Study Views:</strong> Instant unlock (up to 20 for campus emails)</div>
-          <div>📚 <strong>Curriculum Match:</strong> Branch &amp; semester archives</div>
-          <div>⚡ <strong>Zero Clutter:</strong> Only relevant papers for your exams</div>
-        </div>
+      <div class="ob-benefits" aria-label="Setup benefits">
+        <div class="ob-benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.4-2.2-2.5-5-2.5S7 6.1 7 7.5 9.2 10 12 10s5 1.1 5 2.5-2.2 2.5-5 2.5-5-1.1-5-2.5"/></svg><span><strong>{{ starting_views or (user_data.get('paper_quota_remaining', 5) if user_data else 5) }} free study views</strong> to get started</span></div>
+        <div class="ob-benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h6"/></svg><span><strong>Curriculum match</strong> for your branch and semester</span></div>
+        <div class="ob-benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span><strong>A more relevant feed</strong> with resources for your exams</span></div>
       </div>
 
       <button type="button" class="ob-btn ob-btn-primary" style="width:100%;" onclick="OnboardingWizard.goToStep(1)">
         Begin 1-Minute Setup →
-      </button>
-      <button type="button" class="ob-skip-btn" onclick="OnboardingWizard.dismiss()">
-        I'll set this up later in Settings
       </button>
     </div>
 
@@ -277,16 +314,19 @@
       <div class="ob-form-group">
         <label class="ob-label">I am a</label>
         <div class="ob-role-wrap">
-          <button type="button" class="ob-role-btn active" id="obRoleStudent" onclick="OnboardingWizard.setRole('student')">👨‍🎓 Student</button>
-          <button type="button" class="ob-role-btn" id="obRoleTeacher" onclick="OnboardingWizard.setRole('teacher')">👨‍🏫 Faculty</button>
+          <button type="button" class="ob-role-btn active" id="obRoleStudent" onclick="OnboardingWizard.setRole('student')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5L2 8Z"/><path d="M6 10v5c3.5 3 8.5 3 12 0v-5M22 8v6"/></svg> Student</button>
+          <button type="button" class="ob-role-btn" id="obRoleTeacher" onclick="OnboardingWizard.setRole('teacher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4M7 9h5M7 12h9"/></svg> Faculty</button>
         </div>
       </div>
 
       <div class="ob-form-group">
-        <label for="obCollegeSelect" class="ob-label">College / University <span style="color:#ef4444;">*</span></label>
-        <select id="obCollegeSelect" class="ob-select" onchange="OnboardingWizard.onCollegeSelected(this)">
-          <option value="">Loading colleges...</option>
-        </select>
+        <label for="obCollegeSearch" class="ob-label">College / University <span style="color:#ef4444;">*</span></label>
+        <div class="setup-autocomplete">
+          <input id="obCollegeSearch" class="ob-input" type="search" placeholder="Type a college name or abbreviation" autocomplete="off" aria-describedby="obCollegeHint">
+          <input id="obCollegeSelect" type="hidden">
+          <ul id="obCollegeSuggestions" class="setup-suggestions" role="listbox" hidden></ul>
+        </div>
+        <small id="obCollegeHint" class="ob-type-hint">Start typing to see matches by full name or abbreviation.</small>
         <div id="obCollegeDelight" class="ob-delight-box"></div>
       </div>
 
@@ -319,10 +359,13 @@
       </div>
 
       <div class="ob-form-group">
-        <label for="obBranchSelect" class="ob-label">Branch / Department <span style="color:#ef4444;">*</span></label>
-        <select id="obBranchSelect" class="ob-select" onchange="OnboardingWizard.onBranchSelected(this)">
-          <option value="">Loading branches...</option>
-        </select>
+        <label for="obBranchSearch" class="ob-label">Branch / Department <span style="color:#ef4444;">*</span></label>
+        <div class="setup-autocomplete">
+          <input id="obBranchSearch" class="ob-input" type="search" placeholder="Type a branch name or abbreviation" autocomplete="off" aria-describedby="obBranchHint">
+          <input id="obBranchSelect" type="hidden">
+          <ul id="obBranchSuggestions" class="setup-suggestions" role="listbox" hidden></ul>
+        </div>
+        <small id="obBranchHint" class="ob-type-hint">Search by department name, short name, or course code.</small>
         <div id="obBranchDelight" class="ob-delight-box"></div>
       </div>
 
@@ -366,13 +409,13 @@
       </div>
 
       <div id="obFinalDelight" class="ob-delight-box" style="display:block;">
-        🚀 Vault ready: {{ starting_views or (user_data.get('paper_quota_remaining', 5) if user_data else 5) }} free views + papers mapped for your semester!
+        Your vault is ready: {{ starting_views or (user_data.get('paper_quota_remaining', 5) if user_data else 5) }} free views and papers mapped for your semester.
       </div>
 
       <div class="ob-actions">
         <button type="button" class="ob-btn ob-btn-secondary" onclick="OnboardingWizard.goToStep(2)">← Back</button>
         <button type="button" id="obSubmitBtn" class="ob-btn ob-btn-primary" onclick="OnboardingWizard.submitProfile()">
-          Complete &amp; Enter Vault 🎉
+          Complete &amp; Enter Vault
         </button>
       </div>
     </div>
@@ -385,6 +428,8 @@
     let currentRole = 'student';
     let collegesLoaded = false;
     let branchesLoaded = false;
+    let collegeAutocomplete = null;
+    let branchAutocomplete = null;
 
     function open() {
       const modal = document.getElementById('onboardingModal');
@@ -397,6 +442,22 @@
     function dismiss() {
       const modal = document.getElementById('onboardingModal');
       if (modal) modal.classList.remove('active');
+      try { sessionStorage.setItem('ah_onboarding_dismissed', '1'); } catch (_) {}
+      persistDismissal();
+    }
+
+    async function persistDismissal() {
+      try {
+        const token = document.getElementById('obCsrfToken')?.value || '';
+        const response = await fetch('/api/onboarding/welcome-seen', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: Object.assign({ 'X-Requested-With': 'XMLHttpRequest' }, token ? { 'X-CSRFToken': token } : {})
+        });
+        if (response.ok) {
+          try { sessionStorage.setItem('ah_onboarding_dismissed', '1'); } catch (_) {}
+        }
+      } catch (_) {}
     }
 
     function setRole(role) {
@@ -406,14 +467,24 @@
     }
 
     async function loadDropdownData() {
+      if (!collegeAutocomplete && window.AbhiAutocomplete) {
+        collegeAutocomplete = window.AbhiAutocomplete.mount(
+          document.getElementById('obCollegeSearch'), document.getElementById('obCollegeSelect'), document.getElementById('obCollegeSuggestions'),
+          { emptyText: 'No college matches. Try its full name, abbreviation, or acronym.', onInput: () => onCollegeSelected(null), onSelect: onCollegeSelected }
+        );
+      }
+      if (!branchAutocomplete && window.AbhiAutocomplete) {
+        branchAutocomplete = window.AbhiAutocomplete.mount(
+          document.getElementById('obBranchSearch'), document.getElementById('obBranchSelect'), document.getElementById('obBranchSuggestions'),
+          { emptyText: 'No branch matches. Try its full name or short name.', onInput: () => onBranchSelected(null), onSelect: onBranchSelected }
+        );
+      }
       if (!collegesLoaded) {
         try {
           const res = await fetch('/api/colleges');
           const data = await res.json();
           if (data && data.colleges) {
-            const sel = document.getElementById('obCollegeSelect');
-            sel.innerHTML = '<option value="">Select your College...</option>' +
-              data.colleges.map(c => `<option value="${c.id}">${c.name}${c.abbreviation ? ' (' + c.abbreviation + ')' : ''}</option>`).join('');
+            collegeAutocomplete?.setItems(data.colleges);
             collegesLoaded = true;
           }
         } catch(e) {}
@@ -424,24 +495,21 @@
           const res = await fetch('/api/branches');
           const data = await res.json();
           if (data && data.branches) {
-            const bSel = document.getElementById('obBranchSelect');
-            bSel.innerHTML = '<option value="">Select your Branch...</option>' +
-              data.branches.map(b => `<option value="${b.branch_id || b.id}">${b.name || b.branch_name}${b.short_name ? ' (' + b.short_name + ')' : ''}</option>`).join('');
+            branchAutocomplete?.setItems(data.branches);
             branchesLoaded = true;
           }
         } catch(e) {}
       }
     }
 
-    function onCollegeSelected(sel) {
+    function onCollegeSelected(college, label) {
       const delight = document.getElementById('obCollegeDelight');
       const nextBtn = document.getElementById('obStep1Next');
-      if (sel.value) {
+      if (college) {
         if (nextBtn) nextBtn.disabled = false;
         if (delight) {
-          const selectedText = sel.options[sel.selectedIndex].text;
           delight.style.display = 'block';
-          delight.innerHTML = '🎓 <strong>Campus Selected:</strong> ' + selectedText + '<br>✨ Study Views unlocked for your campus vault!';
+          delight.textContent = `Campus selected: ${label}. Your study feed will use this campus.`;
         }
       } else {
         if (nextBtn) nextBtn.disabled = true;
@@ -449,15 +517,14 @@
       }
     }
 
-    function onBranchSelected(sel) {
+    function onBranchSelected(branch, label) {
       const delight = document.getElementById('obBranchDelight');
       const nextBtn = document.getElementById('obStep2Next');
-      if (sel.value) {
+      if (branch) {
         if (nextBtn) nextBtn.disabled = false;
         if (delight) {
-          const selectedText = sel.options[sel.selectedIndex].text;
           delight.style.display = 'block';
-          delight.innerHTML = '🎯 <strong>Curriculum Synced:</strong> ' + selectedText + '<br>Exam archives and top student notes mapped.';
+          delight.textContent = `Branch selected: ${label}. Related papers and notes will be prioritized.`;
         }
       } else {
         if (nextBtn) nextBtn.disabled = true;
@@ -551,7 +618,7 @@
         });
 
         if (res.ok) {
-          if (btn) btn.textContent = '🎉 Vault Ready!';
+          if (btn) btn.textContent = 'Vault Ready';
           setTimeout(() => {
             window.location.reload();
           }, 800);
@@ -571,7 +638,27 @@
       const isAuthOrPayment = /^\/(login|signup|register|payment|checkout|auth|forgot-password|reset-password)/i.test(path);
 
       if (u && u.uid && !u.college && !isAuthOrPayment) {
-        setTimeout(open, 800);
+        let statusCache = '';
+        try { statusCache = sessionStorage.getItem('ah_onboarding_dismissed') || ''; } catch (_) {}
+        if (statusCache === '1') return;
+        if (statusCache === '0') {
+          setTimeout(open, 350);
+        } else {
+          fetch('/api/onboarding/status', { credentials: 'same-origin' })
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {
+              const seen = Boolean(data && data.success && data.data && data.data.welcome_seen);
+              if (seen) {
+                try { sessionStorage.setItem('ah_onboarding_dismissed', '1'); } catch (_) {}
+                return;
+              }
+              if (data && data.success) {
+                try { sessionStorage.setItem('ah_onboarding_dismissed', '0'); } catch (_) {}
+              }
+              setTimeout(open, 500);
+            })
+            .catch(() => setTimeout(open, 500));
+        }
       }
     });
 

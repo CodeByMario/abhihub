@@ -2,26 +2,26 @@
   {
     "id": "welcome-tour",
     "name": "Welcome to AbhiHub",
-    "aim": "Get familiar with searching question papers, finding notes, and uploading materials in 3 easy steps.",
-    "version": 1,
+    "aim": "Find study materials, browse study packs, and discover the AbhiHub channel.",
+    "version": 2,
     "type": "welcome",
     "priority": 200,
     "trigger": { "event": "screen_viewed", "screen": "dashboard" },
     "steps": [
       {
-        "target": "#searchFileName, #headerSearchBtn, #shellSearchBtn",
+        "target": "#homeSearchInput, .home-search",
         "title": "Search Any Subject",
-        "body": "Find question papers, handwritten notes, and practicals for your college."
+        "body": "Search by subject, course code, or topic to find papers, notes, and practicals."
       },
       {
-        "target": ".hero-quick-actions a[href*='upload']",
-        "title": "Upload & Share",
-        "body": "Upload your exam papers or class notes to help peers and earn credits."
+        "target": ".home-hero .home-ctas a[href*='upload']",
+        "title": "Share Study Material",
+        "body": "Upload original papers or notes to contribute to your campus library."
       },
       {
-        "target": ".hero-quick-actions button[data-action='openPeerSearchModal'], .hero-quick-actions button[aria-label*='Peer']",
-        "title": "Connect with Peers",
-        "body": "Discover classmates in your branch and study together."
+        "target": "a[href*='creator']",
+        "title": "Explore Channels",
+        "body": "Visit creator channels to follow contributors and browse their study collections."
       }
     ]
   },
@@ -29,18 +29,18 @@
     "id": "dashboard-hero-search",
     "name": "Global Study Search",
     "aim": "Instant access to exam papers, lecture notes, lab manuals, and syllabus across all departments.",
-    "version": 1,
+    "version": 2,
     "type": "feature",
     "priority": 110,
     "trigger": { "event": "screen_viewed", "screen": "dashboard" },
     "steps": [
       {
-        "target": "#searchFileName, #headerSearchBtn",
+        "target": "#homeSearchInput, .home-search",
         "title": "Type Subject or Topic",
         "body": "Enter any subject name, course code (e.g. CS101), or topic keyword to filter papers immediately."
       },
       {
-        "target": "#headerSearchBtn, #shellSearchBtn, #searchClearBtn",
+        "target": ".home-search button[type='submit']",
         "title": "Filter Results",
         "body": "Tap Search to jump directly to verified results matched with your university syllabus."
       }
@@ -49,21 +49,26 @@
   {
     "id": "dashboard-quick-actions",
     "name": "Quick Action Hub",
-    "aim": "Fast-track access to uploading new materials, finding batchmates, and checking your campus stats.",
-    "version": 1,
+    "aim": "Fast-track access to sharing materials, finding study packs, and visiting creator channels.",
+    "version": 2,
     "type": "feature",
     "priority": 100,
     "trigger": { "event": "screen_viewed", "screen": "dashboard" },
     "steps": [
       {
-        "target": ".hero-quick-actions a[href*='upload']",
+        "target": ".home-hero .home-ctas a[href*='upload']",
         "title": "Upload Resources",
-        "body": "Share question papers and handwritten notes to earn reputation credits."
+        "body": "Share question papers and handwritten notes with your campus library."
       },
       {
-        "target": ".hero-quick-actions button[data-action='openPeerSearchModal'], .hero-quick-actions button[aria-label*='Peer']",
-        "title": "Find Peers & Classmates",
-        "body": "Search for students in your college branch to share notes and collaborate."
+        "target": "#section-recommended",
+        "title": "Browse Study Packs",
+        "body": "Open the study pack shelf to find resources matched to your branch and semester."
+      },
+      {
+        "target": "a[href*='creator']",
+        "title": "Open Creator Channels",
+        "body": "Visit a contributor channel to explore their materials and updates."
       }
     ]
   },
@@ -122,27 +127,6 @@
         "target": "button[data-action='copyLabelsToAll']",
         "title": "Batch Apply Details",
         "body": "Apply common branch and semester details across multiple uploaded documents with one click."
-      }
-    ]
-  },
-  {
-    "id": "storeroom-sync",
-    "name": "Cloud Storage Sync",
-    "aim": "Organize uncatalogued files and synchronize your offline study library.",
-    "version": 1,
-    "type": "feature",
-    "priority": 100,
-    "trigger": { "event": "screen_viewed", "screen": "store-room" },
-    "steps": [
-      {
-        "target": "#syncStorageBtn",
-        "title": "Sync Cloud Assets",
-        "body": "Fetch unorganized cloud papers and verify storage cache status."
-      },
-      {
-        "target": ".stats-container, .stat-card.total",
-        "title": "Monitor Asset Queues",
-        "body": "Track total cloud assets, sorted resources, and pending review counts in real time."
       }
     ]
   },

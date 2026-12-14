@@ -415,9 +415,6 @@
         exportChatPDF: function (e, el) {
             if (typeof window.exportChatPDF === 'function') window.exportChatPDF();
         },
-        toggleChatFullscreen: function (e, el) {
-            if (typeof window.toggleChatFullscreen === 'function') window.toggleChatFullscreen();
-        },
         sendPersonaPrompt: function (e, el) {
             var model = el.getAttribute('data-model');
             if (model && typeof window.sendPersonaPrompt === 'function') window.sendPersonaPrompt(model, el);
@@ -479,11 +476,6 @@
         },
         copyUPI: function (e, el) {
             if (typeof window.copyUPI === 'function') window.copyUPI();
-        },
-        // Chat-specific actions
-        startChatWith: function (e, el) {
-            var peerId = el.getAttribute('data-peer-id');
-            if (peerId && typeof window.startChatWith === 'function') window.startChatWith(peerId);
         },
         togglePeerMaterials: function (e, el) {
             e.stopPropagation();

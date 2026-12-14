@@ -91,6 +91,52 @@
     color: var(--sk-body-text-color);
     font-size: 13px;
   }
+  .ql-ad-booster {
+    margin: 20px 0 18px;
+    padding: 18px;
+    border: 1px solid rgba(0, 113, 227, .18);
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(239, 246, 255, .88), rgba(248, 250, 252, .94));
+  }
+  [data-theme="dark"] .ql-ad-booster {
+    background: linear-gradient(145deg, rgba(15, 38, 68, .55), rgba(24, 24, 27, .92));
+    border-color: rgba(56, 189, 248, .2);
+  }
+  .ql-ad-booster-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+  .ql-ad-booster-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ql-ad-booster-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 12px; color: #0874df; background: rgba(0, 113, 227, .1); }
+  .ql-ad-booster-icon svg { width: 20px; height: 20px; }
+  .ql-ad-booster-title strong { display: block; font-size: 14px; line-height: 1.35; }
+  .ql-ad-booster-title p { margin: 3px 0 0; font-size: 12px; color: var(--sk-glyph-gray-secondary); }
+  .ql-ad-count { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: rgba(0, 113, 227, .1); color: #0566c8; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ql-ad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .ql-ad-unit { min-width: 0; padding: 12px; border: 1px solid rgba(100, 116, 139, .2); border-radius: 15px; background: rgba(255,255,255,.88); box-shadow: 0 4px 14px rgba(15,23,42,.045); }
+  [data-theme="dark"] .ql-ad-unit { background: rgba(24,24,27,.9); border-color: rgba(255,255,255,.1); }
+  .ql-ad-unit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .ql-ad-unit-label { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--sk-glyph-gray-secondary); font-size: 11px; font-weight: 700; }
+  .ql-ad-unit-label svg { width: 16px; height: 16px; color: #64748b; flex: 0 0 auto; }
+  .ql-ad-unit-actions { display: flex; align-items: center; gap: 5px; }
+  .ql-ad-skip, .ql-ad-close { min-height: 30px; border: 1px solid rgba(0,113,227,.2); border-radius: 999px; color: #0566c8; background: transparent; cursor: pointer; }
+  .ql-ad-skip { padding: 0 10px; font-size: 11px; font-weight: 650; }
+  .ql-ad-close { width: 30px; display: grid; place-items: center; padding: 0; }
+  .ql-ad-close svg { width: 14px; height: 14px; }
+  .ql-ad-frame { position: relative; min-height: 50px; display: grid; place-items: center; overflow: hidden; border: 1px solid rgba(148,163,184,.18); border-radius: 11px; background: radial-gradient(ellipse at 50% 35%, #fff 0, #f8fafc 72%); }
+  .ql-ad-frame--rectangle { min-height: 250px; }
+  .ql-ad-frame--banner .ql-ad-placeholder { flex-direction: row; gap: 7px; }
+  .ql-ad-frame--banner .ql-ad-placeholder svg { width: 18px; height: 18px; }
+  .ql-ad-frame--banner .ql-ad-placeholder span { display: none; }
+  .ql-ad-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #94a3b8; pointer-events: none; }
+  .ql-ad-placeholder svg { width: 30px; height: 30px; color: #a8b7ca; }
+  .ql-ad-placeholder strong { font-size: 11px; font-weight: 650; }
+  .ql-ad-placeholder span { font-size: 10px; }
+  .ql-ad-frame iframe { position: relative; z-index: 1; display: block; max-width: 100%; border: 0; background: transparent; }
+  .ql-ad-claim { width: 100%; min-height: 36px; margin-top: 10px; border: 1px solid rgba(0,113,227,.22); border-radius: 10px; color: #075eaf; background: #eff6ff; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+  .ql-ad-claim:hover:not(:disabled) { background: #dbeafe; border-color: rgba(0,113,227,.36); }
+  .ql-ad-claim:disabled { cursor: wait; opacity: .72; }
+  .ql-ad-claim svg { width: 14px; height: 14px; vertical-align: -3px; margin-right: 4px; }
+  .ql-ad-unlock-banner { margin-top: 20px; padding: 14px; border: 1px solid rgba(100,116,139,.18); border-radius: 15px; background: var(--sk-fill); }
+  .ql-ad-unlock-banner__label { margin-bottom: 8px; color: var(--sk-glyph-gray-secondary); font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+  .ql-ad-unlock-banner iframe { display: block; width: min(100%, 728px); height: 90px; margin: 0 auto; border: 0; }
   .ql-corner-logo {
     position: fixed;
     right: 20px;
@@ -122,7 +168,14 @@
     .ql-refer-input { min-width: 0; flex: 1 1 100%; }
     .ql-corner-logo { right: 12px; bottom: 12px; padding: 5px; }
     .ql-corner-logo img { width: 28px; height: 28px; }
+    .ql-ad-booster { padding: 13px; border-radius: 15px; }
+    .ql-ad-booster-head { align-items: flex-start; }
+    .ql-ad-booster-title { gap: 8px; }
+    .ql-ad-booster-icon { width: 34px; height: 34px; flex-basis: 34px; }
+    .ql-ad-unit { padding: 9px; }
+    .ql-ad-unlock-banner iframe { height: 60px; }
   }
+  @media (max-width: 380px) { .ql-ad-count { padding: 5px 7px; font-size: 10px; } .ql-ad-booster-title p { max-width: 210px; } }
 </style>
 {% endblock %}
 
@@ -184,16 +237,18 @@
       </div>
 
       <!-- Cooling Time Booster: Max 3 Ads with Skip & Close -->
-      <div id="coolingAdBooster" style="margin: 18px 0; padding: 14px; border-radius: 14px; border: 1px solid rgba(0, 113, 227, 0.22); background: rgba(0, 113, 227, 0.05);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <div>
-            <div style="font-weight:700; font-size:14px;">⚡ Speed Up Cooling Time with Sponsored Ads</div>
-            <div class="typography-caption sk-text-secondary">View up to 3 ads (5s each) to proportionally reduce your wait time.</div>
+      <section id="coolingAdBooster" class="ql-ad-booster" aria-labelledby="coolingAdTitle">
+        <div class="ql-ad-booster-head">
+          <div class="ql-ad-booster-title">
+            <span class="ql-ad-booster-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13h6l-.5 9 9.5-12h-6.2L13 2Z"/></svg>
+            </span>
+            <div><strong id="coolingAdTitle">Reduce your wait with sponsored ads</strong><p>Watch up to 3 short ads to lower your remaining wait.</p></div>
           </div>
-          <span id="coolingBoostCount" style="font-size:12px; font-weight:700; padding:3px 10px; border-radius:980px; background:rgba(0,113,227,0.12); color:#0071E3;">0 / 3 Used</span>
+          <span id="coolingBoostCount" class="ql-ad-count">0 / 3 used</span>
         </div>
-        <div id="coolingAdSlotsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
-      </div>
+        <div id="coolingAdSlotsGrid" class="ql-ad-grid"></div>
+      </section>
 
       <div class="ql-refer">
         <div style="font-weight: 600; font-size: 14px; color: var(--sk-glyph-green);">Or invite friends for queue-free access</div>
@@ -207,9 +262,10 @@
         </div>
       </div>
 
-      <div style="margin-top: 20px;">
-        {% include 'ads/banner.html' ignore missing %}
-      </div>
+      <aside class="ql-ad-unlock-banner" aria-label="Sponsored advertisement">
+        <div class="ql-ad-unlock-banner__label">Sponsored · Supports free access</div>
+        <iframe src="/ad-frame.html?slot=728x90" title="Sponsored advertisement" width="728" height="90" loading="lazy" scrolling="no" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </aside>
     </div>
   </div>
 </div>
@@ -251,32 +307,37 @@
     var grid = document.getElementById('coolingAdSlotsGrid');
     var badge = document.getElementById('coolingBoostCount');
     if (!grid) return;
-    var slots = (window.innerWidth >= 768) ? ['300x250', '728x90', '300x250'] : ['320x50', '300x250', '320x50'];
+    // Cooling ads sit in equal-width cards, so use a rectangle on desktop and
+    // the mobile banner only in the narrower phone layout.
+    var slots = (window.innerWidth >= 768) ? ['300x250', '300x250', '300x250'] : ['320x50', '300x250', '320x50'];
+    var slotDimensions = {
+      '300x250': { width: 300, height: 250 },
+      '320x50': { width: 320, height: 50 }
+    };
     var boostsUsed = 0;
 
     slots.forEach(function (slot, idx) {
       var card = document.createElement('div');
-      card.style.cssText = 'border:1px solid rgba(148,163,184,0.28); border-radius:12px; padding:10px; background:var(--sk-fill,#fff); display:flex; flex-direction:column; gap:8px;';
+      card.className = 'ql-ad-unit';
 
       var head = document.createElement('div');
-      head.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11px; font-weight:600;';
-      head.innerHTML = '<span>Sponsored Ad #' + (idx + 1) + ' (' + slot + ')</span>';
+      head.className = 'ql-ad-unit-head';
+      head.innerHTML = '<span class="ql-ad-unit-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h3"/></svg>Sponsored placement · ' + slot + '</span>';
 
       var actions = document.createElement('div');
-      actions.style.cssText = 'display:flex; gap:6px; align-items:center;';
+      actions.className = 'ql-ad-unit-actions';
 
       var skipBtn = document.createElement('button');
       skipBtn.type = 'button';
       skipBtn.textContent = 'Skip';
-      skipBtn.className = 'button button-secondary button-reduced';
-      skipBtn.style.cssText = 'padding:2px 8px; font-size:11px;';
+      skipBtn.className = 'ql-ad-skip';
       skipBtn.onclick = function () { card.remove(); };
 
       var closeBtn = document.createElement('button');
       closeBtn.type = 'button';
-      closeBtn.textContent = '✕';
+      closeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>';
       closeBtn.setAttribute('aria-label', 'Close ad');
-      closeBtn.style.cssText = 'border:none; background:transparent; cursor:pointer; font-size:13px; padding:2px 6px; color:inherit;';
+      closeBtn.className = 'ql-ad-close';
       closeBtn.onclick = function () { card.remove(); };
 
       actions.appendChild(skipBtn);
@@ -284,18 +345,26 @@
       head.appendChild(actions);
 
       var frameBox = document.createElement('div');
-      frameBox.style.cssText = 'display:flex; justify-content:center; align-items:center; overflow:hidden; min-height:50px;';
+      frameBox.className = 'ql-ad-frame ' + (slot === '300x250' ? 'ql-ad-frame--rectangle' : 'ql-ad-frame--banner');
+      var placeholder = document.createElement('div');
+      placeholder.className = 'ql-ad-placeholder';
+      placeholder.setAttribute('aria-hidden', 'true');
+      placeholder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h3"/></svg><strong>Sponsored content</strong><span>Supports free access</span>';
+      frameBox.appendChild(placeholder);
       var ifr = document.createElement('iframe');
       ifr.src = '/ad-frame.html?slot=' + encodeURIComponent(slot);
+      ifr.title = 'Sponsored advertisement';
+      ifr.width = String(slotDimensions[slot].width);
+      ifr.height = String(slotDimensions[slot].height);
       ifr.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
       ifr.loading = 'lazy';
-      ifr.style.cssText = 'border:0; max-width:100%; height:' + (slot === '300x250' ? '250px' : (slot === '728x90' ? '90px' : '50px')) + '; width:' + (slot === '300x250' ? '300px' : (slot === '728x90' ? '100%' : '320px')) + ';';
+      ifr.style.cssText = 'border:0; max-width:100%; height:' + slotDimensions[slot].height + 'px; width:min(100%, ' + slotDimensions[slot].width + 'px);';
       frameBox.appendChild(ifr);
 
       var claimBtn = document.createElement('button');
       claimBtn.type = 'button';
       claimBtn.disabled = true;
-      claimBtn.className = 'button button-reduced';
+      claimBtn.className = 'ql-ad-claim';
       claimBtn.textContent = 'Viewing ad (5s)...';
       var secLeft = 5;
       var t = setInterval(function () {
@@ -303,7 +372,7 @@
         if (secLeft <= 0) {
           clearInterval(t);
           claimBtn.disabled = false;
-          claimBtn.textContent = '⚡ Claim Wait Reduction';
+          claimBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13h6l-.5 9 9.5-12h-6.2L13 2Z"/></svg>Reduce wait time';
         } else {
           claimBtn.textContent = 'Viewing ad (' + secLeft + 's)...';
         }

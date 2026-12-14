@@ -16,6 +16,11 @@
                 window.location.replace(p);
                 return;
             }
+            var isInstalledPwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            if (!isInstalledPwa) {
+                window.location.replace({{ initial_path | tojson }} || '/home');
+                return;
+            }
             try {
                 var savedTheme = localStorage.getItem('abhihub_theme') || 'system';
                 var isDark = savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -42,10 +47,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/01_tokens.css') }}?v=2026">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/02_base.css') }}?v=2026">
+    <!-- Shared drawers and controls depend on the --sk-* tokens and component styles. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261212_shell">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/navbar.css') }}?v=2026">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/notification-bell.css') }}?v=2026">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell-frame.css') }}?v=2026">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/form-controls.css') }}?v=20261212">
     <meta name="app-env" content="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}">
     <!-- Security Module: Blocks default browser right-click & DevTools, renders AbhiHub custom context menu -->
     <script src="{{ url_for('static', filename='js/security.js') }}?v=20261110_v2" data-env="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}"></script>
@@ -377,7 +385,7 @@
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 18px; flex-shrink:0;">
             <div style="text-align:center; padding:8px 4px; border-radius:10px; background:var(--bg-secondary, #f8fafc); border:1px solid var(--border-light, #f1f5f9);">
                 <div style="font-size:0.65rem; color:#64748b; text-transform:uppercase; font-weight:600;">Paper Views</div>
-                <div style="font-size:1.1rem; font-weight: 600; color:#0071E3; margin:2px 0;">{{ session.get('paper_quota', {}).get('credits', 15) }}</div>
+                <div id="shellPaperViews" style="font-size:1.1rem; font-weight: 600; color:#0071E3; margin:2px 0;">{{ session.get('paper_quota', {}).get('credits', 0) }}</div>
                 <div style="font-size:0.65rem; color:#64748b;">Remaining</div>
             </div>
             <div style="text-align:center; padding:8px 4px; border-radius:10px; background:var(--bg-secondary, #f8fafc); border:1px solid var(--border-light, #f1f5f9);">
@@ -388,13 +396,14 @@
             <div style="text-align:center; padding:8px 4px; border-radius:10px; background:var(--bg-secondary, #f8fafc); border:1px solid var(--border-light, #f1f5f9);">
                 <div style="font-size:0.65rem; color:#64748b; text-transform:uppercase; font-weight:600;">Royalties</div>
                 <div id="shellCreatorPct" style="font-size:1.1rem; font-weight: 600; color:#0071E3; margin:2px 0;">{{ royalties_pct or 90 }}%</div>
-                <div style="font-size:0.65rem; color:#64748b;">Launch Deal</div>
+                <div id="shellRoyaltySub" style="font-size:0.65rem; color:#64748b;">Launch Deal</div>
             </div>
         </div>
-        <div style="margin:0 18px 10px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg, rgba(0,113,227,0.08), rgba(56,189,248,0.12)); border:1px solid rgba(0,113,227,0.2); flex-shrink:0;">
-            <div style="font-size:0.65rem; font-weight: 600; color:#0071E3; margin-bottom:2px;">LAUNCH DEAL EXCLUSIVE</div>
-            <div style="font-size:0.78rem; font-weight:600;">90% Royalties & Guaranteed Payouts</div>
-            <div style="font-size:0.7rem; color:#d97706; margin-top:3px; font-weight:600; display:flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>Offer status: Limited Time (Active)</span></div>
+        <div id="shellOfferBox" style="margin:0 18px 10px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg, rgba(0,113,227,0.08), rgba(56,189,248,0.12)); border:1px solid rgba(0,113,227,0.2); flex-shrink:0;">
+            <div id="shellOfferLabel" style="font-size:0.65rem; font-weight: 600; color:#0071E3; margin-bottom:2px;">LOADING</div>
+            <div id="shellOfferText" style="font-size:0.78rem; font-weight:600;">&nbsp;</div>
+            <div style="font-size:0.7rem; color:#d97706; margin-top:3px; font-weight:600; display:flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span id="shellOfferStatus">&nbsp;</span></div>
+            <div id="shellClaimWrap" style="margin-top:6px;"></div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; border-bottom:1px solid var(--border-light, #f1f5f9); flex-shrink:0;">
             <span style="font-weight: 600; font-size:0.85rem;">Notifications</span>

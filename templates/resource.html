@@ -238,6 +238,14 @@ uploader_name %}
   filter: invert(90%) hue-rotate(180deg) contrast(90%);
 }
 
+/* Keep the PDF.js viewport flush to the reader frame. */
+.ap-cinema-frame.pdf-viewer-square,
+.ap-cinema-frame.pdf-viewer-square .preview-iframe-wrap,
+.ap-cinema-frame.pdf-viewer-square .preview-iframe,
+.ap-cinema-frame.pdf-viewer-square #pdfStatusOverlay {
+  border-radius: 0 !important;
+}
+
 /* Midnight Dark reading theme for Image Viewer & Stage */
 .reading-theme-dark .ap-cinema-frame,
 .reading-theme-dark .image-viewer-wrap,
@@ -882,7 +890,7 @@ body.zen-active .image-canvas img {
 
   <!-- 3. The Document Cinema Stage (The Product as Hero - 60% of Section Visual Area) -->
   <section class="ap-stage-container" id="apCinemaStage">
-    <div class="ap-cinema-frame preview-card">
+    <div class="ap-cinema-frame preview-card{% if document.viewer_type == 'pdf' %} pdf-viewer-square{% endif %}">
 
       <!-- Apple Frosted Glass Reader Ribbon -->
       <div class="ap-cinema-toolbar" id="imageToolbar">
@@ -942,23 +950,23 @@ body.zen-active .image-canvas img {
       <!-- PDF / Image Viewer Canvas -->
       {% if pricing and pricing.is_paid and not has_access and document.viewer_type == 'pdf' %}
       <!-- Sample Preview with Apple Conversion Architecture -->
+      <div class="ap-paid-resource-layout">
       <div class="preview-iframe-wrap" style="position:relative;">
         {{ resource_watermark('Preview') }}
         <div class="preview-loading-bar" id="pdfLoadingBar">
           <div class="preview-loading-progress" id="pdfLoadingProgress"></div>
         </div>
+        <div class="ap-paid-preview-status" id="paidPdfPreviewStatus" role="status" aria-live="polite">Loading the first page preview…</div>
         <iframe class="r2-preview-iframe preview-iframe" allow="fullscreen"
           data-viewer-base="{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}"
           data-pdf-file="/api/view-doc/{{ document.id }}/stream?token={{ pdf_access_token or '' }}&preview=1&stream=1"
-          title="{{ document.title }} (Preview)" data-feature="PDF Viewer Preview"
-          onload="var b=document.getElementById('pdfLoadingBar'); if(b) b.classList.add('hidden');"
-          onerror="var b=document.getElementById('pdfLoadingBar'); if(b){ b.classList.remove('hidden'); b.classList.add('error'); }"></iframe>
+          title="{{ document.title }} (Preview)" data-feature="PDF Viewer Preview"></iframe>
       </div>
 
       <!-- Apple Purchase & Conversion Architecture -->
-      <div class="ap-conversion-card">
+      <aside class="ap-conversion-card" aria-labelledby="paidPreviewPurchaseTitle">
         <span class="ap-conversion-badge">Complete Study Access</span>
-        <h2 class="ap-conversion-title">Unlock Every Page &amp; Detailed Solutions</h2>
+        <h2 class="ap-conversion-title" id="paidPreviewPurchaseTitle">Unlock Every Page &amp; Detailed Solutions</h2>
         <p class="ap-conversion-subtitle">Currently displaying a sample preview. Unlock full access to read every page and solution online.</p>
 
         <div class="ap-price-anchor-wrap">
@@ -990,11 +998,80 @@ body.zen-active .image-canvas img {
         {% endif %}
 
         <div>
-          <a href="/payment?amount={{ pricing.price }}&purpose=Document-{{ document.id }}" id="lockedPayBtn" class="ap-btn-primary" style="height:48px; padding:0 36px; font-size:15px; margin:0 auto;">
+          <a href="/payment?amount={{ pricing.price }}&purpose=Document-{{ document.id }}" id="lockedPayBtn" class="ap-btn-primary ap-paid-unlock-btn">
             ⚡ Unlock Complete Resource — ₹{{ pricing.price }}
           </a>
         </div>
+      </aside>
       </div>
+      <script>
+        (function() {
+          var frame = document.querySelector('iframe[data-feature="PDF Viewer Preview"]');
+          var status = document.getElementById('paidPdfPreviewStatus');
+          var loadingBar = document.getElementById('pdfLoadingBar');
+          if (!frame) return;
+
+          var fileUrl = frame.dataset.pdfFile;
+          var viewerUrl = frame.dataset.viewerBase;
+          var maskedUrl = fileUrl + (fileUrl.indexOf('?') === -1 ? '?' : '&') + 'masked=1';
+
+          function showPreviewError(message) {
+            if (loadingBar) loadingBar.classList.add('hidden');
+            if (!status) return;
+            status.classList.add('is-error');
+            status.textContent = message || 'The preview could not be loaded.';
+            var retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'ap-preview-retry';
+            retry.textContent = 'Try again';
+            retry.addEventListener('click', loadPreview);
+            status.appendChild(retry);
+          }
+
+          function loadPreview() {
+            if (status) {
+              status.classList.remove('is-error');
+              status.textContent = 'Loading the first page preview…';
+            }
+            fetch(maskedUrl, { credentials: 'same-origin', cache: 'no-store' })
+              .then(function(response) {
+                if (!response.ok || response.status === 204) {
+                  throw new Error('Preview request failed (' + response.status + ').');
+                }
+                if (response.headers.get('X-AbhiHub-Masked') === '1') {
+                  return response.json().then(function(payload) {
+                    var binary = atob((payload && payload.d) || '');
+                    var bytes = new Uint8Array(binary.length);
+                    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                    return bytes;
+                  });
+                }
+                return response.arrayBuffer().then(function(buffer) { return new Uint8Array(buffer); });
+              })
+              .then(function(bytes) {
+                if (!bytes.length) throw new Error('The preview file was empty.');
+                frame.addEventListener('load', function onViewerLoad() {
+                  frame.removeEventListener('load', onViewerLoad);
+                  if (loadingBar) loadingBar.classList.add('hidden');
+                  if (!frame.contentWindow) {
+                    showPreviewError('The PDF viewer could not start.');
+                    return;
+                  }
+                  frame.contentWindow.postMessage({ abhihubPdfData: bytes }, location.origin, [bytes.buffer]);
+                  window.setTimeout(function() {
+                    if (status) status.classList.add('is-hidden');
+                  }, 3000);
+                });
+                frame.src = viewerUrl + '?file=&download=false';
+              })
+              .catch(function(error) {
+                showPreviewError(error.message);
+              });
+          }
+
+          loadPreview();
+        })();
+      </script>
       {% elif document.viewer_type == 'pdf' %}
       <div class="preview-iframe-wrap" style="position:relative; min-height:480px;">
         {{ resource_watermark() }}

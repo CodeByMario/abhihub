@@ -41,6 +41,13 @@ from methods.supabase_helper import (
 
 api_bp = Blueprint('api', __name__)
 
+
+@api_bp.before_request
+def disable_peer_chat_api():
+    """Retire peer chat endpoints while keeping the separate Tarika AI API live."""
+    if request.path.startswith(('/api/chat/', '/static/uploads/chat/')):
+        return jsonify({'success': False, 'message': 'Peer chat is no longer available.'}), 410
+
 SUSPECTS_FILE = os.path.join('data', 'suspects.json')
 
 
@@ -762,6 +769,8 @@ def api_onboarding_status():
 def api_onboarding_welcome_seen():
     user_id = session.get('user', {}).get('uid')
     result = mark_welcome_seen(user_id)
+    if result.get('success'):
+        session['onboarding_dismissed'] = True
     return jsonify(result), 200 if result.get('success') else 500
 
 
@@ -2195,6 +2204,7 @@ def api_get_my_notifications():
             from methods.payment_plans import is_user_premium
             user_meta['is_premium'] = is_user_premium(p_data)[0]
             user_meta['subscription_tier'] = 'Premium' if user_meta['is_premium'] else 'Free'
+            user_meta['subscription_expires_at'] = p_data.get('subscription_expires_at')
         else:
             user_meta['account_type'] = 'Student'
             user_meta['subscription_tier'] = 'Free'
@@ -2969,6 +2979,45 @@ def view_doc(doc_id, filename=None):
                     return jsonify({'success': False, 'message': 'Preview is unavailable for this image.'}), 415
                 return _image_preview_response(preview_data, document_etag)
             is_local_pdf = local_disk_path.lower().endswith('.pdf')
+            if is_local_pdf and is_preview_mode:
+                cache_preview_key = f"pdf_preview_p1:{doc_id}"
+                cached_preview = cache.l1.get(cache_preview_key)
+                preview_data = cached_preview[0] if (cached_preview and cached_preview[0]) else None
+                if not preview_data:
+                    import io
+                    import pypdf
+                    try:
+                        with open(local_disk_path, 'rb') as local_file:
+                            reader = pypdf.PdfReader(io.BytesIO(local_file.read()))
+                        writer = pypdf.PdfWriter()
+                        if len(reader.pages) > 0:
+                            writer.add_page(reader.pages[0])
+                        preview_io = io.BytesIO()
+                        writer.write(preview_io)
+                        preview_data = preview_io.getvalue()
+                        if not preview_data:
+                            abort(402, description="Payment required to view document.")
+                        try:
+                            cache.l1.set(cache_preview_key, preview_data, ttl=3600)
+                        except Exception:
+                            pass
+                    except Exception as error:
+                        logging.error("[VIEW-DOC] Failed local PDF preview extraction: %s", type(error).__name__)
+                        abort(402, description="Payment required to view document.")
+
+                preview_headers = _secure_file_headers()
+                preview_headers.pop('Content-Disposition', None)
+                preview_headers['X-AbhiHub-Preview'] = 'page-1-only'
+                preview_headers['ETag'] = document_etag
+                preview_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
+                preview_headers['Vary'] = 'Cookie, Authorization'
+                if request.args.get('masked') == '1':
+                    import base64
+                    preview_headers['X-AbhiHub-Masked'] = '1'
+                    payload = json.dumps({"d": base64.b64encode(preview_data).decode('ascii')})
+                    return Response(payload, status=200, content_type='application/json', headers=preview_headers)
+                preview_headers['Content-Length'] = str(len(preview_data))
+                return Response(preview_data, status=200, content_type='application/vnd.abhihub.stream', headers=preview_headers)
             if is_local_pdf and request.args.get('masked') == '1':
                 import base64
                 with open(local_disk_path, 'rb') as f:
@@ -3921,7 +3970,7 @@ def api_chat_upload_file():
         except Exception:
             pass
 
-    details_val = request.form.get('details') or 'Shared via Peer Chat'
+    details_val = request.form.get('details') or 'Shared study material'
     subject_val = (request.form.get('subject') or title_raw or 'General').strip()
     program_val = (request.form.get('program') or 'b.tech').strip()
     college_id_val = request.form.get('college_id') or session.get('user', {}).get('college_id')

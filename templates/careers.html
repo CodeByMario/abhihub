@@ -1,124 +1,43 @@
-{% set seo_description = "Explore 10 remote, unpaid internships at AbhiHub, an early-stage student learning startup. Choose a two- or six-month term and learn by building together." %}
+{% set seo_description = "Explore current Marketing and Co-founder opportunities at AbhiHub, a remote-first student learning platform." %}
 {% set seo_title = "Careers & Open Positions | AbhiHub" %}
 {% extends 'p_struct.html' %}
 
 {% block page_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "JobPosting",
-      "title": "Full-Stack Python & Flask Developer Intern",
-      "employmentType": "FULL_TIME",
+      "title": "Marketing & Community Lead",
+      "datePosted": "2026-12-13",
+      "description": "Help AbhiHub reach more students through thoughtful marketing, useful content, campus communities, and creator partnerships. Role scope, time commitment, and terms will be discussed directly with shortlisted applicants.",
       "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Develop core web platform features, Supabase integrations, search query caching, and student exam viewing tools."
+      "applicantLocationRequirements": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AbhiHub",
+        "sameAs": "https://www.abhihub.edu.eu.org"
+      }
     },
     {
       "@type": "JobPosting",
-      "title": "AI & LLM Integration Intern",
-      "employmentType": "FULL_TIME",
+      "title": "Co-founder",
+      "datePosted": "2026-12-13",
+      "description": "Partner with AbhiHub to shape the product and organization, take ownership of a core area, and build a student-first learning platform. Responsibilities, commitment, and partnership terms will be discussed directly with shortlisted applicants.",
       "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Architecting Tarika AI study assistant workflows, vector retrieval pipelines, and automated academic summarization."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Frontend UI Developer Intern",
-      "employmentType": "FULL_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Building client-side responsive components, study tools, and interactive notes views using Apple-inspired design."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Product & UI/UX Design Intern",
-      "employmentType": "FULL_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Crafting mobile-first student experiences, clean study dashboards, reading modes, and dark-mode design systems."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Creator Research Intern",
-      "employmentType": "FULL_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Discover educational YouTube channels, independent professors, and teachers across India with original notes."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Technical SEO & Content Intern",
-      "employmentType": "FULL_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Scaling organic discovery for college question papers, syllabus hubs, and academic resource directories across India."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Campus Growth & Ambassador Intern",
-      "employmentType": "PART_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Lead student outreach, introduce AbhiHub to engineering colleges across regions, and manage peer contributor networks."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Creator Outreach Intern",
-      "employmentType": "PART_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Research educator distribution methods, draft personalized partnership messages, and manage communication with creators."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Creator Onboarding Intern",
-      "employmentType": "PART_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Guide onboarded educators on publishing notes, organize educator study resources, and support creator channels."
-    },
-    {
-      "@type": "JobPosting",
-      "title": "Academic Notes & PYQ Curator Intern",
-      "employmentType": "PART_TIME",
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": { "@type": "Country", "name": "India" },
-      "hiringOrganization": { "@type": "Organization", "name": "AbhiHub", "sameAs": "https://www.abhihub.edu.eu.org" },
-      "datePosted": "2026-01-15",
-      "validThrough": "2026-12-31",
-      "description": "Review, verify, and categorize university syllabus papers and engineering study resources submitted by contributors."
+      "applicantLocationRequirements": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AbhiHub",
+        "sameAs": "https://www.abhihub.edu.eu.org"
+      }
     }
   ]
 }
@@ -128,37 +47,38 @@
 {% block content %}
 <style>
   :root {
-    --cr-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", -system-ui, sans-serif;
-    --cr-blue: #0071E3;
-    --cr-blue-hover: #0077ED;
+    --cr-font: 'SF Pro Text', 'SF Pro Icons', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --cr-display: 'SF Pro Display', 'SF Pro Icons', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --cr-blue: var(--sk-fill-blue, #0071e3);
+    --cr-blue-hover: var(--sk-button-background-hover, #0076df);
     --cr-blue-subtle: rgba(0, 113, 227, 0.08);
     --cr-green: #10B981;
     --cr-green-subtle: rgba(16, 185, 129, 0.1);
     --cr-amber: #F59E0B;
     --cr-amber-subtle: rgba(245, 158, 11, 0.1);
-    --cr-dark: #1D1D1F;
-    --cr-gray: #6E6E73;
-    --cr-light-gray: #86868B;
-    --cr-bg: #FFFFFF;
-    --cr-surface: #F5F5F7;
-    --cr-surface-card: #FFFFFF;
-    --cr-border: rgba(0, 0, 0, 0.08);
-    --cr-border-subtle: rgba(0, 0, 0, 0.04);
+    --cr-dark: var(--sk-body-text-color, #1d1d1f);
+    --cr-gray: var(--sk-glyph-gray-secondary, #6e6e73);
+    --cr-light-gray: var(--sk-glyph-gray-tertiary, #86868b);
+    --cr-bg: var(--sk-body-background-color, #ffffff);
+    --cr-surface: var(--sk-fill-tertiary, #f5f5f7);
+    --cr-surface-card: var(--sk-fill, #ffffff);
+    --cr-border: var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+    --cr-border-subtle: var(--sk-fill-gray-quaternary-alpha, rgba(0, 0, 0, 0.08));
     --cr-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
     --cr-shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.08);
     --cr-radius-card: 18px;
     --cr-radius-pill: 9999px;
   }
 
-  :root[data-theme="dark"], [data-theme="dark"], .dark {
-    --cr-dark: #F5F5F7;
-    --cr-gray: #A1A1A6;
-    --cr-light-gray: #6E6E73;
-    --cr-bg: #000000;
-    --cr-surface: #121214;
-    --cr-surface-card: #1C1C1E;
-    --cr-border: rgba(255, 255, 255, 0.12);
-    --cr-border-subtle: rgba(255, 255, 255, 0.06);
+  :root[data-theme="dark"], [data-theme="dark"], .theme-dark, .dark {
+    --cr-dark: var(--sk-body-text-color, #f5f5f7);
+    --cr-gray: var(--sk-glyph-gray-secondary, #86868b);
+    --cr-light-gray: var(--sk-glyph-gray-tertiary, #6e6e73);
+    --cr-bg: var(--sk-body-background-color, #000000);
+    --cr-surface: var(--sk-fill-tertiary, #1d1d1f);
+    --cr-surface-card: var(--sk-fill, #000000);
+    --cr-border: var(--sk-fill-gray-tertiary-alpha, rgba(255, 255, 255, 0.24));
+    --cr-border-subtle: var(--sk-fill-gray-quaternary-alpha, rgba(255, 255, 255, 0.2));
     --cr-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
     --cr-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.6);
     --cr-blue-subtle: rgba(0, 113, 227, 0.2);
@@ -170,15 +90,15 @@
     font-family: var(--cr-font);
     background-color: var(--cr-bg);
     color: var(--cr-dark);
-    margin: 0;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
     padding: 0;
-    width: 100%;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
   }
 
   .cr-container {
-    max-width: 1200px;
+    max-width: 980px;
     margin: 0 auto;
     padding: 0 1.5rem;
     box-sizing: border-box;
@@ -328,72 +248,6 @@
     margin: 0;
   }
 
-  /* ─── Filter Tabs Bar ─── */
-  .cr-filter-section {
-    position: sticky;
-    top: 60px;
-    z-index: 40;
-    background: var(--cr-bg);
-    border-bottom: 1px solid var(--cr-border);
-    padding: 0.85rem 0;
-    backdrop-filter: blur(12px);
-  }
-
-  .cr-filter-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-
-  .cr-tabs {
-    display: flex;
-    gap: 0.4rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding: 0.2rem 0;
-  }
-
-  .cr-tabs::-webkit-scrollbar { display: none; }
-
-  .cr-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.48rem 1.1rem;
-    border-radius: var(--cr-radius-pill);
-    border: 1px solid var(--cr-border);
-    background: var(--cr-surface);
-    color: var(--cr-gray);
-    font-size: 0.84rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s ease;
-  }
-
-  .cr-tab:hover, .cr-tab.active {
-    background: var(--cr-surface-card);
-    color: var(--cr-dark);
-    border-color: var(--cr-blue);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  }
-
-  .cr-tab.active {
-    color: var(--cr-blue);
-    font-weight: 600;
-  }
-
-  .cr-status-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.8rem;
-    color: var(--cr-gray);
-  }
-
   /* ─── Section Headers ─── */
   .cr-sec-head {
     text-align: center;
@@ -426,49 +280,6 @@
     margin: 0;
   }
 
-  /* ─── Featured Cohort Banner ─── */
-  .cr-cohort-box {
-    background: linear-gradient(135deg, rgba(0, 113, 227, 0.06) 0%, rgba(16, 185, 129, 0.06) 100%), var(--cr-surface-card);
-    border: 1px solid rgba(0, 113, 227, 0.2);
-    border-radius: var(--cr-radius-card);
-    padding: 2rem 2.25rem;
-    margin-bottom: 2.5rem;
-    box-shadow: var(--cr-shadow);
-  }
-
-  .cr-cohort-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .cr-cohort-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 1rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--cr-border);
-    margin-top: 1.25rem;
-  }
-
-  .cr-cohort-item-label {
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--cr-blue);
-    margin-bottom: 3px;
-  }
-
-  .cr-cohort-item-val {
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: var(--cr-dark);
-  }
-
   /* ─── Job Cards Grid ─── */
   .cr-grid {
     display: grid;
@@ -497,57 +308,15 @@
     cursor: pointer;
   }
 
-  .cr-card-details-trigger {
-    margin-left: auto;
-    padding: 0.3rem 0.15rem;
-    border: 0;
-    color: var(--cr-blue);
-    background: transparent;
-    font: inherit;
-    font-size: 0.76rem;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .cr-card-details-trigger:hover { color: var(--cr-blue-hover); }
-
-  /* Keep the listing at-a-glance; the dialog contains the full role description. */
-  .cr-card .cr-role-details,
-  .cr-card .cr-points,
-  .cr-card .cr-footer > a,
-  .cr-card-meta .cr-badge:nth-child(3) { display: none; }
-
-  .cr-card .cr-title { font-size: 1.22rem; font-weight: 600; }
-  .cr-card .cr-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-bottom: 1.4rem; }
-
   .cr-card:focus-visible {
     outline: 3px solid var(--cr-blue);
     outline-offset: 3px;
-  }
-
-  .cr-card-open-hint {
-    color: var(--cr-blue);
-    font-size: 0.8rem;
-    font-weight: 600;
-    margin-left: auto;
   }
 
   .cr-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--cr-shadow-hover);
     border-color: rgba(0, 113, 227, 0.28);
-  }
-
-  .cr-card--filled {
-    opacity: 0.72;
-    background: var(--cr-surface);
-  }
-
-  .cr-card--filled:hover {
-    transform: none;
-    border-color: var(--cr-border);
-    box-shadow: var(--cr-shadow);
   }
 
   .cr-role-details {
@@ -568,50 +337,6 @@
   }
 
   .cr-role-details strong { display: block; color: var(--cr-dark); margin-bottom: 0.15rem; }
-
-  .cr-job-dialog {
-    position: fixed !important;
-    inset: 50% auto auto 50% !important;
-    transform: translate(-50%, -50%) !important;
-    margin: 0 !important;
-    width: min(760px, calc(100vw - 32px)) !important;
-    max-width: calc(100vw - 32px) !important;
-    max-height: calc(100dvh - 32px) !important;
-    padding: 0;
-    color: var(--cr-dark);
-    background: var(--cr-surface-card);
-    border: 1px solid var(--cr-border);
-    border-radius: 24px;
-    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.28);
-    overflow: hidden;
-  }
-
-  .cr-job-dialog[open] { display: block; }
-  .cr-job-dialog::backdrop { background: rgba(10, 12, 18, 0.58); backdrop-filter: blur(7px); }
-  .cr-dialog-scroll { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
-  .cr-dialog-head { padding: 1.8rem 2rem 1.25rem; border-bottom: 1px solid var(--cr-border); }
-  .cr-dialog-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-  .cr-dialog-title { margin: 0.8rem 0 0.55rem; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -0.03em; }
-  .cr-dialog-summary { margin: 0; color: var(--cr-gray); line-height: 1.65; }
-  .cr-dialog-close { flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 50%; color: var(--cr-gray); background: var(--cr-surface); font-size: 1.5rem; cursor: pointer; }
-  .cr-dialog-body { min-height: 0; overflow-y: auto; padding: 1.5rem 2rem 1rem; }
-  .cr-dialog-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 1.6rem; }
-  .cr-dialog-fact { padding: 0.85rem; border-radius: 14px; background: var(--cr-surface); font-size: 0.84rem; line-height: 1.4; }
-  .cr-dialog-fact strong { display: block; margin-bottom: 0.25rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cr-gray); }
-  .cr-dialog-section { margin-top: 1.4rem; }
-  .cr-dialog-section h4 { margin: 0 0 0.55rem; font-size: 1rem; }
-  .cr-dialog-section p, .cr-dialog-section li { color: var(--cr-gray); font-size: 0.9rem; line-height: 1.65; }
-  .cr-dialog-section ul { padding-left: 1.2rem; margin: 0; }
-  .cr-dialog-startup-note { padding: 1rem 1.1rem; border: 1px solid var(--cr-border); border-radius: 15px; background: var(--cr-blue-subtle); }
-  .cr-dialog-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 0.65rem; margin: 1.6rem -0.1rem 0; padding: 1rem 0 0.25rem; background: linear-gradient(180deg, transparent 0%, var(--cr-surface-card) 24%); }
-
-  @media (max-width: 560px) {
-    .cr-job-dialog { width: calc(100vw - 20px) !important; max-width: calc(100vw - 20px) !important; max-height: calc(100dvh - 20px) !important; border-radius: 20px; }
-    .cr-dialog-scroll { max-height: calc(100dvh - 20px); }
-    .cr-role-details, .cr-dialog-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .cr-dialog-head { padding: 1.25rem 1.2rem 1rem; }
-    .cr-dialog-body { padding: 1.2rem; }
-  }
 
   .cr-card-meta {
     display: flex;
@@ -844,6 +569,14 @@
     box-shadow: var(--cr-shadow);
   }
 
+  /* Four candidate-care notes should form a balanced two-by-two grid. */
+  .careers-page .cr-legal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .careers-page .cr-legal-card {
+    background: var(--cr-surface);
+  }
+
   .cr-legal-card h4 {
     font-size: 0.95rem;
     font-weight: 600;
@@ -866,6 +599,84 @@
     text-align: center;
     background: radial-gradient(circle at 50% 100%, var(--cr-blue-subtle) 0%, transparent 65%), var(--cr-bg);
   }
+
+  /* Current two-role layout: direct applications, clear scope, shared Apple tokens. */
+  .careers-page .cr-headline,
+  .careers-page .cr-sec-title,
+  .careers-page .cr-title { font-family: var(--cr-display); }
+  .careers-page .cr-hero,
+  .careers-page .cr-cta { background: var(--cr-bg); }
+  .careers-page .cr-headline {
+    max-width: 860px;
+    margin: 0 auto 18px;
+    font-size: clamp(48px, 6vw, 80px);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+  .careers-page .cr-subhead {
+    max-width: 680px;
+    font-size: 17px;
+    line-height: 1.47;
+  }
+  .careers-page .cr-sec-title { font-size: clamp(32px, 4vw, 48px); }
+  .careers-page .cr-sec-sub,
+  .careers-page .cr-desc { font-size: 17px; line-height: 1.47; }
+  .careers-page .cr-role-details span,
+  .careers-page .cr-points li,
+  .careers-page .cr-val-desc { font-size: 14px; }
+  .careers-page .cr-title { font-size: 24px; }
+  .careers-page .cr-hero { padding: 88px 0 72px; }
+  .careers-page .cr-values { padding: 64px 0; }
+  .careers-page .cr-openings { padding: 12px 0 72px; }
+  .careers-page .cr-openings-head { margin: 0 auto 32px; }
+  .careers-page .cr-openings .cr-grid { margin: 0; }
+  .careers-page .cr-card {
+    min-height: 0;
+    padding: 28px;
+    border-radius: 18px;
+    cursor: default;
+    box-shadow: var(--cr-shadow);
+  }
+  .careers-page .cr-card .cr-role-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .careers-page .cr-role-details span:last-child { grid-column: 1 / -1; }
+  .careers-page .cr-card .cr-points { display: flex; margin-bottom: 24px; }
+  .careers-page .cr-card .cr-footer > a { display: inline-flex; }
+  .careers-page .cr-role-card-featured { border-color: var(--cr-blue); }
+  .careers-page .cr-footer { align-items: flex-start; }
+  .careers-page .cr-btn {
+    min-height: 40px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .careers-page .cr-steps-section,
+  .careers-page .cr-legal-sec { padding: 72px 0; }
+  .careers-page .cr-cta { padding: 80px 0; }
+  .careers-page a:focus-visible,
+  .careers-page button:focus-visible {
+    outline: 2px solid var(--sk-focus-color, #0071e3);
+    outline-offset: 3px;
+  }
+  @media (max-width: 734px) {
+    .careers-page .cr-container { padding-inline: 20px; }
+    .careers-page .cr-hero { padding: 64px 0 52px; }
+    .careers-page .cr-headline { font-size: clamp(42px, 11vw, 56px); }
+    .careers-page .cr-subhead { font-size: 16px; }
+    .careers-page .cr-title { font-size: 21px; }
+    .careers-page .cr-sec-title { font-size: 32px; }
+    .careers-page .cr-desc { font-size: 16px; }
+    .careers-page .cr-legal-grid { grid-template-columns: 1fr; }
+    .careers-page .cr-card { padding: 22px; }
+    .careers-page .cr-footer { flex-direction: column; }
+    .careers-page .cr-footer .cr-btn { width: 100%; }
+    .careers-page .cr-values,
+    .careers-page .cr-steps-section,
+    .careers-page .cr-legal-sec { padding: 52px 0; }
+  }
 </style>
 
 <div class="careers-page">
@@ -874,21 +685,21 @@
     <div class="cr-container">
       <div class="cr-hero-badge">
         <span class="cr-pulse-dot"></span>
-        <span>Early-stage startup · First internship cohort</span>
+        <span>Two current opportunities · Remote-first</span>
       </div>
 
       <h1 class="cr-headline">
-        Build the future of student intelligence.
+        Build tools students can rely on.
       </h1>
 
       <p class="cr-subhead">
-        We are an early-stage startup building better academic tools for students. Join our first internship cohort and help shape the product while learning through real work together.
+        AbhiHub is building a more useful way for students to find and share study resources. Join us in shaping how the platform grows and where it goes next.
       </p>
 
       <div class="cr-hero-stats">
         <div class="cr-stat-pill">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          <span>Choose a 2 or 6 month term</span>
+          <span>Marketing and co-founder roles</span>
         </div>
         <div class="cr-stat-pill">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
@@ -896,7 +707,7 @@
         </div>
         <div class="cr-stat-pill">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-          <span>Unpaid internship · stated upfront</span>
+          <span>Scope and terms agreed together</span>
         </div>
       </div>
 
@@ -915,384 +726,89 @@
           <div class="cr-val-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
           </div>
-          <h3 class="cr-val-title">Semester-First Flexibility</h3>
-          <p class="cr-val-desc">Structured strictly around your university practicals, lab submissions, and semester examinations. Zero burnout culture.</p>
+          <h3 class="cr-val-title">Real ownership</h3>
+          <p class="cr-val-desc">Work directly with a small team and help shape decisions, priorities, and the way we build.</p>
         </div>
 
         <div class="cr-val-card">
           <div class="cr-val-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
           </div>
-          <h3 class="cr-val-title">Tangible Campus Reach</h3>
-          <p class="cr-val-desc">Help us learn what students need and shape practical tools together as the product grows.</p>
+          <h3 class="cr-val-title">Student-first mission</h3>
+          <p class="cr-val-desc">Help make reliable academic resources easier to discover, understand, and share.</p>
         </div>
 
         <div class="cr-val-card">
           <div class="cr-val-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
           </div>
-          <h3 class="cr-val-title">Verified Proof of Work</h3>
-          <p class="cr-val-desc">Build practical experience, share feedback, and learn how an early-stage education startup works. Any reference or completion letter depends on agreed scope and completed work.</p>
+          <h3 class="cr-val-title">Clear conversations</h3>
+          <p class="cr-val-desc">We discuss responsibilities, time commitment, and terms openly before making a commitment.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 3. Filter Navigation Strip -->
-  <nav class="cr-filter-section" id="openings">
-    <div class="cr-container cr-filter-row">
-      <div class="cr-tabs" role="tablist" aria-label="Filter internship openings">
-        <button class="cr-tab active" data-filter="all" role="tab" aria-selected="true">All Openings (10)</button>
-        <button class="cr-tab" data-filter="full-time" role="tab" aria-selected="false">💼 Full-Time (6)</button>
-        <button class="cr-tab" data-filter="part-time" role="tab" aria-selected="false">⏱️ Part-Time (4)</button>
-        <button class="cr-tab" data-filter="engineering" role="tab" aria-selected="false">💻 Engineering &amp; AI (3)</button>
-        <button class="cr-tab" data-filter="creator" role="tab" aria-selected="false">🎓 Creator &amp; Campus (4)</button>
-        <button class="cr-tab" data-filter="growth" role="tab" aria-selected="false">🎨 Content &amp; Design (3)</button>
+  <!-- Current openings -->
+  <section class="cr-openings" id="openings" aria-labelledby="cr-openings-title">
+    <div class="cr-container">
+      <header class="cr-sec-head cr-openings-head">
+        <span class="cr-eyebrow">Current opportunities</span>
+        <h2 class="cr-sec-title" id="cr-openings-title">Find your place at AbhiHub</h2>
+        <p class="cr-sec-sub">Earlier internship listings are now closed. These two roles are currently open.</p>
+      </header>
+
+      <div class="cr-grid">
+        <article class="cr-card cr-role-card">
+          <div>
+            <div class="cr-card-meta">
+              <span class="cr-badge cr-badge-live">Open role</span>
+              <span class="cr-badge cr-badge-track">Marketing</span>
+            </div>
+            <h3 class="cr-title">Marketing &amp; Community Lead</h3>
+            <p class="cr-desc">Help more students discover AbhiHub through useful, student-first marketing and strong campus communities.</p>
+            <div class="cr-role-details" aria-label="Role details">
+              <span><strong>Work mode</strong>Remote-first · India</span>
+              <span><strong>Commitment</strong>Discussed with candidate</span>
+              <span><strong>Terms</strong>Agreed before starting</span>
+            </div>
+            <ul class="cr-points">
+              <li>Shape campaign ideas and a clear, consistent brand voice</li>
+              <li>Create and evaluate content across student channels</li>
+              <li>Build relationships with campus communities and educators</li>
+            </ul>
+          </div>
+          <div class="cr-footer">
+            <span class="cr-loc">Marketing · Community · Growth</span>
+            <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Marketing%20%26%20Community%20Lead&body=Hi%20AbhiHub%20Team%2C%0A%0AI%27m%20interested%20in%20the%20Marketing%20%26%20Community%20Lead%20role.%0A%0AName%3A%0ALocation%3A%0ALinkedIn%20or%20portfolio%3A%0ARelevant%20experience%20or%20ideas%3A%0APotential%20availability%3A%0AWhy%20AbhiHub%3A" class="cr-btn cr-btn-primary">Apply by email <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="cr-card cr-role-card cr-role-card-featured">
+          <div>
+            <div class="cr-card-meta">
+              <span class="cr-badge cr-badge-live">Open role</span>
+              <span class="cr-badge cr-badge-track">Founding team</span>
+            </div>
+            <h3 class="cr-title">Co-founder</h3>
+            <p class="cr-desc">Partner with AbhiHub to shape the product and organization, own a core area, and build a more useful learning platform for students.</p>
+            <div class="cr-role-details" aria-label="Role details">
+              <span><strong>Work mode</strong>Remote-first · India</span>
+              <span><strong>Commitment</strong>Founder-level; discussed directly</span>
+              <span><strong>Partnership</strong>Responsibilities and terms agreed together</span>
+            </div>
+            <ul class="cr-points">
+              <li>Bring complementary strengths and take ownership from idea to execution</li>
+              <li>Help set product direction and the priorities of a small team</li>
+              <li>Care deeply about practical, accessible tools for students</li>
+            </ul>
+          </div>
+          <div class="cr-footer">
+            <span class="cr-loc">Founding team · Product · Strategy</span>
+            <a href="mailto:careers@abhihub.edu.eu.org?subject=Interest%3A%20AbhiHub%20Co-founder&body=Hi%20AbhiHub%20Team%2C%0A%0AI%27d%20like%20to%20discuss%20the%20Co-founder%20opportunity.%0A%0AName%3A%0ALocation%3A%0ALinkedIn%20or%20portfolio%3A%0AWhat%20I%20could%20own%3A%0ARelevant%20experience%3A%0APotential%20availability%3A%0AWhy%20I%27d%20like%20to%20build%20AbhiHub%3A" class="cr-btn cr-btn-primary">Start a conversation <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
       </div>
-      <div class="cr-status-toggle">
-        <span>Showing: <strong id="cr-filter-count">10 openings</strong></span>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Internship listings -->
-  <section class="cr-container" style="padding-top: 3rem;">
-    <!-- Job Cards Grid -->
-    <div class="cr-grid">
-      <!-- 1. Creator Research Intern (Full-Time) -->
-      <article class="cr-card" data-category="creator" data-schedule="full-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-ft">💼 Full-Time</span>
-            <span class="cr-badge cr-badge-track">Creator Track</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">Creator Research Intern</h3>
-          <p class="cr-desc">
-            Discover educational YouTube channels, independent professors, and teachers across India with original notes, PDFs, and exam solutions.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Full-Time (35–40 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Verified Certificate + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Discover educational YouTube creators &amp; faculty across Indian states</li>
-            <li>Identify creators with original notes, question papers, and study guides</li>
-            <li>Maintain structured databases with source links and subject tags</li>
-            <li><strong>Deliverable:</strong> Researched &amp; verified creator partner database</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Full-Time (35h/wk) &bull; 2 or 6 mos &bull; Certificate &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Creator%20Research%20Intern%20-%20AbhiHub&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Creator%20Research%20Intern%20(Full-Time)%20position.%0A%0A1.%20Full%20Name%3A%0A2.%20College%20%26%20Year%3A%0A3.%20Branch%2FStream%3A%0A4.%20Relevant%20Skills%20(Research%2C%20Sheets)%3A%0A5.%20Weekly%20Availability%20(35-40%20hrs)%3A%0A6.%20Preferred%20duration%20(2%20or%206%20months)%3A%0A%0AThank%20you!" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 2. Creator Outreach Intern (Part-Time) -->
-      <article class="cr-card" data-category="creator" data-schedule="part-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-pt">⏱️ Part-Time</span>
-            <span class="cr-badge cr-badge-track">Creator Track</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">Creator Outreach Intern</h3>
-          <p class="cr-desc">
-            Research educator distribution methods, draft personalized partnership messages, and manage professional communication with creators.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Part-Time (15–20 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Verified Certificate + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Draft personalized outreach pitches for educators and YouTube teachers</li>
-            <li>Send approved partnership pitches via authorized channels</li>
-            <li>Follow up courteously, record responses, and track partnership interest</li>
-            <li><strong>Deliverable:</strong> Active creator pipeline with qualified interest</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Part-Time (15-20h/wk) &bull; 2 or 6 mos &bull; Certificate &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Creator%20Outreach%20Intern%20-%20AbhiHub&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Creator%20Outreach%20Intern%20(Part-Time)%20position.%0A%0A1.%20Full%20Name%3A%0A2.%20College%20%26%20Year%3A%0A3.%20Branch%2FStream%3A%0A4.%20Communication%20%2F%20Pitching%20Experience%3A%0A5.%20Weekly%20Availability%20(15-20%20hrs)%3A%0A6.%20Preferred%20duration%20(2%20or%206%20months)%3A%0A%0AThank%20you!" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 3. Creator Onboarding Intern (Part-Time) -->
-      <article class="cr-card" data-category="creator" data-schedule="part-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-pt">⏱️ Part-Time</span>
-            <span class="cr-badge cr-badge-track">Creator Track</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">Creator Onboarding Intern</h3>
-          <p class="cr-desc">
-            Guide onboarded educators on publishing notes, organize educator study resources, gather platform feedback, and support creator channels.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Part-Time (15–20 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Verified Certificate + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Walk educators through channel studio setup and note uploading</li>
-            <li>Collect, format, and organize educator notes and exam materials</li>
-            <li>Gather direct creator feedback to share with the engineering team</li>
-            <li><strong>Deliverable:</strong> Creator onboarding checklist &amp; progress logs</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Part-Time (15-20h/wk) &bull; 2 or 6 mos &bull; Certificate &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Creator%20Onboarding%20Intern%20-%20AbhiHub&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Creator%20Onboarding%20Intern%20(Part-Time)%20position.%0A%0A1.%20Full%20Name%3A%0A2.%20College%20%26%20Year%3A%0A3.%20Branch%2FStream%3A%0A4.%20Relevant%20Skills%20(Docs%2C%20Drive%2C%20Coordination)%3A%0A5.%20Weekly%20Availability%20(15-20%20hrs)%3A%0A6.%20Preferred%20duration%20(2%20or%206%20months)%3A%0A%0AThank%20you!" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 4. Campus Growth & Ambassador Lead (Part-Time) -->
-      <article class="cr-card" data-category="creator" data-schedule="part-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-pt">⏱️ Part-Time</span>
-            <span class="cr-badge cr-badge-track">Campus Track</span>
-            <span class="cr-badge cr-badge-track">Multiple Openings</span>
-          </div>
-          <h3 class="cr-title">Campus Growth &amp; Ambassador Intern</h3>
-          <p class="cr-desc">
-            Lead student outreach, introduce AbhiHub to engineering colleges across regions, and manage peer contributor networks.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Part-Time (10–15 hrs/wk)</span>
-            <span><strong>Mode</strong> Campus &amp; Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Leadership Credentials + Contributor Royalties + LOR</span>
-            <span><strong>Compensation</strong> Unpaid · Referral Commission Perks</span>
-          </div>
-          <ul class="cr-points">
-            <li>Build grassroots awareness across college Telegram/WhatsApp groups</li>
-            <li>Coordinate peer notes contributions and verified exam uploads</li>
-            <li>Organize campus study sessions and resource-sharing drives</li>
-            <li><strong>Perks:</strong> Verified Leadership Credentials &amp; Contributor Royalties</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Campus/Remote &bull; Part-Time (10-15h/wk) &bull; 2 or 6 mos &bull; Leadership &amp; Perks</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Campus%20Growth%20Lead&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20would%20like%20to%20apply%20as%20a%20Campus%20Growth%20Lead%20(Part-Time).%0A%0A1.%20Full%20Name%3A%0A2.%20College%20%26%20City%3A%0A3.%20Branch%20%26%20Semester%3A%0A4.%20Student%20Clubs%20or%20Communities%20Involved%20With%3A%0A5.%20Weekly%20Availability%20(10-15%20hrs)%3A%0A6.%20Preferred%20duration%20(2%20or%206%20months)%3A%0A%0AThank%20you!" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 5. Full-Stack Python & Flask Developer (Full-Time) -->
-      <article class="cr-card" data-category="engineering" data-schedule="full-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-ft">💼 Full-Time</span>
-            <span class="cr-badge cr-badge-track">Engineering</span>
-            <span class="cr-badge cr-badge-track">2 Openings</span>
-          </div>
-          <h3 class="cr-title">Full-Stack Python &amp; Flask Developer</h3>
-          <p class="cr-desc">
-            Develop core web platform features, Supabase integrations, search query caching, and student exam viewing tools.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Full-Time (35–40 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Production Code Experience + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Python 3.10+, Flask, Jinja2, vanilla JS, and modern responsive CSS</li>
-            <li>PostgreSQL / Supabase schema design &amp; query optimization</li>
-            <li>REST endpoints, performance caching, and offline-first PWA tools</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Full-Time (35-40h/wk) &bull; 2 or 6 mos &bull; Production Code &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Full-Stack%20Python%20Flask%20Developer&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Full-Stack%20Python%20%26%20Flask%20Developer%20(Full-Time)%20position.%0A%0A1.%20Full%20Name%3A%0A2.%20GitHub%20Profile%3A%0A3.%20Portfolio%20%2F%20Live%20Projects%3A%0A4.%20Resume%20Link%3A%0A5.%20Weekly%20Availability%20(35-40%20hrs)%3A%0A6.%20Preferred%20duration%20(2%20or%206%20months)%3A%0A%0AThank%20you!" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 6. AI & LLM Specialist (Full-Time) -->
-      <article class="cr-card" data-category="engineering" data-schedule="full-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-ft">💼 Full-Time</span>
-            <span class="cr-badge cr-badge-track">AI Engineering</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">AI &amp; LLM Integration Intern</h3>
-          <p class="cr-desc">
-            Architecting Tarika AI study assistant workflows, vector retrieval pipelines, and automated academic summarization.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Full-Time (35–40 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> LLM Architecture Portfolio + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>LangChain, Gemini API, OpenAI APIs, and vector embeddings</li>
-            <li>Retrieval-Augmented Generation (RAG) over engineering textbooks</li>
-            <li>Prompt engineering and low-latency client-side streaming</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Full-Time (35-40h/wk) &bull; 2 or 6 mos &bull; Production AI &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20AI%20LLM%20Specialist&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20AI%20%26%20LLM%20Integration%20Internship%20(Full-Time).%0A%0AName%3A%0AGitHub%20%2F%20Portfolio%3A%0AWeekly%20Availability%20(35-40%20hrs)%3A" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 7. Frontend UI Developer Intern (Full-Time) -->
-      <article class="cr-card" data-category="engineering" data-schedule="full-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-ft">💼 Full-Time</span>
-            <span class="cr-badge cr-badge-track">Engineering</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">Frontend UI Developer Intern</h3>
-          <p class="cr-desc">
-            Building client-side responsive components, study tools, and interactive notes views using Apple-inspired design and modern CSS.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Full-Time (35–40 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Component Library Showcase + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Build accessible, responsive study interfaces for mobile and desktop</li>
-            <li>Work with HTML, CSS, JavaScript, and existing component patterns</li>
-            <li><strong>Deliverable:</strong> Reviewed interface improvements and portfolio-ready work</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Full-Time (35-40h/wk) &bull; 2 or 6 mos &bull; Responsive UI &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Frontend%20UI%20Developer%20Intern%20-%20AbhiHub" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 8. Academic Notes & PYQ Curator (Part-Time) -->
-      <article class="cr-card" data-category="growth" data-schedule="part-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-pt">⏱️ Part-Time</span>
-            <span class="cr-badge cr-badge-track">Academic Operations</span>
-            <span class="cr-badge cr-badge-track">2 Openings</span>
-          </div>
-          <h3 class="cr-title">Academic Notes &amp; PYQ Curator Intern</h3>
-          <p class="cr-desc">
-            Review, verify, and categorize university syllabus papers and engineering study resources submitted by contributors.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Part-Time (15–20 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Verified Curator Badge + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Engineering or Computer Science student or graduate</li>
-            <li>Strong eye for clarity in handwriting, formulas &amp; diagrams</li>
-            <li>Familiarity with university syllabus patterns (RTMNU, SPPU, AKTU)</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Part-Time (15-20h/wk) &bull; 2 or 6 mos &bull; Curator Badge &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Academic%20Notes%20Curator&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Academic%20Notes%20Curator%20(Part-Time)%20role.%0A%0A1.%20Full%20Name%3A%0A2.%20University%20%2F%20College%3A%0A3.%20Branch%20%26%20Year%3A%0A4.%20LinkedIn%20Profile%3A%0A5.%20Weekly%20Availability%20(15-20%20hrs)%3A%0A6.%20Preferred%20duration%20(2%20or%206%20months)%3A%0A%0AThank%20you!" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 9. Product & UI/UX Designer (Full-Time) -->
-      <article class="cr-card" data-category="growth" data-schedule="full-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-ft">💼 Full-Time</span>
-            <span class="cr-badge cr-badge-track">Product Design</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">Product &amp; UI/UX Design Intern</h3>
-          <p class="cr-desc">
-            Crafting mobile-first student experiences, clean study dashboards, reading modes, and dark-mode design systems.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Full-Time (35–40 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Live Case Study in Portfolio + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Figma prototyping, component libraries, and design tokens</li>
-            <li>Deep empathy for student workflows during exam preparation</li>
-            <li>Clean Apple/minimalist visual aesthetic sensibilities</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Full-Time (35-40h/wk) &bull; 2 or 6 mos &bull; Case Study &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20UI%2FUX%20Designer&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Product%20%26%20UI%2FUX%20Design%20(Full-Time)%20Internship.%0A%0AName%3A%0APortfolio%20Link%3A%0AWeekly%20Availability%20(35-40%20hrs)%3A" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
-      <!-- 10. Technical SEO Specialist (Full-Time) -->
-      <article class="cr-card" data-category="growth" data-schedule="full-time" data-status="live" tabindex="0" aria-haspopup="dialog">
-        <div>
-          <div class="cr-card-meta">
-            <span class="cr-badge cr-badge-live">● Actively Hiring</span>
-            <span class="cr-badge cr-badge-schedule cr-badge-ft">💼 Full-Time</span>
-            <span class="cr-badge cr-badge-track">Growth &amp; SEO</span>
-            <span class="cr-badge cr-badge-track">1 Opening</span>
-          </div>
-          <h3 class="cr-title">Technical SEO &amp; Content Intern</h3>
-          <p class="cr-desc">
-            Scaling organic discovery for college question papers, syllabus hubs, and academic resource directories across India.
-          </p>
-          <div class="cr-role-details" aria-label="Internship details">
-            <span><strong>Employment</strong> Full-Time (35–40 hrs/wk)</span>
-            <span><strong>Mode</strong> 100% Remote across India</span>
-            <span><strong>Cohort</strong> Winter/Spring 2026 Batch</span>
-            <span><strong>Duration</strong> Choose 2 or 6 months</span>
-            <span><strong>Perks</strong> Organic Traffic Case Study + LOR + 1-Yr Study Pass</span>
-            <span><strong>Compensation</strong> Unpaid · Early-Stage Startup</span>
-          </div>
-          <ul class="cr-points">
-            <li>Programmatic SEO, JSON-LD structured data, and crawl efficiency</li>
-            <li>Academic search trend research across Indian technical boards</li>
-            <li>Site speed, Core Web Vitals, and indexation hygiene</li>
-          </ul>
-        </div>
-        <div class="cr-footer">
-          <div class="cr-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Remote &bull; Full-Time (35-40h/wk) &bull; 2 or 6 mos &bull; Growth Case Study &amp; LOR</div>
-          <a href="mailto:careers@abhihub.edu.eu.org?subject=Application%3A%20Technical%20SEO&body=Hi%20AbhiHub%20Team%2C%0A%0AI%20am%20applying%20for%20the%20Technical%20SEO%20%26%20Content%20(Full-Time)%20Internship.%0A%0AName%3A%0ALinkedIn%3A%0AWeekly%20Availability%20(35-40%20hrs)%3A" class="cr-btn cr-btn-primary">Apply Now &rarr;</a>
-        </div>
-      </article>
-
     </div>
   </section>
 
@@ -1302,26 +818,26 @@
       <div class="cr-sec-head" style="margin-top:0;">
         <span class="cr-eyebrow">Zero Red Tape</span>
         <h2 class="cr-sec-title">How Our Application Process Works</h2>
-        <p class="cr-sec-sub">Fast, human, and transparent. We review applications and contact shortlisted students by email.</p>
+        <p class="cr-sec-sub">Share a little context about your experience and what you would bring. We review every note and contact shortlisted applicants by email.</p>
       </div>
 
       <div class="cr-steps-grid">
         <div class="cr-step-card">
           <span class="cr-step-num">Step 01</span>
           <h3 class="cr-step-title">Select Your Role</h3>
-          <p class="cr-step-desc">Pick an active role that matches your skills or academic interest. Review the deliverables and weekly hour commitment.</p>
+          <p class="cr-step-desc">Choose the Marketing or Co-founder opportunity and consider where your experience could make the most difference.</p>
         </div>
 
         <div class="cr-step-card">
           <span class="cr-step-num">Step 02</span>
           <h3 class="cr-step-title">Send a Quick Email</h3>
-          <p class="cr-step-desc">Click "Apply Now" to open a prefilled email to <code>careers@abhihub.edu.eu.org</code> with your details, college, and portfolio links.</p>
+          <p class="cr-step-desc">Choose “Apply by email” or “Start a conversation” to send your experience, availability, and ideas to <code>careers@abhihub.edu.eu.org</code>.</p>
         </div>
 
         <div class="cr-step-card">
           <span class="cr-step-num">Step 03</span>
           <h3 class="cr-step-title">Review &amp; Onboard</h3>
-          <p class="cr-step-desc">Shortlisted applicants meet the team for a brief conversation; selected interns receive the next steps by email.</p>
+          <p class="cr-step-desc">Shortlisted applicants meet the team to discuss role fit, scope, and terms before any commitment.</p>
         </div>
       </div>
     </div>
@@ -1348,13 +864,13 @@
         </div>
 
         <div class="cr-legal-card">
-          <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Student Data Privacy</h4>
+          <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Applicant Privacy</h4>
           <p>Your resume and contact information are confidential and handled in accordance with our <a href="{{ url_for('site.privacy') }}" style="color:var(--cr-blue); font-weight:600;">Privacy Policy</a>. Never shared with advertisers.</p>
         </div>
 
         <div class="cr-legal-card">
           <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg> Formal Agreements</h4>
-          <p>Selected interns receive written scope and terms before starting. Any certificate or recommendation is based on completed work and review.</p>
+          <p>Role scope, time commitment, and any partnership terms are discussed clearly and agreed in writing before work begins.</p>
         </div>
       </div>
     </div>
@@ -1367,7 +883,7 @@
         Don't See Your Exact Role?
       </h2>
       <p style="font-size:1.05rem; color:var(--cr-gray); max-width:650px; margin:0 auto 2rem; line-height:1.5;">
-        AbhiHub is new to this field and still learning. These unpaid internships are a first experience for our team too: we will build, learn, and improve together.
+        Have a different way to help students learn? Send us a short introduction. We welcome thoughtful conversations about building AbhiHub together.
       </p>
       <a href="mailto:careers@abhihub.edu.eu.org?subject=General%20Talent%20Inquiry%20-%20AbhiHub" class="cr-btn cr-btn-primary" style="font-size:1rem; padding:0.85rem 2.2rem;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
@@ -1375,112 +891,5 @@
       </a>
     </div>
   </section>
-  <dialog class="cr-job-dialog" id="cr-job-dialog" aria-labelledby="cr-dialog-title">
-    <div class="cr-dialog-scroll">
-      <header class="cr-dialog-head">
-        <div class="cr-dialog-head-row"><div><span class="cr-badge cr-badge-live">Internship details</span><h2 class="cr-dialog-title" id="cr-dialog-title"></h2></div><button class="cr-dialog-close" type="button" aria-label="Close job details">&times;</button></div>
-        <p class="cr-dialog-summary" id="cr-dialog-summary"></p>
-      </header>
-      <div class="cr-dialog-body">
-        <div class="cr-dialog-facts" id="cr-dialog-facts"></div>
-        <section class="cr-dialog-section"><h4>What you’ll do</h4><div id="cr-dialog-responsibilities"></div></section>
-        <section class="cr-dialog-section cr-dialog-startup-note"><h4>About this first cohort</h4><p>AbhiHub is an early-stage startup and new to this field. This is a first experience for both the team and interns: we will agree on a practical scope, build together, share feedback, and learn as we go. The internship is unpaid. Please apply only if these terms work for you.</p></section>
-        <div class="cr-dialog-actions"><button class="cr-btn cr-btn-outline cr-dialog-close-action" type="button">Close</button><a id="cr-dialog-apply" class="cr-btn cr-btn-primary" href="mailto:careers@abhihub.edu.eu.org">Apply by email &rarr;</a></div>
-      </div>
-    </div>
-  </dialog>
 </div>
-
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const tabs = document.querySelectorAll('.cr-tab');
-    const cards = document.querySelectorAll('.cr-card');
-    const countEl = document.getElementById('cr-filter-count');
-    const dialog = document.getElementById('cr-job-dialog');
-    const closeButtons = dialog.querySelectorAll('.cr-dialog-close, .cr-dialog-close-action');
-    const applyLink = document.getElementById('cr-dialog-apply');
-    let lastFocusedCard = null;
-
-    const setText = (selector, value) => { dialog.querySelector(selector).textContent = value; };
-
-    function openRole(card) {
-      lastFocusedCard = card;
-      const title = card.querySelector('.cr-title')?.textContent.trim() || 'Internship';
-      const summary = card.querySelector('.cr-desc')?.textContent.trim() || '';
-      const details = card.querySelector('.cr-role-details');
-      const points = card.querySelector('.cr-points');
-      const apply = card.querySelector('.cr-footer a[href^="mailto:"]');
-      setText('#cr-dialog-title', title);
-      setText('#cr-dialog-summary', summary);
-      const facts = dialog.querySelector('#cr-dialog-facts');
-      facts.replaceChildren();
-      details?.querySelectorAll('span').forEach(item => {
-        const fact = document.createElement('div');
-        fact.className = 'cr-dialog-fact';
-        const label = document.createElement('strong');
-        label.textContent = item.querySelector('strong')?.textContent.trim() || 'Details';
-        const value = document.createElement('span');
-        value.textContent = item.textContent.replace(label.textContent, '').trim();
-        fact.append(label, value);
-        facts.append(fact);
-      });
-      const responsibilities = dialog.querySelector('#cr-dialog-responsibilities');
-      responsibilities.replaceChildren();
-      if (points) responsibilities.append(points.cloneNode(true));
-      applyLink.href = apply?.href || 'mailto:careers@abhihub.edu.eu.org';
-      applyLink.setAttribute('aria-label', 'Apply for ' + title);
-      dialog.showModal();
-    }
-
-    cards.forEach(card => {
-      const detailsTrigger = document.createElement('button');
-      detailsTrigger.type = 'button';
-      detailsTrigger.className = 'cr-card-details-trigger';
-      detailsTrigger.textContent = 'View details ↗';
-      detailsTrigger.setAttribute('aria-label', 'View details for ' + (card.querySelector('.cr-title')?.textContent.trim() || 'internship'));
-      card.querySelector('.cr-card-meta')?.append(detailsTrigger);
-      detailsTrigger.addEventListener('click', () => openRole(card));
-      card.addEventListener('click', event => {
-        if (event.target.closest('a, button')) return;
-        openRole(card);
-      });
-      card.addEventListener('keydown', event => {
-        if (event.target !== card || !['Enter', ' '].includes(event.key)) return;
-        event.preventDefault();
-        openRole(card);
-      });
-      card.setAttribute('aria-label', 'View internship details: ' + (card.querySelector('.cr-title')?.textContent.trim() || 'Internship'));
-    });
-
-    closeButtons.forEach(button => button.addEventListener('click', () => dialog.close()));
-    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', () => lastFocusedCard?.focus());
-
-    tabs.forEach(tab => {
-      tab.addEventListener('click', function() {
-        tabs.forEach(item => {
-          item.classList.remove('active');
-          item.setAttribute('aria-selected', 'false');
-        });
-        this.classList.add('active');
-        this.setAttribute('aria-selected', 'true');
-        const filter = this.dataset.filter;
-        let visibleCount = 0;
-        cards.forEach(card => {
-          let visible = false;
-          if (filter === 'all') {
-            visible = true;
-          } else if (filter === 'full-time' || filter === 'part-time') {
-            visible = card.dataset.schedule === filter;
-          } else {
-            visible = card.dataset.category === filter;
-          }
-          card.style.display = visible ? 'flex' : 'none';
-          if (visible) visibleCount++;
-        });
-        if (countEl) countEl.textContent = visibleCount + (visibleCount === 1 ? ' opening' : ' openings');
-      });
-    });
-  });
-</script>
 {% endblock %}

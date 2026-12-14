@@ -781,7 +781,7 @@
 
     const btn = document.getElementById('btnSendRequest');
     btn.disabled = true;
-    btn.textContent = "Sending...";
+      btn.textContent = "Sending...";
 
     try {
       const resp = await fetch('/api/campus/request-notes', {
@@ -799,14 +799,16 @@
       });
 
       const resData = await resp.json().catch(() => null);
-      if (resData && resData.chat_url) {
-        window.location.href = resData.chat_url;
-      } else {
-        window.location.href = `/chat/${targetId}`;
+      if (!resp.ok || !resData || !resData.success) {
+        throw new Error((resData && resData.message) || 'Could not send your request.');
       }
-    } catch (_) {
-      window.location.href = `/chat/${targetId}`;
+      alert(resData.message || 'Study request sent. The recipient will see it in notifications.');
+      closeRequestModal();
+    } catch (err) {
+      alert(err.message || 'Could not send your request. Please try again.');
     }
+    btn.disabled = false;
+    btn.textContent = 'Send Request';
   }
 </script>
 {% endblock %}

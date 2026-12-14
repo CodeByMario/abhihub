@@ -1,20 +1,22 @@
 {% extends 'p_struct.html' %}
 {% block title %}Creator Studio • Earnings & Monetization • AbhiHub{% endblock %}
 
+{% block body_class %}creator-studio-layout{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/creator_hub_responsive.css') }}">
 <style>
-  :root {
+  .ch-wrapper {
     --ch-font: 'Inter', system-ui, -apple-system, sans-serif;
-    --ch-bg: #F5F6F9;
-    --ch-card-bg: #FFFFFF;
-    --ch-card-border: #E3E6EC;
-    --ch-row-border: #EEF0F4;
-    --ch-text-main: #14181F;
-    --ch-text-muted: #566070;
-    --ch-primary: #2F4BC0;
-    --ch-primary-hover: #1B2F86;
+    --ch-bg: var(--sk-body-background-color, #ffffff);
+    --ch-card-bg: var(--sk-fill-secondary, #fafafc);
+    --ch-card-border: var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+    --ch-row-border: var(--sk-fill-gray-quaternary-alpha, rgba(0, 0, 0, 0.08));
+    --ch-text-main: var(--sk-body-text-color, #1d1d1f);
+    --ch-text-muted: var(--sk-glyph-gray-secondary, #6e6e73);
+    --ch-primary: var(--sk-body-link-color, #0066cc);
+    --ch-primary-hover: var(--sk-button-background-hover, #0076df);
     --ch-ok-bg: #E3F4EB;
     --ch-ok-text: #14633D;
     --ch-wait-bg: #FFF1D6;
@@ -24,15 +26,16 @@
     --ch-dark-card: #14181F;
   }
 
-  [data-theme="dark"] {
-    --ch-bg: #0D1117;
-    --ch-card-bg: #161B22;
-    --ch-card-border: rgba(255, 255, 255, 0.12);
-    --ch-row-border: rgba(255, 255, 255, 0.08);
-    --ch-text-main: #F0F6FC;
-    --ch-text-muted: #8B949E;
-    --ch-primary: #58A6FF;
-    --ch-primary-hover: #79C0FF;
+  [data-theme="dark"] .ch-wrapper,
+  .theme-dark .ch-wrapper {
+    --ch-bg: var(--sk-body-background-color, #000000);
+    --ch-card-bg: var(--sk-fill-tertiary, #1d1d1f);
+    --ch-card-border: var(--sk-fill-gray-tertiary-alpha, rgba(255, 255, 255, 0.24));
+    --ch-row-border: var(--sk-fill-gray-quaternary-alpha, rgba(255, 255, 255, 0.2));
+    --ch-text-main: var(--sk-body-text-color, #f5f5f7);
+    --ch-text-muted: var(--sk-glyph-gray-secondary, #86868b);
+    --ch-primary: var(--sk-body-link-color, #2997ff);
+    --ch-primary-hover: var(--sk-button-background-hover, #0076df);
     --ch-ok-bg: rgba(35, 134, 54, 0.2);
     --ch-ok-text: #3FB950;
     --ch-wait-bg: rgba(210, 153, 34, 0.2);
@@ -40,6 +43,17 @@
     --ch-sch-bg: rgba(88, 166, 255, 0.2);
     --ch-sch-text: #58A6FF;
     --ch-dark-card: #0D1117;
+  }
+
+  body.creator-studio-layout {
+    margin: 0;
+    padding: 0 !important;
+    color: var(--sk-body-text-color, #1d1d1f);
+    background: var(--sk-body-background-color, #ffffff);
+  }
+
+  body.creator-studio-layout {
+    background: var(--sk-body-background-color, #ffffff);
   }
 
   .ch-wrapper {
@@ -59,7 +73,7 @@
     z-index: 20;
   }
   .ch-subbar-inner {
-    max-width: 1240px;
+    max-width: 1480px;
     margin: 0 auto;
     padding: 12px 24px;
     display: flex;
@@ -84,12 +98,16 @@
     flex: 1;
   }
   .ch-nav-tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
     padding: 8px 14px;
     border-radius: 8px;
     color: var(--ch-text-muted);
     font-size: 14px;
     font-weight: 500;
-    text-decoration: none;
+    font-family: inherit;
+    cursor: pointer;
     transition: all 0.15s ease;
   }
   .ch-nav-tab:hover {
@@ -101,16 +119,52 @@
     color: var(--ch-sch-text);
     font-weight: 600;
   }
+  .ch-wrapper [data-ch-panel][hidden] { display: none !important; }
   .ch-header-actions {
     display: flex;
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
   }
+  .ch-quick-actions { display: none; }
+  .ch-mobile-only { display: none !important; }
+
+  .ch-filter-pill-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 4px;
+    padding: 3px;
+    border: 1px solid var(--ch-card-border);
+    border-radius: 980px;
+    background: var(--ch-bg);
+  }
+  .ch-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 980px;
+    background: transparent;
+    color: var(--ch-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 100ms linear, color 100ms linear;
+  }
+  .ch-filter-pill:hover { color: var(--ch-primary); }
+  .ch-filter-pill.active {
+    background: var(--ch-card-bg);
+    color: var(--ch-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    font-weight: 600;
+  }
 
   /* Main Container */
   .ch-main {
-    max-width: 1240px;
+    max-width: 1480px;
     margin: 0 auto;
     padding: 28px 24px 56px;
     display: flex;
@@ -160,20 +214,20 @@
     line-height: 1.45;
   }
 
-  .lbl {
+  .ch-wrapper .lbl {
     font-size: 13px;
     font-weight: 500;
     color: var(--ch-text-muted);
     margin: 0 0 6px;
   }
-  .big {
+  .ch-wrapper .big {
     font-size: 28px;
     font-weight: 600;
     letter-spacing: -0.5px;
     margin: 0;
     color: var(--ch-text-main);
   }
-  .note {
+  .ch-wrapper .note {
     font-size: 13px;
     color: var(--ch-text-muted);
     margin: 6px 0 0;
@@ -193,7 +247,7 @@
   }
 
   /* Pills */
-  .pill {
+  .ch-wrapper .pill {
     display: inline-block;
     white-space: nowrap;
     font-size: 12px;
@@ -201,12 +255,12 @@
     padding: 3px 10px;
     border-radius: 99px;
   }
-  .ok { background: var(--ch-ok-bg); color: var(--ch-ok-text); }
-  .wait { background: var(--ch-wait-bg); color: var(--ch-wait-text); }
-  .sch { background: var(--ch-sch-bg); color: var(--ch-sch-text); }
+  .ch-wrapper .ok { background: var(--ch-ok-bg); color: var(--ch-ok-text); }
+  .ch-wrapper .wait { background: var(--ch-wait-bg); color: var(--ch-wait-text); }
+  .ch-wrapper .sch { background: var(--ch-sch-bg); color: var(--ch-sch-text); }
 
   /* Breakdown Row */
-  .row {
+  .ch-wrapper .row {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -217,7 +271,7 @@
   }
 
   /* Buttons */
-  .btn {
+  .ch-wrapper .btn {
     font: 600 13.5px var(--ch-font);
     padding: 10px 18px;
     border-radius: 10px;
@@ -233,19 +287,19 @@
     text-decoration: none;
     transition: all 0.15s ease;
   }
-  .btn:hover {
+  .ch-wrapper .btn:hover {
     border-color: #94A3B8;
   }
-  .btn-primary {
+  .ch-wrapper .btn-primary {
     background: var(--ch-primary);
     color: #FFFFFF !important;
     border-color: var(--ch-primary);
   }
-  .btn-primary:hover {
+  .ch-wrapper .btn-primary:hover {
     background: var(--ch-primary-hover);
     border-color: var(--ch-primary-hover);
   }
-  .btn-sm {
+  .ch-wrapper .btn-sm {
     min-height: 32px;
     padding: 6px 12px;
     font-size: 12.5px;
@@ -253,16 +307,16 @@
   }
 
   /* Tables */
-  .table-responsive {
+  .ch-wrapper .table-responsive {
     overflow-x: auto;
   }
-  table {
+  .ch-wrapper table {
     width: 100%;
     min-width: 0;
     border-collapse: collapse;
     font-size: 14px;
   }
-  th {
+  .ch-wrapper th {
     text-align: left;
     font-weight: 600;
     color: var(--ch-text-muted);
@@ -271,16 +325,16 @@
     padding: 10px 12px;
     border-bottom: 1px solid var(--ch-card-border);
   }
-  td {
+  .ch-wrapper td {
     padding: 12px;
     border-bottom: 1px solid var(--ch-row-border);
     vertical-align: middle;
   }
-  .r { text-align: right; }
-  .c { text-align: center; }
+  .ch-wrapper .r { text-align: right; }
+  .ch-wrapper .c { text-align: center; }
 
   /* Monetize & Grouping Accordions / Cards */
-  .group-header {
+  .ch-wrapper .group-header {
     background: rgba(0, 0, 0, 0.02);
     border-radius: 10px;
     padding: 10px 14px;
@@ -292,11 +346,12 @@
     justify-content: space-between;
     align-items: center;
   }
-  [data-theme="dark"] .group-header {
+  [data-theme="dark"] .ch-wrapper .group-header,
+  .theme-dark .ch-wrapper .group-header {
     background: rgba(255, 255, 255, 0.04);
   }
 
-  .price-input-wrap {
+  .ch-wrapper .price-input-wrap {
     display: inline-flex;
     align-items: center;
     border: 1px solid var(--ch-card-border);
@@ -304,7 +359,7 @@
     padding: 3px 8px;
     background: var(--ch-card-bg);
   }
-  .price-input {
+  .ch-wrapper .price-input {
     width: 65px;
     border: none;
     outline: none;
@@ -316,15 +371,15 @@
   }
 
   /* Switch */
-  .switch {
+  .ch-wrapper .switch {
     position: relative;
     display: inline-block;
     width: 36px;
     height: 20px;
     vertical-align: middle;
   }
-  .switch input { opacity: 0; width: 0; height: 0; }
-  .slider {
+  .ch-wrapper .switch input { opacity: 0; width: 0; height: 0; }
+  .ch-wrapper .slider {
     position: absolute;
     cursor: pointer;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -332,7 +387,7 @@
     transition: .2s;
     border-radius: 20px;
   }
-  .slider:before {
+  .ch-wrapper .slider:before {
     position: absolute;
     content: "";
     height: 14px;
@@ -343,10 +398,10 @@
     transition: .2s;
     border-radius: 50%;
   }
-  input:checked + .slider {
+  .ch-wrapper input:checked + .slider {
     background-color: #2F4BC0;
   }
-  input:checked + .slider:before {
+  .ch-wrapper input:checked + .slider:before {
     transform: translateX(16px);
   }
 
@@ -367,7 +422,7 @@
   }
 
   /* Pagination */
-  .pagination-bar {
+  .ch-wrapper .pagination-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -379,12 +434,12 @@
     font-size: 13px;
     color: var(--ch-text-muted);
   }
-  .pagination-btns {
+  .ch-wrapper .pagination-btns {
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
-  .page-btn {
+  .ch-wrapper .page-btn {
     padding: 5px 12px;
     border-radius: 8px;
     border: 1px solid var(--ch-card-border);
@@ -396,24 +451,24 @@
     cursor: pointer;
     transition: all 0.15s ease;
   }
-  .page-btn:hover:not(.disabled) {
+  .ch-wrapper .page-btn:hover:not(.disabled) {
     border-color: var(--ch-primary);
     color: var(--ch-primary);
   }
-  .page-btn.active {
+  .ch-wrapper .page-btn.active {
     background: var(--ch-primary);
     color: #FFFFFF !important;
     border-color: var(--ch-primary);
     font-weight: 600;
   }
-  .page-btn.disabled {
+  .ch-wrapper .page-btn.disabled {
     opacity: 0.35;
     cursor: not-allowed;
     pointer-events: none;
   }
 
   /* Toast Notification */
-  #chToast {
+  .ch-wrapper #chToast {
     position: fixed;
     bottom: 24px;
     right: 24px;
@@ -449,6 +504,7 @@
   }
 
   @media (max-width: 768px) {
+    .ch-quick-actions { display: flex; }
     .ch-wrapper {
       padding-bottom: calc(110px + env(safe-area-inset-bottom, 24px)) !important;
     }
@@ -503,10 +559,6 @@
       background: var(--ch-primary) !important;
       color: #FFFFFF !important;
       border-color: var(--ch-primary) !important;
-    }
-    .ch-main {
-      padding: 10px 12px 32px !important;
-      gap: 10px !important;
     }
     .ch-header-row {
       flex-direction: column !important;
@@ -616,7 +668,7 @@
       .ch-mobile-only {
         display: inline-flex !important;
       }
-      .table-responsive tbody {
+      .ch-wrapper .table-responsive tbody {
         display: flex !important;
         flex-direction: column !important;
         gap: 8px !important;
@@ -726,7 +778,7 @@
         font-weight: 600 !important;
       }
       /* When not paid, hide price cell completely on mobile */
-      tr[data-is-paid="false"] .ch-doc-price-cell {
+      .ch-wrapper tr[data-is-paid="false"] .ch-doc-price-cell {
         display: none !important;
       }
 
@@ -856,14 +908,14 @@
       font-size: 15px !important;
       margin-bottom: 4px !important;
     }
-    .big {
+    .ch-wrapper .big {
       font-size: 20px !important;
     }
-    .row {
+    .ch-wrapper .row {
       padding: 7px 0 !important;
       font-size: 12.5px !important;
     }
-    .btn {
+    .ch-wrapper .btn {
       min-height: 38px !important;
       font-size: 13px !important;
       padding: 6px 14px !important;
@@ -887,12 +939,12 @@
         </a>
         {% endif %}
       </div>
-      <nav class="ch-nav-tabs">
-        <a href="#overview" class="ch-nav-tab active">Overview</a>
-        <a href="#sales" class="ch-nav-tab">Sales &amp; Monetization</a>
-        <a href="#payouts" class="ch-nav-tab">Payouts</a>
-        <a href="#customers" class="ch-nav-tab">Supporters</a>
-        <a href="#help" class="ch-nav-tab">Help</a>
+      <nav class="ch-nav-tabs" role="tablist" aria-label="Creator Studio sections">
+        <button type="button" id="ch-tab-overview" class="ch-nav-tab active" role="tab" aria-selected="true" aria-controls="ch-panel-overview" data-ch-tab="overview">Overview</button>
+        <button type="button" id="ch-tab-sales" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-sales" data-ch-tab="sales" tabindex="-1">Sales &amp; Monetization</button>
+        <button type="button" id="ch-tab-payouts" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-payouts" data-ch-tab="payouts" tabindex="-1">Payouts</button>
+        <button type="button" id="ch-tab-customers" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-customers" data-ch-tab="customers" tabindex="-1">Supporters</button>
+        <button type="button" id="ch-tab-help" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-help" data-ch-tab="help" tabindex="-1">Help</button>
       </nav>
       <div class="ch-header-actions">
         {% if channel and channel.handle %}
@@ -913,7 +965,7 @@
   <!-- Main Content Space -->
   <main class="ch-main">
     <!-- Greeting & Period -->
-    <div class="ch-header-row" id="overview">
+    <div class="ch-header-row" id="ch-panel-overview" data-ch-panel="overview" role="tabpanel" aria-labelledby="ch-tab-overview" tabindex="0">
       <div>
         <h1 class="ch-greeting">Hi {{ user.name or 'Creator' }}, here is your money</h1>
         <p class="ch-meta-note">
@@ -928,7 +980,7 @@
     </div>
 
     <!-- Quick Actions (Mobile Priority Bar) -->
-    <div class="ch-quick-actions" role="toolbar" aria-label="Quick Actions">
+    <div class="ch-quick-actions" data-ch-panel="overview" role="toolbar" aria-label="Quick Actions">
       <a href="{{ url_for('app_pages.upload') }}" class="ch-action-pill ch-action-primary">
         <i class="fa-solid fa-cloud-arrow-up"></i> Upload Material
       </a>
@@ -946,7 +998,7 @@
     </div>
 
     <!-- 4 Primary KPI Cards (Horizontal Snap Carousel on Mobile) -->
-    <section class="ch-grid-4 ch-stats-carousel" id="chStatsCarousel" aria-label="Key numbers">
+    <section class="ch-grid-4 ch-stats-carousel" id="chStatsCarousel" data-ch-panel="overview" aria-label="Key numbers">
       <div class="ch-card">
         <p class="lbl">Gross sales</p>
         <p class="big">₹{{ '%.2f'|format(gross_sales) }}</p>
@@ -959,18 +1011,18 @@
       </div>
       <div class="ch-card">
         <p class="lbl">Available to pay out</p>
-        <p class="big" style="color: #14633D;">₹{{ '%.2f'|format(withdrawable) }}</p>
+        <p class="big" style="color: var(--ch-ok-text);">₹{{ '%.2f'|format(withdrawable) }}</p>
         <p class="note">Cleared and ready for transfer</p>
       </div>
       <div class="ch-card">
         <p class="lbl">Pending (T+9 day hold)</p>
-        <p class="big" style="color: #7A4B00;">₹{{ '%.2f'|format(pending) }}</p>
+        <p class="big" style="color: var(--ch-wait-text);">₹{{ '%.2f'|format(pending) }}</p>
         <p class="note">Released as 9-day verification window clears</p>
       </div>
     </section>
 
     <!-- Carousel Indicator Dots -->
-    <div class="ch-carousel-dots" id="chCarouselDots" aria-hidden="true">
+    <div class="ch-carousel-dots" id="chCarouselDots" data-ch-panel="overview" aria-hidden="true">
       <span class="ch-carousel-dot active" onclick="scrollStatsCarousel(0)"></span>
       <span class="ch-carousel-dot" onclick="scrollStatsCarousel(1)"></span>
       <span class="ch-carousel-dot" onclick="scrollStatsCarousel(2)"></span>
@@ -978,7 +1030,7 @@
     </div>
 
     <!-- Two Column Grid: Next Payout & Calculation Breakdown -->
-    <section class="ch-grid-2" id="payouts">
+    <section class="ch-grid-2" id="ch-panel-payouts" data-ch-panel="payouts" role="tabpanel" aria-labelledby="ch-tab-payouts" tabindex="0" hidden>
       <!-- Your Next Payout Card -->
       <div class="ch-card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -1039,7 +1091,7 @@
     </section>
 
     <!-- Monetize & Group Files (Sales by Product) -->
-    <section class="ch-card" id="sales">
+    <section class="ch-card" id="ch-panel-sales" data-ch-panel="sales" role="tabpanel" aria-labelledby="ch-tab-sales" tabindex="0" hidden>
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
         <div>
           <h2 class="ch-card-title">Sales by Document &amp; Subject Grouping</h2>
@@ -1173,7 +1225,7 @@
     </section>
 
     <!-- Student Customer Supporters (Strict Privacy - Customer Name ONLY) -->
-    <section class="ch-card" id="customers">
+    <section class="ch-card" id="ch-panel-customers" data-ch-panel="customers" role="tabpanel" aria-labelledby="ch-tab-customers" tabindex="0" hidden>
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px;">
         <div>
           <h2 class="ch-card-title">Student Supporters</h2>
@@ -1297,7 +1349,7 @@
     </section>
 
     <!-- Payout History Table -->
-    <section class="ch-card">
+    <section class="ch-card" data-ch-panel="payouts" aria-label="Payout history" hidden>
       <h2 class="ch-card-title">Payout history</h2>
       <p class="ch-card-sub">Record of completed and pending transfers to your bank account or UPI ID</p>
 
@@ -1371,7 +1423,7 @@
     </section>
 
     <!-- Help & FAQ Section (Matching Main.dc.html) -->
-    <section class="ch-dark-banner" id="help">
+    <section class="ch-dark-banner" id="ch-panel-help" data-ch-panel="help" role="tabpanel" aria-labelledby="ch-tab-help" tabindex="0" hidden>
       <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
         <div style="max-width: 580px;">
           <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 8px;">Need help? We are here.</h2>
@@ -1407,6 +1459,47 @@
 <div id="chToast"></div>
 
 <script>
+  (function() {
+    const tabs = Array.from(document.querySelectorAll('.ch-nav-tab[data-ch-tab]'));
+    const panels = Array.from(document.querySelectorAll('.ch-wrapper [data-ch-panel]'));
+    const validTabs = new Set(tabs.map(tab => tab.dataset.chTab));
+
+    function activateTab(name, updateHistory = false) {
+      if (!validTabs.has(name)) name = 'overview';
+      tabs.forEach(tab => {
+        const selected = tab.dataset.chTab === name;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach(panel => { panel.hidden = panel.dataset.chPanel !== name; });
+      if (updateHistory) history.pushState({ creatorHubTab: name }, '', `#${name}`);
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activateTab(tab.dataset.chTab, true));
+      tab.addEventListener('keydown', event => {
+        let nextIndex = index;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        tabs[nextIndex].focus();
+        activateTab(tabs[nextIndex].dataset.chTab, true);
+      });
+    });
+
+    function activateFromLocation() {
+      const requested = location.hash.slice(1).split('&')[0];
+      activateTab(validTabs.has(requested) ? requested : 'overview');
+    }
+    window.addEventListener('popstate', activateFromLocation);
+    window.addEventListener('hashchange', activateFromLocation);
+    activateFromLocation();
+  })();
+
   function showToast(msg, isError = false) {
     const t = document.getElementById('chToast');
     if (!t) return;

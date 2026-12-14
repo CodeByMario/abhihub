@@ -105,15 +105,13 @@
         const tab = getTabForPath(path);
 
         const cleanPath = path.split('?')[0].split('#')[0];
-        const isChat = cleanPath.startsWith('/chat');
         if (bottomNav) {
-            bottomNav.style.display = (cleanPath.startsWith('/payment') || isChat) ? 'none' : '';
+            bottomNav.style.display = cleanPath.startsWith('/payment') ? 'none' : '';
         }
         const tarikaBtn = document.getElementById('abhiAiLauncher');
         if (tarikaBtn) {
-            tarikaBtn.style.display = isChat ? 'none' : '';
+            tarikaBtn.style.display = '';
         }
-        document.body.classList.toggle('in-chat-mode', isChat);
 
         // Highlight active tab in bottom nav
         const navItems = bottomNav ? bottomNav.querySelectorAll('.navbar__item') : [];
@@ -610,6 +608,62 @@
         }
     }
 
+    function renderShellAccount(meta) {
+        if (!meta) return;
+        const isPremium = !!meta.is_premium;
+        const isClaimed = !!meta.is_claimed;
+        const days = Number(meta.promo_days_remaining || 0);
+        const pct = Number(meta.creator_pct || (isClaimed ? 90 : 70));
+
+        const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+
+        if (meta.credits !== undefined) setText('shellPaperViews', meta.credits);
+        if (meta.wallet_balance !== undefined) setText('shellUserWallet', '₹' + Number(meta.wallet_balance).toFixed(2));
+        setText('shellCreatorPct', pct + '%');
+
+        const label = document.getElementById('shellOfferLabel');
+        const text = document.getElementById('shellOfferText');
+        const status = document.getElementById('shellOfferStatus');
+        const claimWrap = document.getElementById('shellClaimWrap');
+        const box = document.getElementById('shellOfferBox');
+
+        if (isPremium) {
+            // Premium users: plan end date and royalty rate, no claim prompt.
+            setText('shellRoyaltySub', 'Premium Plan');
+            if (label) label.textContent = 'PREMIUM MEMBER';
+            if (text) text.textContent = 'Premium benefits active';
+            let endTxt = 'Active';
+            if (meta.subscription_expires_at) {
+                const d = new Date(meta.subscription_expires_at);
+                endTxt = 'Expires ' + d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+            if (status) status.textContent = endTxt;
+            if (claimWrap) claimWrap.innerHTML = '';
+        } else if (isClaimed && days > 0) {
+            setText('shellRoyaltySub', 'Launch Deal');
+            if (label) label.textContent = 'LAUNCH DEAL EXCLUSIVE';
+            if (text) text.textContent = pct + '% Creator Royalties & Free Paper View Packs';
+            if (status) status.textContent = days + ' days remaining';
+            if (claimWrap) claimWrap.innerHTML = '<span class="notif-active-pill">Active</span>';
+        } else if (isClaimed) {
+            setText('shellRoyaltySub', 'Standard');
+            if (label) label.textContent = 'CREATOR PLAN';
+            if (text) text.textContent = 'Standard 70% royalties';
+            if (status) status.textContent = 'Launch deal ended';
+            if (claimWrap) claimWrap.innerHTML = '';
+        } else {
+            setText('shellRoyaltySub', 'Launch Deal');
+            if (label) label.textContent = 'LAUNCH DEAL EXCLUSIVE';
+            if (text) text.textContent = '90% Creator Royalties & Free Paper View Packs';
+            if (status) status.textContent = '90 Days Available';
+            if (claimWrap) {
+                claimWrap.innerHTML = '<button type="button" class="notif-claim-btn" onclick="window.claimCreatorPromo && window.claimCreatorPromo()">Claim 90%</button>';
+            }
+        }
+        if (box) box.dataset.state = isPremium ? 'premium' : (isClaimed ? 'claimed' : 'unclaimed');
+    }
+
     async function fetchNotifications(silent = true) {
         if (document.hidden) return;
         try {
@@ -627,6 +681,7 @@
                         notifBadge.style.display = 'none';
                     }
                 }
+                if (data.user_meta) renderShellAccount(data.user_meta);
                 if (notifOpen || !silent) {
                     renderNotifications(data.data || []);
                 }

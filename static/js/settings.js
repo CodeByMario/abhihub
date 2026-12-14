@@ -176,9 +176,8 @@ function saveLang(value) {
 function clearCache() {
   if ('caches' in window) {
     caches.keys().then(keys => {
-      Promise.all(keys.map(k => caches.delete(k))).then(() => {
-        showStToast(' Cache cleared');
-        document.getElementById('cacheSize').textContent = '0 MB';
+      Promise.all(keys.filter(k => k !== 'abhihub-pdfjs-permanent-v1').map(k => caches.delete(k))).then(() => {
+        showStToast(' App cache cleared. PDF viewer kept.');
       });
     });
   } else {
@@ -282,12 +281,10 @@ function sendTestNotification() {
         const p = data.preferences;
         const togglePush = document.getElementById('togglePush');
         const toggleUploads = document.getElementById('toggleUploads');
-        const toggleChat = document.getElementById('toggleChat');
         const toggleEmail = document.getElementById('toggleEmail');
         const toggleCrush = document.getElementById('toggleCrush');
         if (togglePush && p.push !== undefined) togglePush.checked = p.push;
         if (toggleUploads && p.uploads !== undefined) toggleUploads.checked = p.uploads;
-        if (toggleChat && p.chat !== undefined) toggleChat.checked = p.chat;
         if (toggleEmail && p.email !== undefined) toggleEmail.checked = p.email;
         if (toggleCrush && p.crush !== undefined) toggleCrush.checked = p.crush;
       }
@@ -295,7 +292,6 @@ function sendTestNotification() {
       // Fallback to localStorage
       const togglePush = document.getElementById('togglePush');
       const toggleUploads = document.getElementById('toggleUploads');
-      const toggleChat = document.getElementById('toggleChat');
       const toggleEmail = document.getElementById('toggleEmail');
       const toggleCrush = document.getElementById('toggleCrush');
       if (togglePush && localStorage.getItem('notif_push') !== null) {
@@ -303,9 +299,6 @@ function sendTestNotification() {
       }
       if (toggleUploads && localStorage.getItem('notif_uploads') !== null) {
         toggleUploads.checked = localStorage.getItem('notif_uploads') === '1';
-      }
-      if (toggleChat && localStorage.getItem('notif_chat') !== null) {
-        toggleChat.checked = localStorage.getItem('notif_chat') === '1';
       }
       if (toggleEmail && localStorage.getItem('notif_email') !== null) {
         toggleEmail.checked = localStorage.getItem('notif_email') === '1';

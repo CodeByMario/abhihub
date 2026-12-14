@@ -289,6 +289,37 @@
     </div>
 </section>
 
+<section class="data-card" style="margin-top:1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+        <div>
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0;">Active Premium Users</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin:0.35rem 0 0;">Currently active premium subscribers, with plan start and end dates.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+            <span style="font-size:0.75rem; color:var(--text-muted);" id="premiumActiveCount">0 active</span>
+            <button class="btn-action" type="button" onclick="loadActivePremium()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+    </div>
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.8rem;">
+            <thead>
+                <tr style="color:var(--text-muted); border-bottom:1px solid var(--border-subtle);">
+                    <th style="padding:0.65rem;">User</th>
+                    <th style="padding:0.65rem;">Plan</th>
+                    <th style="padding:0.65rem;">Start Date</th>
+                    <th style="padding:0.65rem;">End Date</th>
+                    <th style="padding:0.65rem;">Days Left</th>
+                </tr>
+            </thead>
+            <tbody id="activePremiumRows">
+                <tr><td colspan="5" style="padding:0.75rem; color:var(--text-muted);">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <script>
 let revenueChartInstance = null;
 let uploadsChartInstance = null;
@@ -665,9 +696,45 @@ function renderUploadsChart(labels, values) {
     });
 }
 
+async function loadActivePremium() {
+    const body = document.getElementById('activePremiumRows');
+    const count = document.getElementById('premiumActiveCount');
+    if (!body) return;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+    try {
+        const res = await fetch('/api/admin/premium/active?limit=50', { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
+
+        const users = data.users || [];
+        if (count) count.textContent = `${data.total || users.length} active`;
+        if (!users.length) {
+            body.innerHTML = '<tr><td colspan="5" style="padding:0.75rem; color:var(--text-muted);">No active premium users.</td></tr>';
+            return;
+        }
+        const now = Date.now();
+        body.innerHTML = users.map(u => {
+            const daysLeft = u.end_date ? Math.max(0, Math.ceil((new Date(u.end_date).getTime() - now) / 86400000)) : '—';
+            const who = u.name || u.email || u.user_id;
+            return `
+            <tr style="border-bottom:1px solid var(--border-subtle);">
+                <td style="padding:0.65rem;"><a href="/admin/users/${esc(u.user_id)}" style="color:var(--accent-indigo); text-decoration:none; font-weight:600;">${esc(who)}</a>${u.email && u.name ? `<div style="font-size:0.72rem; color:var(--text-muted);">${esc(u.email)}</div>` : ''}</td>
+                <td style="padding:0.65rem; text-transform:uppercase; font-size:0.74rem;">${esc(u.plan_id || '—')}</td>
+                <td style="padding:0.65rem; font-family:var(--font-mono);">${fmt(u.start_date)}</td>
+                <td style="padding:0.65rem; font-family:var(--font-mono);">${fmt(u.end_date)}</td>
+                <td style="padding:0.65rem; font-weight:700; color:var(--accent-emerald);">${daysLeft}</td>
+            </tr>`;
+        }).join('');
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="5" style="padding:0.75rem; color:var(--accent-rose);">Unable to load active premium users.</td></tr>';
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     loadDashboard();
     loadRateLimitActivity();
+    loadActivePremium();
     window.setInterval(loadRateLimitActivity, 30000);
 });
 </script>

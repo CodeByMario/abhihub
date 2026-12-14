@@ -42,10 +42,10 @@
 
   .onboard-card {
     width: 100%;
-    max-width: 660px;
+    max-width: 680px;
     background: var(--wiz-surface);
     border: 1px solid var(--wiz-border);
-    border-radius: var(--wiz-radius);
+    border-radius: 28px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06);
     overflow: hidden;
     position: relative;
@@ -201,9 +201,12 @@
   }
 
   .onboard-goal-icon {
-    font-size: 1.5rem;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
+    color: var(--wiz-blue);
   }
+  .onboard-goal-icon svg { display: block; width: 24px; height: 24px; }
 
   .onboard-goal-info h4 {
     margin: 0 0 2px;
@@ -250,6 +253,7 @@
     color: var(--wiz-text);
     margin-bottom: 8px;
   }
+  .onboard-inline-icon { display: block; width: 18px; height: 18px; flex: 0 0 18px; color: var(--wiz-blue); }
 
   /* Actions Bar */
   .onboard-actions {
@@ -260,6 +264,42 @@
     border-top: 1px solid var(--wiz-border);
     margin-top: 1.5rem;
   }
+
+  .onboard-header { gap: 12px; }
+  .onboard-header-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .onboard-skip {
+    flex: 0 0 auto;
+    border: 1px solid var(--wiz-border);
+    border-radius: 980px;
+    padding: 0.5rem 0.85rem;
+    color: var(--wiz-text-sub);
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+  }
+  .onboard-skip:hover { color: var(--wiz-text); border-color: var(--wiz-blue); background: var(--wiz-blue-subtle); }
+  .onboard-skip:disabled { opacity: .55; cursor: wait; }
+  .setup-autocomplete { position: relative; }
+  .setup-suggestions {
+    position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0;
+    max-height: 250px; overflow-y: auto; margin: 0; padding: 5px; list-style: none;
+    border: 1px solid var(--wiz-border); border-radius: 14px;
+    background: var(--wiz-surface); color: var(--wiz-text);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .16);
+  }
+  .setup-suggestions[hidden] { display: none; }
+  .setup-suggestions .autocomplete-option { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+  .setup-suggestions .autocomplete-option:hover, .setup-suggestions .autocomplete-option.is-active { background: var(--wiz-bg); }
+  .autocomplete-option-title { font-size: 14px; font-weight: 600; }
+  .autocomplete-option-detail, .autocomplete-empty, .onboard-type-hint { color: var(--wiz-text-sub); font-size: 12px; }
+  .autocomplete-empty { padding: 10px 12px; }
+  .onboard-type-hint { display: block; margin-top: 6px; }
+  .setup-autocomplete .onboard-input { padding-right: 2.75rem; }
+  .setup-autocomplete::after { content: ''; position: absolute; top: 19px; right: 17px; width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); opacity: .55; pointer-events: none; }
 
   .onboard-btn-back {
     background: transparent;
@@ -316,8 +356,11 @@
 
   @media (max-width: 600px) {
     .onboard-header, .onboard-body { padding: 1.25rem; }
+    .onboard-header { align-items: flex-start; }
+    .onboard-header-main { flex-wrap: wrap; gap: 7px; }
     .onboard-row { grid-template-columns: 1fr; }
     .onboard-title { font-size: 1.4rem; }
+    .onboard-skip { padding: .45rem .7rem; }
   }
 </style>
 
@@ -328,8 +371,11 @@
     </div>
 
     <div class="onboard-header">
-      <span class="onboard-step-badge" id="stepBadge">Step 1 • Campus</span>
-      <span class="onboard-step-counter" id="stepCounter">1 of 4</span>
+      <div class="onboard-header-main">
+        <span class="onboard-step-badge" id="stepBadge">Step 1 • Campus</span>
+        <span class="onboard-step-counter" id="stepCounter">1 of 4</span>
+      </div>
+      <button type="button" class="onboard-skip" id="btnSkipOnboarding" onclick="skipOnboarding()">Skip for now</button>
     </div>
 
     <div class="onboard-body">
@@ -351,27 +397,23 @@
           </div>
 
           <div class="onboard-form-group">
-            <label class="onboard-label">University / College <span class="req">*</span></label>
-            <select name="college_id" id="collegeSelect" class="onboard-select" required>
-              <option value="">Select your university or college</option>
-              {% for c in colleges %}
-              <option value="{{ c.id }}" {% if profile.get('college_id') == c.id %}selected{% endif %}>
-                {{ c.name }}{% if c.abbreviation %} ({{ c.abbreviation }}){% endif %}
-              </option>
-              {% endfor %}
-            </select>
+            <label class="onboard-label" for="collegeSearch">University / College <span class="req">*</span></label>
+            <div class="setup-autocomplete" data-autocomplete-items='{{ colleges|tojson|forceescape }}' data-kind="college">
+              <input type="search" id="collegeSearch" class="onboard-input" placeholder="Type a college name or abbreviation" autocomplete="off" aria-describedby="collegeSearchHint" required>
+              <input type="hidden" name="college_id" id="collegeSelect" value="{{ profile.get('college_id') or '' }}">
+              <ul id="collegeSuggestions" class="setup-suggestions" role="listbox" hidden></ul>
+            </div>
+            <small id="collegeSearchHint" class="onboard-type-hint">Suggestions match the full name, abbreviation, or acronym.</small>
           </div>
 
           <div class="onboard-form-group">
-            <label class="onboard-label">Branch / Department <span class="req">*</span></label>
-            <select name="branch_id" id="branchSelect" class="onboard-select" required>
-              <option value="">Select your branch</option>
-              {% for b in branches %}
-              <option value="{{ b.id }}" {% if profile.get('branch_id') == b.id %}selected{% endif %}>
-                {{ b.name }}{% if b.abbreviation %} ({{ b.abbreviation }}){% endif %}
-              </option>
-              {% endfor %}
-            </select>
+            <label class="onboard-label" for="branchSearch">Branch / Department <span class="req">*</span></label>
+            <div class="setup-autocomplete" data-autocomplete-items='{{ branches|tojson|forceescape }}' data-kind="branch">
+              <input type="search" id="branchSearch" class="onboard-input" placeholder="Type your branch or department" autocomplete="off" aria-describedby="branchSearchHint" required>
+              <input type="hidden" name="branch_id" id="branchSelect" value="{{ profile.get('branch_id') or '' }}">
+              <ul id="branchSuggestions" class="setup-suggestions" role="listbox" hidden></ul>
+            </div>
+            <small id="branchSearchHint" class="onboard-type-hint">Try a short name such as CSE, ECE, or Mechanical.</small>
           </div>
         </div>
 
@@ -409,14 +451,14 @@
             <label class="onboard-label">Primary Academic Target</label>
             <div class="onboard-goals-grid">
               <div class="onboard-goal-card selected" onclick="selectGoal(this, 'top_cgpa')">
-                <span class="onboard-goal-icon">🎯</span>
+                <span class="onboard-goal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
                 <div class="onboard-goal-info">
                   <h4>Top My Class (9+ CGPA)</h4>
                   <p>In-depth toppers' handwritten notes, question banks, and formulas.</p>
                 </div>
               </div>
               <div class="onboard-goal-card" onclick="selectGoal(this, 'exam_ace')">
-                <span class="onboard-goal-icon">⚡</span>
+                <span class="onboard-goal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-3 8H5l6 12 3-8h5L13 2Z"/></svg></span>
                 <div class="onboard-goal-info">
                   <h4>Ace Semester Exams</h4>
                   <p>Fast-track 5-year solved past papers & high-yield blueprints.</p>
@@ -433,11 +475,11 @@
 
           <div class="onboard-summary-box">
             <div class="onboard-perk-item">
-              <span>🛡️</span>
+              <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
               <span><strong>Verified Student Badge:</strong> Added directly to your profile.</span>
             </div>
             <div class="onboard-perk-item">
-              <span>🎁</span>
+              <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 2.2-3.7L12 7Zm0 0h4.5a2.5 2.5 0 1 0-2.2-3.7L12 7Z"/></svg>
               <span><strong>Campus Pass:</strong> {{ starting_views }} free document views unlocked for your email.</span>
             </div>
           </div>
@@ -452,7 +494,7 @@
 
         <!-- STEP 4: Reveal & Ready -->
         <div class="onboard-step-pane" id="paneStep4">
-          <h1 class="onboard-title">Your Study Vault is Ready! 🎉</h1>
+          <h1 class="onboard-title">Your Study Vault is Ready</h1>
           <p class="onboard-subtitle">We personalized your library based on your campus curriculum.</p>
 
           <div class="onboard-summary-box">
@@ -462,20 +504,20 @@
               <span class="onboard-summary-pill" id="pillStage">Semester 3</span>
             </div>
             <div class="onboard-perk-item">
-              <span>✅</span>
+              <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
               <span><strong>{{ starting_views }} Free Document Views:</strong> Credited to your account immediately.</span>
             </div>
             {% if not is_campus_email %}
             <div style="font-size: 12px; color: var(--wiz-text-sub); margin-top: 4px; padding-left: 26px;">
-              💡 <em>Note: Starter view quota varies by email tier. Official campus emails (.edu / .ac.in) unlock up to 20 free views!</em>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-3px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><em>Starter view quota varies by email tier. Official campus emails (.edu / .ac.in) unlock up to 20 free views.</em>
             </div>
             {% endif %}
             <div class="onboard-perk-item">
-              <span>✅</span>
+              <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
               <span><strong>Curriculum Synced:</strong> Year & semester papers mapped to your home feed.</span>
             </div>
             <div class="onboard-perk-item">
-              <span>✅</span>
+              <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
               <span><strong>Spotlight Search Activated:</strong> Press <code>⌘K</code> anywhere on home to search.</span>
             </div>
           </div>
@@ -577,8 +619,8 @@
       const branchEl = document.getElementById('branchSelect');
       const semEl = document.getElementById('currentSemester');
 
-      const colName = colEl.options[colEl.selectedIndex]?.text?.trim() || 'Your College';
-      const branchName = branchEl.options[branchEl.selectedIndex]?.text?.trim() || 'Your Branch';
+      const colName = collegeAutocomplete?.getSelectedLabel() || 'Your College';
+      const branchName = branchAutocomplete?.getSelectedLabel() || 'Your Branch';
       const semName = semEl.value || 'Semester';
 
       document.getElementById('pillCollege').textContent = colName.split('(')[0].trim();
@@ -670,7 +712,49 @@
     }
   }
 
+  async function skipOnboarding() {
+    const button = document.getElementById('btnSkipOnboarding');
+    const csrfToken = document.querySelector('#onboardingWizardForm input[name="csrf_token"]')?.value || '';
+    if (button) { button.disabled = true; button.textContent = 'Saving preference…'; }
+    try {
+      const response = await fetch('/api/onboarding/welcome-seen', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: Object.assign({ 'X-Requested-With': 'XMLHttpRequest' }, csrfToken ? { 'X-CSRFToken': csrfToken } : {})
+      });
+      if (!response.ok) throw new Error('Could not save your preference');
+      try { sessionStorage.setItem('ah_onboarding_dismissed', '1'); } catch (_) {}
+      window.location.href = '/home?welcome=1';
+    } catch (_) {
+      if (button) { button.disabled = false; button.textContent = 'Skip for now'; }
+      showError('We could not save that just now. Please try again.');
+    }
+  }
+
+  let collegeAutocomplete = null;
+  let branchAutocomplete = null;
+  function initializeAutocomplete() {
+    document.querySelectorAll('.setup-autocomplete[data-autocomplete-items]').forEach(wrapper => {
+      let items = [];
+      try { items = JSON.parse(wrapper.dataset.autocompleteItems || '[]'); } catch (_) {}
+      const kind = wrapper.dataset.kind;
+      const input = wrapper.querySelector(`#${kind}Search`);
+      const hidden = wrapper.querySelector(`#${kind}Select`);
+      const list = wrapper.querySelector(`#${kind}Suggestions`);
+      if (!input || !hidden || !list || !window.AbhiAutocomplete) return;
+      const controller = window.AbhiAutocomplete.mount(input, hidden, list, {
+        emptyText: kind === 'college'
+          ? 'No college matches. Try its full name, abbreviation, or acronym.'
+          : 'No branch matches. Try its full name or short name.'
+      });
+      controller.setItems(items);
+      if (kind === 'college') collegeAutocomplete = controller;
+      if (kind === 'branch') branchAutocomplete = controller;
+    });
+    updateStepUI();
+  }
+
   // Initialize
-  document.addEventListener('DOMContentLoaded', updateStepUI);
+  document.addEventListener('DOMContentLoaded', initializeAutocomplete);
 </script>
 {% endblock %}

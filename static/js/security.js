@@ -403,7 +403,9 @@
       caches.keys().then(function (cacheNames) {
         return Promise.all(cacheNames
           .filter(function (name) {
-            return name.indexOf('abhihub-') === 0 && name.indexOf('abhihub-ai-models-') !== 0;
+            return name.indexOf('abhihub-') === 0 &&
+              name.indexOf('abhihub-ai-models-') !== 0 &&
+              name !== 'abhihub-pdfjs-permanent-v1';
           })
           .map(function (name) { return caches.delete(name); }));
       })

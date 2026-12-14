@@ -554,7 +554,7 @@ def apply_security_and_cache_headers(response):
         response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
 
     # Security & Search Engine directives: noindex on private / app / admin areas
-    if request.path.startswith(('/admin', '/app', '/dashboard', '/settings', '/earnings', '/upload', '/store-room', '/chat')):
+    if request.path.startswith(('/admin', '/app', '/dashboard', '/settings', '/earnings', '/upload', '/store-room')):
         response.headers.setdefault('X-Robots-Tag', 'noindex, nofollow')
 
     # Performance / Cache-Control
@@ -562,7 +562,9 @@ def apply_security_and_cache_headers(response):
         if request.args.get('v'):
             response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
         else:
-            response.headers['Cache-Control'] = 'public, max-age=31536000, must-revalidate'
+            # Unversioned assets must revalidate in browsers without a controlling
+            # service worker. Versioned URLs above remain immutable for one year.
+            response.headers['Cache-Control'] = 'public, max-age=0, must-revalidate'
         if request.path.startswith('/static/js/ai/'):
             response.headers['Cross-Origin-Resource-Policy'] = 'cross-origin'
     elif request.path.startswith('/api/og/'):
@@ -912,7 +914,6 @@ def handle_view_as_sandbox():
         '/settings', '/admin/settings',
         '/account', '/api/account', '/delete-account',
         '/reset-password', '/change-password', '/auth/password',
-        '/api/chat/send', '/chat/send',
         '/api/ai', '/ai-assistant', '/ai/chat',
         '/upload', '/api/upload', '/api/documents/upload'
     )
@@ -1312,7 +1313,6 @@ def inject_ad_decision():
         '/account',
         '/wallet',
         '/store-room',
-        '/chat',
         '/creator',
         '/delete-account',
         '/login',
@@ -1906,223 +1906,6 @@ def handle_any_error(e):
 
 
 
-# ── Peer Chat SocketIO relay — strict 2-person rooms ─────────────────────────
-# Server NEVER persists message content. Room IDs are deterministic pairs so
-# only the two participants can ever be in the same room.
-
-_chat_online = {}        # {user_id: {sid, name}}
-_chat_online_http = {}   # {user_id: {time, name}}
-
-def _pair_room(uid_a, uid_b):
-    """Deterministic private room for exactly two users."""
-    return 'cr_' + '_'.join(sorted([uid_a, uid_b]))
-
-def _get_uid():
-    user = session.get('user', {})
-    return user.get('uid') or user.get('id') or user.get('user_id')
-
-_raw_chat_secret = os.getenv('CHAT_SECRET')
-if not _raw_chat_secret:
-    _base_key = (os.getenv('SECRET_KEY') or app.secret_key or 'default-chat-salt').encode('utf-8')
-    CHAT_SECRET = hmac.new(b'abhihub-peer-chat-encryption-v1', _base_key, hashlib.sha256).hexdigest()
-else:
-    CHAT_SECRET = _raw_chat_secret
-
-def _chat_secret():
-    if not CHAT_SECRET:
-        return None
-    try:
-        import base64
-        import hashlib
-        return base64.urlsafe_b64encode(hashlib.sha256(CHAT_SECRET.encode('utf-8')).digest()).decode('utf-8')
-    except Exception:
-        return None
-
-def _enc(text: str):
-    secret = _chat_secret()
-    if not secret:
-        return None
-    try:
-        from cryptography.fernet import Fernet
-        return Fernet(secret.encode('utf-8')).encrypt(text.encode('utf-8')).decode('utf-8')
-    except Exception:
-        return None
-
-def _dec(token: str):
-    secret = _chat_secret()
-    if not secret or not token:
-        return token
-    try:
-        from cryptography.fernet import Fernet
-        return Fernet(secret.encode('utf-8')).decrypt(token.encode('utf-8')).decode('utf-8')
-    except Exception:
-        return token
-
-def _persist_chat_message(uid_a, uid_b, payload):
-    """Persist chat message — Supabase (encrypted) with in-memory cache fallback."""
-    from methods.encrypted_chat import save_message_supabase
-
-    # Try Supabase persistence first (encrypted at rest)
-    plaintext = payload.get('text', '')
-    peer_pubkey = None
-
-    # Try to get recipient's public key for E2E encryption
-    try:
-        from methods.encrypted_chat import get_user_keys
-        keys = get_user_keys(uid_b)
-        peer_pubkey = keys.get('public_key')
-    except Exception:
-        pass
-
-    saved = save_message_supabase(uid_a, uid_b, plaintext, sender_public_key=peer_pubkey)
-    if saved:
-        # Update payload with the server-assigned message ID
-        payload['msg_id'] = saved.get('id', '')
-
-    # Also keep in in-memory cache for real-time delivery
-    try:
-        key = 'chat_messages:' + '_'.join(sorted([str(uid_a), str(uid_b)]))
-        data = cache.l1.get(key)
-        history = data[0] if data and data[0] else []
-        if not isinstance(history, list):
-            history = []
-        item = {
-            'cipher': _enc(payload.get('text', '')) or payload.get('text', ''),
-            'from': str(payload.get('from', '')),
-            'to': str(payload.get('to', '')),
-            'ts': payload.get('ts'),
-            'sender_meta': payload.get('sender_meta', {}),
-            'status': 'sent',
-            'msg_id': saved.get('id') if saved else payload.get('msg_id', ''),
-            'msg_type': payload.get('msg_type', 'text'),
-            'file_req': payload.get('file_req'),
-            'file_attachment': payload.get('file_attachment')
-        }
-        history.append(item)
-        max_age = 3 * 24 * 60 * 60  # 3 days ephemeral retention
-        cache.l1.set(key, history, ttl=max_age)
-    except Exception:
-        pass
-
-def _get_chat_history(uid_a, uid_b):
-    """Load chat history (strictly within last 3 days) — Supabase (encrypted) with in-memory fallback."""
-    from methods.encrypted_chat import load_conversation_supabase
-    from datetime import datetime, timedelta
-
-    cutoff_iso = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
-
-    try:
-        my_keys = {}
-        try:
-            from methods.encrypted_chat import get_user_keys
-            my_keys = get_user_keys(uid_a)
-        except Exception:
-            pass
-        my_privkey = my_keys.get('private_key')
-
-        messages = load_conversation_supabase(
-            uid_a, uid_b,
-            my_privkey=my_privkey,
-            peer_pubkey=my_keys.get('public_key')
-        )
-        if messages:
-            return [m for m in messages if not m.get('ts') or m.get('ts') >= cutoff_iso]
-    except Exception:
-        pass
-
-    # Fallback: in-memory cache
-    try:
-        key = 'chat_messages:' + '_'.join(sorted([str(uid_a), str(uid_b)]))
-        data = cache.l1.get(key)
-        raw = data[0] if data and data[0] and isinstance(data[0], list) else []
-        out = []
-        for m in raw:
-            m_ts = m.get('ts') or ''
-            if m_ts and m_ts < cutoff_iso:
-                continue
-            out.append({
-                'msg_id': m.get('msg_id') or '',
-                'text': _dec(m.get('text') or m.get('cipher') or ''),
-                'from': m.get('from'),
-                'to': m.get('to'),
-                'ts': m.get('ts'),
-                'sender_meta': m.get('sender_meta', {}),
-                'status': m.get('status', 'sent'),
-                'msg_type': m.get('msg_type', 'text'),
-                'file_req': m.get('file_req'),
-                'file_attachment': m.get('file_attachment')
-            })
-        return out
-    except Exception:
-        return []
-
-def _expire_chat_history(uid_a, uid_b):
-    try:
-        key = 'chat_messages:' + '_'.join(sorted([uid_a, uid_b]))
-        cache.l1.delete(key)
-    except Exception:
-        pass
-
-
-@socketio.on('chat_delivered')
-def chat_delivered(data):
-    uid = _get_uid()
-    peer_id = data.get('to')
-    msg_ts = data.get('ts')
-    msg_id = data.get('msg_id', '')
-    if not uid or not peer_id or not msg_ts:
-        return
-    room = _pair_room(uid, peer_id)
-    emit('chat_received', {'from': uid, 'to': peer_id, 'ts': msg_ts, 'status': 'delivered'}, to=room)
-    # Update Supabase
-    if msg_id:
-        try:
-            from methods.encrypted_chat import mark_message_delivered
-            mark_message_delivered(msg_id, uid)
-        except Exception:
-            pass
-
-@socketio.on('chat_read')
-def chat_read(data):
-    uid = _get_uid()
-    peer_id = data.get('to')
-    msg_ts = data.get('ts')
-    msg_id = data.get('msg_id', '')
-    if not uid or not peer_id or not msg_ts:
-        return
-    room = _pair_room(uid, peer_id)
-    emit('chat_read_receipt', {'from': uid, 'to': peer_id, 'ts': msg_ts, 'status': 'read'}, to=room)
-    # Update Supabase
-    if msg_id:
-        try:
-            from methods.encrypted_chat import mark_message_read
-            mark_message_read(msg_id, uid)
-        except Exception:
-            pass
-
-@socketio.on('connect')
-def chat_connect():
-    uid = _get_uid()
-    if not uid:
-        return
-    user = session.get('user', {})
-    name = user.get('name') or (user.get('user_metadata') or {}).get('full_name') or user.get('email', 'Student')
-    _chat_online[uid] = {'sid': request.sid, 'name': name}
-    join_room(uid)
-    join_room('online-counter-room')
-    socketio.emit('chat_online_update', {'online': _safe_online_list()})
-
-@socketio.on('disconnect')
-def chat_disconnect():
-    uid = _get_uid()
-    if uid and _chat_online.get(uid, {}).get('sid') == request.sid:
-        del _chat_online[uid]
-        socketio.emit('chat_online_update', {'online': _safe_online_list()})
-
-@socketio.on('reconnect')
-def chat_reconnect():
-    chat_connect()
-
 # ── Admin real-time updates ──────────────────────────────────────────────────
 # Admin dashboard subscribes to 'admin-room' for live KPI / activity updates.
 
@@ -2153,194 +1936,9 @@ def _emit_admin_activity_event(event_type, **kwargs):
         logging.debug(f"[admin] emit_activity failed: {e}")
 
 
-def _notify_admin_of_chat_activity(sender_id, peer_id, msg_ts):
-    """Lightweight notification to admin dashboard about chat activity."""
-    try:
-        client = init_supabase()
-        if not client:
-            return
-        sender_name = 'A student'
-        try:
-            r = client.table('profiles').select('full_name').eq('id', sender_id).limit(1).execute()
-            if r.data:
-                sender_name = r.data[0].get('full_name', 'A student') or 'A student'
-        except Exception:
-            pass
-        _emit_admin_activity_event('chat_message', {
-            'sender_id': sender_id,
-            'sender_name': sender_name,
-            'peer_id': peer_id,
-            'ts': msg_ts,
-            'msg_id': 'ch_' + str(abs(hash(msg_ts + sender_id)))[-8:]
-        })
-    except Exception:
-        pass
-
-
-@socketio.on('heartbeat')
-def chat_heartbeat(data):
-    uid = _get_uid()
-    if not uid:
-        return
-    user = session.get('user', {})
-    name = user.get('name') or (user.get('user_metadata') or {}).get('full_name') or user.get('email', 'Student')
-    _chat_online[uid] = {'sid': request.sid, 'name': name}
-
-def _get_merged_online_users():
-    import time
-    now_t = time.time()
-    ONLINE_WINDOW_S = 60 * 60
-    to_delete = [k for k, v in _chat_online_http.items() if now_t - v['time'] > ONLINE_WINDOW_S]
-    for k in to_delete:
-        del _chat_online_http[k]
-    merged = {}
-    for k, v in _chat_online.items():
-        merged[k] = v['name']
-    for k, v in _chat_online_http.items():
-        merged[k] = v['name']
-    return [{'id': k, 'name': name} for k, name in merged.items()]
-
-def _safe_online_list():
-    return _get_merged_online_users()
-
-@socketio.on('chat_join')
-def chat_join(data):
-    uid = _get_uid()
-    peer_id = data.get('peer')
-    if not uid or not peer_id or uid == peer_id:
-        return
-    room = _pair_room(uid, peer_id)
-    join_room(room)
-    join_room(uid)
-    emit('chat_joined', {'room': room})
-
-
 def _relay_chat_message(uid, data):
-    """Validate, persist, deliver, and alert for one chat message."""
-    peer_id = (data or {}).get('to')
-    text = str((data or {}).get('text', '')).strip()[:4000]
-    if not uid or not peer_id or uid == peer_id or not text or not validate_uuid(peer_id):
-        return None
-    payload = {
-        'from': uid,
-        'to': peer_id,
-        'text': text,
-        'ts': (data or {}).get('ts') or datetime.now(timezone.utc).isoformat() + 'Z',
-        'msg_id': (data or {}).get('msg_id') or '',
-        'msg_type': (data or {}).get('msg_type') or 'text',
-        'file_req': (data or {}).get('file_req') or None,
-        'file_attachment': (data or {}).get('file_attachment') or None,
-        'sender_meta': (data or {}).get('sender_meta') or {}
-    }
-    _persist_chat_message(uid, peer_id, payload)
-    # Broadcast to recipient's personal room
-    socketio.emit('chat_receive', payload, to=peer_id)
-    # ACK back to sender that message was saved and queued for delivery
-    sender_sid = _chat_online.get(uid, {}).get('sid')
-    if sender_sid and sender_sid != peer_id:
-        socketio.emit('chat_message_ack', {
-            'msg_id': payload.get('msg_id', ''),
-            'ts': payload.get('ts', ''),
-            'error': None
-        }, to=sender_sid)
-    # Notify admin dashboard of chat activity (privacy-safe, no message content)
-    _notify_admin_of_chat_activity(uid, peer_id, payload.get('ts', ''))
-    _create_chat_notification(uid, peer_id, payload)
-    return payload
-
-
-@socketio.on('chat_send')
-def chat_send(data):
-    _relay_chat_message(_get_uid(), data)
-
-
-@socketio.on('chat_typing')
-def chat_typing(data):
-    uid = _get_uid()
-    peer_id = (data or {}).get('to')
-    is_typing = bool((data or {}).get('is_typing', True))
-    if not uid or not peer_id or uid == peer_id:
-        return
-    socketio.emit('chat_peer_typing', {'from': uid, 'is_typing': is_typing}, to=peer_id)
-
-
-@socketio.on('chat_react')
-def chat_react(data):
-    uid = _get_uid()
-    peer_id = (data or {}).get('to')
-    if not uid or not peer_id or uid == peer_id:
-        return
-    payload = {'from': uid, 'msg_id': (data or {}).get('msg_id'), 'ts': (data or {}).get('ts'), 'emoji': (data or {}).get('emoji')}
-    socketio.emit('chat_peer_react', payload, to=peer_id)
-
-
-@socketio.on('chat_file_fulfilled')
-def chat_file_fulfilled(data):
-    uid = _get_uid()
-    peer_id = (data or {}).get('to')
-    if not uid or not peer_id or uid == peer_id:
-        return
-    payload = {
-        'from': uid,
-        'msg_id': (data or {}).get('msg_id'),
-        'ts': (data or {}).get('ts'),
-        'file_url': (data or {}).get('file_url'),
-        'file_name': (data or {}).get('file_name'),
-        'file_size': (data or {}).get('file_size'),
-        'doc_id': (data or {}).get('doc_id'),
-        'resource_url': (data or {}).get('resource_url')
-    }
-    socketio.emit('chat_peer_file_fulfilled', payload, to=peer_id)
-
-
-@socketio.on('chat_file_status')
-def chat_file_status(data):
-    uid = _get_uid()
-    peer_id = (data or {}).get('to')
-    if not uid or not peer_id:
-        return
-    payload = {
-        'from': uid,
-        'msg_id': (data or {}).get('msg_id'),
-        'ts': (data or {}).get('ts'),
-        'status': (data or {}).get('status', 'rejected'),
-        'reason': (data or {}).get('reason', '')
-    }
-    socketio.emit('chat_peer_file_status', payload, to=peer_id)
-
-
-
-
-def _create_chat_notification(sender_id, recipient_id, payload):
-    """Store a chat alert and fan it out to subscribed devices."""
-    try:
-        sender = (payload.get('sender_meta') or {}).get('name') or 'A student'
-        preview = str(payload.get('text') or '').strip().replace('\n', ' ')[:140]
-        title = f"New message from {sender}"
-        action_url = url_for('app_pages.chat_with_peer', peer_id=sender_id)
-        from data.notifications import Notification
-        res = Notification.create(recipient_id, 'chat_message', title, preview or 'Sent you a message', action_url)
-        # Fall back to 'marketing' if chat_message enum hasn't been migrated yet
-        if not res.get('success'):
-            Notification.create(recipient_id, 'marketing', title, preview or 'Sent you a message', action_url)
-        from push_notifications import send_notification
-        send_notification(recipient_id, title, preview or 'Sent you a message', action_url, tag=f'chat-{sender_id}')
-    except Exception as exc:
-        logging.info(f"[chat] notification unavailable: {exc}")
-
-@socketio.on('chat_request_history')
-def chat_request_history(data):
-    uid = _get_uid()
-    peer_id = data.get('to')
-    if uid and peer_id:
-        emit('chat_history_request', {'from': uid}, to=peer_id)
-
-@socketio.on('chat_history_resend')
-def chat_history_resend(data):
-    uid = _get_uid()
-    peer_id = data.get('to')
-    if uid and peer_id:
-        emit('chat_history_receive', {'messages': data.get('messages', []), 'from': uid}, to=peer_id)
+    # Compatibility stub: peer chat has been retired.
+    return None
 
 
 # ─── Modular Route Blueprints (Phase 5 Routing Overhaul) ─────────────────────

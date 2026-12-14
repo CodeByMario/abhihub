@@ -20,13 +20,11 @@
     background: var(--apple-bg, #FBFBFD) !important;
   }
 
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    gap: 0 !important;
-    background: var(--apple-bg, #FBFBFD) !important;
+  /* Keep the sign-in journey focused and let it own the full viewport. */
+  body:has(.auth-stage) > header,
+  body:has(.auth-stage) > footer,
+  body:has(.auth-stage) > nav.navbar--bottom {
+    display: none !important;
   }
 
   /* ─── Apple Design Tokens ─── */
@@ -78,26 +76,58 @@
   /* ─── Focused Single-Card Authentication ─── */
   .auth-stage {
     font-family: var(--apple-font);
-    min-height: calc(100vh - 48px);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 3rem 1.25rem 4rem;
-    background: var(--apple-bg);
+    padding: 4rem 1.25rem;
+    background:
+      radial-gradient(ellipse at 12% 12%, rgba(0, 113, 227, 0.09), transparent 34%),
+      radial-gradient(ellipse at 88% 82%, rgba(94, 92, 230, 0.07), transparent 32%),
+      var(--apple-bg);
     box-sizing: border-box;
   }
 
+  .auth-stage::before,
+  .auth-stage::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 280px;
+    height: 280px;
+    border: 1px solid rgba(0, 113, 227, 0.08);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .auth-stage::before { top: -190px; right: 12%; box-shadow: 0 0 0 30px rgba(0, 113, 227, 0.025), 0 0 0 60px rgba(0, 113, 227, 0.02); }
+  .auth-stage::after { bottom: -210px; left: 10%; width: 330px; height: 330px; border-color: rgba(94, 92, 230, 0.09); }
+
   .auth-focus-card {
-    max-width: 440px;
+    position: relative;
+    max-width: 460px;
     width: 100%;
     background: var(--apple-surface-card);
-    border: 1px solid var(--apple-border);
-    border-radius: 24px;
-    padding: 2.75rem 2.25rem;
-    box-shadow: var(--apple-shadow);
+    border: 1px solid rgba(100, 116, 139, 0.16);
+    border-radius: 28px;
+    padding: 2.75rem 2.5rem;
+    box-shadow: 0 30px 80px -44px rgba(15, 23, 42, 0.32), 0 2px 10px rgba(15, 23, 42, 0.035);
     box-sizing: border-box;
     transition: box-shadow 0.3s ease;
+  }
+
+  .auth-focus-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 22% auto;
+    height: 3px;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(90deg, transparent, var(--apple-blue), #8b5cf6, transparent);
+    opacity: .7;
   }
 
   @media (max-width: 480px) {
@@ -318,6 +348,71 @@
     flex-shrink: 0;
     color: var(--apple-gray);
   }
+
+  /* OAuth progress is portaled to <body> so the site shell cannot clip it. */
+  .auth-loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: rgba(15, 23, 42, .48);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+    backdrop-filter: blur(14px) saturate(125%);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .2s ease, visibility .2s ease;
+    box-sizing: border-box;
+  }
+  .auth-loading-overlay.is-visible { opacity: 1; visibility: visible; }
+  .auth-loading-card {
+    width: min(100%, 360px);
+    padding: 2rem 1.75rem 1.65rem;
+    text-align: center;
+    color: #172033;
+    background: rgba(255, 255, 255, .97);
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 24px;
+    box-shadow: 0 28px 80px rgba(15, 23, 42, .28);
+    animation: auth-card-in .28s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .auth-progress-mark {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 1.1rem;
+    border-radius: 18px;
+    color: var(--apple-blue);
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+  }
+  .auth-progress-spinner {
+    width: 26px;
+    height: 26px;
+    border: 2.5px solid #bfdbfe;
+    border-top-color: var(--apple-blue);
+    border-radius: 50%;
+    animation: auth-spin .8s linear infinite;
+  }
+  .auth-progress-kicker { margin: 0 0 .4rem; color: #2563eb; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .auth-loading-card h2 { margin: 0; color: #111827; font-size: 1.2rem; letter-spacing: -.025em; }
+  .auth-loading-card p:last-of-type { margin: .45rem 0 1.2rem; color: #64748b; font-size: .88rem; line-height: 1.5; }
+  .auth-progress-track { height: 4px; overflow: hidden; border-radius: 99px; background: #e8eef7; }
+  .auth-progress-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0071e3, #7c3aed); animation: auth-progress 1.5s ease-in-out infinite; }
+  @keyframes auth-spin { to { transform: rotate(360deg); } }
+  @keyframes auth-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+  @keyframes auth-card-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  [data-theme="dark"] .auth-loading-card, .dark .auth-loading-card { color: #e5e7eb; background: rgba(24, 24, 27, .97); border-color: rgba(255,255,255,.12); }
+  [data-theme="dark"] .auth-loading-card h2, .dark .auth-loading-card h2 { color: #f9fafb; }
+  [data-theme="dark"] .auth-progress-mark, .dark .auth-progress-mark { background: rgba(41,151,255,.12); border-color: rgba(41,151,255,.25); }
+  [data-theme="dark"] .auth-progress-track, .dark .auth-progress-track { background: #34343a; }
+  @media (prefers-reduced-motion: reduce) {
+    .auth-loading-overlay, .auth-loading-card { transition: none; animation: none; }
+    .auth-progress-spinner, .auth-progress-track span { animation: none; }
+    .auth-progress-track span { width: 100%; }
+  }
 </style>
 
 <div class="auth-stage">
@@ -384,12 +479,15 @@
   </div>
 </div>
 
-<!-- Loading Overlay for OAuth -->
-<div id="authLoadingOverlay"
-  style="display: none; position: fixed; inset: 0; background: rgba(10, 15, 29, 0.85); backdrop-filter: blur(8px); z-index: 5000; align-items: center; justify-content: center; flex-direction: column; color: #ffffff;">
-  <div style="width: 44px; height: 44px; border: 3px solid rgba(255,255,255,0.2); border-top: 3px solid #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 16px;"></div>
-  <h3 style="color: #ffffff; font-weight: 700; font-size: 1.15rem; margin: 0 0 6px;">Verifying Student Credentials...</h3>
-  <p style="color: #94a3b8; font-size: 0.85rem; margin: 0;">Logging you into your account.</p>
+<!-- OAuth loading state is moved to body to escape site-shell stacking contexts. -->
+<div id="authLoadingOverlay" class="auth-loading-overlay" aria-hidden="true">
+  <section class="auth-loading-card" role="status" aria-live="polite" aria-busy="true">
+    <div class="auth-progress-mark" aria-hidden="true"><span class="auth-progress-spinner"></span></div>
+    <p class="auth-progress-kicker">Secure sign-in</p>
+    <h2>Verifying your account</h2>
+    <p>Completing a secure sign-in with AbhiHub.</p>
+    <div class="auth-progress-track" aria-hidden="true"><span></span></div>
+  </section>
 </div>
 
 <script>
@@ -436,12 +534,22 @@
   // ─── OAuth Overlay Management ────────────────────────────────────
   function showLoading() {
     const overlay = document.getElementById('authLoadingOverlay');
-    if (overlay) overlay.style.display = 'flex';
+    if (!overlay) return;
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+    overlay.classList.add('is-visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
   }
   function hideLoading() {
     const overlay = document.getElementById('authLoadingOverlay');
-    if (overlay) overlay.style.display = 'none';
+    if (!overlay) return;
+    overlay.classList.remove('is-visible');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
   }
+
+  const authOverlay = document.getElementById('authLoadingOverlay');
+  if (authOverlay && authOverlay.parentElement !== document.body) document.body.appendChild(authOverlay);
 
   if ((window.location.hash && window.location.hash.includes('access_token')) || window.location.search.includes('access_token=')) {
     showLoading();

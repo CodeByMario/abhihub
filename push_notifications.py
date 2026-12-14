@@ -171,11 +171,6 @@ def format_notification(
     if "credit deducted" in title_lower or "quota_deduction" == category:
         return "AbhiHub · Resource unlocked", f"{body_clean}."
 
-    # 3. Peer Chat Message
-    if "new message from" in title_lower or (tag and tag.startswith("chat-")):
-        sender = title_clean.split("from")[-1].strip() if "from" in title_clean else "A classmate"
-        return f"AbhiHub · Study note from {sender}", f"{body_clean}."
-
     # Consistent brand prefix
     if not title_clean.startswith("AbhiHub"):
         title_clean = f"AbhiHub · {title_clean}"
@@ -188,7 +183,6 @@ ALLOWLISTED_PREFIXES = (
     '/dashboard',
     '/profile',
     '/resource',
-    '/chat',
     '/settings',
     '/notifications',
     '/pyqs',

@@ -60,56 +60,54 @@
 </script>
 {% endblock %}
 
+{% block body_class %}contribute-layout{% endblock %}
+
 {% block content %}
 <style>
-  /* ─── Apple Design Tokens & Variables ───────────────────────────── */
-  :root {
-    --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    --apple-blue: #0071E3;
-    --apple-blue-hover: #0077ED;
-    --apple-blue-subtle: rgba(0, 113, 227, 0.08);
-    --apple-dark: #1D1D1F;
-    --apple-gray: #6E6E73;
-    --apple-light-gray: #86868B;
-    --apple-bg: #FFFFFF;
-    --apple-surface: #F5F5F7;
-    --apple-surface-card: #FFFFFF;
-    --apple-border: rgba(0, 0, 0, 0.08);
-    --apple-border-subtle: rgba(0, 0, 0, 0.04);
-    --apple-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    --apple-shadow-hover: 0 12px 36px rgba(0, 0, 0, 0.08);
-
-    --radius-pill: 980px;
-    --radius-card: 18px;
-    --radius-small: 12px;
+  /* The page inherits the shared Apple tokens, including the active theme. */
+  body.contribute-layout {
+    margin: 0;
+    padding: 0 !important;
+    color: var(--sk-body-text-color, #1d1d1f);
+    background: var(--sk-body-background-color, #fff);
   }
 
-  :root[data-theme="dark"], [data-theme="dark"], .dark {
-    --apple-dark: #F5F5F7;
-    --apple-gray: #A1A1A6;
-    --apple-light-gray: #6E6E73;
-    --apple-bg: #000000;
-    --apple-surface: #121214;
-    --apple-surface-card: #1C1C1E;
-    --apple-border: rgba(255, 255, 255, 0.12);
-    --apple-border-subtle: rgba(255, 255, 255, 0.06);
-    --apple-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-    --apple-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.6);
-    --apple-blue-subtle: rgba(0, 113, 227, 0.18);
+  body.contribute-layout {
+    min-height: 100vh;
+    color: var(--sk-body-text-color, #1d1d1f);
+    background: var(--sk-body-background-color, #fff);
   }
 
   .contrib-page {
-    font-family: var(--apple-font);
+    --apple-font: var(--sk-font-text, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif);
+    --apple-blue: var(--sk-fill-blue, #0071e3);
+    --apple-blue-hover: var(--sk-button-background-hover, #0076df);
+    --apple-blue-subtle: var(--sk-blue-subtle, rgba(0, 113, 227, 0.12));
+    --apple-dark: var(--sk-body-text-color, #1d1d1f);
+    --apple-gray: var(--sk-glyph-gray-secondary, #6e6e73);
+    --apple-light-gray: var(--sk-glyph-gray-tertiary, #86868b);
+    --apple-bg: var(--sk-body-background-color, #fff);
+    --apple-surface: var(--sk-fill-tertiary, #f5f5f7);
+    --apple-surface-card: var(--sk-fill-secondary, #fafafc);
+    --apple-border: var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+    --apple-border-subtle: var(--sk-fill-gray-quaternary-alpha, rgba(0, 0, 0, 0.08));
+    --apple-shadow: var(--sk-tile-box-shadow, 0 4px 20px rgba(0, 0, 0, 0.06));
+    --apple-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.12);
+    --radius-pill: 980px;
+    --radius-card: 18px;
+
+    width: 100%;
+    min-height: 100vh;
+    padding: 0 0 5rem;
+    overflow: clip;
     color: var(--apple-dark);
     background: var(--apple-bg);
-    min-height: 100vh;
-    padding-bottom: 5rem;
+    font-family: var(--apple-font);
   }
 
   .contrib-container {
-    max-width: 1040px;
+    width: min(1120px, calc(100% - 48px));
     margin: 0 auto;
-    padding: 0 1.25rem;
   }
 
   /* ─── Hero Section ──────────────────────────────────────────────── */
@@ -141,11 +139,12 @@
   }
 
   .contrib-headline {
-    font-size: clamp(2.2rem, 5.5vw, 3.6rem);
+    max-width: 980px;
+    margin: 0 auto 1.2rem;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
     font-weight: 600;
     line-height: 1.08;
     letter-spacing: -0.03em;
-    margin: 0 0 1.2rem;
     color: var(--apple-dark);
   }
 
@@ -215,7 +214,7 @@
     gap: 1.5rem;
     flex-wrap: wrap;
     font-size: 0.85rem;
-    color: var(--apple-light-gray);
+    color: var(--apple-gray);
     padding-top: 0.5rem;
   }
 
@@ -466,7 +465,7 @@
 
   .tiers-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1rem;
   }
 
@@ -597,6 +596,40 @@
     max-width: 600px;
     margin: 0 auto 2rem;
     line-height: 1.5;
+  }
+
+  @media (max-width: 900px) {
+    .contrib-container { width: min(760px, calc(100% - 40px)); }
+    .tiers-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .contrib-hero-section { padding-top: 4rem; }
+  }
+
+  @media (max-width: 620px) {
+    .contrib-container { width: min(520px, calc(100% - 32px)); }
+    .contrib-hero-section { padding: 3.25rem 0 2.5rem; }
+    .contrib-headline { font-size: clamp(2.25rem, 11vw, 3rem); }
+    .contrib-subhead { font-size: 1rem; }
+    .contrib-trust-strip { gap: 0.75rem 1.1rem; font-size: 0.8rem; }
+    .calc-showcase-section { padding: 1.5rem 1.25rem; margin: 1.25rem 0 3rem; }
+    .calc-title { font-size: 1.45rem; }
+    .calc-body-grid { gap: 1.5rem; }
+    .calc-output-card { padding: 1.75rem 1.25rem; }
+    .section-heading-block { margin: 3.25rem 0 1.75rem; }
+    .steps-apple-grid { grid-template-columns: 1fr; }
+    .tiers-container-card { padding: 1rem; }
+    .tiers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+    .tier-card { padding: 1rem 0.85rem; }
+    .tier-badge { font-size: 0.98rem; }
+    .tier-desc { font-size: 0.8rem; }
+    .apple-faq-summary { padding: 1rem; font-size: 0.95rem; }
+    .apple-faq-body { padding-inline: 1rem; }
+    .contrib-final-cta { padding: 2.5rem 1.25rem; margin-top: 3rem; }
+  }
+
+  @media (max-width: 380px) {
+    .tiers-grid { grid-template-columns: 1fr; }
+    .contrib-actions { flex-direction: column; align-items: stretch; }
+    .contrib-actions a { justify-content: center; }
   }
 </style>
 

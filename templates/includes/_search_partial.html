@@ -6,12 +6,12 @@
 <style>
   /* Architectural Engineering Search Console — High-density, tactile & responsive */
   .ss-search {
-    --ss-ink: #1d1d1f;
-    --ss-muted: #86868b;
-    --ss-line: rgba(0, 0, 0, 0.08);
-    --ss-surface: #ffffff;
-    --ss-surface-sub: #fbfbfd;
-    --ss-primary: #0071e3;
+    --ss-ink: var(--sk-body-text-color, #1d1d1f);
+    --ss-muted: var(--sk-glyph-gray-secondary, #6e6e73);
+    --ss-line: var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+    --ss-surface: var(--sk-fill, #ffffff);
+    --ss-surface-sub: var(--sk-fill-secondary, #fafafc);
+    --ss-primary: var(--sk-body-link-color, #0066cc);
     --ss-primary-hover: #0077ed;
     --ss-emerald: #34c759;
     --ss-amber: #ff9500;
@@ -25,12 +25,12 @@
     font-family: var(--ss-font-body);
   }
 
-  .dark .ss-search {
-    --ss-ink: #f8fafc;
-    --ss-muted: #94a3b8;
-    --ss-line: #1e293b;
-    --ss-surface: #131b2e;
-    --ss-surface-sub: #0f172a;
+  :is([data-theme="dark"], .theme-dark, .dark) .ss-search {
+    --ss-ink: var(--sk-body-text-color, #f5f5f7);
+    --ss-muted: var(--sk-glyph-gray-secondary, #86868b);
+    --ss-line: var(--sk-fill-gray-tertiary-alpha, rgba(255, 255, 255, 0.24));
+    --ss-surface: var(--sk-fill, #000000);
+    --ss-surface-sub: var(--sk-fill-tertiary, #1d1d1f);
   }
 
   .ss-panel {
@@ -116,7 +116,7 @@
     padding: 0.5rem 1rem 0.5rem 1.35rem;
     border: 1px solid var(--ss-line);
     border-radius: 980px;
-    background: rgba(255, 255, 255, 0.88);
+    background: var(--ss-surface-sub);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
@@ -138,13 +138,26 @@
   .ss-input {
     flex: 1;
     min-width: 0;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border: 0;
+    border-radius: 0;
     outline: 0;
+    box-shadow: none !important;
     color: var(--ss-ink);
-    background: transparent;
+    background: transparent !important;
     font-family: var(--ss-font-body);
     font-size: 1rem;
     line-height: 1.4;
+  }
+
+  .ss-input:focus,
+  .ss-input:focus-visible {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
   }
 
   .ss-input::placeholder {

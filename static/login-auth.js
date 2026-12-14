@@ -46,7 +46,9 @@ function getNextRedirectUrl(consume = false) {
             sessionStorage.removeItem('auth_next_url');
         } catch(e) {}
     }
-    return '/app-shell';
+    const isInstalledPwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+    return isInstalledPwa ? '/app-shell' : '/home';
 }
 
 function getStoredReferralCode() {

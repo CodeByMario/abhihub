@@ -140,13 +140,12 @@ body.sk-fullbleed {
   background-color: var(--sk-body-background-color) !important;
   color: var(--sk-body-text-color);
 }
-main:has(.sk-page) {
-  max-width: none !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
 .sk-page {
+  /* Page roots own the full viewport; constrain only their inner .sk-container. */
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   min-width: 320px;
   background-color: var(--sk-body-background-color);
   color: var(--sk-body-text-color);

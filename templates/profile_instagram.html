@@ -512,25 +512,6 @@
   align-items: center;
   gap: 0.4rem;
 }
-.up-peer-chat-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.36rem 0.8rem;
-  border-radius: 999px;
-  background: #008069;
-  color: #ffffff !important;
-  font-size: 0.76rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all 0.15s ease;
-  box-shadow: 0 2px 6px rgba(0, 128, 105, 0.22);
-}
-.up-peer-chat-btn:hover {
-  background: #006a57;
-  transform: scale(1.03);
-}
 .up-peer-view-btn {
   display: inline-flex;
   align-items: center;
@@ -799,11 +780,6 @@
       </div>
 
       <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-        {% if not crush_state.get('is_self') %}
-        <a href="/chat/{{ peer.get('id') }}" class="button button-elevated" style="text-decoration:none;">
-          Message
-        </a>
-        {% endif %}
         <button type="button" class="button button-secondary button-elevated" id="shareProfileBtn" data-url="{{ request.url_root.rstrip('/') }}/u/{{ peer.get('id') }}">
           Share Profile
         </button>

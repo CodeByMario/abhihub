@@ -91,7 +91,9 @@
       el.setAttribute('data-loaded', '1');
       var inDrawer = !!el.closest('#abhiSearchDrawer');
       var cw = inDrawer ? 320 : (el.clientWidth || window.innerWidth || document.documentElement.clientWidth || 375);
-      var spec = cw >= 740
+      // The slot container has internal padding, so allow the 728px unit once
+      // the usable width can contain the creative rather than requiring 740px.
+      var spec = cw >= 728
         ? { slot: '728x90', width: 728, height: 90 }
         : cw >= 480
           ? { slot: '468x60', width: 468, height: 60 }

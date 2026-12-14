@@ -11,10 +11,11 @@
       </button>
   </div>
   <div class="ad-sticky-content">
-      <!-- Replace with real AdSense ins tag when approved -->
-      <img src="{{ url_for('static', filename='images/apple-touch-icon.png') }}" 
-           alt="Advertisement" 
-           style="width:auto; height:50px; opacity: 0.5;">
+      <iframe src="/ad-frame.html?slot=320x50"
+              title="Sponsored advertisement"
+              width="320" height="50" loading="lazy" scrolling="no"
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              style="display:block; width:min(100%, 320px); height:50px; border:0;"></iframe>
   </div>
 </div>
 

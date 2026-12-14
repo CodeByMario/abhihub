@@ -1,0 +1,159 @@
+/* Shared form controls: clear labels, consistent sizing, and visible focus. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select:not(.ts-hidden-accessible)),
+.ts-wrapper .ts-control {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+  border-radius: 12px;
+  background-color: var(--sk-fill, var(--surface, #fff));
+  color: var(--sk-body-text-color, var(--text-primary, #1d1d1f));
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+:where(input[type="search"]) {
+  min-height: 46px;
+  padding-inline: 16px;
+  border-radius: 980px;
+}
+
+/* Search fields inside a decorated shell should not draw a second field shell. */
+.sd-input-box input,
+.ss-bar input,
+.chl-search input,
+.college-search-form input,
+.lb-search-wrap input {
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sd-input-box input:focus,
+.ss-bar input:focus,
+.chl-search input:focus,
+.college-search-form input:focus,
+.lb-search-wrap input:focus,
+.sd-input-box input:focus-visible,
+.ss-bar input:focus-visible,
+.chl-search input:focus-visible,
+.college-search-form input:focus-visible,
+.lb-search-wrap input:focus-visible {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+:where(textarea) {
+  min-height: 104px;
+  resize: vertical;
+}
+
+:where(input, textarea, select, .ts-wrapper .ts-control)::placeholder {
+  color: var(--sk-glyph-gray-secondary, var(--text-tertiary, #86868b));
+  opacity: 1;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):hover, textarea:hover, select:not(.ts-hidden-accessible):hover),
+.ts-wrapper .ts-control:hover {
+  border-color: var(--sk-fill-gray, #86868b);
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus, textarea:focus, select:not(.ts-hidden-accessible):focus),
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus-visible, textarea:focus-visible, select:not(.ts-hidden-accessible):focus-visible),
+.ts-wrapper.focus .ts-control {
+  border-color: var(--sk-focus-color, #0071e3);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--sk-focus-color-subtle, rgba(0, 113, 227, 0.16));
+}
+
+:where(input:disabled, textarea:disabled, select:disabled),
+.ts-wrapper.disabled .ts-control {
+  background-color: var(--sk-fill-tertiary, var(--bg-subtle, #f5f5f7));
+  color: var(--sk-glyph-gray-secondary, var(--text-muted, #6e6e73));
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+:where(input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"]) {
+  border-color: var(--sk-glyph-red, var(--danger, #dc3545));
+}
+
+:where(input[aria-invalid="true"]:focus, textarea[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus) {
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.14);
+}
+
+form label:not(.sr-only):not(.visually-hidden):not(:has(input[type="checkbox"], input[type="radio"])):not(:has(+ input[type="checkbox"], + input[type="radio"])) {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--sk-body-text-color, var(--text-primary, #1d1d1f));
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+form label:has(+ :is(input, textarea, select)[required])::after {
+  content: " *";
+  color: var(--danger, #dc3545);
+}
+
+:where(.form-hint, .field-hint, .form-text, .help-text, .input-hint) {
+  display: block;
+  margin-top: 6px;
+  color: var(--sk-glyph-gray-secondary, var(--text-secondary, #6e6e73));
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+:where(input[type="file"]) {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px dashed var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
+  border-radius: 11px;
+  background: var(--sk-fill-secondary, var(--bg-subtle, #fafafc));
+  color: var(--sk-body-text-color, var(--text-primary, #1d1d1f));
+  font: inherit;
+}
+
+:where(input[type="file"])::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sk-body-link-color, #0066cc) 12%, transparent);
+  color: var(--sk-body-link-color, #0066cc);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+:where(input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus) {
+  -webkit-text-fill-color: var(--sk-body-text-color, #1d1d1f);
+  box-shadow: 0 0 0 1000px var(--sk-fill, #fff) inset;
+  transition: background-color 9999s ease-out;
+}
+
+:where(input[type="search"]::-webkit-search-cancel-button) {
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select:not(.ts-hidden-accessible)),
+  .ts-wrapper .ts-control {
+    min-height: 46px;
+    font-size: 16px;
+  }
+}

@@ -339,6 +339,55 @@ def list_all_orders(
         return {'success': False, 'orders': [], 'total': 0, 'error': str(e)}
 
 
+def list_active_premium_users(limit: int = 50) -> Dict[str, Any]:
+    """Currently active premium users with their latest plan's start and end dates."""
+    db = get_db()
+    if not db:
+        return {'success': False, 'users': [], 'total': 0, 'error': 'Database unavailable'}
+
+    try:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        res = (
+            db.table('premium_subscription_fulfillments')
+            .select('user_id, plan_id, created_at, premium_expires_at')
+            .gt('premium_expires_at', now_iso)
+            .order('created_at', desc=True)
+            .limit(1000)
+            .execute()
+        )
+        # Keep the most recent fulfillment per user (rows are newest-first).
+        latest: Dict[str, Dict[str, Any]] = {}
+        for row in res.data or []:
+            uid = row.get('user_id')
+            if uid and uid not in latest:
+                latest[uid] = row
+
+        users = sorted(latest.values(), key=lambda r: r.get('premium_expires_at') or '')
+        users = users[:limit]
+
+        names: Dict[str, Dict[str, Any]] = {}
+        ids = [r['user_id'] for r in users]
+        if ids:
+            prof = db.table('profiles').select('id, full_name, email').in_('id', ids).execute()
+            names = {p['id']: p for p in (prof.data or [])}
+
+        out = []
+        for r in users:
+            p = names.get(r['user_id'], {})
+            out.append({
+                'user_id': r['user_id'],
+                'name': p.get('full_name') or '',
+                'email': p.get('email') or '',
+                'plan_id': r.get('plan_id'),
+                'start_date': r.get('created_at'),
+                'end_date': r.get('premium_expires_at'),
+            })
+        return {'success': True, 'users': out, 'total': len(latest)}
+    except Exception as e:
+        log.error(f"[list_active_premium_users] Error: {e}")
+        return {'success': False, 'users': [], 'total': 0, 'error': str(e)}
+
+
 def process_refund(
     identifier: str,
     admin_user: dict,

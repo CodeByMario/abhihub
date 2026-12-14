@@ -10,7 +10,7 @@
         })(window, document, "clarity", "script", "yfrzyxgek1");
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=20261124_tokens">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261128_ds2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261213_layout1">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-protection.css') }}?v=20261110_ext_v2">
     <script src="{{ url_for('static', filename='js/premium-brand-animation.js') }}?v=20261211_brand" defer></script>
@@ -189,7 +189,8 @@
                             if (window.history && window.history.replaceState) {
                                 window.history.replaceState(null, document.title, window.location.pathname);
                             }
-                            var nextUrl = '/app-shell';
+                            var isInstalledPwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+                            var nextUrl = isInstalledPwa ? '/app-shell' : '/home';
                             try {
                                 var storedNext = localStorage.getItem('auth_next_url') || sessionStorage.getItem('auth_next_url');
                                 if (storedNext && storedNext.startsWith('/') && !storedNext.startsWith('//') && !storedNext.includes('\\')) {
@@ -258,13 +259,14 @@
                     try { window.parent.postMessage({ type: 'NAVIGATE_START' }, window.location.origin); } catch(e) {}
                 });
             } else {
-                var shellEnabled = {{ 'true' if (config.get('APP_SHELL_ENABLED', True) and session.get('user')) else 'false' }};
+                var isInstalledPwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+                var shellEnabled = isInstalledPwa && {{ 'true' if (config.get('APP_SHELL_ENABLED', True) and session.get('user')) else 'false' }};
                 if (shellEnabled) {
                     var path = window.location.pathname;
                     var skipPatterns = [/^\/app-shell/, /^\/home(\/|$)/, /^\/upload(\/|$)/, /^\/upload-gate(\/|$)/, /^\/login/, /^\/signup/, /^\/logout/, /^\/auth/, /^\/reset-password/, /^\/reset-password-confirm/, /^\/offline/, /^\/api\//, /^\/(about|terms|privacy|contact)?$/, /^\/($|landing(\/|$))/];
                     var shouldSkip = skipPatterns.some(function(re) { return re.test(path); });
                     if (!shouldSkip) {
-                        var tabPatterns = [/^\/dashboard/, /^\/leaderboard/, /^\/rank/, /^\/profile/, /^\/account/, /^\/creator/, /^\/store-room/, /^\/admin/, /^\/settings/, /^\/setting/, /^\/chat/, /^\/pdf-reader/, /^\/preview/, /^\/notifications/];
+                        var tabPatterns = [/^\/dashboard/, /^\/leaderboard/, /^\/rank/, /^\/profile/, /^\/account/, /^\/creator/, /^\/store-room/, /^\/admin/, /^\/settings/, /^\/setting/, /^\/pdf-reader/, /^\/preview/, /^\/notifications/];
                         var isTabOrChild = tabPatterns.some(function(re) { return re.test(path); });
                         if (isTabOrChild) {
                             var currentPath = window.location.pathname + window.location.search + window.location.hash;
@@ -290,13 +292,6 @@
             html.app-shell-embedded body {
                 padding-bottom: 24px !important;
             }
-        }
-        html.app-shell-embedded body > main {
-            padding: 0 !important;
-            margin: 0 !important;
-            max-width: 100% !important;
-            width: 100% !important;
-            display: block !important;
         }
         html.app-shell-embedded body > header,
         html.app-shell-embedded #main-header,
@@ -324,6 +319,9 @@
 
     <script src="{{ url_for('static', filename='js/bridge.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/gesture-controller.js') }}" defer></script>
+    {% if request.path.startswith('/onboarding') or (session.get('user') and not session.get('onboarding_dismissed') and not (profile_data and profile_data.get('college_id'))) %}
+    <script src="{{ url_for('static', filename='js/onboarding-autocomplete.js') }}?v=20261213_setup1" defer></script>
+    {% endif %}
 
     <!-- Central SEO Template -->
     {% include 'includes/seo_head.html' %}
@@ -338,7 +336,7 @@
     {% block page_head %}{% endblock %}
 
     <!-- Unified Minified Pipeline CSS Bundle -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/bundle.min.css') }}?v=20261111">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/bundle.min.css') }}?v=20261213">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/overlay-system.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.min.css') }}">
@@ -355,6 +353,7 @@
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" media="print" onload="this.media='all'">
     <!-- AbhiHub Select Component Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abhihub-select.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/form-controls.css') }}?v=20261213_forms">
 
     <!-- Preconnect for improved performance -->
     <link rel="preconnect" href="https://huggingface.co" crossorigin>
@@ -727,7 +726,7 @@
     {% if request.headers.get('Sec-Fetch-Dest') != 'iframe' %}
     {% include 'includes/_search_drawer.html' ignore missing %}
     {% endif %}
-    <main style="display: block; min-height: 0;">
+    <main id="main">
         {% block content %}
 
 
@@ -746,7 +745,7 @@
     {% endif %}
     {% if not is_auth_or_payment %}
     {% include 'includes/auth_gate_overlay.html' ignore missing %}
-    {% if session.get('user') and not is_auth_or_payment and not (profile_data and profile_data.get('college_id')) %}
+    {% if session.get('user') and not session.get('onboarding_dismissed') and not is_auth_or_payment and not (profile_data and profile_data.get('college_id')) %}
     {% include 'includes/_onboarding_modal.html' ignore missing %}
     {% endif %}
     {% include 'includes/ui_feedback_modal.html' ignore missing %}
@@ -846,7 +845,6 @@
                 const iconMap = {
                     file_view: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
                     new_upload: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>',
-                    chat_message: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
                     achievement: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>',
                     default: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>'
                 };
@@ -2048,6 +2046,11 @@
 
     <!-- Service Worker Registration (skipped when embedded in App Shell) -->
     <script>
+        // Ask the browser to protect this origin's offline app caches from
+        // automatic storage-pressure eviction when it supports persistent storage.
+        if ('storage' in navigator && navigator.storage.persist) {
+            navigator.storage.persist().catch(function() {});
+        }
         if (!document.documentElement.classList.contains('app-shell-embedded') && 'serviceWorker' in navigator && !navigator.serviceWorker.controller) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -2147,9 +2150,6 @@
 
     <!-- IndexedDB Client Store & Delta Sync -->
     <script src="{{ url_for('static', filename='js/idb-sync-store.js') }}" defer></script>
-
-    <!-- Chat UI -->
-    <script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
 
     <!-- Interactive In-App Guide Engine: Disabled -->
 

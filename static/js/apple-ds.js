@@ -29,7 +29,7 @@ window.toggleGlobalNavMenu = function (forceClose) {
   var MENUS = {
     study: {
       cols: [
-        { title: 'Explore Study', primary: true, links: [['Student Home', '/home'], ['Question Papers', '/pyq'], ['Search Library', '#search'], ['Peer Chat', '/chat']] },
+        { title: 'Explore Study', primary: true, links: [['Student Home', '/home'], ['Question Papers', '/pyq'], ['Search Library', '#search']] },
         { title: 'Prepare', links: [['Upload Notes', '/upload'], ['Leaderboard', '/leaderboard'], ['Study Pass', '/home#section-recommended']] },
         { title: 'More', links: [['Help Center', '/help'], ['About AbhiHub', '/about']] }
       ]

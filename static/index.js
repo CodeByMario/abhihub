@@ -1,5 +1,11 @@
 import { supabase } from "./supabase-config.js";
 
+function getPostLoginUrl() {
+    const isInstalledPwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+    return isInstalledPwa ? '/app-shell' : '/home';
+}
+
 /* === Handle OAuth Callback === */
 // This handles the redirect from Google/OAuth providers
 async function handleOAuthCallback() {
@@ -25,7 +31,7 @@ async function handleOAuthCallback() {
             if (response.ok && data.success) {
                 console.log('Login successful, redirecting to app shell');
                 window.location.hash = '';
-                window.location.href = '/app-shell';
+                window.location.href = getPostLoginUrl();
             } else {
                 console.error('Backend login failed:', data.message);
                 alert('Login failed: ' + (data.message || 'Unknown error'));
@@ -232,7 +238,7 @@ function loginUser(user, idToken) {
         credentials: 'same-origin'
     }).then(response => {
         if (response.ok) {
-            window.location.href = '/app-shell';
+            window.location.href = getPostLoginUrl();
         } else {
             console.error('Failed to login');
         }
@@ -251,7 +257,7 @@ function showLoggedOutView() {
 function showLoggedInView(user) {
     console.log("Show logged in view")
     console.log(user.id)
-    window.location.href = '/app-shell';
+    window.location.href = getPostLoginUrl();
 }
 
 

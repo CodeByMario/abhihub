@@ -433,10 +433,31 @@ def service_worker_root():
     """Serve service worker from root with proper headers"""
     from flask import make_response, send_file
     response = make_response(send_file('static/sw.js', mimetype='application/javascript'))
-    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-    response.headers['Pragma'] = 'no-cache'
-    response.headers['Expires'] = '0'
+    # Let browsers retain the worker script validator and send conditional
+    # requests. Unchanged deployments return 304 instead of retransferring it.
+    response.headers['Cache-Control'] = 'no-cache, must-revalidate'
     response.headers['Service-Worker-Allowed'] = '/'
+    return response
+
+
+@seo_bp.route('/app-assets-manifest.json')
+def app_assets_manifest():
+    """List local app CSS/JS for one-time per-release offline precaching."""
+    static_root = current_app.static_folder
+    assets = []
+    for root, dirs, files in os.walk(static_root):
+        dirs[:] = [name for name in dirs if not name.startswith('pdfjs-')]
+        for filename in files:
+            if not filename.lower().endswith(('.css', '.js', '.mjs')):
+                continue
+            full_path = os.path.join(root, filename)
+            relative_path = os.path.relpath(full_path, static_root).replace(os.sep, '/')
+            if relative_path == 'sw.js':
+                continue
+            assets.append('/static/' + relative_path)
+
+    response = make_response(jsonify({'assets': sorted(set(assets))}))
+    response.headers['Cache-Control'] = 'no-store'
     return response
 
 

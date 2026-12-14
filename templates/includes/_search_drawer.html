@@ -110,28 +110,49 @@
     padding: 2px 6px;
   }
 
-  .sd-input-wrap { padding: 12px 16px 8px; }
+  .sd-input-wrap { padding: 14px 16px 10px; }
   .sd-input-box {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     background: var(--sk-fill-tertiary);
     border: 1px solid var(--sk-fill-gray-tertiary-alpha);
     border-radius: var(--sk-button-border-radius);
-    padding: 6px 12px;
-    min-height: 40px;
+    padding: 0 14px;
+    min-height: 48px;
+    transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
   }
-  .sd-input-box:focus-within { border-color: var(--sk-focus-color); box-shadow: var(--sk-pill-focus-ring); }
-  .sd-input-box input {
+  .sd-input-box:focus-within {
+    border-color: var(--sk-focus-color);
+    background: var(--sk-fill);
+    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+  }
+  #abhiSearchDrawer .sd-input-box input {
     flex: 1;
     min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--sk-body-text-color);
+    width: 100%;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    color: var(--sk-body-text-color) !important;
+    box-shadow: none !important;
     font: 400 15px/1.4 var(--sk-font-text);
   }
-  .sd-input-box input::placeholder { color: var(--sk-glyph-gray-secondary); }
+  #abhiSearchDrawer .sd-input-box input:focus,
+  #abhiSearchDrawer .sd-input-box input:focus-visible { outline: 0 !important; box-shadow: none !important; }
+  #abhiSearchDrawer .sd-input-box input::placeholder { color: var(--sk-glyph-gray-secondary); opacity: 1; }
+  #abhiSearchDrawer .sd-input-box input:-webkit-autofill,
+  #abhiSearchDrawer .sd-input-box input:-webkit-autofill:hover,
+  #abhiSearchDrawer .sd-input-box input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--sk-body-text-color);
+    box-shadow: none !important;
+    transition: background-color 9999s ease-out;
+  }
   .sd-clear {
     border: 0;
     background: var(--sk-fill-gray-quaternary);
@@ -328,7 +349,7 @@
       <button type="button" class="sd-chip active" data-type-chip="">All</button>
       <button type="button" class="sd-chip" data-type-chip="PYQ">PYQ</button>
       <button type="button" class="sd-chip" data-type-chip="Notes">Notes</button>
-      <button type="button" class="sd-chip" data-type-chip="Syllabus">Syllabus</button>
+      <button type="button" class="sd-chip" data-type-chip="practical">Practical</button>
     </div>
     <button type="button" id="toggleFilterAccordionBtn" class="sd-filter-toggle" aria-expanded="false">
       <span>Filters</span>
@@ -369,7 +390,7 @@
       </select>
     </div>
     <select id="sdType" style="display: none;" aria-label="Filter resource type">
-      <option value=""></option><option value="PYQ">PYQ</option><option value="Notes">Notes</option><option value="Syllabus">Syllabus</option>
+      <option value=""></option><option value="PYQ">PYQ</option><option value="Notes">Notes</option><option value="practical">Practical</option>
     </select>
     <div style="align-self: end;">
       <button id="sdResetBtn" type="button" class="button button-secondary button-reduced button-block">Reset</button>
@@ -432,6 +453,9 @@
   let _searchOpen = false, _abortCtrl = null, _debounceTimer = null, _lastToggle = 0;
   const PAGE_SIZE = 12;
   const _clientCache = new Map();
+  const _clientCacheAt = new Map();
+  const SEARCH_CACHE_FRESH_MS = 10 * 1000;
+  let _activeSearchKey = null;
   let _results = [], _rendered = 0;
 
   function getRecentIds() {
@@ -586,20 +610,29 @@
 
     if (noResults) noResults.style.display = 'none';
     setTopStatus('');
-    if (_abortCtrl) _abortCtrl.abort();
-    _abortCtrl = new AbortController();
-
     const params = new URLSearchParams();
     const map = { q: () => q, college_id: () => document.getElementById('sdCollege')?.value, branch: () => document.getElementById('sdBranch')?.value, sem: () => document.getElementById('sdSemester')?.value, type: () => document.getElementById('sdType')?.value, year: () => document.getElementById('sdYear')?.value, sort: () => document.getElementById('sdSort')?.value };
     Object.entries(map).forEach(([k, fn]) => { const v = fn(); if (v) params.set(k, v); });
 
     const hasFilters = Boolean(params.get('college_id') || params.get('branch') || params.get('sem') || params.get('type') || params.get('year'));
     if (q && q.length === 1 && !hasFilters) {
+      if (_abortCtrl) _abortCtrl.abort();
+      _abortCtrl = null;
+      _activeSearchKey = null;
       if (loader) loader.style.display = 'none';
+      setTopStatus('');
       return;
     }
 
     const qs = params.toString();
+    // Opening the drawer and then pressing Enter can schedule the same query twice.
+    // Keep the current request alive instead of aborting it and issuing an identical one.
+    if (_activeSearchKey === qs && _abortCtrl) return;
+    if (_abortCtrl) _abortCtrl.abort();
+    const requestController = new AbortController();
+    _abortCtrl = requestController;
+    _activeSearchKey = qs;
+
     const renderData = results => {
       if (loader) loader.style.display = 'none';
       if (countEl) countEl.textContent = `${results.length} result${results.length !== 1 ? 's' : ''}`;
@@ -646,7 +679,6 @@
       cachedResults = _clientCache.get(qs);
     } else if (hit && hit.ts && (nowMs - hit.ts) < CACHE_TTL_MS && hit.data && Array.isArray(hit.data.results)) {
       cachedResults = hit.data.results;
-      _clientCache.set(qs, cachedResults);
     }
 
     if (cachedResults) {
@@ -657,13 +689,25 @@
       setTopStatus('Searching...', { spinning: true });
     }
 
+    // Results are live refreshed after this short window, but reopening the same
+    // search immediately should not make another API request.
+    if (cachedResults && _clientCacheAt.has(qs) && nowMs - _clientCacheAt.get(qs) < SEARCH_CACHE_FRESH_MS) {
+      setTopStatus('');
+      if (_abortCtrl === requestController) {
+        _activeSearchKey = null;
+        _abortCtrl = null;
+      }
+      return;
+    }
+
     try {
-      const res = await fetch(`/api/v2/search?${qs}`, { signal: _abortCtrl.signal });
+      const res = await fetch(`/api/v2/search?${qs}`, { signal: requestController.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const results = data.results || [];
       if (_clientCache.size > 40) _clientCache.clear();
       _clientCache.set(qs, results);
+      _clientCacheAt.set(qs, Date.now());
       if (data && data.success && Array.isArray(data.results)) {
         const srvVer = data.meta && data.meta.catalog_version;
         if (srvVer && store.version && store.version !== srvVer) store.entries = {};
@@ -697,6 +741,10 @@
       } else {
         setTopStatus('Waiting for connection — tap Retry to try again', { retry: true, isError: true });
       }
+    }
+    if (_abortCtrl === requestController) {
+      _activeSearchKey = null;
+      _abortCtrl = null;
     }
   }
 

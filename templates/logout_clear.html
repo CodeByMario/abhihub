@@ -11,7 +11,9 @@
             // 2. Clear all cache databases in CacheStorage
             if (window.caches) {
                 caches.keys().then(function(keys) {
-                    keys.forEach(function(key) {
+                    keys.filter(function(key) {
+                        return key !== "abhihub-pdfjs-permanent-v1";
+                    }).forEach(function(key) {
                         caches.delete(key);
                     });
                 }).catch(function(err) {

@@ -3,19 +3,19 @@
   The server supplies ad_density from the user's remaining file-view credits.
 #}
 {% if ad_density in ('high', 'medium', 'low', 'minimum', 'monthly') %}
-  <aside class="ad-native-shell" aria-label="Advertisement">
-    <div class="ad-native-header">
-      <span class="ad-native-badge">
+  <aside class="ad-responsive-shell" aria-label="Advertisement">
+    <div class="ad-responsive-header">
+      <span class="ad-responsive-badge">
         Sponsored
       </span>
-      <span class="ad-native-sub">Supports free access</span>
+      <span class="ad-responsive-sub">Supports free access</span>
     </div>
-    <div class="ad-native-banner" data-responsive-ad-slot></div>
+    <div class="ad-responsive-banner" data-responsive-ad-slot></div>
   </aside>
 {% endif %}
 
 <style>
-  .ad-native-shell {
+  .ad-responsive-shell {
     width: min(100% - 2rem, 760px);
     max-width: 100%;
     margin: 0.75rem auto;
@@ -30,19 +30,19 @@
     overflow: visible;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  [data-theme="dark"] .ad-native-shell {
+  [data-theme="dark"] .ad-responsive-shell {
     background: rgba(22, 22, 26, 0.82);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   }
-  .ad-native-header {
+  .ad-responsive-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 0.55rem;
   }
-  .ad-native-badge {
+  .ad-responsive-badge {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -56,20 +56,20 @@
     letter-spacing: 0.02em;
     line-height: 1.4;
   }
-  [data-theme="dark"] .ad-native-badge {
+  [data-theme="dark"] .ad-responsive-badge {
     background: rgba(56, 189, 248, 0.12);
     color: #38bdf8;
     border-color: rgba(56, 189, 248, 0.24);
   }
-  .ad-native-sub {
+  .ad-responsive-sub {
     font-size: 11px;
     color: #86868b;
     font-weight: 500;
   }
-  [data-theme="dark"] .ad-native-sub {
+  [data-theme="dark"] .ad-responsive-sub {
     color: #94a3b8;
   }
-  .ad-native-banner {
+  .ad-responsive-banner {
     width: 100%;
     max-width: 100%;
     min-height: 50px;
@@ -79,14 +79,14 @@
     overflow: visible;
     border-radius: 12px;
   }
-  .ad-native-banner iframe {
+  .ad-responsive-banner iframe {
     display: block;
     max-width: 100%;
     border: 0;
     border-radius: 8px;
   }
   @media (max-width: 480px) {
-    .ad-native-shell {
+    .ad-responsive-shell {
       width: calc(100% - 1rem);
       margin: 0.5rem auto;
       padding: 0.5rem;
@@ -98,7 +98,8 @@
     document.querySelectorAll('[data-responsive-ad-slot]:not([data-loaded])').forEach(function (container) {
       container.setAttribute('data-loaded', '1');
       var width = container.clientWidth || window.innerWidth || 375;
-      var spec = width >= 740
+      // Match the actual creative width; wrapper padding is already excluded.
+      var spec = width >= 728
         ? { slot: '728x90', width: 728, height: 90 }
         : width >= 480
           ? { slot: '468x60', width: 468, height: 60 }

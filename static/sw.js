@@ -9,11 +9,15 @@
  * - Background sync
  */
 
-const CACHE_VERSION = 'v2.0.20';
+// Bump when shipping CSS/JS changes so devices install a fresh static cache.
+const CACHE_VERSION = 'v2.0.26';
 const CACHE_NAME = `abhihub-${CACHE_VERSION}`;
 const STATIC_CACHE = `abhihub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `abhihub-dynamic-${CACHE_VERSION}`;
 const IMAGE_CACHE = `abhihub-images-${CACHE_VERSION}`;
+// PDF.js is a public, immutable third-party library bundle. Keep it across app
+// releases, logout, and ordinary cache cleanup; its versioned URL changes on upgrade.
+const PDFJS_CACHE = 'abhihub-pdfjs-permanent-v1';
 const AI_MODEL_CACHE = 'abhihub-ai-models-v1'; // Permanent on-device WebLLM model weights cache
 
 // Private document requests must not be persisted in a shared service-worker
@@ -221,7 +225,7 @@ const PRECACHE_URLS = [
   '/static/widget/data.json',
   // Apple Design System & Core Stylesheets
   '/static/css/tokens.css?v=20261124_tokens',
-  '/static/css/apple-ds.css?v=20261128_ds2',
+  '/static/css/apple-ds.css?v=20261213_layout1',
   '/static/css/apple-card.css',
   '/static/css/tailwind.min.css',
   '/static/css/abhihub-select.css',
@@ -358,31 +362,71 @@ async function limitCacheSize(cacheName, maxItems) {
 
 // ==================== INSTALL EVENT ====================
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
   console.log('[SW] Installing version:', CACHE_VERSION);
 
   event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('[SW] Precaching core assets');
-        // Use addAll with error handling for individual fails
-        return Promise.allSettled(
-          PRECACHE_URLS.map(url =>
-            cache.add(url).catch(err => {
-              console.warn(`[SW] Failed to cache: ${url}`, err);
-            })
-          )
-        );
-      })
-      .then(() => {
-        console.log('[SW] Install complete');
-        return self.skipWaiting();
-      })
-      .catch((error) => {
-        console.error('[SW] Install failed:', error);
-      })
+    (async () => {
+      try {
+        const manifestResponse = await fetch('/app-assets-manifest.json', { cache: 'no-store' });
+        if (!manifestResponse.ok) {
+          throw new Error(`Asset manifest request failed: HTTP ${manifestResponse.status}`);
+        }
+        const manifest = await manifestResponse.json();
+        if (!manifest || !Array.isArray(manifest.assets) || manifest.assets.length === 0) {
+          throw new Error('Asset manifest did not contain the release asset list');
+        }
+        const assets = [...new Set([
+          ...PRECACHE_URLS,
+          ...manifest.assets
+        ])];
+        const cache = await caches.open(STATIC_CACHE);
+        console.log(`[SW] Precaching ${assets.length} app assets`);
+        await precacheUrls(cache, assets);
+        console.log('[SW] Install complete; activating updated worker');
+        await self.skipWaiting();
+      } catch (error) {
+        // Reject install so the browser keeps the current worker and its caches.
+        // A later update check can retry the incomplete release.
+        console.error('[SW] Install failed; retaining current offline version:', error);
+        throw error;
+      }
+    })()
   );
 });
+
+async function precacheUrls(cache, urls) {
+  let next = 0;
+  const worker = async () => {
+    while (next < urls.length) {
+      const url = urls[next++];
+      try {
+        const parsedUrl = new URL(url, self.location.origin);
+        const isStaticCode = parsedUrl.pathname.startsWith('/static/') &&
+          (parsedUrl.pathname.endsWith('.js') || parsedUrl.pathname.endsWith('.mjs') || parsedUrl.pathname.endsWith('.css'));
+        const key = isStaticCode ? staticCodeCacheKey(new Request(parsedUrl.href)) : url;
+        const existing = await cache.match(key);
+        const existingType = existing && (existing.headers.get('Content-Type') || '').toLowerCase();
+        const existingIsValid = existing && existing.ok &&
+          (!isStaticCode || !existingType.includes('text/html'));
+
+        // A release cache is immutable once populated. Reuse its valid files;
+        // a version bump creates a fresh cache, while a missing/corrupt file is
+        // fetched here before the new worker can activate.
+        if (existingIsValid) continue;
+
+        // A new service worker version is the release signal for unversioned
+        // assets. Bypass the browser HTTP cache so each release stores fresh code.
+        const response = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin' }));
+        if (!response.ok) throw new Error(`HTTP ${response.status} while caching ${url}`);
+        await cache.put(key, response);
+      } catch (err) {
+        console.error(`[SW] Required app asset failed to cache: ${url}`, err);
+        throw err;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, urls.length) }, worker));
+}
 
 // ==================== ACTIVATE EVENT ====================
 self.addEventListener('activate', (event) => {
@@ -390,23 +434,57 @@ self.addEventListener('activate', (event) => {
 
   event.waitUntil(
     caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames
-            .filter((name) => {
-              // Delete old caches that don't match current version, preserving AI_MODEL_CACHE and WebLLM caches
-              return name.startsWith('abhihub-') &&
-                name !== STATIC_CACHE &&
-                name !== DYNAMIC_CACHE &&
-                name !== IMAGE_CACHE &&
-                name !== AI_MODEL_CACHE &&
-                !name.startsWith('webllm');
-            })
-            .map((name) => {
-              console.log('[SW] Deleting old cache:', name);
-              return caches.delete(name);
-            })
+      .then(async (cacheNames) => {
+        // Preserve any PDF.js files already cached by the previous service worker.
+        const permanentPdfCache = await caches.open(PDFJS_CACHE);
+        const oldAssetCaches = cacheNames.filter(name =>
+          name.startsWith('abhihub-static-') || name.startsWith('abhihub-dynamic-')
         );
+        for (const name of oldAssetCaches) {
+          const oldCache = await caches.open(name);
+          for (const request of await oldCache.keys()) {
+            const assetUrl = new URL(request.url);
+            if (!assetUrl.pathname.startsWith('/static/pdfjs-')) continue;
+            const key = pdfJsCacheKey(request);
+            if (!(await permanentPdfCache.match(key))) {
+              const response = await oldCache.match(request);
+              if (response) await permanentPdfCache.put(key, response);
+            }
+          }
+        }
+
+        const retainedCaches = new Set([STATIC_CACHE, DYNAMIC_CACHE, IMAGE_CACHE, API_CACHE]);
+        const oldAppCaches = cacheNames.filter(name =>
+          name.startsWith('abhihub-') &&
+          !retainedCaches.has(name) &&
+          name !== PDFJS_CACHE && name !== AI_MODEL_CACHE && !name.startsWith('webllm')
+        );
+
+        // Carry offline pages, images, and runtime assets forward before any old
+        // cache is removed. New release files already in the target cache win.
+        for (const oldName of oldAppCaches) {
+          const targetName = oldName.startsWith('abhihub-static-') ? STATIC_CACHE
+            : oldName.startsWith('abhihub-images-') ? IMAGE_CACHE
+              : oldName.startsWith('abhihub-api-') ? API_CACHE
+                : DYNAMIC_CACHE;
+          const oldCache = await caches.open(oldName);
+          const targetCache = await caches.open(targetName);
+          for (const request of await oldCache.keys()) {
+            const targetKey = targetName === STATIC_CACHE && isStaticCodeRequest(request)
+              ? staticCodeCacheKey(request)
+              : request;
+            if (await targetCache.match(targetKey)) continue;
+            const response = await oldCache.match(request);
+            if (response) await targetCache.put(targetKey, response);
+          }
+        }
+
+        // Delete prior versions only after the new release was fully precached
+        // and its offline data has been copied successfully.
+        return Promise.all(oldAppCaches.map(name => {
+          console.log('[SW] Deleting replaced cache:', name);
+          return caches.delete(name);
+        }));
       })
       .then(() => new Promise((resolve) => {
         // Remove legacy private-file entries now that private bytes are no
@@ -444,7 +522,6 @@ function isAiModelAsset(url) {
     p.includes('ndarray-cache') ||
     p.includes('mlc-chat-config') ||
     p.includes('tokenizer') ||
-    p.startsWith('/static/js/ai/') ||
     host.includes('huggingface.co') ||
     host.includes('mlc.ai') ||
     host.includes('esm.run') ||
@@ -670,6 +747,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Keep Mozilla PDF.js viewer code and its supporting assets in a stable cache
+  // separate from versioned app caches. Viewer query strings contain PDF tokens,
+  // so the HTML is stored under its clean path only.
+  if (url.pathname.startsWith('/static/pdfjs-')) {
+    event.respondWith(handlePermanentPdfJsRequest(request));
+    return;
+  }
+
   // Cacheable API endpoints (profile-status etc.) — stale-while-revalidate
   if (CACHEABLE_API_PATHS.some(p => url.pathname === p)) {
     event.respondWith(handleCacheableApiRequest(request));
@@ -714,7 +799,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // JS and CSS code: Network-First to ensure code updates are instantly reflected
+  // Static code: serve the device copy first. A new CACHE_VERSION causes the
+  // install step to fetch the latest assets and removes the previous release cache.
+  if (url.pathname.startsWith('/static/') && (url.pathname.endsWith('.js') || url.pathname.endsWith('.mjs') || url.pathname.endsWith('.css'))) {
+    event.respondWith(handleStaticCodeRequest(request));
+    return;
+  }
+
+  // Non-static code endpoints retain network-first behavior.
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.mjs') || url.pathname.endsWith('.css')) {
     event.respondWith(handleNetworkFirstRequest(request));
     return;
@@ -732,6 +824,11 @@ async function handleImageRequest(request) {
   if (cachedResponse) {
     return cachedResponse;
   }
+
+  // The install precache stores core app images in STATIC_CACHE.
+  const staticCache = await caches.open(STATIC_CACHE);
+  const precachedImage = await staticCache.match(request, { ignoreSearch: true });
+  if (precachedImage) return precachedImage;
 
   try {
     const networkResponse = await fetch(request);
@@ -1139,8 +1236,62 @@ async function handleCacheableApiRequest(request) {
 }
 
 /**
- * Handle JS and CSS requests with Network-First strategy
+ * Handle static JS and CSS requests with Cache-First strategy
  */
+async function handleStaticCodeRequest(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cacheKey = staticCodeCacheKey(request);
+  const cachedResponse = await cache.match(cacheKey);
+  if (cachedResponse) return cachedResponse;
+
+  try {
+    const refreshRequest = new Request(request, { cache: 'reload' });
+    const networkResponse = await fetch(refreshRequest);
+    if (networkResponse && networkResponse.ok) {
+      await cache.put(cacheKey, networkResponse.clone());
+    }
+    return networkResponse;
+  } catch {
+    return new Response('', { status: 404, statusText: 'Asset unavailable offline' });
+  }
+}
+
+function staticCodeCacheKey(request) {
+  const url = new URL(request.url);
+  url.search = '';
+  return new Request(url.href, { method: 'GET' });
+}
+
+function isStaticCodeRequest(request) {
+  const pathname = new URL(request.url).pathname;
+  return pathname.startsWith('/static/') &&
+    (pathname.endsWith('.js') || pathname.endsWith('.mjs') || pathname.endsWith('.css'));
+}
+
+function pdfJsCacheKey(request) {
+  const url = new URL(request.url);
+  if (url.pathname.endsWith('/web/viewer.html')) url.search = '';
+  return new Request(url.href, { method: 'GET' });
+}
+
+async function handlePermanentPdfJsRequest(request) {
+  const cache = await caches.open(PDFJS_CACHE);
+  const key = pdfJsCacheKey(request);
+  const cachedResponse = await cache.match(key);
+  if (cachedResponse) return cachedResponse;
+
+  try {
+    const response = await fetch(request, { cache: 'reload' });
+    if (response && response.ok) await cache.put(key, response.clone());
+    return response;
+  } catch {
+    return new Response('PDF viewer assets are not available offline yet.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
+}
+
 async function handleNetworkFirstRequest(request) {
   try {
     const networkResponse = await fetch(request);
@@ -1224,7 +1375,8 @@ self.addEventListener('message', (event) => {
 
       case 'CLEAR_CACHE':
         caches.keys().then(names => {
-          names.forEach(name => caches.delete(name));
+          names.filter(name => name !== PDFJS_CACHE && name !== AI_MODEL_CACHE)
+            .forEach(name => caches.delete(name));
         });
         break;
 
@@ -1340,7 +1492,8 @@ self.addEventListener('message', (event) => {
       case 'CLEAR_CACHE':
         // Clear all caches and trigger update
         caches.keys().then(names => {
-          names.forEach(name => caches.delete(name));
+          names.filter(name => name !== PDFJS_CACHE && name !== AI_MODEL_CACHE)
+            .forEach(name => caches.delete(name));
         });
         // Claim clients to force refresh
         self.clients.claim();
@@ -1462,7 +1615,7 @@ self.addEventListener('notificationclick', (event) => {
   let rawUrl = notifData.url ? notifData.url : '/dashboard';
   let urlToOpen = '/dashboard';
   if (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//') && !rawUrl.includes('\\')) {
-    const ALLOWED = ['/dashboard', '/profile', '/resource', '/chat', '/settings', '/notifications', '/pyqs', '/notes', '/college'];
+    const ALLOWED = ['/dashboard', '/profile', '/resource', '/settings', '/notifications', '/pyqs', '/notes', '/college'];
     if (ALLOWED.some(prefix => rawUrl === prefix || rawUrl.startsWith(prefix + '/') || rawUrl.startsWith(prefix + '?') || rawUrl.startsWith(prefix + '#'))) {
       urlToOpen = rawUrl;
     }

@@ -382,7 +382,8 @@ def creator_hub():
         total_withdrawn=total_withdrawn,
         destination_display=destination_display,
         next_payout_date=next_payout_date,
-        kyc=kyc
+        kyc=kyc,
+        disable_ads=True
     )
 
 

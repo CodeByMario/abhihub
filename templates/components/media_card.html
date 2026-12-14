@@ -1,6 +1,6 @@
 {# Reusable Apple File Showcase Card Macro (PYQ, Notes, Practical, Syllabus) #}
 {% from "components/premium_identity_badge.html" import premium_identity_badge %}
-{% macro render_apple_card(file, college_abbr='GHRCE', subject_detail=false) %}
+{% macro render_apple_card(file, college_abbr='GHRCE', subject_detail=false, premium_cta=false, viewer_is_premium=false) %}
   {% set orig_title = file.get('raw_title') or file.get('title') or file.get('file_name') or file.get('file-name') or 'Document' %}
   {% set file_title = file.get('title') or file.get('file_name') or file.get('file-name') or 'Document' %}
   {% set raw_cat = (file.get('document_category') or file.get('type') or file.get('category') or '')|lower %}
@@ -62,6 +62,7 @@
     {% set c_slug = (coll_s ~ '-' ~ dept_s ~ '-' ~ subj_s ~ '-' ~ title_s ~ '-' ~ doc_id)|lower %}
   {% endif %}
   {% set furl = ('/resources/' ~ (c_slug if c_slug else doc_id)) if (c_slug or doc_id) else (file.get('file_url') or '#') %}
+  {% set card_href = ('/payment?amount=' ~ price_val ~ '&purpose=Document-' ~ doc_id) if (premium_cta and not viewer_is_premium and is_paid and doc_id) else furl %}
 
   {% set raw_sz = file.get('file_size') or file.get('size') or 1500000 %}
   {% set fsize = raw_sz|float if (raw_sz|float > 0) else 1500000 %}
@@ -109,8 +110,8 @@
   {% endif %}
   {% set sub_label = ns.sub %}
 
-  <a href="{{ furl }}"
-     class="arch-apple-card note-card {% if premium_included %}premium-included-card {% endif %}{% if subject_detail %}subject-detail-card {% endif %}{% if is_pyq %}type-pyq{% elif is_practical %}type-practical{% elif is_syllabus %}type-syllabus{% else %}type-notes{% endif %}"
+  <a href="{{ card_href }}"
+     class="arch-apple-card note-card {% if premium_included and (not premium_cta or viewer_is_premium) %}premium-included-card {% endif %}{% if subject_detail %}subject-detail-card {% endif %}{% if is_pyq %}type-pyq{% elif is_practical %}type-practical{% elif is_syllabus %}type-syllabus{% else %}type-notes{% endif %}"
      data-title="{{ (card_heading ~ ' ' ~ subj_code)|lower }}"
      data-subject="{{ card_heading }}"
      data-category="{{ cat }}">
@@ -149,11 +150,11 @@
     <div class="arch-card-footer">
       <div style="min-width:0;">
         <div class="arch-card-price">
-          {% if premium_included %}Included with Premium{% elif is_paid %}₹{{ price_val|int if price_val == price_val|int else price_val }}{% else %}{{ cr }} Credit{{ 's' if cr > 1 else '' }}{% endif %}
+          {% if premium_cta and viewer_is_premium %}Included with Premium{% elif premium_cta and is_paid %}₹{{ price_val|int if price_val == price_val|int else price_val }}{% elif premium_included %}Included with Premium{% elif is_paid %}₹{{ price_val|int if price_val == price_val|int else price_val }}{% else %}{{ cr }} Credit{{ 's' if cr > 1 else '' }}{% endif %}
         </div>
         <div class="arch-card-submeta">{{ uploader_name }} {{ premium_identity_badge(uploader_is_premium, true) }} · {{ file.get('view_count', 0) }} views</div>
       </div>
-      <span class="button button-reduced">{{ 'Read' if premium_included else ('Unlock' if is_paid else 'View') }}</span>
+      <span class="button button-reduced">{% if premium_cta %}{{ 'View file' if viewer_is_premium else 'Buy' }}{% else %}{{ 'Read' if premium_included else ('Unlock' if is_paid else 'View') }}{% endif %}</span>
     </div>
   </a>
 {% endmacro %}

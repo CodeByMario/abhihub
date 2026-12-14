@@ -96,38 +96,34 @@
   }
   .home-premium-section {
     margin: 20px 0;
-    padding: 26px;
-    border: 1px solid rgba(196, 160, 87, 0.34);
-    border-radius: 24px;
-    background:
-      radial-gradient(ellipse at 92% 0%, rgba(119, 88, 183, 0.18), transparent 42%),
-      linear-gradient(135deg, rgba(250, 247, 239, 0.96), rgba(246, 244, 252, 0.96));
-    box-shadow: 0 18px 48px rgba(62, 48, 96, 0.09);
+    padding: 22px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: 18px;
+    background: var(--sk-fill-tertiary);
   }
-  .home-premium-section .home-sec-head { margin-bottom: 24px; }
-  .home-premium-section .premium-picks-group + .premium-picks-group { margin-top: 28px; }
+  .home-premium-section .home-sec-head { align-items: center; margin-bottom: 18px; }
+  .home-premium-section .premium-picks-group + .premium-picks-group { margin-top: 20px; }
   .premium-picks-heading {
-    margin: 0 0 4px;
-    color: #38285c;
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
-  .premium-picks-note {
-    margin: 0 0 14px;
+    margin: 0 0 10px;
     color: var(--sk-glyph-gray-secondary);
-    font-size: 0.88rem;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .home-premium-section .apple-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 320px));
+    gap: 12px;
   }
   .home-premium-section .premium-included-card {
-    border-color: rgba(165, 126, 48, 0.32);
-    box-shadow: 0 10px 24px rgba(89, 67, 33, 0.08);
+    border-color: var(--sk-fill-gray-tertiary-alpha);
+    box-shadow: var(--sk-tile-box-shadow);
   }
   .premium-empty-state {
-    padding: 22px;
-    border: 1px dashed rgba(125, 102, 161, 0.32);
-    border-radius: 16px;
-    color: #625779;
-    background: rgba(255, 255, 255, 0.62);
-    text-align: center;
+    padding: 14px 16px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: 12px;
+    color: var(--sk-glyph-gray-secondary);
+    background: var(--sk-fill);
+    font-size: 14px;
   }
 
   @media (max-width: 1068px) {
@@ -140,14 +136,14 @@
     .apple-cards-grid { grid-template-columns: 1fr; }
     .home-sec { padding: 24px 0; }
     .home-body { padding-top: 20px; padding-bottom: 48px; }
-    .home-premium-section { padding: 18px; border-radius: 18px; }
+    .home-premium-section { padding: 16px; border-radius: 16px; }
+    .home-premium-section .apple-cards-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 {% from 'components/media_card.html' import render_apple_card %}
-{% from 'components/premium_identity_badge.html' import premium_identity_badge %}
 
 <div class="sk-page">
   <!-- 1. Focused Hero: Sell Existing Notes + Browse Paid Study Packs -->
@@ -206,29 +202,25 @@
       </div>
     </section>
 
-    {% if is_premium %}
     <section class="home-sec home-premium-section" id="section-premium-library">
       <div class="home-sec-head">
         <div>
-          <div style="margin-bottom:8px;">{{ premium_identity_badge(true) }}</div>
-          <h2 class="typography-promo-headline" style="margin:0;">Your Premium Library</h2>
+          <h2 class="typography-promo-headline" style="margin:0;">Premium Files</h2>
           <p class="typography-body-reduced" style="margin-top:5px;">
-            {% if user_data.get('branch_name') %}
-              Selected for {{ user_data.get('branch_name') }}{% if user_data.get('college_abbreviation') %} at {{ user_data.get('college_abbreviation') }}{% endif %}, plus what’s trending across AbhiHub.
-            {% else %}
-              Handpicked for your profile, plus what’s trending across AbhiHub.
-            {% endif %}
+            {% if is_premium %}Included with your Premium plan.{% else %}Included with Premium, or buy files individually.{% endif %}
           </p>
         </div>
+        {% if not is_premium %}
+          <a class="button button-secondary button-reduced" href="/premium-offer">View Premium plans</a>
+        {% endif %}
       </div>
 
       {% if premium_relevant_files %}
       <div class="premium-picks-group">
-        <h3 class="premium-picks-heading">Picked for you</h3>
-        <p class="premium-picks-note">Relevant to your college, department, and study recommendations.</p>
+        <h3 class="premium-picks-heading">Recommended</h3>
         <div class="apple-cards-grid">
           {% for file in premium_relevant_files %}
-            {{ render_apple_card(file, default_college_abbr) }}
+            {{ render_apple_card(file, default_college_abbr, premium_cta=true, viewer_is_premium=is_premium) }}
           {% endfor %}
         </div>
       </div>
@@ -236,11 +228,10 @@
 
       {% if premium_trending_files %}
       <div class="premium-picks-group">
-        <h3 class="premium-picks-heading">Trending with Premium members</h3>
-        <p class="premium-picks-note">Popular paid resources included with your active plan.</p>
+        <h3 class="premium-picks-heading">Popular</h3>
         <div class="apple-cards-grid">
           {% for file in premium_trending_files %}
-            {{ render_apple_card(file, default_college_abbr) }}
+            {{ render_apple_card(file, default_college_abbr, premium_cta=true, viewer_is_premium=is_premium) }}
           {% endfor %}
         </div>
       </div>
@@ -248,11 +239,10 @@
 
       {% if not premium_relevant_files and not premium_trending_files %}
       <div class="premium-empty-state">
-        Your Premium Library is being curated. Included resources will appear here as they’re added.
+        Premium files will appear here as they become available.
       </div>
       {% endif %}
     </section>
-    {% endif %}
 
     {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
       {% include 'ads/compact_banner.html' %}

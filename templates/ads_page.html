@@ -1,0 +1,104 @@
+{% extends 'p_struct.html' %}
+
+{% block content %}
+<style>
+  .ads-showcase { max-width: 1100px; margin: 2rem auto 5rem; padding: 0 1rem; color: var(--text-primary, #172033); }
+  .ads-hero { padding: clamp(1.5rem, 5vw, 3.5rem); border-radius: 24px; background: linear-gradient(135deg, #eff6ff, #f5f3ff); border: 1px solid #dbeafe; }
+  .ads-hero h1 { margin: .35rem 0 .75rem; font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -.04em; }
+  .ads-hero p { max-width: 680px; color: #475569; line-height: 1.65; }
+  .ads-kicker, .ads-label { color: #2563eb; font-size: .75rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+  .ads-section { margin: 2.5rem 0; }
+  .ads-section h2 { font-size: 1.5rem; margin-bottom: .35rem; }
+  .ads-note { color: #64748b; font-size: .92rem; }
+  .ads-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; margin-top: 1rem; }
+  .ads-card { min-width: 0; padding: 1rem; border: 1px solid rgba(100,116,139,.22); border-radius: 16px; background: var(--surface-primary, #fff); box-shadow: 0 8px 24px rgba(15,23,42,.04); }
+  .ads-card h3 { margin: .35rem 0 .25rem; font-size: 1rem; }
+  .ads-card p { color: #64748b; font-size: .86rem; margin: 0 0 .75rem; }
+  .ads-slot { min-height: 70px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: rgba(148,163,184,.08); }
+  .ads-slot iframe { display: block; max-width: 100%; border: 0; }
+  .ads-slot--tower { min-height: 300px; }
+  .ads-slot--skyscraper { min-height: 600px; }
+  .ads-action { display: inline-flex; padding: .65rem .9rem; border-radius: 10px; background: #2563eb; color: #fff !important; font-weight: 650; text-decoration: none; border: 0; cursor: pointer; }
+  .ads-native-slot { min-height: 120px; }
+  .ads-disclosure { margin-top: 2rem; padding: 1rem; border-radius: 12px; background: #f8fafc; color: #475569; font-size: .88rem; }
+  @media (max-width: 600px) { .ads-showcase { margin-top: 1rem; } }
+</style>
+
+<main class="ads-showcase">
+  <header class="ads-hero">
+    <span class="ads-kicker">AbhiHub advertising</span>
+    <h1>Ad formats</h1>
+    <p>This page previews the advertising formats configured for AbhiHub. Banner previews load in an isolated frame; optional formats load only when you choose them.</p>
+  </header>
+
+  <section class="ads-section" aria-labelledby="banner-formats">
+    <h2 id="banner-formats">Display banners</h2>
+    <p class="ads-note">Responsive and fixed-size banner placements used across the site.</p>
+    <div class="ads-grid">
+      {% for slot, title, description, height in [
+        ('728x90', 'Leaderboard · 728 × 90', 'Wide desktop banner.', 90),
+        ('468x60', 'Full banner · 468 × 60', 'Compact horizontal banner.', 60),
+        ('320x50', 'Mobile banner · 320 × 50', 'Small-screen horizontal banner.', 50),
+        ('300x250', 'Medium rectangle · 300 × 250', 'Rectangle placement for content columns.', 250),
+        ('160x300', 'Half-page · 160 × 300', 'Narrow vertical placement.', 300),
+        ('160x600', 'Wide skyscraper · 160 × 600', 'Tall vertical placement.', 600)
+      ] %}
+      <article class="ads-card">
+        <span class="ads-label">Display</span><h3>{{ title }}</h3><p>{{ description }}</p>
+        <div class="ads-slot {% if slot == '160x300' %}ads-slot--tower{% elif slot == '160x600' %}ads-slot--skyscraper{% endif %}">
+          <iframe src="/ad-frame.html?slot={{ slot }}" title="Advertisement preview: {{ title }}" width="{{ slot.split('x')[0] }}" height="{{ height }}" loading="lazy" scrolling="no" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ads-section" aria-labelledby="native-format">
+    <h2 id="native-format">Native banner</h2>
+    <p class="ads-note">A content-style unit provided by the ad network.</p>
+    <article class="ads-card"><span class="ads-label">Native</span><h3>Recommended content unit</h3>
+      <div class="ads-slot ads-native-slot" id="nativeAdSlot" aria-label="Native advertisement preview"></div>
+      <button class="ads-action" type="button" data-load-ad="native">Load native ad</button>
+    </article>
+  </section>
+
+  <section class="ads-section" aria-labelledby="engagement-formats">
+    <h2 id="engagement-formats">Engagement formats</h2>
+    <p class="ads-note">These formats can open a destination or a new window. They are activated only after a button click.</p>
+    <div class="ads-grid">
+      <article class="ads-card"><span class="ads-label">Smart link</span><h3>Direct link</h3><p>Opens the configured smart-link destination.</p><a class="ads-action" href="https://araplhn.org/4/6fb79dd9f780432692f5cdf35bfb4dcf" target="_blank" rel="nofollow sponsored noopener">Open smart link</a></article>
+      <article class="ads-card"><span class="ads-label">Pop-under</span><h3>Pop-under placement</h3><p>Loads the network pop-under script after an explicit click.</p><button class="ads-action" type="button" data-load-ad="popunder">Load pop-under</button></article>
+      <article class="ads-card"><span class="ads-label">Social bar</span><h3>Social bar placement</h3><p>Loads the network social bar script for this preview.</p><button class="ads-action" type="button" data-load-ad="socialbar">Load social bar</button></article>
+    </div>
+  </section>
+
+  <p class="ads-disclosure">Advertisements are supplied by third-party networks. Network content may be unavailable when an ad blocker is enabled or when no campaign is eligible.</p>
+</main>
+
+<script>
+  (function () {
+    var loaded = {};
+    var scripts = {
+      native: { src: 'https://bauval.org/21/5491b644188aaa93b979ae86d0742d00', target: 'nativeAdSlot', container: '<div id="container-5491b644188aaa93b979ae86d0742d00"></div>' },
+      popunder: { src: 'https://abscloud.org/1/442567bc75eda61e014549835780ee0a' },
+      socialbar: { src: 'https://bauval.org/14/d343fa63fbc906d4cdbfde7220cba00f' }
+    };
+    document.querySelectorAll('[data-load-ad]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var type = button.getAttribute('data-load-ad');
+        var config = scripts[type];
+        if (!config || loaded[type]) return;
+        loaded[type] = true;
+        if (config.container) document.getElementById(config.target).insertAdjacentHTML('beforeend', config.container);
+        var script = document.createElement('script');
+        script.async = true;
+        script.dataset.cfasync = 'false';
+        script.src = config.src;
+        document.body.appendChild(script);
+        button.disabled = true;
+        button.textContent = 'Loaded';
+      });
+    });
+  })();
+</script>
+{% endblock %}

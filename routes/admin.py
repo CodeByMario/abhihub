@@ -777,6 +777,16 @@ def admin_get_orders_list():
     return jsonify(res)
 
 
+@admin_bp.route('/api/admin/premium/active', methods=['GET'])
+@auth_required
+@admin_required
+def admin_active_premium_users():
+    """Active premium users with plan start and end dates."""
+    from services.admin_payment_service import list_active_premium_users
+    limit = min(max(1, request.args.get('limit', 50, type=int)), 200)
+    return jsonify(list_active_premium_users(limit=limit))
+
+
 @admin_bp.route('/api/admin/payments/<order_id>/refund', methods=['POST'])
 @admin_bp.route('/api/admin/payments/refund', methods=['POST'])
 @auth_required

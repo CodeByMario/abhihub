@@ -80,10 +80,13 @@ docs/
 .agent/
 .agents/
 .ai/
+.github
+.pytest_cache
 Microsoft/
 abhihub-educator-preview/
 abhihub-educator-preview.html
-
+trash/
+migrations/
 # Generated exports and database files
 exports/
 *.csv

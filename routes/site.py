@@ -105,6 +105,12 @@ def open_source():
     return render_template('open_source.html')
 
 
+@site_bp.route('/ads')
+def ads_showcase():
+    """Show the advertising formats configured for the site."""
+    return render_template('ads_page.html', disable_ads=True)
+
+
 @site_bp.route('/features-tour')
 @sitemap_page(priority="0.85")
 def features_tour():

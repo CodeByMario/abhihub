@@ -12,7 +12,7 @@ from methods.supabase_helper import (
     get_student_profile, get_all_colleges, get_all_branches,
     create_or_update_student_profile, get_user_file_history,
     get_reputation_stats, get_user_notifications, get_peer_recommended_files,
-    get_dashboard_summary_data, init_supabase, init_supabase_admin, validate_uuid
+    get_dashboard_summary_data, get_onboarding_status, init_supabase, init_supabase_admin, validate_uuid
 )
 
 app_pages_bp = Blueprint('app_pages', __name__)
@@ -193,8 +193,16 @@ def home():
             college_name = profile_data.get('college_name') or ''
 
             needs_onboarding = bool(not profile_data or not profile_data.get('college_id'))
-            if needs_onboarding and not request.args.get('skip_onboarding') and not request.args.get('welcome'):
-                return redirect(url_for('app_pages.onboarding'))
+            if needs_onboarding:
+                onboarding_dismissed = bool(session.get('onboarding_dismissed'))
+                if not onboarding_dismissed:
+                    onboarding_status = get_onboarding_status(user_id)
+                    status_data = onboarding_status.get('data') or {}
+                    onboarding_dismissed = bool(onboarding_status.get('success') and status_data.get('welcome_seen'))
+                    if onboarding_dismissed:
+                        session['onboarding_dismissed'] = True
+                if not onboarding_dismissed and not request.args.get('skip_onboarding') and not request.args.get('welcome'):
+                    return redirect(url_for('app_pages.onboarding'))
 
             rank_c_key = f"home:user_rank:{user_id}"
             cached_rank, _ = cache.l1.get(rank_c_key) if cache else (None, False)
@@ -503,24 +511,27 @@ def home():
 
     premium_relevant_files = []
     premium_trending_files = []
-    if is_premium:
-        try:
-            from services.recommendation_service import get_premium_home_recommendations
-            recommendation_profile = dict(profile_data or {})
-            recommendation_profile.setdefault('college_id', user_data.get('college_id'))
-            recommendation_profile.setdefault('department_id', user_data.get('branch_id'))
-            premium_recommendations = get_premium_home_recommendations(
-                profile=recommendation_profile,
-                recommended_files=recommended_files,
-                limit=6,
-            )
-            premium_relevant_files = premium_recommendations.get('relevant_files', [])
-            premium_trending_files = premium_recommendations.get('trending_files', [])
-        except Exception as e:
-            logging.warning(
-                "[Dashboard] Premium recommendations unavailable (%s)",
-                type(e).__name__,
-            )
+    try:
+        from services.recommendation_service import get_premium_home_recommendations
+        recommendation_profile = dict(profile_data or {})
+        recommendation_profile.setdefault('college_id', user_data.get('college_id'))
+        recommendation_profile.setdefault('department_id', user_data.get('branch_id'))
+        premium_recommendations = get_premium_home_recommendations(
+            profile=recommendation_profile,
+            recommended_files=recommended_files,
+            limit=6,
+        )
+        premium_relevant_files = premium_recommendations.get('relevant_files', [])
+        premium_trending_files = premium_recommendations.get('trending_files', [])
+        # The query returns files included with Premium; expose the benefit only
+        # to Premium viewers so free users see the purchase price and CTA.
+        for premium_file in premium_relevant_files + premium_trending_files:
+            premium_file['premium_included_for_viewer'] = is_premium
+    except Exception as e:
+        logging.warning(
+            "[Dashboard] Premium recommendations unavailable (%s)",
+            type(e).__name__,
+        )
 
     user_data['is_premium'] = is_premium
 
@@ -1071,6 +1082,7 @@ def app_shell():
     blocked_prefixes = (
         '/app-shell', '/login', '/signup', '/logout', '/auth',
         '/reset-password', '/reset-password-confirm', '/google/callback',
+        '/chat',
         '/offline', '/api'
     )
     if path_only in blocked_prefixes or any(path_only.startswith(p + '/') for p in blocked_prefixes):
@@ -1248,29 +1260,25 @@ def api_request_notes():
             notification_type='study_request',
             title=f"Study Request: {subject}",
             message=notif_msg,
-            url=f"/chat/{user_id}"
+            url="/notifications"
         )
     except Exception as e:
         logging.warning(f"[api_request_notes] Notification log error: {e}")
 
-    chat_url = url_for('app_pages.chat_with_peer', peer_id=target_id)
     return jsonify({
         'success': True,
-        'message': 'Study request sent successfully!',
-        'chat_url': f"{chat_url}?msg=Hi!%20Could%20you%20please%20share%20notes%20for%20{quote_plus(subject)}%3F"
+        'message': 'Study request sent successfully. The recipient will see it in notifications.'
     })
 
 
 @app_pages_bp.route('/chat')
-@auth_required
 def chat_page():
-    return render_template('chat.html')
+    return redirect(url_for('app_pages.home'))
 
 
 @app_pages_bp.route('/chat/<peer_id>')
-@auth_required
 def chat_with_peer(peer_id):
-    return render_template('chat.html', preload_peer=peer_id)
+    return redirect(url_for('app_pages.home'))
 
 
 @app_pages_bp.route('/upload-gate')
