@@ -1,0 +1,77 @@
+{% set seo_title = "Creator Growth Tips | AbhiHub" %}
+{% extends 'p_struct.html' %}
+
+{% block page_styles %}
+<style>
+  .tips-wrap { max-width: 980px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 28px; }
+  .tips-hero { background: var(--sk-fill); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 26px; padding: 34px; box-shadow: var(--sk-tile-box-shadow); }
+  .tips-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0071e3; }
+  .tips-title { margin: 6px 0 8px; font-size: clamp(28px, 4vw, 42px); font-weight: 700; letter-spacing: -0.03em; color: var(--sk-headline-text-color); line-height: 1.1; }
+  .tips-sub { margin: 0; font-size: 16px; color: var(--sk-glyph-gray-secondary); max-width: 620px; line-height: 1.5; }
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .tip-card { background: var(--sk-fill); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 20px; padding: 22px; box-shadow: var(--sk-tile-box-shadow); display: flex; flex-direction: column; gap: 10px; }
+  .tip-num { width: 32px; height: 32px; border-radius: 10px; background: #e8f1fc; color: #0066cc; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .tip-card h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--sk-headline-text-color); }
+  .tip-card p { margin: 0; font-size: 14px; color: var(--sk-glyph-gray-secondary); line-height: 1.5; }
+  .tips-copy-box { background: var(--sk-fill-tertiary); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .tips-caption { background: var(--sk-fill); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; color: var(--sk-headline-text-color); line-height: 1.5; }
+  @media (max-width: 600px) { .tips-hero { padding: 22px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tips-wrap">
+  <section class="tips-hero">
+    <div class="tips-eyebrow">Creator Playbook</div>
+    <h1 class="tips-title">Boost reach &amp; maximize your note sales</h1>
+    <p class="tips-sub">Build awareness across your campus so every student preparing for exams discovers and buys your study materials.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+      <a href="/upload" class="button button-elevated" style="border-radius:999px;">Upload New Material ›</a>
+      <a href="/upload#my-uploads" class="button button-secondary button-elevated" style="border-radius:999px;">Back to My Uploads</a>
+    </div>
+  </section>
+
+  <section class="tips-grid">
+    <div class="tip-card">
+      <div class="tip-num">1</div>
+      <h3>Post an Instagram Story &amp; Tag @_abhihub_</h3>
+      <p>Record a quick 10-second flip-through of your notes or solved PYQs, add your AbhiHub link sticker, and tag <strong>@_abhihub_</strong>. We reshare top student notes to amplify your reach.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-num">2</div>
+      <h3>Share in Batch Groups Before Exams</h3>
+      <p>Drop your link in WhatsApp &amp; Telegram branch groups 2–3 days before CAE or End-Sem exams. Pair it with a <strong>Classmate Coupon (50% Off)</strong> to drive instant unlocks.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-num">3</div>
+      <h3>Use Exact Subject Name &amp; Code</h3>
+      <p>Setting the exact subject name and code lets <strong>Exam Radar</strong> and <strong>Study Kit</strong> automatically recommend your file to students in your branch.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-num">4</div>
+      <h3>Bundle Full Units &amp; Solved PYQs</h3>
+      <p>Complete unit notes and solved question papers get 3× higher views and purchases than single-topic uploads.</p>
+    </div>
+  </section>
+
+  <section class="tips-copy-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:15px; color:var(--sk-headline-text-color);">Ready-to-Share Story / Group Caption</strong>
+      <button type="button" class="button button-reduced" style="border-radius:999px;" onclick="copyCreatorCaption(this)">Copy Caption</button>
+    </div>
+    <div class="tips-caption" id="creatorShareCaption">Uploaded my complete unit-wise notes &amp; solved PYQs on AbhiHub! Grab them before exams using my link — tag @_abhihub_ if it helps!</div>
+  </section>
+</div>
+
+<script>
+  function copyCreatorCaption(btn) {
+    const txt = document.getElementById('creatorShareCaption')?.textContent || '';
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(txt).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Caption'; }, 1800);
+      });
+    }
+  }
+</script>
+{% endblock %}

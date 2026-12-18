@@ -2,525 +2,433 @@
 
 {% block page_styles %}
 <style>
-  .free-premium-page {
-    min-height: 68vh;
-    padding: clamp(2.5rem, 7vw, 5.5rem) 1rem;
-    background:
-      radial-gradient(ellipse at 50% 0, rgba(37, 99, 235, 0.14), transparent 44%),
-      linear-gradient(180deg, #f3f7ff, #f8fafc 58%);
+  .po-page {
+    --po-bg: #F5F5F7;
+    --po-surface: #FFFFFF;
+    --po-text: #1D1D1F;
+    --po-muted: #6E6E73;
+    --po-line: #D2D2D7;
+    --po-fill: #E8E8ED;
+    --po-link: #0066CC;
+    --po-btn: #0071E3;
+    --po-tile: #1D1D1F;
+    --po-dis-text: #636366;
+    --po-ok: #1E7B34;
+    --po-on-ok: #FFFFFF;
+    background: var(--po-bg);
+    color: var(--po-text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 75vh;
   }
-  .free-premium-shell {
-    width: min(100%, 880px);
+  [data-theme="dark"] .po-page {
+    --po-bg: #000000;
+    --po-surface: #1C1C1E;
+    --po-text: #F5F5F7;
+    --po-muted: #A1A1A6;
+    --po-line: #38383A;
+    --po-fill: #2C2C2E;
+    --po-link: #2997FF;
+    --po-tile: #0A0A0B;
+    --po-dis-text: #A1A1A6;
+    --po-ok: #30D158;
+    --po-on-ok: #000000;
+  }
+  .po-page a { color: var(--po-link); text-decoration: none; }
+  .po-page a:hover { text-decoration: underline; }
+  .po-page summary { list-style: none; cursor: pointer; }
+  .po-page summary::-webkit-details-marker { display: none; }
+  .po-page details[open] .po-chev { transform: rotate(180deg); }
+  .po-chev { transition: transform .2s ease; }
+
+  .po-alert {
+    max-width: 720px;
     margin: 0 auto;
-  }
-  .free-premium-card {
-    overflow: hidden;
-    border: 1px solid rgba(37, 99, 235, 0.16);
-    border-radius: 30px;
-    background: var(--surface-primary, #fff);
-    box-shadow: 0 28px 80px rgba(23, 45, 93, 0.16);
-  }
-  .free-premium-hero {
-    position: relative;
-    overflow: hidden;
-    padding: clamp(2rem, 6vw, 4.25rem);
-    background:
-      radial-gradient(circle at 90% 15%, rgba(251, 191, 36, 0.2), transparent 26%),
-      linear-gradient(135deg, #101c3d 0%, #183c78 58%, #155a9b 100%);
-    color: #fff;
-  }
-  .free-premium-hero::after {
-    position: absolute;
-    right: -5rem;
-    bottom: -9rem;
-    width: 23rem;
-    height: 23rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 50%;
-    content: "";
-    pointer-events: none;
-  }
-  .free-premium-brandbar {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    margin-bottom: clamp(2rem, 6vw, 3.25rem);
-  }
-  .free-premium-brand-logo {
-    display: grid;
-    width: 66px;
-    height: 66px;
-    flex: 0 0 auto;
-    place-items: center;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    border-radius: 20px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(4, 17, 44, 0.24);
-  }
-  .free-premium-brand-logo img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-  .free-premium-brand-name {
-    display: block;
-    color: #fff;
-    font-size: 1.18rem;
-    font-weight: 850;
-    letter-spacing: -0.035em;
-  }
-  .free-premium-brand-caption {
-    display: block;
-    margin-top: 0.12rem;
-    color: rgba(235, 243, 255, 0.74);
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-  }
-  .free-premium-kicker {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.8rem;
-    border: 1px solid rgba(253, 224, 135, 0.36);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #ffe6a3;
-    font-size: 0.76rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .free-premium-hero h1 {
-    position: relative;
-    z-index: 1;
-    max-width: 620px;
-    margin: 1.15rem 0 0.8rem;
-    color: #fff;
-    font-size: clamp(2.1rem, 6vw, 3.55rem);
-    font-weight: 850;
-    letter-spacing: -0.055em;
-    line-height: 1.02;
-  }
-  .free-premium-intro {
-    position: relative;
-    z-index: 1;
-    max-width: 590px;
-    color: rgba(239, 246, 255, 0.84);
-    font-size: 1.05rem;
-    line-height: 1.7;
-    white-space: pre-line;
-  }
-  .free-premium-duration {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    margin-top: 1.55rem;
-    color: #fff;
-  }
-  .free-premium-duration strong {
-    color: #ffd66b;
-    font-size: clamp(2.4rem, 8vw, 4rem);
-    letter-spacing: -0.06em;
-    line-height: 1;
-  }
-  .free-premium-duration span {
-    font-weight: 700;
-  }
-  .free-premium-availability {
-    position: relative;
-    z-index: 1;
-    width: min(100%, 470px);
-    margin-top: 1.8rem;
-    padding: 1rem 1.1rem;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 18px;
-    background: rgba(8, 20, 48, 0.34);
-    backdrop-filter: blur(10px);
-  }
-  .free-premium-availability-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    color: rgba(239, 246, 255, 0.83);
-    font-size: 0.8rem;
-  }
-  .free-premium-availability-top strong {
-    color: #ffe08a;
-    font-size: 1.35rem;
-    font-weight: 850;
-    letter-spacing: -0.03em;
-  }
-  .free-premium-progress {
-    display: grid;
-    grid-template-columns: repeat(20, minmax(0, 1fr));
-    gap: 4px;
-    margin-top: 0.8rem;
-  }
-  .free-premium-progress span {
-    height: 7px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.23);
-  }
-  .free-premium-progress span.is-claimed {
-    background: linear-gradient(90deg, #ffd66b, #ffb938);
-    box-shadow: 0 0 10px rgba(255, 200, 80, 0.22);
-  }
-  .free-premium-availability-note {
-    display: block;
-    margin-top: 0.65rem;
-    color: rgba(239, 246, 255, 0.68);
-    font-size: 0.74rem;
-  }
-  .free-premium-details {
-    display: grid;
-    gap: 1.25rem;
-    padding: clamp(1.5rem, 5vw, 2.5rem) clamp(1.5rem, 6vw, 3.75rem);
-  }
-  .free-premium-terms {
-    display: grid;
-    gap: 0.8rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .free-premium-terms li {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.7rem;
-    color: var(--text-primary, #1e293b);
-    line-height: 1.55;
-  }
-  .free-premium-check {
-    display: grid;
-    width: 1.35rem;
-    height: 1.35rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 50%;
-    background: #eaf7ef;
-    color: #16834b;
-    font-size: 0.8rem;
-    font-weight: 800;
-  }
-  .free-premium-eligibility {
-    padding: 1rem 1.1rem;
-    border: 1px solid rgba(37, 99, 235, 0.16);
+    padding: 14px 20px;
     border-radius: 16px;
-    background: rgba(37, 99, 235, 0.05);
-    color: var(--text-secondary, #475569);
-    font-size: 0.92rem;
-    line-height: 1.55;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: center;
   }
-  .free-premium-eligibility strong {
-    color: #1d4ed8;
-  }
-  .free-premium-referrals {
-    display: grid;
-    gap: 1rem;
-    padding: 1.15rem;
-    border: 1px solid rgba(37, 99, 235, 0.16);
-    border-radius: 18px;
-    background: linear-gradient(135deg, #f8fbff, #fff);
-  }
-  .free-premium-referrals h2 {
-    margin: 0;
-    color: #14284f;
-    font-size: 1.08rem;
-    letter-spacing: -0.02em;
-  }
-  .free-premium-referrals p {
-    margin: 0;
-    color: var(--text-secondary, #475569);
-    font-size: 0.9rem;
-    line-height: 1.55;
-  }
-  .free-premium-referral-progress {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
-  }
-  .free-premium-referral-step {
+  .po-alert.is-success { background: rgba(30, 123, 52, 0.14); color: var(--po-ok); border: 1px solid rgba(30, 123, 52, 0.28); }
+  .po-alert.is-info { background: rgba(0, 113, 227, 0.12); color: var(--po-link); border: 1px solid rgba(0, 113, 227, 0.25); }
+  .po-alert.is-error { background: rgba(215, 0, 21, 0.12); color: #d70015; border: 1px solid rgba(215, 0, 21, 0.25); }
+
+  .po-hero {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(48px, 8vw, 88px) 24px 64px;
+    box-sizing: border-box;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.55rem;
-    min-height: 42px;
-    padding: 0.55rem 0.7rem;
-    border: 1px solid #dce5f2;
-    border-radius: 12px;
-    background: #fff;
-    color: #526179;
-    font-size: 0.82rem;
+    text-align: center;
+    gap: 20px;
+  }
+  .po-hero h1 {
+    margin: 0;
+    font-size: clamp(40px, 7vw, 72px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
     font-weight: 700;
   }
-  .free-premium-referral-step.is-complete {
-    border-color: #b6e2c6;
-    background: #f0faf3;
-    color: #17653a;
-  }
-  .free-premium-referral-step span:first-child {
-    display: grid;
-    width: 1.45rem;
-    height: 1.45rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 50%;
-    background: #edf2f8;
-    color: #53647b;
-  }
-  .free-premium-referral-step.is-complete span:first-child {
-    background: #d7f1df;
-    color: #17653a;
-  }
-  .free-premium-share-row {
+  .po-bento {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+    box-sizing: border-box;
     display: flex;
-    gap: 0.55rem;
+    flex-wrap: wrap;
+    gap: 16px;
   }
-  .free-premium-share-row input {
+  .po-tile-dark {
+    flex: 1 1 440px;
     min-width: 0;
+    min-height: 400px;
+    box-sizing: border-box;
+    padding: 48px;
+    border-radius: 32px;
+    background: var(--po-tile);
+    border: 1px solid var(--po-line);
+    color: #F5F5F7;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .po-feature-card {
     flex: 1;
-    padding: 0.7rem 0.8rem;
-    border: 1px solid #d5deeb;
-    border-radius: 11px;
-    background: #fff;
-    color: #1e293b;
-    font: inherit;
-    font-size: 0.82rem;
+    box-sizing: border-box;
+    padding: 28px;
+    border-radius: 28px;
+    background: var(--po-surface);
+    display: flex;
+    align-items: center;
+    gap: 20px;
   }
-  .free-premium-share-row button {
-    padding: 0.7rem 0.9rem;
-    border: 0;
-    border-radius: 11px;
-    background: #1e4c91;
-    color: #fff;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 750;
-    white-space: nowrap;
-  }
-  .free-premium-share-row button:disabled {
-    opacity: 0.55;
-    cursor: wait;
-  }
-  .free-premium-share-status {
-    min-height: 1.1em;
-    color: #53647b;
-    font-size: 0.8rem;
-  }
-  .free-premium-actions {
-    display: grid;
-    gap: 0.7rem;
-    justify-items: start;
-  }
-  .free-premium-claim {
-    display: inline-flex;
-    min-height: 52px;
+  .po-feature-ico {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--po-fill);
+    color: var(--po-link);
+    display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0.85rem 1.4rem;
-    border: 0;
+  }
+  .po-unlock-wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 24px 48px;
+    box-sizing: border-box;
+  }
+  .po-unlock-card {
+    box-sizing: border-box;
+    padding: clamp(28px, 5vw, 56px);
+    border-radius: 36px;
+    background: var(--po-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .po-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 16px;
     border-radius: 14px;
-    background: linear-gradient(135deg, #d99a1c, #a96705);
-    box-shadow: 0 10px 24px rgba(169, 103, 5, 0.22);
-    color: #fff;
-    cursor: pointer;
+    border: 1px solid var(--po-line);
+    background: var(--po-bg);
+    color: var(--po-text);
     font: inherit;
-    font-weight: 800;
-    text-decoration: none;
-    transition: transform 180ms ease, box-shadow 180ms ease;
+    font-size: 15px;
+    text-overflow: ellipsis;
   }
-  .free-premium-claim:hover {
-    box-shadow: 0 14px 28px rgba(169, 103, 5, 0.3);
-    transform: translateY(-2px);
+  .po-copy-btn {
+    flex: 0 0 auto;
+    min-width: 120px;
+    height: 52px;
+    padding: 0 24px;
+    border-radius: 14px;
+    border: 0;
+    background: var(--po-btn);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
   }
-  .free-premium-claim:focus-visible {
-    outline: 3px solid #2563eb;
-    outline-offset: 3px;
+  .po-copy-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .po-claim-btn {
+    flex: 0 0 auto;
+    min-height: 56px;
+    padding: 0 36px;
+    border-radius: 999px;
+    border: 0;
+    font-size: 17px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none !important;
   }
-  .free-premium-claim[disabled] {
-    background: #64748b;
-    box-shadow: none;
-    cursor: not-allowed;
-  }
-  .free-premium-note {
-    color: var(--text-secondary, #64748b);
-    font-size: 0.82rem;
-  }
-  .free-premium-feedback {
-    padding: 0.9rem 1rem;
-    border-radius: 12px;
-    font-weight: 650;
-  }
-  .free-premium-feedback--success { background: #eaf7ef; color: #166534; }
-  .free-premium-feedback--error { background: #fff1f2; color: #9f1239; }
-  .free-premium-feedback--info { background: #eff6ff; color: #1d4ed8; }
-  @media (prefers-reduced-motion: reduce) {
-    .free-premium-claim { transition: none; }
-    .free-premium-claim:hover { transform: none; }
-  }
+  .po-claim-btn.is-active { background: var(--po-btn); color: #FFFFFF !important; cursor: pointer; }
+  .po-claim-btn.is-locked { background: var(--po-fill); color: var(--po-dis-text); cursor: not-allowed; }
 </style>
 {% endblock %}
 
 {% block content %}
-<section class="free-premium-page">
-  <div class="free-premium-shell">
-    <article class="free-premium-card">
-      <header class="free-premium-hero">
-        <div class="free-premium-brandbar">
-          <span class="free-premium-brand-logo">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="AbhiHub logo" width="66" height="66">
-          </span>
-          <span>
-            <span class="free-premium-brand-name">AbhiHub</span>
-            <span class="free-premium-brand-caption">Built by students, for students</span>
-          </span>
-        </div>
-        <span class="free-premium-kicker"><span aria-hidden="true">✦</span> A thank-you to our community</span>
-        <h1>{{ offer.title }}</h1>
-        <p class="free-premium-intro">{{ offer.description }}</p>
-        <div class="free-premium-duration" aria-label="Six months of Premium at no cost">
-          <strong>6</strong><span>months of Premium<br>at no cost</span>
-        </div>
-        <div class="free-premium-availability">
-          <div class="free-premium-availability-top">
-            <span>Limited community gift</span>
-            <strong>{{ claims_remaining }} of {{ offer.max_claims }} left</strong>
-          </div>
-          <div class="free-premium-progress" role="progressbar"
-               aria-label="{{ claim_count }} of {{ offer.max_claims }} Premium passes claimed"
-               aria-valuemin="0" aria-valuemax="{{ offer.max_claims }}" aria-valuenow="{{ claim_count }}">
-            {% for pass_number in range(offer.max_claims) %}
-            <span{% if pass_number < claim_count %} class="is-claimed"{% endif %}></span>
-            {% endfor %}
-          </div>
-          <span class="free-premium-availability-note">
-            {{ claim_count }} claimed · The first {{ offer.max_claims }} eligible members can claim.
-          </span>
-        </div>
-      </header>
+{% set pct = ((claim_count / offer.max_claims) * 100)|round(1) if offer.max_claims else 0 %}
+{% set ring_c = 552.9 %}
+{% set ring_fill = ((qualified_referrals / 2) * ring_c)|round(1) %}
 
-      <div class="free-premium-details">
-        {% if feedback %}
-        <div class="free-premium-feedback free-premium-feedback--{{ feedback[0] }}" role="status">
-          {{ feedback[1] }}
+<div class="po-page">
+  <main>
+    <!-- 1. Hero -->
+    <section class="po-hero">
+      <p style="margin:0;font-size:17px;font-weight:600;color:var(--po-link);">A thank-you to our community</p>
+      <h1>Six months of Premium.<br><span style="color:var(--po-muted);">On us.</span></h1>
+      <p style="margin:0;max-width:640px;font-size:21px;line-height:1.45;color:var(--po-muted);">
+        {{ offer.description or 'A one-time gift for every AbhiHub member, while the gifts last.' }}
+      </p>
+
+      {% if feedback %}
+      <div class="po-alert is-{{ feedback[0] }}" role="status" aria-live="polite">{{ feedback[1] }}</div>
+      {% endif %}
+
+      <div style="margin-top:12px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:14px;">
+          <span style="color:var(--po-muted);">Limited community gift</span>
+          <strong>{{ claims_remaining }} of {{ offer.max_claims }} left</strong>
         </div>
-        {% endif %}
+        <div role="img" aria-label="{{ claim_count }} of {{ offer.max_claims }} gifts claimed" style="height:6px;border-radius:3px;background:var(--po-fill);overflow:hidden;">
+          <div style="width:{{ pct }}%;height:100%;background:var(--po-btn);transition:width .4s ease;"></div>
+        </div>
+        <p style="margin:0;font-size:13px;color:var(--po-muted);">Only the first {{ offer.max_claims }} members can claim the free version.</p>
+      </div>
 
-        <ul class="free-premium-terms">
-          <li><span class="free-premium-check" aria-hidden="true">✓</span><span>One claim per account. Your six months begin when you claim.</span></li>
-          <li><span class="free-premium-check" aria-hidden="true">✓</span><span>If you already have timed Premium, the six months are added after your current expiry.</span></li>
-          <li><span class="free-premium-check" aria-hidden="true">✓</span><span>No payment details or recurring subscription required.</span></li>
-        </ul>
+      <a href="#unlock" style="margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 32px;border-radius:999px;background:var(--po-btn);color:#FFFFFF;font-size:17px;font-weight:500;text-decoration:none;">
+        Unlock my gift
+      </a>
+    </section>
 
-        <section class="free-premium-referrals" aria-labelledby="freePremiumReferralHeading">
+    <!-- 2. Bento Value Grid -->
+    <section aria-label="What you get" class="po-bento">
+      <div class="po-tile-dark">
+        <p style="margin:0;font-size:15px;font-weight:600;color:#A1A1A6;">Your gift</p>
+        <div style="display:flex;align-items:flex-end;gap:20px;">
+          <span style="font-size:clamp(120px,15vw,200px);line-height:0.8;font-weight:700;letter-spacing:-0.05em;color:#FFD60A;">{{ offer.duration_months or 6 }}</span>
+          <span style="font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-0.01em;padding-bottom:6px;">months of<br>Premium</span>
+        </div>
+        <p style="margin:0;font-size:17px;line-height:1.5;color:#D2D2D7;">Uninterrupted access, starting the moment you claim.</p>
+      </div>
+
+      <div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px;">
+        <div class="po-feature-card">
+          <span class="po-feature-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+          </span>
           <div>
-            <h2 id="freePremiumReferralHeading">Invite 2 friends to unlock your Premium gift</h2>
-            <p>Each friend must create a distinct new account through your link after this offer begins, verify their email, and complete their AbhiHub profile. Accounts created outside the offer window do not count.</p>
+            <h2 style="margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.01em;">One claim per account</h2>
+            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">Your six months begin when you claim.</p>
           </div>
-          <div class="free-premium-referral-progress" aria-label="{{ qualified_referrals }} of 2 qualified referrals">
-            {% for referral_number in range(2) %}
-            <div class="free-premium-referral-step{% if qualified_referrals > referral_number %} is-complete{% endif %}">
-              <span aria-hidden="true">{% if qualified_referrals > referral_number %}✓{% else %}{{ referral_number + 1 }}{% endif %}</span>
-              <span>Friend {{ referral_number + 1 }}{% if qualified_referrals > referral_number %} verified{% else %} to go{% endif %}</span>
+        </div>
+
+        <div class="po-feature-card">
+          <span class="po-feature-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"></path><path d="M3 13l9 5 9-5"></path></svg>
+          </span>
+          <div>
+            <h2 style="margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.01em;">Stacks with your plan</h2>
+            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">Already have timed Premium? The six months are added after your current expiry.</p>
+          </div>
+        </div>
+
+        <div class="po-feature-card">
+          <span class="po-feature-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 10h18"></path></svg>
+          </span>
+          <div>
+            <h2 style="margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.01em;">No payment details</h2>
+            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">No card and no recurring subscription.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Unlock & Referral Progress -->
+    <section id="unlock" aria-labelledby="unlock-title" class="po-unlock-wrap">
+      <div class="po-unlock-card">
+        <div style="display:flex;flex-wrap:wrap;gap:48px;align-items:center;">
+          <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;">
+            <h2 id="unlock-title" style="margin:0;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-0.025em;">Invite two friends to unlock it.</h2>
+            <p style="margin:0;font-size:17px;line-height:1.5;color:var(--po-muted);">
+              Each friend creates a new account through your link, verifies their email and completes their AbhiHub profile.
+            </p>
+
+            {% if user_signed_in %}
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+              <label for="freePremiumReferralLink" style="font-size:13px;font-weight:600;">Your invite link</label>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <input id="freePremiumReferralLink" class="po-input" type="text" readonly placeholder="Preparing your personal invite link…" value="">
+                <button id="freePremiumCopyReferral" class="po-copy-btn" type="button" disabled>Copy link</button>
+              </div>
+              <a id="freePremiumWhatsApp" href="#" target="_blank" rel="noopener" style="margin-top:4px;align-self:flex-start;display:none;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:500;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>
+                Share on WhatsApp
+              </a>
+              <p id="freePremiumReferralStatus" style="margin:0;font-size:13px;color:var(--po-muted);" role="status" aria-live="polite"></p>
             </div>
-            {% endfor %}
+            {% else %}
+            <div style="margin-top:12px;">
+              <a href="{{ url_for('auth.login', next='/premium-offer') }}" class="po-claim-btn is-active">Sign in to get your invite link</a>
+            </div>
+            {% endif %}
           </div>
-          {% if user_signed_in %}
-          <div class="free-premium-share-row">
-            <input id="freePremiumReferralLink" type="text" readonly aria-label="Your referral link" placeholder="Preparing your personal invite link…" value="">
-            <button id="freePremiumCopyReferral" type="button" disabled>Copy invite link</button>
+
+          <div style="flex:0 0 240px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:24px;">
+            <div style="position:relative;width:200px;height:200px;">
+              <svg viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+                <circle cx="100" cy="100" r="88" fill="none" stroke-width="16" style="stroke:var(--po-fill);"></circle>
+                <circle cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-linecap="round"
+                  stroke-dasharray="{{ ring_fill }} {{ ring_c }}"
+                  stroke-opacity="{{ 1 if qualified_referrals > 0 else 0 }}"
+                  transform="rotate(-90 100 100)"
+                  style="stroke:var(--po-btn);transition:stroke-dasharray .6s ease;"></circle>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <span style="font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.03em;">{{ qualified_referrals }}<span style="color:var(--po-muted);">/2</span></span>
+                <span style="margin-top:6px;font-size:14px;color:var(--po-muted);">friends joined</span>
+              </div>
+            </div>
+
+            <ul style="list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:12px;">
+              {% for idx in range(2) %}
+              {% set joined = qualified_referrals > idx %}
+              <li style="display:flex;align-items:center;gap:12px;font-size:15px;">
+                <span style="flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:{{ 'var(--po-ok)' if joined else 'var(--po-fill)' }};color:{{ 'var(--po-on-ok)' if joined else 'var(--po-muted)' }};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;">
+                  {% if joined %}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+                  {% else %}
+                  {{ idx + 1 }}
+                  {% endif %}
+                </span>
+                <span style="flex:1;">Friend {{ idx + 1 }}</span>
+                <span style="font-size:14px;font-weight:500;color:{{ 'var(--po-ok)' if joined else 'var(--po-muted)' }};">{{ 'Joined' if joined else 'Waiting' }}</span>
+              </li>
+              {% endfor %}
+            </ul>
           </div>
-          <p id="freePremiumReferralStatus" class="free-premium-share-status" role="status" aria-live="polite"></p>
-          {% else %}
-          <p>Sign in to get your personal invite link and track completed referrals.</p>
-          {% endif %}
-        </section>
+        </div>
 
-        <p class="free-premium-eligibility">
-          <strong>Who can claim:</strong> your AbhiHub account must have been created on or before {{ eligibility_cutoff }}.
-          Account creation time is verified securely when you claim.
-        </p>
-
-        <div class="free-premium-actions">
+        <div style="border-top:1px solid var(--po-line);padding-top:32px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;">
           {% if is_claimed %}
-          <button class="free-premium-claim" type="button" disabled>Offer already claimed</button>
-          <span class="free-premium-note">This account has already used its one-time claim.</span>
-          {% elif offer_available and user_signed_in %}
-          {% if qualified_referrals >= 2 %}
-          <form method="post" action="{{ url_for('site.claim_premium_offer') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="free-premium-claim" type="submit">Claim my 6 months of Premium</button>
-          </form>
-          <span class="free-premium-note">Your two referrals are verified. Claim while one of the 20 passes remains.</span>
-          {% else %}
-          <button class="free-premium-claim" type="button" disabled>{{ 2 - qualified_referrals }} more qualified friend{% if 2 - qualified_referrals != 1 %}s{% endif %} needed</button>
-          <span class="free-premium-note">Progress updates after both friends verify email and complete their profiles. Refresh this page to check.</span>
-          {% endif %}
+            <button type="button" disabled class="po-claim-btn is-locked">Premium activated</button>
+            <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <p style="margin:0;font-size:15px;font-weight:500;">Done. Your six months of Premium are active.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">This account has already used its one-time claim.</p>
+            </div>
           {% elif claims_remaining == 0 %}
-          <button class="free-premium-claim" type="button" disabled>All 20 passes have been claimed</button>
-          <span class="free-premium-note">Thank you to everyone who claimed this community offer.</span>
+            <button type="button" disabled class="po-claim-btn is-locked">All {{ offer.max_claims }} passes claimed</button>
+            <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <p style="margin:0;font-size:15px;font-weight:500;">All {{ offer.max_claims }} free Premium passes have been claimed.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Thank you for being part of AbhiHub.</p>
+            </div>
+          {% elif offer_available and user_signed_in and qualified_referrals >= 2 %}
+            <form method="post" action="{{ url_for('site.claim_premium_offer') }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="po-claim-btn is-active">Claim 6 months of Premium</button>
+            </form>
+            <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <p style="margin:0;font-size:15px;font-weight:500;">You’re all set. Claim it before the {{ offer.max_claims }} gifts run out.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">{{ claims_remaining }} of {{ offer.max_claims }} passes left.</p>
+            </div>
+          {% elif offer_available and user_signed_in %}
+            <button type="button" disabled class="po-claim-btn is-locked">Claim 6 months of Premium</button>
+            <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <p style="margin:0;font-size:15px;font-weight:500;">
+                {% if qualified_referrals == 1 %}1 more friend to go.{% else %}Invite 2 friends to unlock your gift.{% endif %}
+              </p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Progress updates after both friends verify their email and complete their profiles.</p>
+            </div>
           {% elif offer_available %}
-          <a class="free-premium-claim" href="{{ url_for('auth.login', next='/premium-offer') }}">Sign in to claim</a>
-          <span class="free-premium-note">Sign in with the account you created by {{ eligibility_cutoff }}.</span>
+            <a href="{{ url_for('auth.login', next='/premium-offer') }}" class="po-claim-btn is-active">Sign in to claim</a>
+            <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <p style="margin:0;font-size:15px;font-weight:500;">Sign in to track your referrals and claim.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Only the first {{ offer.max_claims }} members can claim the free version.</p>
+            </div>
           {% else %}
-          <button class="free-premium-claim" type="button" disabled>Claims are currently closed</button>
-          <span class="free-premium-note">Check back later or contact AbhiHub support for details.</span>
+            <button type="button" disabled class="po-claim-btn is-locked">Claims are currently closed</button>
+            <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <p style="margin:0;font-size:15px;font-weight:500;">This offer is not accepting claims right now.</p>
+            </div>
+          {% endif %}
+
+          {% if user_signed_in and not is_claimed %}
+          <button type="button" onclick="window.location.reload()" style="flex:0 0 auto;min-height:48px;padding:0 8px;border:0;background:transparent;color:var(--po-link);font-size:15px;font-weight:500;cursor:pointer;">
+            Check progress
+          </button>
           {% endif %}
         </div>
       </div>
-    </article>
-  </div>
-</section>
+    </section>
+
+    <!-- 4. FAQ -->
+    <section style="max-width:880px;margin:0 auto;padding:0 24px 80px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:16px;">
+      <details style="width:100%;box-sizing:border-box;border-radius:24px;background:var(--po-surface);">
+        <summary style="padding:24px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:17px;font-weight:600;border-radius:24px;">
+          <span>Who can claim</span>
+          <svg class="po-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </summary>
+        <div style="padding:0 28px 28px;font-size:15px;line-height:1.55;color:var(--po-muted);display:flex;flex-direction:column;gap:10px;">
+          <p style="margin:0;">Every AbhiHub member can claim, whenever they joined. It’s one claim per account, and only the first {{ offer.max_claims }} members to qualify receive the gift.</p>
+          <p style="margin:0;">Each friend must create a distinct new account through your link, verify their email and complete their profile.</p>
+        </div>
+      </details>
+      <p style="margin:0;font-size:15px;color:var(--po-muted);">Need a hand? <a href="mailto:info@abhihub.edu.eu.org">Contact AbhiHub support</a></p>
+    </section>
+  </main>
+</div>
+
 {% if user_signed_in %}
 <script>
   (function () {
     var linkInput = document.getElementById('freePremiumReferralLink');
     var copyButton = document.getElementById('freePremiumCopyReferral');
     var status = document.getElementById('freePremiumReferralStatus');
+    var waLink = document.getElementById('freePremiumWhatsApp');
     if (!linkInput || !copyButton || !status) return;
 
     fetch('/api/referral/my-code', { headers: { 'Accept': 'application/json' } })
-      .then(function (response) {
-        if (!response.ok) throw new Error('Could not load your invite link.');
-        return response.json();
-      })
+      .then(function (r) { if (!r.ok) throw new Error('Could not load your invite link.'); return r.json(); })
       .then(function (data) {
         if (!data.success || !data.share_url) throw new Error(data.message || 'Could not load your invite link.');
         linkInput.value = data.share_url;
         copyButton.disabled = false;
+        if (waLink) {
+          waLink.href = 'https://wa.me/?text=' + encodeURIComponent('Join me on AbhiHub: ' + data.share_url);
+          waLink.style.display = 'inline-flex';
+        }
         status.textContent = 'Share this link with friends you know.';
       })
-      .catch(function (error) {
-        status.textContent = error.message || 'Could not load your invite link. Refresh the page to try again.';
+      .catch(function (err) {
+        status.textContent = err.message || 'Could not load your invite link. Refresh the page to try again.';
       });
 
     copyButton.addEventListener('click', function () {
-      if (!linkInput.value || !navigator.clipboard) {
-        status.textContent = 'Copy is unavailable in this browser. Select the link and copy it manually.';
-        linkInput.focus();
-        linkInput.select();
-        return;
-      }
-      navigator.clipboard.writeText(linkInput.value)
-        .then(function () {
-          status.textContent = 'Invite link copied. Thanks for helping grow AbhiHub.';
-        })
-        .catch(function () {
-          status.textContent = 'Could not copy automatically. Select the link and copy it manually.';
-          linkInput.focus();
-          linkInput.select();
+      if (!linkInput.value) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(linkInput.value).then(function () {
+          copyButton.textContent = 'Copied';
+          status.textContent = 'Invite link copied.';
+          setTimeout(function () { copyButton.textContent = 'Copy link'; }, 2000);
+        }).catch(function () {
+          linkInput.focus(); linkInput.select();
         });
+      } else {
+        linkInput.focus(); linkInput.select();
+      }
     });
   })();
 </script>

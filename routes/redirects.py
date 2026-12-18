@@ -3,30 +3,22 @@ Centralized 301 Redirect Table for AbhiHub URL Standardization.
 Maintains SEO equity and prevents broken bookmarks when consolidating legacy URLs.
 """
 
-from flask import Blueprint, redirect, request
-
-redirects_bp = Blueprint('redirects', __name__)
+from flask import redirect, request
 
 # Static exact-path 301 redirects map: old_path -> new_path
 STATIC_REDIRECTS = {
     # 2.2 Support & Tea donations (Redirected to dashboard)
     '/buy-me-tea': '/home',
     '/buy-tea': '/home',
-    '/support': '/home',
-    '/earn-with-abhihub': '/contribute',
 
     # 2.3 Legal / Copyright
     '/copyright': '/dmca',
 
     # 2.4 Settings aliases
     '/setting': '/settings',
-    '/dashboard/setting': '/settings',
     '/dashboard/about': '/about',
 
     # 2.6 Profile aliases
-    '/dashboard/profile': '/profile',
-    '/dashboard/profile/old': '/profile',
-    '/account': '/profile',
     '/account/delete': '/delete-account',
 
     # 2.7 AI legacy routes
@@ -35,9 +27,6 @@ STATIC_REDIRECTS = {
     '/ai/setup': '/home',
 
     # Auth & General legacy
-    '/register': '/signup',
-    '/show_rank': '/leaderboard',
-    '/dashboard/': '/dashboard',
 
     # Phase 4.2 Naming cleanups
     '/UHV': '/uhv',

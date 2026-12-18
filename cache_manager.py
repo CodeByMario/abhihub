@@ -406,6 +406,10 @@ class AbhiHubCache:
             self.l1.delete(key)
             self.l2.delete(key)
 
+    def delete(self, key, level=CacheLevel.L1):
+        """Alias for invalidate() so callers using cache.delete(key) work cleanly."""
+        return self.invalidate(key, level=level)
+
     def invalidate_pattern(self, pattern, level=CacheLevel.L1):
         """
         Invalidate all cache keys matching a pattern.

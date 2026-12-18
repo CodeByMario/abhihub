@@ -317,7 +317,8 @@ def creator_hub():
     withdrawable = float(wallet.get('withdrawable_balance', 0.0))
     pending = float(wallet.get('pending_balance', 0.0))
     total_withdrawn = float(wallet.get('total_withdrawn', 0.0))
-    comm_pct = float(wallet.get('creator_commission_pct', 90.0))
+    from methods.wallet_service import get_creator_commission_pct
+    comm_pct = float(wallet.get('creator_commission_pct') or get_creator_commission_pct(user_id)['creator_pct'])
 
     # Real Financial Metrics
     if doc_gross_sales > 0:

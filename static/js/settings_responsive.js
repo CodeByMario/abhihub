@@ -122,10 +122,30 @@
     form.addEventListener('submit', () => setDirty(false, null));
   });
 
+  // Parts are shown one at a time; a hidden part must not block the visible
+  // one's submit with its own `required` fields.
+  document.addEventListener('st:partchange', function () {
+    document.querySelectorAll('.st-section .st-part').forEach(function (part) {
+      var isVisible = part.classList.contains('is-active');
+      part.querySelectorAll('form').forEach(function (form) {
+        form.noValidate = !isVisible;
+      });
+    });
+  });
+
+  // Submitting from any part clears the shared bar, and switching parts resets
+  // the "unsaved" hint so it cannot follow you into another task.
+  document.addEventListener('st:partchange', function () {
+    if (hasUnsavedChanges) return;
+    if (saveBar) saveBar.style.display = 'none';
+  });
+
   window.triggerCurrentSectionSave = function() {
     const activeSection = document.querySelector('.st-section.active');
     if (!activeSection) return;
-    const form = activeSection.querySelector('form');
+    const activePart = activeSection.querySelector('.st-part.is-active');
+    const scope = activePart || activeSection;
+    const form = scope.querySelector('form');
     if (form) {
       const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
       if (submitBtn) {
@@ -144,8 +164,10 @@
 
   window.discardSettingsChanges = function() {
     const activeSection = document.querySelector('.st-section.active');
-    if (activeSection) {
-      const form = activeSection.querySelector('form');
+    const activePart = activeSection ? activeSection.querySelector('.st-part.is-active') : null;
+    const scope = activePart || activeSection;
+    if (scope) {
+      const form = scope.querySelector('form');
       if (form) form.reset();
     }
     setDirty(false, null);

@@ -179,6 +179,70 @@ def validate_offer_form(form):
     }
 
 
+def _add_months(dt, months):
+    month = dt.month - 1 + months
+    year = dt.year + month // 12
+    month = month % 12 + 1
+    day = min(dt.day, [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1])
+    return dt.replace(year=year, month=month, day=day)
+
+
+def _claim_without_cutoff(user_id, database):
+    offer = get_offer(database)
+    if not offer or not offer_is_available(offer):
+        return {"status": "offer_unavailable", "premium_expires_at": None}
+
+    prof_res = database.table("profiles") \
+        .select("id, subscription_tier, subscription_expires_at, created_at") \
+        .eq("id", user_id) \
+        .limit(1) \
+        .execute()
+    if not prof_res.data:
+        return {"status": "account_not_found", "premium_expires_at": None}
+
+    prof = prof_res.data[0]
+    tier = (prof.get("subscription_tier") or "").lower()
+    curr_exp_raw = prof.get("subscription_expires_at")
+    if tier == "premium" and not curr_exp_raw:
+        return {"status": "already_lifetime_premium", "premium_expires_at": None}
+
+    if get_user_claim(user_id, database):
+        return {"status": "already_claimed", "premium_expires_at": None}
+
+    progress = get_referral_progress(user_id, database)
+    if progress["qualified_referrals"] < 2:
+        return {"status": "referrals_required", "premium_expires_at": None}
+
+    if get_claim_count(database) >= int(offer.get("max_claims") or MAX_CLAIMS):
+        return {"status": "sold_out", "premium_expires_at": None}
+
+    now = datetime.now(timezone.utc)
+    expiry_base = now
+    if tier == "premium" and curr_exp_raw:
+        curr_exp = datetime.fromisoformat(str(curr_exp_raw).replace("Z", "+00:00"))
+        if curr_exp.tzinfo is None:
+            curr_exp = curr_exp.replace(tzinfo=timezone.utc)
+        if curr_exp > now:
+            expiry_base = curr_exp
+
+    duration_months = int(offer.get("duration_months") or 6)
+    new_expires_at = _add_months(expiry_base, duration_months).isoformat()
+
+    database.table("premium_offer_claims").insert({
+        "campaign_id": CAMPAIGN_ID,
+        "user_id": user_id,
+        "account_created_at": prof.get("created_at") or now.isoformat(),
+        "premium_expires_at": new_expires_at,
+    }).execute()
+
+    database.table("profiles").update({
+        "subscription_tier": "premium",
+        "subscription_expires_at": new_expires_at,
+    }).eq("id", user_id).execute()
+
+    return {"status": "success", "premium_expires_at": new_expires_at}
+
+
 def claim_offer(user_id, client=None):
     if not user_id:
         raise ValueError("A signed-in user is required.")
@@ -191,11 +255,17 @@ def claim_offer(user_id, client=None):
     row = rows[0] if isinstance(rows, list) and rows else rows
     if not isinstance(row, dict) or not row.get("result_status"):
         raise RuntimeError("Premium offer claim returned an invalid response")
-    if row["result_status"] == "success":
+    status = row["result_status"]
+    expires_at = row.get("premium_expires_at")
+    if status == "ineligible":
+        fallback = _claim_without_cutoff(user_id, database)
+        status = fallback["status"]
+        expires_at = fallback["premium_expires_at"]
+    if status == "success":
         from methods.redis_client import cache_delete
         cache_delete(f"user:profile:{user_id}")
         cache_delete(f"user:{user_id}")
     return {
-        "status": row["result_status"],
-        "premium_expires_at": row.get("premium_expires_at"),
+        "status": status,
+        "premium_expires_at": expires_at,
     }

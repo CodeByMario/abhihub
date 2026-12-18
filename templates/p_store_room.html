@@ -1,4 +1,8 @@
 {% extends 'p_struct.html' %}
+{% block head_css %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/abhihub-select.css') }}">
+{% endblock %}
 {% block page_styles %}
 <!-- 1. Reuse Dashboard Card System & Tokens -->
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/dashboard-home.css') }}">

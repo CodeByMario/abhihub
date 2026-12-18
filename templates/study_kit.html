@@ -1,0 +1,1810 @@
+{% set seo_title = ((subject_info.name if subject_info else 'Study Kit') ~ ' · Study Kit | AbhiHub') %}
+{% set hide_footer = true %}
+{% extends 'p_struct.html' %}
+
+{% block page_styles %}
+<style>
+  .skit-shell {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --fill: #ececf0;
+    --desk: #e3e3e8;
+    --text: #1d1d1f;
+    --sub: #6a6a70;
+    --line: rgba(0, 0, 0, 0.09);
+    --accent: #0071e3;
+    --accentInk: #0066cc;
+    --soft: #e6f0fc;
+    --warnBg: #fff1e0;
+    --warnInk: #8f4400;
+    --ok: #17692e;
+    --okBg: #e1f4e6;
+    --pyq: #0062c4;
+    --pyqBg: #e6f0fc;
+    --notes: #17692e;
+    --notesBg: #e1f4e6;
+    --lab: #7a3db8;
+    --labBg: #f1e8fb;
+    --syl: #8f4400;
+    --sylBg: #fff1e0;
+
+    width: 100%;
+    height: calc(100vh - var(--skit-top, 52px));
+    min-height: 620px;
+    display: flex;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  html.dark .skit-shell,
+  [data-theme="dark"] .skit-shell {
+    --bg: #0b0b0d;
+    --surface: #1c1c1e;
+    --fill: #2c2c2e;
+    --desk: #121214;
+    --text: #f5f5f7;
+    --sub: #a1a1a6;
+    --line: rgba(255, 255, 255, 0.12);
+    --accent: #0071e3;
+    --accentInk: #64b5ff;
+    --soft: #12293f;
+    --warnBg: #3a2406;
+    --warnInk: #ffb561;
+    --ok: #4cd37b;
+    --okBg: #12301c;
+    --pyq: #64b5ff;
+    --pyqBg: #12293f;
+    --notes: #4cd37b;
+    --notesBg: #12301c;
+    --lab: #cfa8f7;
+    --labBg: #2a1a3d;
+    --syl: #ffb561;
+    --sylBg: #3a2406;
+  }
+
+  .skit-shell button,
+  .skit-shell input,
+  .skit-shell select,
+  .skit-shell textarea {
+    font-family: inherit;
+  }
+  .skit-shell button { cursor: pointer; }
+  .skit-shell button:focus-visible,
+  .skit-shell input:focus-visible,
+  .skit-shell select:focus-visible,
+  .skit-shell textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .skit-scroll::-webkit-scrollbar { width: 10px; height: 8px; }
+  .skit-scroll::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 6px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  /* 1. Left Sidebar */
+  .skit-sidebar {
+    width: 232px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 14px 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+  .skit-subject-card {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .skit-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sub);
+    font-weight: 600;
+  }
+  .skit-subj-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.22;
+    color: var(--text);
+  }
+  .skit-subj-picker {
+    position: relative;
+  }
+  .skit-subj-trigger {
+    width: 100%;
+    height: 38px;
+    border: none;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .skit-subj-trigger:hover { filter: brightness(0.97); }
+  .skit-subj-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+    padding: 8px;
+    z-index: 1200;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .skit-subj-menu.open { display: flex; }
+  .skit-subj-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .skit-subj-search {
+    width: 100%;
+    height: 34px;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0;
+    border-radius: 9px;
+    background: var(--fill);
+    color: var(--text);
+    padding: 0 10px 0 30px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .skit-subj-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .skit-subj-option {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .skit-subj-option:hover { background: var(--fill); text-decoration: none; }
+  .skit-subj-option.active { background: var(--soft); color: var(--accentInk); font-weight: 600; }
+  .skit-exam-card {
+    background: var(--warnBg);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .skit-nav { display: flex; flex-direction: column; gap: 2px; }
+  .skit-nav-btn {
+    height: 42px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    text-align: left;
+    text-decoration: none;
+  }
+  .skit-nav-btn:hover { background: var(--fill); }
+  .skit-nav-btn.active {
+    background: var(--soft);
+    color: var(--accentInk);
+    font-weight: 600;
+  }
+  .skit-contrib-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+  }
+  .skit-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 12px;
+    flex: none;
+  }
+  .skit-cta-primary {
+    height: 46px;
+    border: none;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .skit-cta-primary:hover { opacity: 0.92; }
+  .skit-cta-secondary {
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--accentInk);
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+  .skit-cta-secondary:hover { background: var(--fill); }
+
+  /* 2. Materials List Pane */
+  .skit-list-pane {
+    width: 328px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+  }
+  .skit-list-head {
+    padding: 20px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .skit-list-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .skit-icon-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--sub);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    text-decoration: none;
+  }
+  .skit-icon-btn:hover { background: var(--fill); color: var(--text); }
+  .skit-search-input {
+    width: 100%;
+    height: 42px;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    padding: 0 12px 0 38px;
+    font-size: 14px;
+  }
+  .skit-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .skit-chip {
+    height: 34px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--fill);
+    color: var(--text);
+  }
+  .skit-chip.active {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .skit-list-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 10px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .skit-row {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: flex-start;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    padding: 12px;
+    border: none;
+    border-radius: 14px;
+    color: inherit;
+    font: inherit;
+    min-height: 84px;
+    background: transparent;
+  }
+  .skit-row:hover { background: var(--fill) !important; }
+  .skit-row.active { background: var(--soft) !important; }
+  .skit-row-icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .skit-row-icon.pyq { background: var(--pyqBg); color: var(--pyq); }
+  .skit-row-icon.notes { background: var(--notesBg); color: var(--notes); }
+  .skit-row-icon.lab { background: var(--labBg); color: var(--lab); }
+  .skit-row-icon.syl { background: var(--sylBg); color: var(--syl); }
+
+  /* 3. Center Reader Pane */
+  .skit-reader-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+    background: var(--desk);
+  }
+  .skit-reader-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .skit-doc-tab {
+    height: 36px;
+    flex: none;
+    padding: 0 8px 0 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    max-width: 220px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--sub);
+  }
+  .skit-doc-tab:hover { background: var(--fill); }
+  .skit-doc-tab.active {
+    background: var(--fill);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .skit-doc-tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .skit-tab-close {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sub);
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .skit-tab-close:hover { background: var(--line); color: var(--text); }
+  .skit-focus-btn {
+    height: 38px;
+    flex: none;
+    padding: 0 14px;
+    border: none;
+    border-radius: 11px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .skit-reader-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .skit-doc-header {
+    width: 100%;
+    max-width: 820px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .skit-viewer-surface {
+    width: 100%;
+    max-width: 820px;
+    flex: 1;
+    min-height: 520px;
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10), 0 14px 36px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .skit-viewer-surface iframe {
+    width: 100%;
+    height: 100%;
+    min-height: 520px;
+    border: 0;
+  }
+  .skit-img-stage {
+    width: 100%;
+    height: 100%;
+    min-height: 520px;
+    overflow: auto;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+  .skit-img-stage.zoomed {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+  .skit-img-stage img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    cursor: zoom-in;
+    transition: width 0.15s ease;
+    user-select: none;
+  }
+  .skit-img-stage.zoomed img {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+  }
+  .skit-zoom-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.14);
+    z-index: 5;
+  }
+  .skit-zoom-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .skit-zoom-btn:hover { background: var(--fill); }
+  .skit-zoom-pct {
+    min-width: 52px;
+    height: 34px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 0 8px;
+  }
+  .skit-zoom-pct:hover { background: var(--fill); }
+  .skit-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .skit-pill.ok {
+    background: var(--okBg);
+    color: var(--ok);
+    font-weight: 600;
+  }
+  .skit-pill.warn {
+    background: var(--warnBg);
+    color: var(--warnInk);
+    font-weight: 600;
+  }
+
+  /* 4. Right Study Tools Pane */
+  .skit-tools-pane {
+    width: 316px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 18px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+  }
+  .skit-seg-group {
+    display: flex;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--fill);
+    gap: 2px;
+  }
+  .skit-seg-btn {
+    flex: 1;
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--sub);
+  }
+  .skit-seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+  .skit-topic-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+  }
+  .skit-topic-btn:hover { background: var(--fill); }
+  .skit-topic-ring {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: 50%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    border: 1.5px solid var(--sub);
+    background: transparent;
+  }
+  .skit-topic-btn.done .skit-topic-ring {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .skit-topic-btn.done .skit-topic-label {
+    color: var(--sub);
+    text-decoration: line-through;
+  }
+  .skit-card-box {
+    background: var(--bg);
+    border-radius: 16px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .skit-tool-primary {
+    height: 42px;
+    border: none;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Focus Mode */
+  .skit-shell.focus-mode .skit-sidebar,
+  .skit-shell.focus-mode .skit-list-pane {
+    display: none;
+  }
+
+  /* Modal for Faculty / Syllabus Text */
+  .skit-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    z-index: 1400;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .skit-modal-backdrop.open { display: flex; }
+  .skit-modal-card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 80vh;
+    background: var(--surface, #fff);
+    color: var(--text, #1d1d1f);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (max-width: 1100px) {
+    .skit-shell {
+      flex-direction: column !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .skit-pane {
+      width: 100% !important;
+      flex: none !important;
+      box-sizing: border-box;
+      border: none !important;
+    }
+    .skit-list-scroll { max-height: 480px; }
+    .skit-reader-scroll { min-height: 620px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="skit-shell" id="skitShell">
+
+  <!-- ============ 1. SIDEBAR ============ -->
+  <aside class="skit-pane skit-sidebar skit-scroll">
+    <div class="skit-subject-card">
+      <div class="skit-eyebrow">{{ (saved_kit.college_abbr if saved_kit and saved_kit.college_abbr else college_abbr) }} · {{ (saved_kit.department if saved_kit and saved_kit.department else dept_name) }}{% if user_sem %} · Sem {{ user_sem }}{% endif %}</div>
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
+        <div class="skit-subj-title" id="skitKitTitleDisplay">{{ saved_kit.title if saved_kit else (subject_info.name if subject_info else 'Complete Study Kit') }}</div>
+        {% if saved_kit %}
+        <button type="button" onclick="renameSavedStudyKit()" title="Rename Study Kit" aria-label="Rename Study Kit" style="border:none; background:transparent; color:var(--sub); padding:2px 4px; font-size:13px; flex:none;">✎</button>
+        {% endif %}
+      </div>
+      {% if saved_kit %}
+      <div style="font-size:11.5px; color:var(--sub); line-height:1.3;">Saved kit · {{ (saved_kit.created_at or '')[:10] }}</div>
+      {% endif %}
+      {% if subject_options %}
+      <div class="skit-subj-picker" id="skitSubjPicker">
+        <button type="button" class="skit-subj-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="toggleSubjPicker()">
+          <span>Switch subject</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+        <div class="skit-subj-menu" id="skitSubjMenu" role="listbox" aria-label="Subjects">
+          <div class="skit-subj-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute; left:10px; pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <input type="search" id="skitSubjSearch" name="skit_subj_filter" autocomplete="new-password" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" class="skit-subj-search" placeholder="Search subjects…" oninput="filterSubjOptions()">
+          </div>
+          <div class="skit-subj-list skit-scroll" id="skitSubjList">
+            {% for s in subject_options %}
+            <a href="/study-kit/{{ s.id }}"
+               class="skit-subj-option {% if subject_info and s.id == subject_info.id %}active{% endif %}"
+               data-name="{{ (s.name ~ ' ' ~ (s.subject_code or ''))|lower }}">
+              <span>{{ s.name }}</span>
+              {% if s.subject_code %}
+              <span style="font-size:11px; color:var(--sub);">{{ s.subject_code }}</span>
+              {% endif %}
+            </a>
+            {% endfor %}
+            <div id="skitSubjEmpty" style="display:none; padding:12px 10px; text-align:center; font-size:12.5px; color:var(--sub);">No matching subjects</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if exam_info %}
+    <div class="skit-exam-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--warnInk)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+      <div style="display:flex; flex-direction:column;">
+        <span style="font-weight:600; color:var(--warnInk);">
+          {% if exam_info.days_until_exam == 0 %}Exam today{% elif exam_info.days_until_exam == 1 %}Exam tomorrow{% elif exam_info.days_until_exam is defined %}Exam in {{ exam_info.days_until_exam }} days{% else %}Exam scheduled{% endif %}
+        </span>
+        <span style="font-size:12px; color:var(--warnInk);">{{ exam_info.exam_date }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="skit-nav" aria-label="Subject sections">
+      <button type="button" class="skit-nav-btn active" id="navMaterials" onclick="filterMaterials('all'); setActiveNav('navMaterials');">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z"></path></svg>
+        <span style="flex:1">Study materials</span>
+        <span style="font-weight:500">{{ all_files|length }}</span>
+      </button>
+
+      <button type="button" class="skit-nav-btn" id="navSyllabus" onclick="handleSyllabusNav()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>
+        <span style="flex:1">Syllabus</span>
+        {% if syllabus_files|length > 0 or syllabus_text %}
+        <span style="color:var(--sub)">{{ syllabus_files|length if syllabus_files|length > 0 else 'View' }}</span>
+        {% else %}
+        <span style="font-size:12px; color:var(--accentInk); font-weight:600">+ Add</span>
+        {% endif %}
+      </button>
+
+      <button type="button" class="skit-nav-btn" id="navVideos" onclick="switchToolTab('videos'); setActiveNav('navVideos');">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m10 9 5 3-5 3z"></path></svg>
+        <span style="flex:1">Video playlists</span>
+        <span style="color:var(--sub)">{{ youtube_playlists|length }}</span>
+      </button>
+
+      <button type="button" class="skit-nav-btn" id="navFaculty" onclick="openInfoModal('faculty')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"></path></svg>
+        <span style="flex:1">Campus faculty</span>
+        {% if faculty_list|length > 0 %}
+        <span style="color:var(--sub)">{{ faculty_list|length }}</span>
+        {% else %}
+        <span style="font-size:12px; color:var(--accentInk); font-weight:600">+ Add</span>
+        {% endif %}
+      </button>
+    </nav>
+
+    <div style="display:flex; flex-direction:column; gap:6px; padding:0 6px;">
+      <div class="skit-eyebrow">Top contributors</div>
+      {% for top in toppers[:3] %}
+      <div class="skit-contrib-row">
+        <div class="skit-avatar">{{ (top.name or 'U')[0]|upper }}</div>
+        <div style="display:flex; flex-direction:column; line-height:1.25; min-width:0;">
+          <span style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ top.name }}</span>
+          <span style="font-size:12px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ top.rank_title }} · {{ top.uploads }} file{{ 's' if top.uploads != 1 else '' }}</span>
+        </div>
+      </div>
+      {% else %}
+      <div style="font-size:12px; color:var(--sub); line-height:1.4;">Upload notes or PYQs to lead this subject.</div>
+      {% endfor %}
+    </div>
+
+    <div style="margin-top:auto; display:flex; flex-direction:column; gap:6px;">
+      <a href="/upload?subject_id={{ subject_info.id if subject_info else '' }}&subject_name={{ (subject_info.name if subject_info else '')|urlencode }}" class="skit-cta-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Upload material
+      </a>
+      <a href="/library?search={{ (subject_info.name if subject_info else '')|urlencode }}" class="skit-cta-secondary">Open library</a>
+    </div>
+  </aside>
+
+  <!-- ============ 2. MATERIALS LIST ============ -->
+  <section class="skit-pane skit-list-pane" aria-label="Study materials list">
+    <div class="skit-list-head">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h1 class="skit-list-title">Study materials</h1>
+        <button type="button" class="skit-icon-btn" id="skitSortBtn" onclick="toggleSortOrder()" aria-label="Sort by most viewed" title="Toggle sort order">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"></path></svg>
+        </button>
+      </div>
+
+      <label for="skitSearchInput" style="position:relative; display:block; margin:0;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute; left:12px; top:12px;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <input id="skitSearchInput" name="skit_mat_filter" autocomplete="new-password" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" type="search" class="skit-search-input" placeholder="Search papers, notes, practicals" oninput="applyListFilters()">
+      </label>
+
+      <div class="skit-chips" role="tablist" aria-label="Filter materials">
+        <button type="button" class="skit-chip active" data-filter="all" onclick="filterMaterials('all', this)"><span>All</span><span style="opacity:0.8">{{ all_files|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="pyq" onclick="filterMaterials('pyq', this)"><span>PYQs</span><span style="opacity:0.8">{{ pyqs|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="notes" onclick="filterMaterials('notes', this)"><span>Notes</span><span style="opacity:0.8">{{ notes|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="lab" onclick="filterMaterials('lab', this)"><span>Practicals</span><span style="opacity:0.8">{{ practicals|length }}</span></button>
+        {% if syllabus_files|length > 0 %}
+        <button type="button" class="skit-chip" data-filter="syl" onclick="filterMaterials('syl', this)"><span>Syllabus</span><span style="opacity:0.8">{{ syllabus_files|length }}</span></button>
+        {% endif %}
+        {% if assignments_qb|length > 0 %}
+        <button type="button" class="skit-chip" data-filter="qb" onclick="filterMaterials('qb', this)"><span>QB</span><span style="opacity:0.8">{{ assignments_qb|length }}</span></button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="skit-scroll skit-list-scroll" id="skitListContainer">
+      {% for doc in all_files %}
+        {% set cat_raw = (doc.document_category or doc.file_type or doc.type or 'notes')|lower %}
+        {% set title_l = (doc.title or '')|lower %}
+        {% if 'pyq' in cat_raw or 'paper' in cat_raw or 'ese' in title_l or 'cae' in title_l %}
+          {% set dtype = 'pyq' %}{% set dlabel = 'PYQ' %}
+        {% elif 'practical' in cat_raw or 'lab' in cat_raw or 'manual' in cat_raw %}
+          {% set dtype = 'lab' %}{% set dlabel = 'Practical' %}
+        {% elif 'syllab' in cat_raw or 'curriculum' in cat_raw %}
+          {% set dtype = 'syl' %}{% set dlabel = 'Syllabus' %}
+        {% elif 'assignment' in cat_raw or 'question' in cat_raw or 'qb' in cat_raw %}
+          {% set dtype = 'qb' %}{% set dlabel = 'QB' %}
+        {% else %}
+          {% set dtype = 'notes' %}{% set dlabel = 'Notes' %}
+        {% endif %}
+        {% set prof = doc.profiles if doc.profiles is mapping else {} %}
+        {% set uploader_name = prof.full_name if prof.full_name else 'Contributor' %}
+        {% set doc_views = doc.view_count or doc.views or 0 %}
+        {% set doc_subj = doc.subjects.name if doc.subjects is mapping and doc.subjects.name else (subject_info.name if subject_info else 'Study Material') %}
+        {% set doc_code = doc.subjects.subject_code if doc.subjects is mapping and doc.subjects.subject_code else '' %}
+        {% set doc_subline = doc_subj ~ (' · ' ~ doc_code if doc_code else '') %}
+        {% set is_prem = doc.is_premium or doc.premium %}
+        <button type="button"
+                class="skit-row"
+                data-doc-id="{{ doc.id }}"
+                data-cat="{{ dtype }}"
+                data-title="{{ (doc.title or doc.file_name or 'Document')|lower }}"
+                data-sub="{{ doc_subline|lower }}"
+                data-views="{{ doc_views }}"
+                data-order="{{ loop.index0 }}"
+                onclick="openFileInViewer('{{ doc.id }}')">
+          <div class="skit-row-icon {{ 'syl' if dtype == 'qb' else dtype }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
+          </div>
+          <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:2px;">
+            <div style="font-size:11px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--{{ 'syl' if dtype == 'qb' else dtype }});">{{ dlabel }}</div>
+            <div style="font-size:15px; font-weight:600; letter-spacing:-0.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ doc.title or doc.file_name or 'Document' }}</div>
+            <div style="font-size:12px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ doc_subline }}</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:4px; font-size:12px; color:var(--sub);">
+              <span>{{ uploader_name }} · {{ doc_views }} views</span>
+              {% if is_prem %}
+              <span class="skit-pill warn" style="padding:1px 8px; font-size:11px;">Premium</span>
+              {% endif %}
+            </div>
+          </div>
+        </button>
+      {% else %}
+        <div style="padding:24px 12px; text-align:center; color:var(--sub); font-size:13.5px;">
+          No study files uploaded yet for this subject.
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ============ 3. READER ============ -->
+  <main class="skit-pane skit-reader-pane">
+    <div class="skit-reader-topbar">
+      <div class="skit-scroll" id="skitTabsBar" style="display:flex; gap:6px; flex:1; min-width:0; overflow-x:auto;">
+        <span style="font-size:13px; color:var(--sub); padding:8px 6px;">Select a file to read</span>
+      </div>
+      <button type="button" id="skitBackToDocBtn" class="skit-focus-btn" style="display:none;" onclick="closeYoutubeInReader()">
+        ← Back to document
+      </button>
+      <button type="button" id="skitCreateKitBtn" class="skit-focus-btn" onclick="createShareableStudyKit()" title="Create a shareable Study Kit link that restores all open tabs">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+        <span id="skitCreateKitLabel">Create Study Kit</span>
+      </button>
+      <button type="button" class="skit-focus-btn" onclick="toggleFocusMode()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+        <span id="skitFocusLabel">Focus mode</span>
+      </button>
+    </div>
+
+    <div class="skit-scroll skit-reader-scroll">
+      <div class="skit-doc-header" id="skitDocHeader">
+        <div style="min-width:0; display:flex; flex-direction:column; gap:6px;">
+          <h2 id="skitReaderTitle" style="margin:0; font-size:22px; font-weight:700; letter-spacing:-0.025em;">{{ subject_info.name if subject_info else 'Study Workspace' }}</h2>
+          <div id="skitReaderSub" style="color:var(--sub); font-size:13px;">Select any paper, note, or practical from the list to open it here.</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="skitReaderBadges">
+            <span id="skitCacheBadge" class="skit-pill ok" style="display:none;">Cached · opens instantly</span>
+            <span id="skitReaderMeta" class="skit-pill" style="display:none;"></span>
+          </div>
+        </div>
+        <div style="display:flex; gap:4px; flex:none;" id="skitReaderActions">
+          <a id="skitOpenFullBtn" href="#" target="_blank" rel="noopener" class="skit-icon-btn" style="background:var(--surface); display:none;" title="Open Full Page">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="skit-viewer-surface" id="skitViewerSurface">
+        <div id="skitEmptyState" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:40px;">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
+          <div style="font-size:17px; font-weight:600;" id="skitEmptyTitle">Ready to study</div>
+          <div style="color:var(--sub); max-width:340px;">The file opens here, in the same reader, so you never leave your study space.</div>
+        </div>
+        <div id="skitViewerLoading" style="display:none; font-size:13.5px; color:var(--sub); font-weight:600;">Loading document…</div>
+        <iframe id="skitViewerFrame" style="display:none;" title="Document Preview"></iframe>
+        <div id="skitImgStage" class="skit-img-stage skit-scroll">
+          <img id="skitViewerImg" alt="Document Preview" onclick="toggleImageZoom()">
+        </div>
+        <div id="skitZoomBar" class="skit-zoom-bar" role="toolbar" aria-label="Image zoom controls">
+          <button type="button" class="skit-zoom-btn" onclick="stepImageZoom(-0.25)" aria-label="Zoom out">−</button>
+          <button type="button" class="skit-zoom-pct" id="skitZoomPct" onclick="setImageZoom(1)" title="Reset zoom">100%</button>
+          <button type="button" class="skit-zoom-btn" onclick="stepImageZoom(0.25)" aria-label="Zoom in">+</button>
+        </div>
+        <iframe id="skitYtFrame" style="display:none; background:#000;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="YouTube Player"></iframe>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ 4. STUDY TOOLS ============ -->
+  <aside class="skit-pane skit-tools-pane skit-scroll">
+    <h2 style="margin:0; font-size:20px; font-weight:700; letter-spacing:-0.02em;">Study tools</h2>
+
+    <div class="skit-seg-group" role="group" aria-label="Tool">
+      <button type="button" class="skit-seg-btn active" id="toolTab-plan" onclick="switchToolTab('plan')">Plan</button>
+      <button type="button" class="skit-seg-btn" id="toolTab-notes" onclick="switchToolTab('notes')">Notes</button>
+      <button type="button" class="skit-seg-btn" id="toolTab-videos" onclick="switchToolTab('videos')">Videos</button>
+    </div>
+
+    <!-- Plan Panel -->
+    <div id="toolPanel-plan" style="display:flex; flex-direction:column; gap:16px;">
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <span style="font-weight:600;">Tonight’s plan</span>
+          <span style="font-size:12px; color:var(--sub);" id="skitPlanCount">0 of 4 ready</span>
+        </div>
+        <div style="height:6px; border-radius:3px; background:var(--fill); overflow:hidden;">
+          <div id="skitPlanBar" style="height:100%; border-radius:3px; background:var(--accent); width:0%; transition:width .2s ease;"></div>
+        </div>
+        <div style="font-size:12px; color:var(--sub);" id="skitPlanHint">Check off topics as you revise</div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:2px;" id="skitTopicsList"></div>
+
+      <div class="skit-card-box">
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <span style="font-weight:600;">Focus session</span>
+          <span style="font-size:12px; color:var(--sub);">5 min break after</span>
+        </div>
+        <div id="skitTimerDisplay" style="font-size:38px; font-weight:600; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; line-height:1.1;">25:00</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="skitTimerBtn" class="skit-tool-primary" style="flex:1;" onclick="toggleFocusTimer()">Start 25 min</button>
+          <button type="button" class="skit-icon-btn" style="background:var(--surface);" onclick="resetFocusTimer()" title="Reset timer" aria-label="Reset timer">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes Panel -->
+    <div id="toolPanel-notes" style="display:none; flex-direction:column; gap:12px;">
+      <label for="skitNoteInput" style="font-weight:600;" id="skitNoteLabel">Note for this paper</label>
+      <textarea id="skitNoteInput" placeholder="Formulas, doubts, tricks to remember…" style="width:100%; height:150px; box-sizing:border-box; border:none; border-radius:12px; background:var(--fill); color:var(--text); padding:12px; font-size:14px; line-height:1.5; resize:vertical;"></textarea>
+      <button type="button" class="skit-tool-primary" onclick="pinStudyNote()">Pin to this page</button>
+      <div style="font-size:12px; color:var(--sub); line-height:1.5;">Pinned notes stay saved locally next to the document they belong to.</div>
+      <div id="skitPinnedNotesList" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+    </div>
+
+    <!-- Videos Panel -->
+    <div id="toolPanel-videos" style="display:none; flex-direction:column; gap:12px;">
+      <div style="font-weight:600;">Before you start studying</div>
+      {% for yt in youtube_playlists[:6] %}
+      <div class="skit-card-box">
+        <div style="display:flex; gap:12px; align-items:center;">
+          <div style="width:40px; height:40px; flex:none; border-radius:11px; background:var(--surface); display:flex; align-items:center; justify-content:center; color:var(--accentInk); box-shadow:0 0 0 1px var(--line);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m10 9 5 3-5 3z"></path></svg>
+          </div>
+          <div style="display:flex; flex-direction:column; line-height:1.3; min-width:0;">
+            <span style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ yt.title }}</span>
+            <span style="font-size:12px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ yt.channel }}</span>
+          </div>
+        </div>
+        <button type="button" class="skit-tool-primary" onclick="openYoutubeInReader({{ yt.url|tojson }}, {{ yt.title|tojson }})">Watch</button>
+      </div>
+      {% endfor %}
+
+      <div class="skit-card-box">
+        <div style="display:flex; gap:12px; align-items:center;">
+          <div style="width:40px; height:40px; flex:none; border-radius:11px; background:var(--surface); display:flex; align-items:center; justify-content:center; color:var(--accentInk); box-shadow:0 0 0 1px var(--line);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m10 9 5 3-5 3z"></path></svg>
+          </div>
+          <div style="display:flex; flex-direction:column; line-height:1.3; min-width:0;">
+            <span style="font-weight:600;">{{ subject_info.name if subject_info else 'Subject' }}</span>
+            <span style="font-size:12px; color:var(--sub);">Full playlists · curated YouTube</span>
+          </div>
+        </div>
+        <button type="button" class="skit-tool-primary" onclick="openYoutubeInReader({{ yt_search_url|tojson }}, {{ ((subject_info.name if subject_info else 'Subject') ~ ' Full Playlists')|tojson }})">Watch</button>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Info Modal (Campus Faculty / Syllabus Overview) -->
+<div class="skit-modal-backdrop" id="skitInfoModal" onclick="if(event.target===this) closeInfoModal()">
+  <div class="skit-modal-card" role="dialog" aria-modal="true">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line, rgba(0,0,0,0.09));">
+      <div id="skitInfoModalTitle" style="font-size:16px; font-weight:700;">Details</div>
+      <button type="button" onclick="closeInfoModal()" style="border:none; background:transparent; font-size:16px; padding:4px 8px; cursor:pointer; color:inherit;">✕</button>
+    </div>
+    <div id="skitInfoModalBody" style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+</div>
+
+<!-- Save / Create Study Kit Modal -->
+<div class="skit-modal-backdrop" id="skitSaveModal" onclick="if(event.target===this) closeSaveKitModal()">
+  <div class="skit-modal-card" role="dialog" aria-modal="true" style="max-width:440px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line, rgba(0,0,0,0.09));">
+      <div style="font-size:16px; font-weight:700;">Create Study Kit</div>
+      <button type="button" onclick="closeSaveKitModal()" style="border:none; background:transparent; font-size:16px; padding:4px 8px; cursor:pointer; color:inherit;">✕</button>
+    </div>
+    <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="skitSaveTitleInput" style="font-size:12.5px; font-weight:600; color:var(--sub, #6a6a70);">Study Kit Name</label>
+        <input id="skitSaveTitleInput" type="text" autocomplete="off" style="width:100%; height:40px; box-sizing:border-box; border:1px solid rgba(0,0,0,0.12); border-radius:10px; padding:0 12px; font-size:14px; background:var(--fill, #ececf0); color:var(--text, #1d1d1f);" placeholder="e.g. Deep Learning & Neural Architectures">
+      </div>
+      <div style="background:var(--fill, #ececf0); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--sub, #6a6a70);">
+        <div style="display:flex; justify-content:space-between;"><span>Open files</span><strong style="color:var(--text, #1d1d1f);" id="skitSaveFileCount">0 files</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span>College</span><strong style="color:var(--text, #1d1d1f);">{{ college_abbr }} · {{ dept_name }}</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span>Created</span><strong style="color:var(--text, #1d1d1f);" id="skitSaveDate">Today</strong></div>
+      </div>
+      <div id="skitSaveStatus" style="display:none; font-size:12.5px; color:var(--accentInk, #0066cc);"></div>
+      <button type="button" id="skitSaveConfirmBtn" onclick="submitSaveStudyKit()" style="height:44px; border:none; border-radius:12px; background:#0071e3; color:#ffffff; font-size:14px; font-weight:600; cursor:pointer;">Save &amp; Copy Link</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const VIEWER_DOCS_MAP = {{ (viewer_docs_map or {})|tojson }};
+  const PDFJS_VIEWER_BASE = "{{ url_for('static', filename='pdfjs-6.1.200-dist/web/viewer.html') }}";
+  const SUBJECT_KEY = "{{ (subject_info.id if subject_info else 'default')|e }}";
+  const SUBJECT_NAME = {{ (subject_info.name if subject_info else 'Study Kit')|tojson }};
+  const COLLEGE_ID = {{ (college_id or '')|tojson }};
+  const COLLEGE_ABBR = {{ (college_abbr or '')|tojson }};
+  const DEPT_NAME = {{ (dept_name or '')|tojson }};
+  const SAVED_KIT = {{ (saved_kit or none)|tojson }};
+  const FACULTY_LIST = {{ (faculty_list or [])|tojson }};
+  const SYLLABUS_TEXT = {{ (syllabus_text or '')|tojson }};
+  const SKIT_CACHE_DB = 'abhihub_studykit_file_cache';
+  const SKIT_CACHE_STORE = 'files';
+  const SKIT_CACHE_TTL_MS = 2 * 24 * 60 * 60 * 1000;
+
+  let activeObjectUrl = null;
+  let activeDocId = null;
+  let activeFilter = 'all';
+  let sortByViewsDesc = true;
+  let openTabIds = [];
+
+  /* ---- Nav & Filter ---- */
+  function setActiveNav(id) {
+    document.querySelectorAll('.skit-nav-btn').forEach(b => b.classList.remove('active'));
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+
+  function filterMaterials(cat, btn) {
+    activeFilter = cat;
+    document.querySelectorAll('.skit-chip').forEach(c => {
+      c.classList.toggle('active', c.getAttribute('data-filter') === cat);
+    });
+    applyListFilters();
+  }
+
+  function applyListFilters() {
+    const q = (document.getElementById('skitSearchInput')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('#skitListContainer .skit-row').forEach(row => {
+      const cat = row.getAttribute('data-cat');
+      const title = row.getAttribute('data-title') || '';
+      const sub = row.getAttribute('data-sub') || '';
+      const matchCat = activeFilter === 'all' || cat === activeFilter;
+      const matchSearch = !q || title.includes(q) || sub.includes(q);
+      row.style.display = (matchCat && matchSearch) ? 'flex' : 'none';
+    });
+  }
+
+  function toggleSortOrder() {
+    sortByViewsDesc = !sortByViewsDesc;
+    const list = document.getElementById('skitListContainer');
+    const rows = Array.from(list.querySelectorAll('.skit-row'));
+    rows.sort((a, b) => {
+      if (sortByViewsDesc) {
+        return Number(b.getAttribute('data-views') || 0) - Number(a.getAttribute('data-views') || 0);
+      }
+      return Number(a.getAttribute('data-order') || 0) - Number(b.getAttribute('data-order') || 0);
+    });
+    rows.forEach(r => list.appendChild(r));
+  }
+
+  function handleSyllabusNav() {
+    setActiveNav('navSyllabus');
+    const hasSylFiles = document.querySelectorAll('#skitListContainer .skit-row[data-cat="syl"]').length > 0;
+    if (hasSylFiles) {
+      filterMaterials('syl');
+    } else if (SYLLABUS_TEXT) {
+      openInfoModal('syllabus');
+    } else {
+      window.location.href = "/upload?subject_id={{ subject_info.id if subject_info else '' }}&subject_name={{ (subject_info.name if subject_info else '')|urlencode }}";
+    }
+  }
+
+  /* ---- Focus Mode ---- */
+  function toggleFocusMode() {
+    const shell = document.getElementById('skitShell');
+    const isFocus = shell.classList.toggle('focus-mode');
+    document.getElementById('skitFocusLabel').textContent = isFocus ? 'Exit focus' : 'Focus mode';
+  }
+
+  /* ---- IndexedDB 2-day Cache ---- */
+  function openCacheDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+      const req = indexedDB.open(SKIT_CACHE_DB, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(SKIT_CACHE_STORE)) {
+          db.createObjectStore(SKIT_CACHE_STORE, { keyPath: 'doc_id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function pruneExpiredCache() {
+    try {
+      const db = await openCacheDB();
+      const tx = db.transaction(SKIT_CACHE_STORE, 'readwrite');
+      const store = tx.objectStore(SKIT_CACHE_STORE);
+      const now = Date.now();
+      store.openCursor().onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (!cursor) return;
+        if (now - (cursor.value.lastAccessedAt || 0) > SKIT_CACHE_TTL_MS) cursor.delete();
+        cursor.continue();
+      };
+    } catch (e) {}
+  }
+
+  async function getCachedFile(docId) {
+    try {
+      const db = await openCacheDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(SKIT_CACHE_STORE, 'readwrite');
+        const store = tx.objectStore(SKIT_CACHE_STORE);
+        const req = store.get(docId);
+        req.onsuccess = () => {
+          const rec = req.result;
+          if (!rec) return resolve(null);
+          if (Date.now() - (rec.lastAccessedAt || 0) > SKIT_CACHE_TTL_MS) {
+            store.delete(docId);
+            return resolve(null);
+          }
+          rec.lastAccessedAt = Date.now();
+          store.put(rec);
+          resolve(rec);
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) { return null; }
+  }
+
+  async function putCachedFile(docId, title, blob, mimeType) {
+    try {
+      const db = await openCacheDB();
+      const tx = db.transaction(SKIT_CACHE_STORE, 'readwrite');
+      tx.objectStore(SKIT_CACHE_STORE).put({ doc_id: docId, title, blob, mimeType, lastAccessedAt: Date.now() });
+    } catch (e) {}
+  }
+
+  /* ---- Subject Search Picker ---- */
+  function toggleSubjPicker() {
+    const menu = document.getElementById('skitSubjMenu');
+    const btn = document.querySelector('#skitSubjPicker .skit-subj-trigger');
+    if (!menu) return;
+    const isOpen = menu.classList.toggle('open');
+    if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (isOpen) {
+      const inp = document.getElementById('skitSubjSearch');
+      if (inp) { inp.value = ''; filterSubjOptions(); setTimeout(() => inp.focus(), 20); }
+    }
+  }
+
+  function filterSubjOptions() {
+    const q = (document.getElementById('skitSubjSearch')?.value || '').trim().toLowerCase();
+    let visible = 0;
+    document.querySelectorAll('#skitSubjList .skit-subj-option').forEach(opt => {
+      const name = opt.getAttribute('data-name') || '';
+      const show = !q || name.includes(q);
+      opt.style.display = show ? 'flex' : 'none';
+      if (show) visible++;
+    });
+    const empty = document.getElementById('skitSubjEmpty');
+    if (empty) empty.style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  document.addEventListener('click', (e) => {
+    const picker = document.getElementById('skitSubjPicker');
+    if (picker && !picker.contains(e.target)) {
+      document.getElementById('skitSubjMenu')?.classList.remove('open');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.getElementById('skitSubjMenu')?.classList.remove('open');
+  });
+
+  /* ---- Reader Tabs & File Viewer ---- */
+  function renderReaderTabs() {
+    const bar = document.getElementById('skitTabsBar');
+    if (!bar) return;
+    if (!openTabIds.length) {
+      bar.innerHTML = '<span style="font-size:13px; color:var(--sub); padding:8px 6px;">Select a file to read</span>';
+      return;
+    }
+    bar.innerHTML = openTabIds.map(id => {
+      const m = VIEWER_DOCS_MAP[id];
+      if (!m) return '';
+      const active = id === activeDocId ? 'active' : '';
+      return `<div class="skit-doc-tab ${active}" role="tab" aria-selected="${id === activeDocId}">
+        <button type="button" class="skit-doc-tab-title" style="border:none; background:transparent; color:inherit; font:inherit; padding:0; text-align:left; min-width:0;" onclick="openFileInViewer('${id}')">${escapeHtml(m.title)}</button>
+        <button type="button" class="skit-tab-close" aria-label="Close tab" onclick="event.stopPropagation(); closeReaderTab('${id}')">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  function closeReaderTab(id) {
+    openTabIds = openTabIds.filter(x => x !== id);
+    if (activeDocId === id) {
+      if (openTabIds.length > 0) {
+        openFileInViewer(openTabIds[0]);
+        return;
+      }
+      activeDocId = null;
+      document.querySelectorAll('#skitListContainer .skit-row').forEach(r => r.classList.remove('active'));
+      document.getElementById('skitViewerFrame').style.display = 'none';
+      document.getElementById('skitImgStage').style.display = 'none';
+      document.getElementById('skitZoomBar').style.display = 'none';
+      document.getElementById('skitViewerLoading').style.display = 'none';
+      document.getElementById('skitEmptyState').style.display = 'flex';
+      document.getElementById('skitCacheBadge').style.display = 'none';
+      document.getElementById('skitReaderMeta').style.display = 'none';
+      document.getElementById('skitOpenFullBtn').style.display = 'none';
+      document.getElementById('skitReaderTitle').textContent = 'Ready to study';
+      document.getElementById('skitReaderSub').textContent = 'Select any paper, note, or practical from the list to open it here.';
+    }
+    renderReaderTabs();
+  }
+
+  let imgZoom = 1;
+
+  function setImageZoom(val) {
+    imgZoom = Math.min(4, Math.max(0.5, Math.round(val * 100) / 100));
+    const stage = document.getElementById('skitImgStage');
+    const img = document.getElementById('skitViewerImg');
+    const pct = document.getElementById('skitZoomPct');
+    if (!stage || !img) return;
+    const isZoomed = imgZoom > 1;
+    stage.classList.toggle('zoomed', isZoomed);
+    if (imgZoom === 1) {
+      img.style.width = '';
+    } else {
+      img.style.width = Math.round(imgZoom * 100) + '%';
+    }
+    if (pct) pct.textContent = Math.round(imgZoom * 100) + '%';
+  }
+
+  function stepImageZoom(delta) {
+    setImageZoom(imgZoom + delta);
+  }
+
+  function toggleImageZoom() {
+    setImageZoom(imgZoom > 1 ? 1 : 1.75);
+  }
+
+  document.getElementById('skitImgStage')?.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    stepImageZoom(e.deltaY < 0 ? 0.15 : -0.15);
+  }, { passive: false });
+
+  async function showViewerBlob(blob, mimeType) {
+    const frame = document.getElementById('skitViewerFrame');
+    const stage = document.getElementById('skitImgStage');
+    const img = document.getElementById('skitViewerImg');
+    const zoomBar = document.getElementById('skitZoomBar');
+    const loader = document.getElementById('skitViewerLoading');
+    const empty = document.getElementById('skitEmptyState');
+    const ytFrame = document.getElementById('skitYtFrame');
+    if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
+    if (loader) loader.style.display = 'none';
+    if (empty) empty.style.display = 'none';
+    if (ytFrame) { ytFrame.style.display = 'none'; ytFrame.src = ''; }
+    document.getElementById('skitBackToDocBtn').style.display = 'none';
+
+    if ((mimeType || '').startsWith('image/')) {
+      frame.style.display = 'none';
+      activeObjectUrl = URL.createObjectURL(blob);
+      img.src = activeObjectUrl;
+      stage.style.display = 'flex';
+      if (zoomBar) zoomBar.style.display = 'flex';
+      setImageZoom(1);
+    } else {
+      stage.style.display = 'none';
+      if (zoomBar) zoomBar.style.display = 'none';
+      const buf = await blob.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      frame.style.display = 'block';
+      frame.onload = function () {
+        frame.onload = null;
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ abhihubPdfData: bytes }, location.origin, [bytes.buffer]);
+        }
+      };
+      frame.src = PDFJS_VIEWER_BASE + '?file=&download=false';
+    }
+  }
+
+  async function openFileInViewer(docId) {
+    const meta = VIEWER_DOCS_MAP[docId];
+    if (!meta) return;
+    activeDocId = docId;
+    if (!openTabIds.includes(docId)) {
+      openTabIds.unshift(docId);
+      if (openTabIds.length > 5) openTabIds.pop();
+    }
+    renderReaderTabs();
+    renderPinnedNotes();
+
+    document.querySelectorAll('#skitListContainer .skit-row').forEach(r => {
+      r.classList.toggle('active', r.getAttribute('data-doc-id') === docId);
+    });
+
+    const rowEl = document.querySelector(`#skitListContainer .skit-row[data-doc-id="${docId}"]`);
+    document.getElementById('skitReaderTitle').textContent = meta.title || 'Document';
+    document.getElementById('skitReaderSub').textContent = meta.category || 'Study Material';
+    const metaPill = document.getElementById('skitReaderMeta');
+    if (rowEl && metaPill) {
+      metaPill.textContent = (rowEl.getAttribute('data-views') || '0') + ' views';
+      metaPill.style.display = 'inline-block';
+    }
+    const fullBtn = document.getElementById('skitOpenFullBtn');
+    fullBtn.href = '/resources/' + (meta.slug || docId);
+    fullBtn.style.display = 'flex';
+
+    const badge = document.getElementById('skitCacheBadge');
+    const frame = document.getElementById('skitViewerFrame');
+    const stage = document.getElementById('skitImgStage');
+    const zoomBar = document.getElementById('skitZoomBar');
+    const loader = document.getElementById('skitViewerLoading');
+    const empty = document.getElementById('skitEmptyState');
+
+    const cached = await getCachedFile(docId);
+    if (cached && cached.blob) {
+      badge.textContent = 'Cached · opens instantly';
+      badge.className = 'skit-pill ok';
+      badge.style.display = 'inline-block';
+      await showViewerBlob(cached.blob, cached.mimeType || cached.blob.type);
+      return;
+    }
+
+    badge.textContent = 'Fetching…';
+    badge.className = 'skit-pill';
+    badge.style.display = 'inline-block';
+    if (empty) empty.style.display = 'none';
+    frame.style.display = 'none';
+    if (stage) stage.style.display = 'none';
+    if (zoomBar) zoomBar.style.display = 'none';
+    loader.textContent = 'Loading document…';
+    loader.style.display = 'block';
+
+    try {
+      const sep = meta.stream_url.includes('?') ? '&' : '?';
+      const maskedUrl = meta.stream_url + (meta.stream_url.includes('masked=1') ? '' : sep + 'masked=1');
+      const res = await fetch(maskedUrl);
+      if (!res.ok || res.status === 204) throw new Error('HTTP ' + res.status);
+      let blob;
+      let mimeType = res.headers.get('content-type') || 'application/pdf';
+      if (res.headers.get('X-AbhiHub-Masked') === '1') {
+        const obj = await res.json();
+        const bin = atob((obj && obj.d) || '');
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        mimeType = (obj && obj.mime) || 'application/pdf';
+        blob = new Blob([bytes], { type: mimeType });
+      } else {
+        blob = await res.blob();
+        mimeType = blob.type || mimeType;
+      }
+      await putCachedFile(docId, meta.title, blob, mimeType);
+      badge.textContent = 'Cached · opens instantly';
+      badge.className = 'skit-pill ok';
+      await showViewerBlob(blob, mimeType);
+    } catch (err) {
+      loader.textContent = 'Could not load preview. Use Full Page ↗ to open.';
+      badge.textContent = 'Unavailable';
+      badge.className = 'skit-pill warn';
+    }
+  }
+
+  /* ---- YouTube in Reader ---- */
+  function toYoutubeEmbedUrl(url, title) {
+    try {
+      const u = new URL(url);
+      if (u.searchParams.get('list')) return 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(u.searchParams.get('list'));
+      if (u.searchParams.get('v')) return 'https://www.youtube.com/embed/' + encodeURIComponent(u.searchParams.get('v'));
+      if (u.hostname.includes('youtu.be') && u.pathname.length > 1) return 'https://www.youtube.com/embed/' + encodeURIComponent(u.pathname.slice(1));
+      if (u.searchParams.get('search_query')) return 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(u.searchParams.get('search_query'));
+    } catch (e) {}
+    return 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(title || 'lecture playlist');
+  }
+
+  function openYoutubeInReader(url, title) {
+    const ytFrame = document.getElementById('skitYtFrame');
+    document.getElementById('skitEmptyState').style.display = 'none';
+    document.getElementById('skitViewerLoading').style.display = 'none';
+    document.getElementById('skitViewerFrame').style.display = 'none';
+    document.getElementById('skitImgStage').style.display = 'none';
+    document.getElementById('skitZoomBar').style.display = 'none';
+    document.getElementById('skitReaderTitle').textContent = title || 'Video Playlist';
+    document.getElementById('skitReaderSub').textContent = 'YouTube Lecture Player';
+    document.getElementById('skitCacheBadge').style.display = 'none';
+    document.getElementById('skitBackToDocBtn').style.display = activeDocId ? 'flex' : 'none';
+    ytFrame.src = toYoutubeEmbedUrl(url, title);
+    ytFrame.style.display = 'block';
+  }
+
+  function closeYoutubeInReader() {
+    const ytFrame = document.getElementById('skitYtFrame');
+    ytFrame.style.display = 'none';
+    ytFrame.src = '';
+    document.getElementById('skitBackToDocBtn').style.display = 'none';
+    if (activeDocId) openFileInViewer(activeDocId);
+  }
+
+  /* ---- Study Tools: Plan, Timer, Notes, Videos ---- */
+  function switchToolTab(tab) {
+    ['plan', 'notes', 'videos'].forEach(t => {
+      document.getElementById('toolTab-' + t).classList.toggle('active', t === tab);
+      document.getElementById('toolPanel-' + t).style.display = t === tab ? 'flex' : 'none';
+    });
+  }
+
+  const DEFAULT_TOPICS = [
+    { id: 'pyq', label: 'Solve recent PYQ papers', meta: '25 min · Past papers' },
+    { id: 'notes', label: 'Review core unit notes', meta: '20 min · Key concepts' },
+    { id: 'lab', label: 'Check practical & viva points', meta: '15 min · Lab manual' },
+    { id: 'rev', label: 'Quick formula & diagram recall', meta: '15 min · Final pass' }
+  ];
+
+  function loadTopicState() {
+    try { return JSON.parse(localStorage.getItem('skit_plan_' + SUBJECT_KEY) || '{}'); } catch (e) { return {}; }
+  }
+
+  function renderPlanTopics() {
+    const done = loadTopicState();
+    const list = document.getElementById('skitTopicsList');
+    let count = 0;
+    list.innerHTML = DEFAULT_TOPICS.map(tp => {
+      const isDone = !!done[tp.id];
+      if (isDone) count++;
+      return `
+        <button type="button" class="skit-topic-btn ${isDone ? 'done' : ''}" onclick="toggleTopic('${tp.id}')">
+          <span class="skit-topic-ring">
+            ${isDone ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>' : ''}
+          </span>
+          <span style="display:flex; flex-direction:column; min-width:0; line-height:1.3;">
+            <span class="skit-topic-label" style="font-size:14px; font-weight:500;">${tp.label}</span>
+            <span style="font-size:12px; color:var(--sub);">${tp.meta}</span>
+          </span>
+        </button>`;
+    }).join('');
+    document.getElementById('skitPlanCount').textContent = `${count} of ${DEFAULT_TOPICS.length} ready`;
+    document.getElementById('skitPlanBar').style.width = Math.round((count / DEFAULT_TOPICS.length) * 100) + '%';
+    document.getElementById('skitPlanHint').textContent = count === DEFAULT_TOPICS.length ? 'All topics covered. Good luck!' : 'Check off topics as you revise';
+  }
+
+  function toggleTopic(id) {
+    const done = loadTopicState();
+    done[id] = !done[id];
+    localStorage.setItem('skit_plan_' + SUBJECT_KEY, JSON.stringify(done));
+    renderPlanTopics();
+  }
+
+  let timerSeconds = 25 * 60;
+  let timerInterval = null;
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+    const s = String(timerSeconds % 60).padStart(2, '0');
+    document.getElementById('skitTimerDisplay').textContent = `${m}:${s}`;
+  }
+
+  function toggleFocusTimer() {
+    const btn = document.getElementById('skitTimerBtn');
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      btn.textContent = 'Resume';
+    } else {
+      btn.textContent = 'Pause';
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          btn.textContent = 'Done · Restart';
+        }
+      }, 1000);
+    }
+  }
+
+  function resetFocusTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    timerSeconds = 25 * 60;
+    updateTimerDisplay();
+    document.getElementById('skitTimerBtn').textContent = 'Start 25 min';
+  }
+
+  function getNotesKey() {
+    return 'skit_notes_' + SUBJECT_KEY + '_' + (activeDocId || 'general');
+  }
+
+  function pinStudyNote() {
+    const input = document.getElementById('skitNoteInput');
+    const text = (input.value || '').trim();
+    if (!text) return;
+    const arr = JSON.parse(localStorage.getItem(getNotesKey()) || '[]');
+    arr.unshift({ text, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    localStorage.setItem(getNotesKey(), JSON.stringify(arr));
+    input.value = '';
+    renderPinnedNotes();
+  }
+
+  function deleteStudyNote(idx) {
+    const arr = JSON.parse(localStorage.getItem(getNotesKey()) || '[]');
+    arr.splice(idx, 1);
+    localStorage.setItem(getNotesKey(), JSON.stringify(arr));
+    renderPinnedNotes();
+  }
+
+  function renderPinnedNotes() {
+    const container = document.getElementById('skitPinnedNotesList');
+    const label = document.getElementById('skitNoteLabel');
+    const meta = activeDocId ? VIEWER_DOCS_MAP[activeDocId] : null;
+    if (label) label.textContent = meta ? ('Note for ' + meta.title.slice(0, 26)) : 'Note for this subject';
+    const arr = JSON.parse(localStorage.getItem(getNotesKey()) || '[]');
+    container.innerHTML = arr.map((n, i) => `
+      <div class="skit-card-box" style="padding:10px 12px; gap:4px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--sub);">
+          <span>Pinned · ${escapeHtml(n.ts)}</span>
+          <button type="button" onclick="deleteStudyNote(${i})" style="border:none; background:transparent; color:var(--sub); font-size:12px;">✕</button>
+        </div>
+        <div style="font-size:13px; white-space:pre-wrap; line-height:1.45;">${escapeHtml(n.text)}</div>
+      </div>
+    `).join('');
+  }
+
+  /* ---- Info Modal (Faculty / Syllabus) ---- */
+  function openInfoModal(type) {
+    const modal = document.getElementById('skitInfoModal');
+    const title = document.getElementById('skitInfoModalTitle');
+    const body = document.getElementById('skitInfoModalBody');
+    if (type === 'faculty') {
+      title.textContent = 'Campus Faculty';
+      body.innerHTML = FACULTY_LIST.length ? FACULTY_LIST.map(f => `
+        <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; background:var(--fill, #ececf0);">
+          <div class="skit-avatar" style="background:var(--accent); color:#fff;">${escapeHtml((f.name || 'F')[0].toUpperCase())}</div>
+          <div>
+            <div style="font-weight:600;">${escapeHtml(f.name || '')}</div>
+            <div style="font-size:12px; color:var(--sub);">${escapeHtml((f.role || 'Faculty') + ' · ' + (f.department || ''))}</div>
+          </div>
+        </div>
+      `).join('') : '<div style="color:var(--sub);">No faculty profiles linked for this campus yet.</div>';
+    } else {
+      title.textContent = 'Official Syllabus Overview';
+      body.innerHTML = `<div style="font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(SYLLABUS_TEXT || 'No syllabus text available.')}</div>`;
+    }
+    modal.classList.add('open');
+  }
+
+  function closeInfoModal() {
+    document.getElementById('skitInfoModal').classList.remove('open');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+  }
+
+  function syncSkitTopOffset() {
+    const nav = document.querySelector('header.apple-nav, header.p-nav, nav.p-nav, .apple-globalnav, header');
+    const bottom = nav ? Math.max(0, Math.round(nav.getBoundingClientRect().bottom)) : 52;
+    document.documentElement.style.setProperty('--skit-top', bottom + 'px');
+  }
+  window.addEventListener('resize', syncSkitTopOffset);
+
+  function buildStudyKitUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (openTabIds.length > 0) {
+      params.set('tabs', openTabIds.join(','));
+    } else {
+      params.delete('tabs');
+    }
+    if (activeDocId) {
+      params.set('active', activeDocId);
+    } else {
+      params.delete('active');
+    }
+    const qs = params.toString();
+    return window.location.origin + window.location.pathname + (qs ? '?' + qs : '');
+  }
+
+  function createShareableStudyKit() {
+    const modal = document.getElementById('skitSaveModal');
+    const inp = document.getElementById('skitSaveTitleInput');
+    const cnt = document.getElementById('skitSaveFileCount');
+    const dt = document.getElementById('skitSaveDate');
+    const st = document.getElementById('skitSaveStatus');
+    if (inp) inp.value = (SAVED_KIT && SAVED_KIT.title) || SUBJECT_NAME || 'Study Kit';
+    if (cnt) cnt.textContent = openTabIds.length + ' file' + (openTabIds.length === 1 ? '' : 's');
+    if (dt) dt.textContent = new Date().toISOString().slice(0, 10);
+    if (st) st.style.display = 'none';
+    if (modal) modal.classList.add('open');
+  }
+
+  function closeSaveKitModal() {
+    document.getElementById('skitSaveModal')?.classList.remove('open');
+  }
+
+  async function submitSaveStudyKit() {
+    if (!openTabIds.length) return;
+    const btn = document.getElementById('skitSaveConfirmBtn');
+    const st = document.getElementById('skitSaveStatus');
+    const title = (document.getElementById('skitSaveTitleInput')?.value || '').trim() || SUBJECT_NAME;
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    let finalUrl = buildStudyKitUrl();
+    try {
+      const res = await fetch('/api/study-kit/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          subject_id: SUBJECT_KEY === 'default' ? '' : SUBJECT_KEY,
+          subject_name: SUBJECT_NAME,
+          college_id: COLLEGE_ID,
+          college_abbr: COLLEGE_ABBR,
+          department: DEPT_NAME,
+          open_files: openTabIds,
+          active_file_id: activeDocId || openTabIds[0]
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.kit && data.kit.id) {
+        finalUrl = window.location.origin + window.location.pathname + '?kit=' + encodeURIComponent(data.kit.id);
+        window.history.replaceState(null, '', finalUrl);
+        const titleEl = document.getElementById('skitKitTitleDisplay');
+        if (titleEl) titleEl.textContent = title;
+      }
+    } catch (e) {}
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(finalUrl);
+      }
+      st.textContent = 'Study Kit saved & link copied to clipboard.';
+      st.style.display = 'block';
+    } catch (e) {
+      window.prompt('Copy Study Kit link:', finalUrl);
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Save & Copy Link';
+    const lbl = document.getElementById('skitCreateKitLabel');
+    if (lbl) {
+      lbl.textContent = 'Kit link copied ✓';
+      setTimeout(() => { lbl.textContent = 'Create Study Kit'; }, 2400);
+    }
+  }
+
+  async function renameSavedStudyKit() {
+    if (!SAVED_KIT || !SAVED_KIT.id) return;
+    const current = document.getElementById('skitKitTitleDisplay')?.textContent || SAVED_KIT.title || SUBJECT_NAME;
+    const next = window.prompt('Rename Study Kit:', current);
+    if (!next || !next.trim() || next.trim() === current) return;
+    try {
+      const res = await fetch('/api/study-kit/' + encodeURIComponent(SAVED_KIT.id) + '/rename', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: next.trim() })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        document.getElementById('skitKitTitleDisplay').textContent = data.title;
+        SAVED_KIT.title = data.title;
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    syncSkitTopOffset();
+    pruneExpiredCache();
+    renderPlanTopics();
+    renderPinnedNotes();
+
+    if (SAVED_KIT && Array.isArray(SAVED_KIT.open_files) && SAVED_KIT.open_files.length > 0) {
+      const kitTabs = SAVED_KIT.open_files.map(String).filter(id => VIEWER_DOCS_MAP[id]);
+      if (kitTabs.length > 0) {
+        openTabIds = kitTabs.slice(0, 10);
+        const targetId = (SAVED_KIT.active_file_id && VIEWER_DOCS_MAP[SAVED_KIT.active_file_id]) ? SAVED_KIT.active_file_id : openTabIds[0];
+        renderReaderTabs();
+        openFileInViewer(targetId);
+        return;
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const rawTabs = (params.get('tabs') || '').split(',').map(s => s.trim()).filter(id => id && VIEWER_DOCS_MAP[id]);
+    if (rawTabs.length > 0) {
+      openTabIds = rawTabs.slice(0, 8);
+      const reqActive = (params.get('active') || '').trim();
+      const targetId = (reqActive && VIEWER_DOCS_MAP[reqActive]) ? reqActive : openTabIds[0];
+      renderReaderTabs();
+      openFileInViewer(targetId);
+      return;
+    }
+
+    const firstRow = document.querySelector('#skitListContainer .skit-row');
+    if (firstRow) {
+      openFileInViewer(firstRow.getAttribute('data-doc-id'));
+    }
+  });
+</script>
+{% endblock %}

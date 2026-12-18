@@ -841,7 +841,9 @@ DEFAULT_SETTINGS = {
     'payouts_enabled': True,
     'ad_monetization_enabled': True,
     'site_announcement': '',
-    'min_withdrawal_inr': 100
+    'min_withdrawal_inr': 100,
+    'creator_commission_pct': 90,
+    'promo_creator_pct': 90
 }
 
 
@@ -878,6 +880,14 @@ def get_site_settings() -> Dict[str, Any]:
 
 def update_site_setting(actor_user: dict, key: str, value: Any) -> Tuple[bool, str]:
     """Update a specific site configuration flag."""
+    if key in ('creator_commission_pct', 'promo_creator_pct'):
+        try:
+            num = float(value)
+            if num < 1 or num > 100:
+                return False, "Commission percentage must be between 1 and 100."
+            value = int(num) if num.is_integer() else round(num, 2)
+        except Exception:
+            return False, "Invalid percentage value."
     db = get_db()
     if not db:
         return False, "Database client unavailable"
@@ -1838,7 +1848,9 @@ def get_admin_dashboard_metrics(days: int = 30, bypass_cache: bool = False) -> D
         transactions = tx_res.data or []
         completed_tx = [t for t in transactions if t.get('status') == 'completed']
         gmv = sum(float(t.get('amount') or 0) for t in completed_tx)
-        commission = round(gmv * 0.30, 2)
+        creator_pct = float(get_site_settings().get('creator_commission_pct', 70) or 70)
+        platform_fee_rate = max(0.0, min(1.0, (100.0 - creator_pct) / 100.0))
+        commission = round(gmv * platform_fee_rate, 2)
 
         refund_tx = [t for t in transactions if t.get('status') == 'refunded']
         refunds_total = sum(float(t.get('amount') or 0) for t in refund_tx)

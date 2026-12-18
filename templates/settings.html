@@ -1,99 +1,646 @@
-{% set seo_title = 'Settings | AbhiHub' %}
-{% set seo_description = 'Manage your AbhiHub account settings, notification preferences, study credits, and privacy controls.' %}
+{% set seo_title = 'Settings · AbhiHub' %}
+{% set seo_description = 'Manage your AbhiHub account profile, study credits, wallet payouts, notifications, Tarika AI and privacy controls.' %}
 {% extends 'p_struct.html' %}
 
 {% block page_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/settings.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/settings_responsive.css') }}">
+<style>
+.st-ios-root {
+  --bg: #f2f2f7;
+  --card: #fff;
+  --fill: #e9e9ee;
+  --label: #000;
+  --label2: #6c6c70;
+  --sep: rgba(60, 60, 67, .18);
+  --tint: #007aff;
+  --tint-bg: rgba(0, 122, 255, .12);
+  --red: #d70015;
+  --green: #248a3d;
+  --green-bg: rgba(52, 199, 89, .16);
+  --orange: #b25000;
+  --orange-bg: rgba(255, 149, 0, .16);
+  --bar: rgba(242, 242, 247, .8);
+  background: var(--bg);
+  color: var(--label);
+  font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] .st-ios-root {
+  --bg: #000; --card: #1c1c1e; --fill: #2c2c2e; --label: #fff; --label2: #98989f;
+  --sep: rgba(84, 84, 88, .5); --tint: #0a84ff; --tint-bg: rgba(10, 132, 255, .2);
+  --red: #ff453a; --green: #30d158; --orange: #ff9f0a; --bar: rgba(0, 0, 0, .72);
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .st-ios-root {
+    --bg: #000; --card: #1c1c1e; --fill: #2c2c2e; --label: #fff; --label2: #98989f;
+    --sep: rgba(84, 84, 88, .5); --tint: #0a84ff; --tint-bg: rgba(10, 132, 255, .2);
+    --red: #ff453a; --green: #30d158; --orange: #ff9f0a; --bar: rgba(0, 0, 0, .72);
+  }
+}
+.st-ios-root * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.st-ios-root button, .st-ios-root input, .st-ios-root select { font: inherit; color: inherit; }
+.st-ios-root button:not(.st-ios-row):not(.st-ios-sw):not(.go) { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+.st-ios-root button { cursor: pointer; background: none; border: 0; text-align: left; }
+.st-ios-root a { color: inherit; text-decoration: none; }
+.st-ios-root :focus-visible { outline: 3px solid color-mix(in srgb, var(--tint) 60%, transparent); outline-offset: 2px; border-radius: 10px; }
+
+.st-ios-app { display: grid; grid-template-columns: minmax(320px, 380px) 1fr; max-width: 1180px; margin: 0 auto; align-items: start; }
+.st-ios-side, .st-ios-main { overflow: visible; }
+.st-ios-side { padding: 20px 16px 32px; }
+.st-ios-main { padding: 20px 24px 40px; }
+.st-ios-bar {
+  position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: 8px 16px 4px; min-height: 52px;
+  display: flex; align-items: center; background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+.st-ios-main .st-ios-bar { margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
+.st-ios-back { display: none; align-items: center; gap: 4px; color: var(--tint); min-height: 44px; padding-right: 6px; }
+.st-ios-back:active { opacity: .5; }
+.st-ios-root h1 { margin: 8px 0 14px; font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: .01em; color: var(--label); }
+.st-ios-lead { margin: -8px 0 8px; color: var(--label2); font-size: 15px; }
+.st-ios-search { display: flex; align-items: center; gap: 8px; background: var(--fill); border-radius: 12px; padding: 0 12px; min-height: 44px; margin-bottom: 16px; }
+.st-ios-search input { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; color: var(--label); }
+.st-ios-search input:focus, .st-ios-search input:focus-visible, .st-ios-search input:hover { border: 0; outline: 0; box-shadow: none; }
+.st-ios-search input::placeholder { color: var(--label2); }
+
+.st-ios-acct { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 22px; min-height: 76px; }
+.st-ios-av { flex: none; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(#4da3ff, #007aff); color: #fff; font-size: 24px; font-weight: 600; display: grid; place-items: center; overflow: hidden; }
+.st-ios-av img { width: 100%; height: 100%; object-fit: cover; }
+.st-ios-mid { flex: 1; min-width: 0; }
+.st-ios-e { display: block; color: var(--label2); font-size: 14px; overflow-wrap: anywhere; }
+
+.st-ios-group { background: var(--card); border-radius: 14px; overflow: hidden; }
+.st-ios-group > * { position: relative; }
+.st-ios-group > * + *::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--sep); }
+.st-ios-group.ics > * + *::before { left: 60px; }
+.st-ios-gh { margin: 20px 16px 8px; color: var(--label2); font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
+.st-ios-gf { margin: 8px 16px 0; color: var(--label2); font-size: 13px; }
+.st-ios-root .st-ios-row, .st-ios-root .st-ios-fr { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 16px; border-radius: 0; }
+.st-ios-row:active { background: var(--fill); }
+.st-ios-row[aria-current="true"] { background: var(--tint); color: #fff; }
+.st-ios-row[aria-current="true"] .st-ios-d, .st-ios-row[aria-current="true"] .st-ios-sm { color: rgba(255, 255, 255, .85); }
+.st-ios-ic { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+.st-ios-ic svg { width: 19px; height: 19px; }
+.st-ios-t { display: block; font-weight: 500; }
+.st-ios-d { display: block; color: var(--label2); font-size: 14px; line-height: 1.3; font-weight: 400; }
+.st-ios-sm { flex: none; color: var(--label2); font-size: 15px; max-width: 45%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-ios-chev { flex: none; width: 8px; height: 14px; opacity: .4; }
+.st-ios-act .st-ios-t { color: var(--tint); }
+.st-ios-act.danger .st-ios-t { color: var(--red); }
+.st-ios-act[disabled] { opacity: .4; }
+
+.st-ios-fr .l { flex: none; min-width: 92px; }
+.st-ios-fr .v { margin-left: auto; color: var(--label2); text-align: right; overflow-wrap: anywhere; }
+.st-ios-fr input, .st-ios-fr select { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; text-align: right; caret-color: var(--tint); color: var(--label); }
+.st-ios-fr input:focus, .st-ios-fr select:focus, .st-ios-fr input:hover, .st-ios-fr select:hover { border: 0; outline: 0; box-shadow: none; }
+.st-ios-fr .pre { color: var(--label2); margin-right: -6px; }
+.st-ios-fr input[aria-invalid="true"] { color: var(--red); }
+.st-ios-fr select { color: var(--tint); direction: rtl; -webkit-appearance: none; appearance: none; }
+.st-ios-fr:focus-within { background: var(--tint-bg); }
+.st-ios-fe { padding: 0 16px 8px; color: var(--red); font-size: 13px; }
+
+.st-ios-sw { flex: none; width: 51px; height: 31px; border-radius: 999px; background: var(--fill); position: relative; transition: background .2s; }
+.st-ios-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .3); transition: transform .2s; }
+.st-ios-sw[aria-checked="true"] { background: #34c759; }
+.st-ios-sw[aria-checked="true"]::after { transform: translateX(20px); }
+
+.st-ios-empty { padding: 28px 20px; text-align: center; color: var(--label2); font-size: 15px; }
+.st-ios-empty b { display: block; color: var(--label); font-size: 17px; margin-bottom: 2px; }
+.st-ios-li { display: flex; gap: 12px; align-items: center; padding: 10px 16px; min-height: 56px; }
+.st-ios-li .a { font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-ios-li .a.pos { color: var(--green); }
+
+.st-ios-hero { background: var(--card); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+.st-ios-hero .big { font-size: 44px; line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-ios-hero .big small { font-size: 17px; font-weight: 400; color: var(--label2); margin-left: 6px; }
+.st-ios-hero .who { display: flex; gap: 14px; align-items: center; }
+.st-ios-hero .n { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.st-ios-hero .stats { display: flex; gap: 24px; margin-top: 12px; color: var(--label2); font-size: 13px; }
+.st-ios-hero .stats b { display: block; color: var(--label); font-size: 17px; }
+.st-ios-hero .go { margin-top: 14px; width: 100%; min-height: 50px; border-radius: 14px; background: var(--tint); color: #fff; font-weight: 600; text-align: center; }
+.st-ios-hero .go:disabled { background: var(--fill); color: var(--label2); }
+.st-ios-hero p { margin: 8px 0 0; color: var(--label2); font-size: 13px; }
+
+.st-ios-pill { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; background: var(--fill); color: var(--label2); white-space: nowrap; }
+.st-ios-pill.ok { background: var(--green-bg); color: var(--green); }
+.st-ios-pill.wait { background: var(--orange-bg); color: var(--orange); }
+.st-ios-pill.tint { background: var(--tint-bg); color: var(--tint); }
+
+.st-ios-panel { max-width: 640px; }
+.st-ios-ver { margin: 18px 8px 0; color: var(--label2); font-size: 12px; }
+.st-ios-sheetwrap { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .35); animation: stFade .2s; }
+.st-ios-sheet { width: 100%; max-width: 480px; background: var(--bg); border-radius: 18px 18px 0 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); animation: stUp .28s cubic-bezier(.2, .8, .2, 1); }
+.st-ios-sheet .st-ios-group { margin-bottom: 10px; }
+.st-ios-sheet h4 { margin: 8px 8px 10px; text-align: center; font-size: 13px; font-weight: 600; color: var(--label2); }
+.st-ios-sheet .st-ios-row { justify-content: center; min-height: 54px; font-size: 19px; text-align: center; }
+.st-ios-sheet .st-ios-row .st-ios-t { color: var(--tint); }
+.st-ios-sheet .st-ios-row.danger .st-ios-t { color: var(--red); }
+.st-ios-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--label, #1d1d1f); color: var(--bg, #ffffff); padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 500; z-index: 10000; max-width: 90%; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+
+@keyframes stFade { from { opacity: 0; } }
+@keyframes stUp { from { transform: translateY(40px); } }
+@keyframes stPush { from { transform: translateX(30%); opacity: .6; } }
+
+.st-ios-root[data-view="leaf"] .st-ios-back { display: inline-flex; }
+@media (min-width: 900px) {
+  .st-ios-side { border-right: 1px solid var(--sep); }
+  .st-ios-side .st-ios-bar { display: none; }
+  .st-ios-root:not([data-view="leaf"]) .st-ios-main .st-ios-bar { display: none; }
+  .st-ios-root[data-view="leaf"] .st-ios-main { padding-top: 0; }
+  .st-ios-sheetwrap { align-items: center; }
+  .st-ios-sheet { border-radius: 18px; }
+}
+@media (max-width: 899px) {
+  .st-ios-app { display: block; }
+  .st-ios-main { padding: 0 16px 32px; }
+  .st-ios-main .st-ios-bar { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+  .st-ios-root[data-view="root"] .st-ios-main { display: none; }
+  .st-ios-root:not([data-view="root"]) .st-ios-side { display: none; }
+  .st-ios-root:not([data-view="root"]) .st-ios-main { animation: stPush .3s cubic-bezier(.2, .8, .2, 1); }
+  .st-ios-root:not([data-view="root"]) .st-ios-back { display: inline-flex; }
+  .st-ios-root h1 { font-size: 30px; }
+  .st-ios-hero .big { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .st-ios-root * { animation: none !important; transition: none !important; } }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="st-page-shell">
-  <!-- Accessibility: Skip Link -->
-  <a href="#stMainContent" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.position='static';this.style.width='auto';this.style.height='auto';this.style.padding='8px 16px';this.style.background='var(--st-navy)';this.style.color='#fff';">
-    Skip to settings content
-  </a>
-
-  <!-- Account Profile Header (AbhiHub Standard v2.0.0) -->
-  <header class="st-hero" role="banner">
-    <div class="st-hero-inner">
-      <div class="st-hero-user">
-        <div class="st-hero-avatar-wrap" style="position:relative;display:inline-flex;">
-          <div class="st-hero-avatar" id="stHeroAvatar" aria-label="Profile Avatar" style="overflow:hidden;">
-            <span id="stAvatarText">{{ (user.get('name') or user.get('email') or 'U')[:1] | upper }}</span>
-            <img id="stAvatarImg" src="{{ user.get('avatar_url', '') }}" alt="Avatar" style="{% if not user.get('avatar_url') %}display:none;{% endif %} width:100%; height:100%; object-fit:cover; border-radius:50%;">
-          </div>
-          <button type="button" class="st-avatar-badge-btn" onclick="document.getElementById('stAvatarInput').click()" aria-label="Upload profile avatar via camera or gallery" title="Upload avatar" style="position:absolute;bottom:-2px;right:-2px;width:28px;height:28px;border-radius:50%;background:var(--st-navy);color:#fff;border:2px solid var(--st-surface);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.2);touch-action:manipulation;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-          </button>
-          <input type="file" id="stAvatarInput" accept="image/*" style="display:none;" onchange="handleAvatarSelected(this)">
-        </div>
-        <div class="st-hero-titles">
-          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
-            <h1 style="margin:0;font-size:1.6rem;font-weight: 600;">{{ user.get('name') or 'Account' }}</h1>
-            <span class="st-badge st-badge-primary">
-              {{ user_data.get('role', 'student') }}
-            </span>
-          </div>
-          <p style="margin:0.25rem 0 0;font-size:0.875rem;color:var(--st-text-muted);">
-            {{ user.get('email') }} {% if profile and profile.college_name %}&bull; {{ profile.college_name }}{% endif %}
-          </p>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Settings Workspace -->
-  <div class="st-container">
-    <div class="st-grid">
-
-      <!-- Navigation Sidebar -->
-      <aside class="st-sidebar" aria-label="Settings categories">
-        {% include 'settings/_nav.html' %}
-      </aside>
-
-      <!-- Main Content Sections (6 Unified Functional Domains) -->
-      <main class="st-content" id="stMainContent" role="main" aria-label="Settings section details">
-        <!-- Mobile Detail Header with Back Button -->
-        <div class="st-mobile-detail-header" id="stMobileDetailHeader">
-          <button type="button" class="st-mobile-back-btn" id="stMobileBackBtn" onclick="closeMobileDetailView()" aria-label="Back to settings menu">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>Settings</span>
-          </button>
-          <span class="st-mobile-detail-title" id="stMobileDetailTitle">Profile &amp; College</span>
-        </div>
-
-        {% include 'settings/_my_account.html' %}
-        {% include 'settings/_study_credits.html' %}
-        {% include 'settings/_payout.html' %}
-        {% include 'settings/_notifications.html' %}
-        {% include 'settings/_ai_assistant.html' %}
-        {% include 'settings/_app.html' %}
-
-        <!-- Floating / Sticky Save Confirmation Bar -->
-        <div class="st-sticky-save-bar" id="stStickySaveBar" style="display:none;" role="region" aria-label="Save changes bar">
-          <div class="st-save-bar-content">
-            <div class="st-save-status">
-              <span class="st-save-dot"></span>
-              <span id="stSaveStatusText">Unsaved modifications</span>
-            </div>
-            <div class="st-save-actions">
-              <button type="button" class="st-btn st-btn-ghost st-btn-sm" onclick="discardSettingsChanges()">Discard</button>
-              <button type="button" class="st-btn st-btn-primary st-btn-sm" id="stStickySaveBtn" onclick="triggerCurrentSectionSave()">Save Changes</button>
-            </div>
-          </div>
-        </div>
-      </main>
-
-    </div>
+<div class="st-ios-root" id="stIosRoot" data-view="root">
+  <div class="st-ios-app">
+    <nav class="st-ios-side" aria-label="Settings"><div class="st-ios-bar"></div><div id="stSide"></div></nav>
+    <main class="st-ios-main" id="stMain"></main>
   </div>
-
-  <!-- Toast Notification Container (WCAG 2.2 Live Region) -->
-  <div id="st-toast" class="st-toast" role="status" aria-live="polite"></div>
-
-  <!-- Settings Logic Script -->
-  <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/settings_responsive.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/premium_purchase.js') }}"></script>
+  <div id="stLayer"></div>
 </div>
+
+<script>
+(function () {
+  const ROOT = document.getElementById('stIosRoot');
+  const $ = s => ROOT.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+  const U = {
+    name: {{ (user.get('name') or 'Student') | tojson }},
+    email: {{ (user.get('email') or '') | tojson }},
+    avatar: {{ (user.get('avatar_url') or '') | tojson }},
+    mobile: {{ ((profile.get('mobile') if profile else '') or '') | tojson }},
+    role: {{ ((user_data.get('role', 'student') if user_data else 'student') | capitalize) | tojson }},
+    college: {{ ((profile.get('college_name') if profile else '') or 'Not set') | tojson }},
+    degree: {{ ((profile.get('degree') if profile else '') or 'B.Tech') | tojson }},
+    credits: {{ (user_data.get('paper_quota_remaining', 0) if user_data else 0) | tojson }},
+    points: {{ (user_data.get('reputation_score', 0) if user_data else 0) | tojson }},
+    rank: {{ (user_data.get('rank_title', 'Rising Scholar') if user_data else 'Rising Scholar') | tojson }},
+    verified: {{ (true if (profile and profile.get('is_profile_locked')) else false) | tojson }},
+    isPremium: {{ (true if is_premium else false) | tojson }},
+    premiumUntil: {{ (premium_until | string if premium_until else '') | tojson }},
+    showName: {{ (true if (not profile or profile.get('show_identity', true)) else false) | tojson }},
+    showBadges: {{ (true if (not profile or profile.get('show_badges', true)) else false) | tojson }},
+    searchVisible: {{ (true if (not profile or not profile.get('is_private', false)) else false) | tojson }},
+    version: {{ (app_version | default('2.0.19')) | tojson }}
+  };
+
+  const IC = {
+    profile: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/>',
+    credits: '<path d="M5 5a2 2 0 012-2h12v15H7a2 2 0 00-2 2zM5 20a2 2 0 012-2h12"/>',
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/>',
+    alerts: '<path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15zM10 21h4"/>',
+    tarika: '<rect x="7" y="7" width="10" height="10" rx="2.5"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+    app: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>'
+  };
+  const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const CH = '<svg class="st-ios-chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
+
+  const V = {
+    kyc: 'none',
+    model: (() => {
+      try { return localStorage.getItem('tarika_preferred_model') || 'Auto (free tier)'; } catch (_) { return 'Auto (free tier)'; }
+    })(),
+    theme: (() => {
+      const t = document.documentElement.getAttribute('data-theme');
+      return t === 'dark' ? 'Dark' : (t === 'light' ? 'Light' : 'Automatic');
+    })(),
+    lang: (() => {
+      try { return localStorage.getItem('abhihub_lang') || 'English'; } catch (_) { return 'English'; }
+    })()
+  };
+  const fmtDate = raw => {
+    if (!raw) return '';
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? String(raw).slice(0, 10) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const PLAN = { name: U.isPremium ? 'AbhiHub Premium' : 'Free Plan', until: fmtDate(U.premiumUntil) };
+  const W = { avail: '—', escrow: '—', life: '—', pct: null, isPromo: false, promoDays: 0, loaded: false };
+  const AI = { spend: '$0.0000', queries: 0, savedProviders: [], loaded: false };
+  let OFFLINE_USAGE = 'What is saved on this device';
+  let CREDIT_LOG = [], CREDIT_LOADED = false;
+  let PAYOUT_LOG = [];
+  let ORDER_LOG = [];
+  let NOTIF_LOADED = false;
+
+  const RULES = {
+    name: [/^.{2,}$/, 'Enter at least 2 characters.'],
+    mobile: [/^([6-9]\d{9})?$/, 'Enter a 10-digit Indian mobile number.'],
+    upi: [/^([\w.\-]{2,}@[a-zA-Z]{2,})?$/, 'Enter a valid UPI ID, like name@bank.']
+  };
+  const KYC = { none: ['Not added', ''], pending: ['Verification pending', 'wait'], ok: ['Verified', 'ok'] };
+
+  const nav = (to, t, d, s) => ({ k: 'nav', to, t, d, s });
+  const val = (l, v, pill) => ({ k: 'val', l, v, pill });
+  const inp = (l, key, v, ph, x = {}) => ({ k: 'in', l, key, v: v || '', ph, ...x });
+  const sw = (l, key, on, d) => ({ k: 'sw', l, key, v: on, d });
+  const sel = (l, key, o, v) => ({ k: 'sel', l, key, o, v });
+  const act = (t, d, m, x = {}) => ({ k: 'act', t, d, m, ...x });
+  const link = (t, href) => ({ k: 'act', t, m: 'Opening ' + t, link: 1, href });
+  const list = (items, e) => ({ k: 'list', items, e });
+  const kycText = () => KYC[V.kyc][0];
+  const avHtml = () => U.avatar ? `<img src="${esc(U.avatar)}" alt="">` : esc((U.name || U.email || 'U')[0].toUpperCase());
+
+  const SEC = [
+    {
+      id: 'profile', n: 'Profile', c: '#007aff', sum: () => U.rank,
+      hero: () => `<div class="st-ios-hero"><div class="who"><span class="st-ios-av" aria-hidden="true">${avHtml()}</span><div><div class="n">${esc(V.name ?? U.name)}</div><span class="st-ios-e">${esc(U.rank)} · ${esc(U.points)} pts</span></div></div><div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="st-ios-pill tint">${esc(U.role)}</span><span class="st-ios-pill ${U.verified ? 'ok' : 'wait'}">${U.verified ? 'Profile verified' : 'Pending verification'}</span></div></div>`,
+      groups: () => [
+        { rows: [nav('profile-info', 'Personal information', 'Name, mobile, college and course'), nav('profile-public', 'Public profile', 'Who can see your name, notes and badges')] },
+        { h: 'Security', rows: [act('Reset password', 'We email a verified reset link', 'Opening password reset', { href: '/reset-password' })] }
+      ]
+    },
+    {
+      id: 'credits', n: 'Study credits', c: '#ff9500', sum: () => U.isPremium ? 'Premium' : `${U.credits} credits`,
+      hero: () => `<div class="st-ios-hero"><div class="big">${esc(U.credits)}<small>credits available</small></div><p>${esc(PLAN.name)}${PLAN.until ? ' · valid till ' + esc(PLAN.until) : (U.isPremium ? ' · active' : '')}</p></div>`,
+      groups: () => [
+        { h: 'Premium', rows: [val('Plan', PLAN.name, U.isPremium ? ['Active', 'ok'] : ['Free', '']), ...(PLAN.until ? [val('Valid till', PLAN.until)] : []), act(U.isPremium ? 'Manage subscription' : 'Upgrade to Premium', 'Skip waiting and open study files directly', 'Opening Premium', { href: '/premium-offer' })] },
+        { h: 'Earn free credits', rows: [act('Label papers', 'Help tag exam papers in Store Room', 'Opening Store Room', { href: '/store-room' }), act('Upload notes', 'Share notes with your campus', 'Opening Upload', { href: '/upload' }), act('Invite classmates', 'Copies your invite link', 'Invite link copied', { action: 'copyInvite' })] },
+        { rows: [nav('credits-log', 'Credit activity', 'Every earning and spend, newest first')] }
+      ]
+    },
+    {
+      id: 'wallet', n: 'Wallet', c: '#34c759', sum: () => V.kyc === 'ok' ? 'Ready' : 'Add UPI',
+      hero: () => `<div class="st-ios-hero"><span class="st-ios-e">Available to withdraw</span><div class="big">${esc(W.avail)}</div><div class="stats"><div><b>${esc(W.escrow)}</b>In escrow (30 days)</div><div><b>${esc(W.life)}</b>Lifetime earnings</div></div><button type="button" class="go" data-hero="payout" ${V.kyc === 'ok' ? '' : 'disabled'}>Request payout</button><p>${V.kyc === 'ok' ? 'Payouts settle on a T+9 schedule.' : 'Add and verify your UPI ID to enable payouts.'}</p></div>`,
+      groups: () => [
+        { h: 'Payouts', rows: [nav('wallet-kyc', 'Payout account', 'UPI or bank account that receives payouts', kycText()), nav('wallet-history', 'Payout history', 'Every payout and its status')] },
+        { h: 'Royalty rate', rows: [val('Rank', U.rank), val('Current rate', W.pct !== null ? `${W.pct}%${W.isPromo && W.promoDays ? ` · ${W.promoDays}d left` : ''}` : '—'), val('Standard rate', '70%')], f: 'Payouts settle on a T+9 schedule via UPI or bank transfer.' },
+        { h: 'Purchases', rows: [nav('wallet-orders', 'Orders & receipts', 'Unlocks, payments and tax receipts')] }
+      ]
+    },
+    {
+      id: 'alerts', n: 'Notifications', c: '#ff3b30', sum: () => '',
+      groups: () => [
+        { h: 'Alerts', rows: [sw('Push notifications', 'push', true, 'Alerts on this device'), sw('New study material', 'uploads', true, 'When papers or notes are added for your course'), sw('Campus updates', 'crush', true, 'News and rankings from your college'), sw('Weekly email', 'email', true, 'A weekly summary of what you missed')] },
+        { h: 'Check it works', rows: [act('Send test notification', 'Delivers one alert to this browser and device', 'Test notification sent')] },
+        { h: 'Install', rows: [act('Add to Home Screen', 'Full-screen, works offline', 'On iPhone, tap Share then Add to Home Screen. On Android, open the menu then Install app.')], f: 'Installing is optional. AbhiHub works in any browser.' }
+      ]
+    },
+    {
+      id: 'tarika', n: 'Tarika AI', c: '#af52de', sum: () => V.model || 'Auto',
+      hero: () => `<div class="st-ios-hero"><span class="st-ios-pill ok">Active</span><div class="big" style="margin-top:10px;font-size:32px">${esc(AI.spend)}<small>spent in 7 days (${AI.queries} queries)</small></div></div>`,
+      groups: () => [
+        { h: 'Model', rows: [sel('Active model', 'model', ['Auto (free tier)', 'Gemini', 'OpenAI', 'Anthropic', 'Groq', 'OpenRouter'], 'Auto (free tier)'), act('Open Tarika AI', 'Ask a question now', 'Opening Tarika AI', { href: '/ai' })], f: 'Auto uses free-tier models and needs no key.' },
+        { h: 'Run locally', rows: [sw('Ollama on this computer', 'ol', false, 'Use models running on your machine'), sw('On-device model', 'od', false, 'Runs in your browser. No key, no credits.')] },
+        { h: 'Your own keys', rows: [nav('tarika-keys', 'Provider API keys', 'Bring your own key', () => { const c = new Set([...AI.savedProviders, ...['Gemini', 'OpenAI', 'Anthropic', 'Groq', 'OpenRouter'].filter(p => V['key' + p])]); return c.size + ' added'; })] }
+      ]
+    },
+    {
+      id: 'app', n: 'App & privacy', c: '#8e8e93', sum: () => '',
+      groups: () => [
+        { h: 'Appearance', rows: [val('Theme', 'Light (temporarily disabled)'), sel('Language', 'lang', ['English', 'हिन्दी', 'मराठी'], 'English')], f: 'Applies to this device only.' },
+        { h: 'Storage', rows: [act('Clear cached files', OFFLINE_USAGE, 'Cached files cleared', { c: 'Clear all cached files on this device?', action: 'clearCache' })] },
+        { h: 'Privacy', rows: [sw('Show profile in search engines', 'se', U.searchVisible, 'Lets Google and others list your public profile')] },
+        { h: 'Help', rows: [link('Help Center', '/help'), link('Contact support', '/contact')] },
+        { h: 'Legal', rows: [link('Privacy Policy', '/privacy'), link('Terms of Use', '/terms'), link('DMCA & copyright', '/dmca'), link('Open-source licences', '/open-source')] },
+        { h: 'Account', rows: [act('Sign Out', '', 'Signing out…', { href: '/logout' }), act('Delete Account', 'Removes your profile. Your notes stay with the community.', 'Opening account deletion', { danger: 1, c: 'Delete your account? This can’t be undone.', href: '/delete-account' })] }
+      ]
+    }
+  ];
+
+  const LEAF = {
+    'profile-info': {
+      t: 'Personal information', d: 'Keep your details up to date.',
+      groups: () => [
+        { h: 'You', rows: [inp('Name', 'name', U.name, 'Full name', { req: 1 }), inp('Mobile', 'mobile', U.mobile, '10-digit number', { pre: '+91', mode: 'tel' })], f: 'Your name appears on notes you upload, unless you hide it in Public profile.' },
+        { h: 'Sign-in', rows: [val('Email', U.email), val('Role', U.role)], f: 'Email and role come from your account and can’t be edited here.' },
+        { h: 'Academics', rows: [val('College', U.college), val('Course', U.degree), act('Update college or course', 'Opens onboarding', 'Opening onboarding', { href: '/onboarding' })], f: 'Your college decides which papers and notes you see first.' }
+      ]
+    },
+    'profile-public': {
+      t: 'Public profile', d: 'Choose what other students can see.',
+      groups: () => [{ rows: [sw('Show my real name', 'pn', U.showName, 'Display your full name on your uploads'), sel('Who sees my notes', 'pv', ['Everyone', 'My college', 'Only me'], 'Everyone'), sw('Show my badges', 'pb', U.showBadges, 'Rank and badges appear on your profile')] }]
+    },
+    'credits-log': {
+      t: 'Credit activity', d: 'Newest first.',
+      groups: () => [{ rows: [list(CREDIT_LOG, 'No credit activity yet.')] }]
+    },
+    'wallet-kyc': {
+      t: 'Payout account', d: 'Verify where your royalties are sent.',
+      groups: () => [{ rows: [val('Status', KYC[V.kyc][0], KYC[V.kyc]), inp('UPI ID', 'upi', '', 'name@bank', { mode: 'email' }), act('Verify UPI', 'Takes a few minutes', '', { verify: 1 })], f: 'We only use this to send your royalties.' }]
+    },
+    'wallet-history': {
+      t: 'Payout history', d: 'Every payout you have requested.',
+      groups: () => [{ rows: [list(PAYOUT_LOG, 'Payouts you request will appear here with their status.')] }]
+    },
+    'wallet-orders': {
+      t: 'Orders & receipts', d: 'Document unlocks and official receipts.',
+      groups: () => [{ rows: [list(ORDER_LOG, 'Purchases and receipts will appear here.')] }, { rows: [act('View full passbook', 'Receipts for tax records', 'Opening passbook', { href: '/passbook' })] }]
+    },
+    'tarika-keys': {
+      t: 'Provider API keys', d: 'Paste a key to use that provider.',
+      groups: () => [{ rows: ['Gemini', 'OpenAI', 'Anthropic', 'Groq', 'OpenRouter'].map(p => inp(p, 'key' + p, '', 'Paste key', { type: 'password' })), f: 'Leave blank to use the free tier.' }]
+    }
+  };
+  Object.keys(LEAF).forEach(id => LEAF[id].sec = id.split('-')[0]);
+  LEAF['credits-log'].sec = 'credits';
+
+  const secOf = id => SEC.find(s => s.id === id);
+  const wide = () => matchMedia('(min-width:900px)').matches;
+  function route() {
+    const h = location.hash.slice(1), leaf = LEAF[h] ? { id: h, ...LEAF[h] } : null, sec = leaf ? secOf(leaf.sec) : secOf(h);
+    return { leaf, sec, view: leaf ? 'leaf' : sec ? 'sec' : 'root' };
+  }
+
+  let ROWS = [];
+  function rowHtml(r) {
+    if (r.k === 'nav') {
+      const s = typeof r.s === 'function' ? r.s() : r.s;
+      return `<a class="st-ios-row" href="#${r.to}"><span class="st-ios-mid"><span class="st-ios-t">${esc(r.t)}</span><span class="st-ios-d">${esc(r.d || '')}</span></span>${s ? `<span class="st-ios-sm">${esc(s)}</span>` : ''}${CH}</a>`;
+    }
+    if (r.k === 'val') {
+      const p = r.pill;
+      return `<div class="st-ios-fr"><span class="l">${esc(r.l)}</span>${p && p[1] !== undefined && Array.isArray(p) ? `<span class="st-ios-pill ${p[1]}" style="margin-left:auto">${esc(p[0])}</span>` : `<span class="v">${esc(r.v)}</span>`}</div>`;
+    }
+    if (r.k === 'in') {
+      const v = V[r.key] ?? r.v;
+      return `<div><label class="st-ios-fr"><span class="l">${esc(r.l)}</span>${r.pre ? `<span class="pre">${r.pre}</span>` : ''}<input data-key="${r.key}" type="${r.type || 'text'}" ${r.mode ? `inputmode="${r.mode}"` : ''} value="${esc(v)}" placeholder="${esc(r.ph)}" autocomplete="off"></label><div class="st-ios-fe" id="fe-${r.key}" role="alert" hidden></div></div>`;
+    }
+    if (r.k === 'sw') {
+      return `<div class="st-ios-fr"><span class="st-ios-mid"><span class="st-ios-t">${esc(r.l)}</span>${r.d ? `<span class="st-ios-d">${esc(r.d)}</span>` : ''}</span><button type="button" class="st-ios-sw" role="switch" aria-label="${esc(r.l)}" aria-checked="${V[r.key] ?? r.v}" data-sw="${r.key}"></button></div>`;
+    }
+    if (r.k === 'sel') {
+      return `<label class="st-ios-fr"><span class="l">${esc(r.l)}</span><select data-key="${r.key}">${r.o.map(o => `<option ${o === (V[r.key] ?? r.v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    }
+    if (r.k === 'act') {
+      ROWS.push(r);
+      return `<button type="button" class="st-ios-row st-ios-act ${r.danger ? 'danger' : ''}" data-ri="${ROWS.length - 1}"><span class="st-ios-mid"><span class="st-ios-t">${esc(r.t)}</span>${r.d ? `<span class="st-ios-d">${esc(r.d)}</span>` : ''}</span>${r.link ? CH : ''}</button>`;
+    }
+    if (r.k === 'list') {
+      return r.items.length
+        ? r.items.map(i => `<div class="st-ios-li"><span class="st-ios-mid"><span class="st-ios-t">${esc(i.t)}</span><span class="st-ios-d">${esc(i.s)}</span></span><span class="a ${String(i.a).startsWith('+') ? 'pos' : ''}">${esc(i.a)}</span></div>`).join('')
+        : `<div class="st-ios-empty"><b>Nothing here yet</b>${esc(r.e)}</div>`;
+    }
+    return '';
+  }
+
+  const groupsHtml = gs => gs.map(g => `${g.h ? `<div class="st-ios-gh">${esc(g.h)}</div>` : '<div style="height:16px"></div>'}<div class="st-ios-group">${g.rows.map(rowHtml).join('')}</div>${g.f ? `<div class="st-ios-gf">${esc(g.f)}</div>` : ''}`).join('');
+  const backSvg = '<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>';
+
+  function drawMain() {
+    ROWS = [];
+    const r = route(), sec = r.sec || secOf('profile');
+    ROOT.dataset.view = r.view;
+    $('#stMain').innerHTML = r.leaf
+      ? `<div class="st-ios-bar"><a class="st-ios-back" href="#${sec.id}">${backSvg}${esc(sec.n)}</a></div><div class="st-ios-panel"><h1>${esc(r.leaf.t)}</h1><p class="st-ios-lead">${esc(r.leaf.d)}</p>${groupsHtml(r.leaf.groups())}</div>`
+      : `<div class="st-ios-bar"><a class="st-ios-back" href="#">${backSvg}Settings</a></div><div class="st-ios-panel"><h1>${esc(sec.n)}</h1>${sec.hero ? sec.hero() : ''}${groupsHtml(sec.groups())}</div>`;
+  }
+
+  function index() {
+    const out = [];
+    SEC.forEach(s => s.groups().forEach(g => g.rows.forEach(r => { const n = r.l || r.t; if (n && r.k !== 'list') out.push({ n, s: s.n, to: s.id }); })));
+    Object.entries(LEAF).forEach(([id, l]) => {
+      out.push({ n: l.t, s: secOf(l.sec).n, to: id });
+      l.groups().forEach(g => g.rows.forEach(r => { const n = r.l || r.t; if (n && r.k !== 'list') out.push({ n, s: l.t, to: id }); }));
+    });
+    return out;
+  }
+
+  function drawSide() {
+    const r = route(), q = ($('#stQ')?.value || '').trim().toLowerCase();
+    let body;
+    if (q) {
+      const seen = new Set(), hits = index().filter(x => (x.n + ' ' + x.s).toLowerCase().includes(q) && !seen.has(x.n + x.to) && seen.add(x.n + x.to));
+      body = hits.length
+        ? `<div class="st-ios-group">${hits.map(x => `<a class="st-ios-row" href="#${x.to}"><span class="st-ios-mid"><span class="st-ios-t">${esc(x.n)}</span><span class="st-ios-d">${esc(x.s)}</span></span>${CH}</a>`).join('')}</div>`
+        : `<div class="st-ios-empty">No results for “${esc(q)}”.</div>`;
+    } else {
+      body = `<a class="st-ios-acct" href="#profile"><span class="st-ios-av" aria-hidden="true">${avHtml()}</span><span class="st-ios-mid"><span class="st-ios-t" style="font-size:20px;font-weight:600">${esc(V.name ?? U.name)}</span><span class="st-ios-e">${esc(U.email)}</span><span class="st-ios-e">${esc(U.college)}</span></span>${CH}</a>
+      <div class="st-ios-group ics">${SEC.map(s => `<a class="st-ios-row" href="#${s.id}" aria-current="${wide() && (r.sec ? r.sec.id : 'profile') === s.id}"><span class="st-ios-ic" style="background:${s.c}">${svg(s.id)}</span><span class="st-ios-t st-ios-mid">${esc(s.n)}</span><span class="st-ios-sm">${esc(s.sum())}</span>${CH}</a>`).join('')}</div><p class="st-ios-ver">AbhiHub v${esc(U.version)}</p>`;
+    }
+    $('#stSide').innerHTML = `<h1>Settings</h1><label class="st-ios-search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--label2)" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="stQ" type="search" value="${esc(q)}" placeholder="Search settings" aria-label="Search settings" autocomplete="off"></label>${body}`;
+    if (q) { const i = $('#stQ'); i.focus(); i.setSelectionRange(q.length, q.length); }
+  }
+
+  const ST_SS_TTL = 5 * 60 * 1000;
+  function ssGet(k) {
+    try {
+      const r = JSON.parse(sessionStorage.getItem('abhihub_st_' + k) || 'null');
+      return (r && r.ts && (Date.now() - r.ts) < ST_SS_TTL) ? r.d : null;
+    } catch (_) { return null; }
+  }
+  function ssSet(k, d) {
+    try { sessionStorage.setItem('abhihub_st_' + k, JSON.stringify({ ts: Date.now(), d })); } catch (_) {}
+  }
+  function ssDel(k) { try { sessionStorage.removeItem('abhihub_st_' + k); } catch (_) {} }
+
+  function hydrateRoute() {
+    const r = route(), secId = r.sec ? r.sec.id : 'profile';
+    if (secId === 'wallet' && !W.loaded) {
+      W.loaded = true;
+      fetch('/api/profile', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+        const cc = d.creator_commission || {};
+        W.pct = d.creator_commission_pct ?? cc.creator_pct ?? 70;
+        W.isPromo = Boolean(d.is_promo ?? cc.is_promo);
+        W.promoDays = Number(d.promo_days_remaining ?? cc.promo_days_remaining ?? 0);
+        drawMain();
+      }).catch(() => {});
+      fetch('/api/user/passbook?page=1&limit=20', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+        const w = d.wallet || d;
+        const fmt = v => v !== undefined && v !== null ? `₹${Number(v).toFixed(2)}` : '—';
+        W.avail = fmt(w.available_balance ?? w.withdrawable_balance);
+        W.escrow = fmt(w.escrow_balance);
+        W.life = fmt(w.lifetime_earnings);
+        PAYOUT_LOG = (d.payouts || []).map(p => ({ t: `Payout ₹${p.amount}`, s: p.status || 'pending', a: `₹${p.amount}` }));
+        drawMain();
+      }).catch(() => {});
+      fetch('/api/user/kyc/status', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+        const k = d.kyc || {};
+        V.kyc = (k.is_verified || d.verified) ? 'ok' : ((k.upi_id || d.status === 'pending') && !k.rejection_reason ? 'pending' : 'none');
+        if (k.upi_id && !V.upi) V.upi = k.upi_id;
+        drawMain(); drawSide();
+      }).catch(() => {});
+      fetch('/api/user/transactions', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+        ORDER_LOG = (d.transactions || d.orders || []).map(t => ({ t: t.description || t.item_name || 'Payment', s: (t.created_at || '').slice(0, 10), a: `₹${t.amount || 0}` }));
+        if (r.leaf && r.leaf.id === 'wallet-orders') drawMain();
+      }).catch(() => {});
+    } else if (r.leaf && r.leaf.id === 'credits-log' && !CREDIT_LOADED) {
+      CREDIT_LOADED = true;
+      fetch('/api/user/credits/history', { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(res => res.json()).then(d => {
+        const items = d.history || d.transactions || [];
+        CREDIT_LOG = items.slice(0, 20).map(x => {
+          const amt = Number(x.amount ?? x.delta ?? 0);
+          return { t: x.reason || x.type || 'Credit activity', s: (x.created_at || '').slice(0, 10) || 'Recent', a: (amt >= 0 ? '+' : '−') + Math.abs(amt) };
+        });
+        drawMain();
+      }).catch(() => {});
+    } else if (secId === 'alerts' && !NOTIF_LOADED) {
+      NOTIF_LOADED = true;
+      const applyPrefs = d => {
+        const prefs = d.preferences || d;
+        ['push', 'uploads', 'crush', 'email'].forEach(k => { if (typeof prefs[k] === 'boolean') V[k] = prefs[k]; });
+        drawMain();
+      };
+      const cached = ssGet('alerts');
+      if (cached) { applyPrefs(cached); return; }
+      fetch('/api/user/notification-preferences', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+        ssSet('alerts', d); applyPrefs(d);
+      }).catch(() => {});
+    } else if (secId === 'tarika' && !AI.loaded) {
+      AI.loaded = true;
+      const applyUsage = d => {
+        if (d && d.success) {
+          AI.spend = '$' + Number(d.total_cost_usd || 0).toFixed(4);
+          AI.queries = (d.rows || []).length;
+          drawMain();
+        }
+      };
+      const applyKeys = d => {
+        const listKeys = d.keys || d.providers || [];
+        if (Array.isArray(listKeys)) {
+          AI.savedProviders = listKeys.map(x => typeof x === 'string' ? x : (x.provider || '')).filter(Boolean);
+          drawMain();
+        }
+      };
+      const cUsage = ssGet('ai_usage'), cKeys = ssGet('ai_keys');
+      if (cUsage) applyUsage(cUsage);
+      else fetch('/api/ai/usage', { credentials: 'same-origin' }).then(res => res.json()).then(d => { ssSet('ai_usage', d); applyUsage(d); }).catch(() => {});
+      if (cKeys) applyKeys(cKeys);
+      else fetch('/api/ai/keys', { credentials: 'same-origin' }).then(res => res.json()).then(d => { ssSet('ai_keys', d); applyKeys(d); }).catch(() => {});
+    } else if (secId === 'app' && navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(e => {
+        const next = ((e.usage || 0) / 1048576).toFixed(1) + ' MB of ' + ((e.quota || 0) / 1048576).toFixed(0) + ' MB used';
+        if (next !== OFFLINE_USAGE) { OFFLINE_USAGE = next; drawMain(); }
+      }).catch(() => {});
+    }
+  }
+
+  function render() { drawSide(); drawMain(); $('#stMain').scrollTop = 0; hydrateRoute(); }
+  function toast(m) {
+    const t = document.createElement('div');
+    t.className = 'st-ios-toast';
+    t.setAttribute('role', 'status');
+    t.textContent = m;
+    ROOT.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function confirmSheet(msg, label, fn) {
+    $('#stLayer').innerHTML = `<div class="st-ios-sheetwrap" id="stSw0"><div class="st-ios-sheet" role="alertdialog" aria-modal="true"><h4>${esc(msg)}</h4><div class="st-ios-group"><button type="button" class="st-ios-row danger" id="stGo"><span class="st-ios-t">${esc(label)}</span></button></div><div class="st-ios-group"><button type="button" class="st-ios-row" id="stNo"><span class="st-ios-t"><b>Cancel</b></span></button></div></div></div>`;
+    $('#stGo').onclick = () => { $('#stLayer').innerHTML = ''; fn(); };
+    $('#stNo').onclick = () => { $('#stLayer').innerHTML = ''; };
+    $('#stSw0').onclick = e => { if (e.target.id === 'stSw0') $('#stLayer').innerHTML = ''; };
+    $('#stNo').focus();
+  }
+  function postJson(url, payload) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}) },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    }).then(r => r.json());
+  }
+
+  ROOT.addEventListener('click', e => {
+    const s = e.target.closest('[data-sw]');
+    if (s) {
+      const k = s.dataset.sw, on = s.getAttribute('aria-checked') !== 'true';
+      V[k] = on; s.setAttribute('aria-checked', on);
+      if (['push', 'uploads', 'crush', 'email'].includes(k)) { ssDel('alerts'); postJson('/api/user/notification-preferences', { [k]: on }).catch(() => {}); }
+      else if (['pn', 'pb', 'se'].includes(k)) { try { localStorage.removeItem('abhihub_user_profile_v1'); } catch (_) {} postJson('/api/profile/update', { show_identity: V.pn ?? U.showName, show_badges: V.pb ?? U.showBadges, is_private: !(V.se ?? U.searchVisible) }).catch(() => {}); }
+      else if (k === 'ol') postJson('/api/ai/local/status', { enabled: on }).catch(() => {});
+      return;
+    }
+    const h = e.target.closest('[data-hero]');
+    if (h && !h.disabled) { window.location.href = '/wallet'; return; }
+    const b = e.target.closest('[data-ri]'); if (!b) return;
+    const r = ROWS[+b.dataset.ri];
+    if (r.verify) {
+      const u = V.upi || '';
+      if (!u || !RULES.upi[0].test(u)) { toast('Enter a valid UPI ID first'); $('[data-key="upi"]')?.focus(); return; }
+      V.kyc = 'pending';
+      postJson('/api/user/kyc/submit', { upi_id: u }).catch(() => {});
+      toast('Verification started'); drawMain(); drawSide(); return;
+    }
+    const run = () => {
+      if (r.action === 'clearCache') {
+        (async () => {
+          try {
+            if ('caches' in window) {
+              for (const k of await caches.keys()) if (k.startsWith('abhihub-')) await caches.delete(k);
+            }
+            Object.keys(localStorage).filter(k => k.startsWith('abhihub_')).forEach(k => localStorage.removeItem(k));
+            navigator.serviceWorker?.controller?.postMessage({ type: 'REPRECACHE' });
+            if (navigator.storage?.estimate) {
+              const e = await navigator.storage.estimate();
+              OFFLINE_USAGE = ((e.usage || 0) / 1048576).toFixed(1) + ' MB of ' + ((e.quota || 0) / 1048576).toFixed(0) + ' MB used';
+              drawMain();
+            }
+          } catch (_) {}
+          toast(r.m);
+        })();
+      } else if (r.action === 'copyInvite') {
+        navigator.clipboard?.writeText(location.origin + '/join').catch(() => {});
+        toast(r.m);
+      } else if (r.href) {
+        if (r.href === '/logout') {
+          try { Object.keys(sessionStorage).filter(k => k.startsWith('abhihub_')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}
+          navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_USER' });
+        }
+        toast(r.m);
+        window.location.href = r.href;
+      } else {
+        toast(r.m);
+      }
+    };
+    r.c ? confirmSheet(r.c, r.t, run) : run();
+  });
+
+  ROOT.addEventListener('change', e => {
+    const k = e.target.dataset.key; if (!k) return;
+    const v = e.target.value.trim(), rule = RULES[k], fe = $('#fe-' + k);
+    if (rule && !rule[0].test(v)) {
+      e.target.setAttribute('aria-invalid', 'true');
+      if (fe) { fe.textContent = rule[1]; fe.hidden = false; }
+      return;
+    }
+    e.target.removeAttribute('aria-invalid');
+    if (fe) fe.hidden = true;
+    V[k] = e.target.value;
+    if (k === 'theme') {
+      const r = document.documentElement;
+      if (v === 'Automatic') { r.removeAttribute('data-theme'); localStorage.removeItem('abhihub_theme'); }
+      else { r.setAttribute('data-theme', v.toLowerCase()); localStorage.setItem('abhihub_theme', v.toLowerCase()); }
+    } else if (k === 'name' || k === 'mobile') {
+      try { localStorage.removeItem('abhihub_user_profile_v1'); } catch (_) {}
+      postJson('/api/profile/update', { full_name: V.name ?? U.name, mobile: V.mobile ?? U.mobile }).catch(() => {});
+      drawSide();
+    } else if (k === 'model') {
+      try { localStorage.setItem('tarika_preferred_model', v); localStorage.setItem('ai_preferred_model', v); } catch (_) {}
+    } else if (k === 'lang') {
+      try { localStorage.setItem('abhihub_lang', v); } catch (_) {}
+    } else if (k.startsWith('key') && v) {
+      ssDel('ai_keys');
+      postJson('/api/ai/key', { provider: k.slice(3).toLowerCase(), api_key: v }).catch(() => {});
+    }
+    if (k === 'model' || k.startsWith('key')) drawSide();
+    if (k !== 'upi') toast(e.target.tagName === 'SELECT' ? 'Updated' : 'Saved');
+  });
+
+  ROOT.addEventListener('input', e => { if (e.target.id === 'stQ') drawSide(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if ($('#stLayer').innerHTML) $('#stLayer').innerHTML = '';
+      else if (location.hash) history.back();
+    }
+  });
+  addEventListener('hashchange', render);
+  matchMedia('(min-width:900px)').addEventListener('change', render);
+  render();
+})();
+</script>
 {% endblock %}

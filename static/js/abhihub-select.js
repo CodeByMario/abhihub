@@ -4,6 +4,7 @@
 const AbhiHubSelect = {
     instances: {},
     apiCache: {},
+    subjectTypeaheads: new WeakMap(),
     
     isDegreeOnlyName(name) {
         if (!name) return false;
@@ -130,26 +131,35 @@ const AbhiHubSelect = {
                 labelField: 'text',
                 searchField: isSubject ? ['text', 'code', 'abbr', 'aliases'] : ['text', 'code'],
                 maxOptions: 100,
-                loadThrottle: 200,
+                loadThrottle: 275,
                 shouldLoad: function(query) {
-                    return isSubject && query.trim().length > 0;
+                    return isSubject && query.trim().length >= 2;
                 },
                 load: isSubject ? function(query, callback) {
-                    if (!query || !query.trim().length) return callback();
+                    if (!query || query.trim().length < 2) return callback();
                     const deptVal = document.getElementById('branchSelect')?.value || (window.SERVER_PROFILE_DATA && (window.SERVER_PROFILE_DATA.branch_id || window.SERVER_PROFILE_DATA.department_id)) || '';
                     const colVal = document.getElementById('collegeSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.college_id) || '';
                     const semVal = document.getElementById('semesterSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.semester) || '';
-                    let url = `/api/subjects?q=${encodeURIComponent(query.trim())}`;
-                    if (deptVal) url += `&department_id=${encodeURIComponent(deptVal)}`;
-                    if (colVal) url += `&college_id=${encodeURIComponent(colVal)}`;
-                    if (semVal) url += `&semester=${encodeURIComponent(semVal)}`;
-                    fetch(url)
-                        .then(r => r.json())
-                        .then(json => {
-                            const items = (json.subjects || json.data || [])
-                .filter(s => !this.isDegreeOnlyName(s.name || ''));
+                    const params = new URLSearchParams({ q: query.trim() });
+                    if (deptVal) params.set('department_id', deptVal);
+                    if (colVal) params.set('college_id', colVal);
+                    if (semVal) params.set('semester', semVal);
+                    const url = `/api/subjects?${params.toString()}`;
+                    let typeahead = AbhiHubSelect.subjectTypeaheads.get(el);
+                    if (!typeahead && window.AbhiHubTypeahead) {
+                        typeahead = window.AbhiHubTypeahead.create({ minChars: 2, cacheLimit: 40 });
+                        AbhiHubSelect.subjectTypeaheads.set(el, typeahead);
+                    }
+                    const loadSubjects = typeahead
+                        ? typeahead.request(query, url, json => json.subjects || json.data || [])
+                        : fetch(url).then(r => r.json()).then(json => json.subjects || json.data || []);
+                    loadSubjects
+                        .then(items => {
+                            const currentInput = ts.control_input?.value || '';
+                            if (currentInput.trim() && currentInput.trim() !== query.trim()) return callback();
+                            const filteredItems = (items || []).filter(s => !AbhiHubSelect.isDegreeOnlyName(s.name || ''));
                             const activeCol = AbhiHubSelect.getActiveCollegeAbbr();
-                            const results = items.map(s => {
+                            const results = filteredItems.map(s => {
                                 const code = s.subject_code ? ` (${s.subject_code})` : '';
                                 const meta = AbhiHubSelect.getSubjectMeta(s.name, s.subject_code);
                                 return {
@@ -378,12 +388,16 @@ const AbhiHubSelect = {
         const semVal = document.getElementById('semesterSelect')?.value || (window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.semester) || '';
 
         const deptCacheKey = `/api/subjects:${colVal}:${deptVal}:${semVal}`;
+        const subjectsRequest = this.apiCache[deptCacheKey + ':promise'];
         ts.settings.placeholder = deptVal || colVal ? 'Loading department subjects...' : 'Search all subjects...';
         if (ts.control_input) ts.control_input.placeholder = ts.settings.placeholder;
         try {
             let json;
             if (this.apiCache[deptCacheKey] && (this.apiCache[deptCacheKey].subjects || []).length > 0) {
                 json = this.apiCache[deptCacheKey];
+            }
+            if (!json && subjectsRequest) {
+                json = await subjectsRequest;
             }
             if (!json) {
                 let url = '/api/subjects?';
@@ -392,8 +406,13 @@ const AbhiHubSelect = {
                 if (colVal) p.append('college_id', colVal);
                 if (semVal) p.append('semester', semVal);
                 url += p.toString();
-                const res = await fetch(url);
-                json = await res.json();
+                const requestPromise = fetch(url).then(res => res.json());
+                this.apiCache[deptCacheKey + ':promise'] = requestPromise;
+                try {
+                    json = await requestPromise;
+                } finally {
+                    delete this.apiCache[deptCacheKey + ':promise'];
+                }
                 if (json && (json.subjects || []).length > 0) {
                     this.apiCache[deptCacheKey] = json;
                 }

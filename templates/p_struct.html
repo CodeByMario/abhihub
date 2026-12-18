@@ -317,8 +317,7 @@
     <meta name="language" content="en">
     <meta name="google" content="translate">
 
-    <script src="{{ url_for('static', filename='js/bridge.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/gesture-controller.js') }}" defer></script>
+
     {% if request.path.startswith('/onboarding') or (session.get('user') and not session.get('onboarding_dismissed') and not (profile_data and profile_data.get('college_id'))) %}
     <script src="{{ url_for('static', filename='js/onboarding-autocomplete.js') }}?v=20261213_setup1" defer></script>
     {% endif %}
@@ -331,28 +330,19 @@
     <link rel="manifest" href="/static/manifest.json">
     <link rel="apple-touch-icon" href="/static/images/apple-touch-icon.png">
 
-    <script src="/static/js/push-notifications.js" defer></script>
+
 
     {% block page_head %}{% endblock %}
 
     <!-- Unified Minified Pipeline CSS Bundle -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/bundle.min.css') }}?v=20261213">
+    {% block head_css %}{% endblock %}
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/overlay-system.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.min.css') }}">
     {% block page_styles %}{% endblock %}
-
-    <!-- Feature Tour: styles in css/pipeline/feature-tour.css -->
-
-
 
     <!-- Study Pass System Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/study-pass.css') }}">
-
-    <!-- TomSelect CSS: non-render-blocking -->
-    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" media="print" onload="this.media='all'">
-    <!-- AbhiHub Select Component Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/abhihub-select.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/form-controls.css') }}?v=20261213_forms">
 
     <!-- Preconnect for improved performance -->
@@ -509,20 +499,22 @@
                 <span class="logo-text">AbhiHub</span>
                 {% if premium_brand %}<span class="premium-brand-suffix">Premium</span>{% endif %}
             </a>
+            <span class="abhi-offline-pill" role="status" aria-live="polite" style="display:none;align-items:center;padding:2px 9px;border-radius:999px;background:rgba(255,149,0,.16);color:#b25000;font-size:12px;font-weight:600;margin-left:8px;">Offline</span>
+            <style>html.is-offline .abhi-offline-pill{display:inline-flex!important;}</style>
 
             <!-- Desktop Top Primary Navigation (1024px+) -->
             <div class="nav-desktop-cluster" role="menubar" aria-label="Primary navigation">
                 {% set cur_path = request.path if request else '' %}
-                <a href="{{ url_for('app_pages.home') }}" class="nav-desktop-link {% if cur_path in ('/', '/app/home', '/home') %}active{% endif %}" data-page="home" data-flyout="study">
+                <a href="{{ url_for('app_pages.home') }}" class="nav-desktop-link {% if cur_path in ('/', '/app/home', '/home') %}active{% endif %}" data-page="home" data-flyout="home">
                     <span>Home</span>
                 </a>
                 <a href="{{ url_for('library.pyq_landing') }}" class="nav-desktop-link {% if cur_path.startswith('/pyq') %}active{% endif %}" data-page="library" data-flyout="library">
                     <span>Library</span>
                 </a>
-                <a href="{{ url_for('app_pages.upload') }}" class="nav-desktop-link {% if cur_path.startswith('/upload') %}active{% endif %}" data-page="upload" data-flyout="creators">
+                <a href="{{ url_for('app_pages.upload') }}" class="nav-desktop-link {% if cur_path.startswith('/upload') %}active{% endif %}" data-page="upload">
                     <span>Upload</span>
                 </a>
-                <a href="{{ url_for('library.leaderboard') }}" class="nav-desktop-link {% if cur_path.startswith('/leaderboard') %}active{% endif %}" data-page="ranking" data-flyout="library">
+                <a href="{{ url_for('library.leaderboard') }}" class="nav-desktop-link {% if cur_path.startswith('/leaderboard') %}active{% endif %}" data-page="ranking">
                     <span>Ranking</span>
                 </a>
                 <a href="{{ url_for('channels.creator_hub') }}" class="nav-desktop-link {% if cur_path.startswith('/creator-hub') %}active{% endif %}" data-page="creator-hub" data-flyout="creators">
@@ -548,7 +540,7 @@
                 </button>
 
                 <!-- Theme Toggle Button -->
-                <button type="button" class="theme-toggle-nav-btn ap-nav-icon-btn" onclick="toggleGlobalTheme()" aria-label="Toggle light and dark theme" title="Toggle theme">
+                <button type="button" class="theme-toggle-nav-btn ap-nav-icon-btn" onclick="toggleGlobalTheme()" aria-label="Toggle light and dark theme" title="Toggle theme" style="display:none;">
                     <svg class="theme-sun-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
                         <circle cx="12" cy="12" r="5"></circle>
                         <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -614,10 +606,10 @@
         <a href="{{ url_for('app_pages.home') }}">Home</a>
         <a href="{{ url_for('library.pyq_landing') }}">Library</a>
         <a href="{{ url_for('app_pages.upload') }}">Upload</a>
+        <a href="{{ url_for('app_pages.student_timetables_page') }}">Timetables</a>
         <a href="{{ url_for('library.leaderboard') }}">Ranking</a>
         <a href="{{ url_for('channels.creator_hub') }}">Creator Hub</a>
         <a href="{{ url_for('app_pages.settings') }}">Settings</a>
-        <a href="{{ url_for('site.careers') }}">Careers</a>
         {% if not session.get('user') and not is_auth_or_payment %}
         <a href="{{ url_for('auth.login') }}">Log In</a>
         <a href="{{ url_for('auth.signup') }}" style="color:var(--sk-body-link-color);">Sign Up</a>
@@ -752,6 +744,7 @@
     {% endif %}
 
     <!-- Global Entity Add Modal -->
+    <style>.global-entity-modal:not(.show){display:none;}</style>
     <div id="globalEntityModal" class="global-entity-modal">
         <div class="entity-modal-card">
             <div class="entity-modal-header">
@@ -798,15 +791,10 @@
         </div>
     </div>
 
-    <!-- TomSelect JS -->
+    <!-- Shared hashed scripts reduce the common bundle to core and page search bundles. -->
+    <script src="{{ JS_BUNDLE_MANIFEST.get('core', {}).get('path', '/static/js/inline-handler-compat.js') }}"></script>
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
-    <!-- AbhiHubSelect Global Components -->
-    <script src="{{ url_for('static', filename='js/abhihub-select.js') }}?v=1.2"></script>
-
-    <!-- Main Script -->
-    <script src="{{ url_for('static', filename='premium/js/script.js')}}"></script>
-    <!-- Inline handler compatibility (replaces onclick="" with addEventListener) -->
-    <script src="{{ url_for('static', filename='js/inline-handler-compat.js') }}"></script>
+    <script src="{{ JS_BUNDLE_MANIFEST.get('premiumSearch', '/static/premium/js/script.js') }}"></script>
 
     <!-- Notification bell: styles in css/pipeline/notification-bell.css -->
     <script>
@@ -1400,9 +1388,6 @@
     <!-- Security Module -->
     <script src="{{ url_for('static', filename='js/security.js') }}?v=20261110_v2" data-env="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}" defer></script>
 
-    <!-- Engagement Layer -->
-    <script src="{{ url_for('static', filename='js/overlay-manager.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/access-gates.js') }}" defer></script>
     {% if not disable_ads %}
     <script src="{{ url_for('static', filename='js/ad-manager.js') }}" defer></script>
     {% endif %}
@@ -2051,15 +2036,24 @@
         if ('storage' in navigator && navigator.storage.persist) {
             navigator.storage.persist().catch(function() {});
         }
-        if (!document.documentElement.classList.contains('app-shell-embedded') && 'serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+        if (!document.documentElement.classList.contains('app-shell-embedded') && 'serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    .then(reg => {
+                        reg.addEventListener('updatefound', () => {
+                            const w = reg.installing;
+                            if (!w) return;
+                            w.addEventListener('statechange', () => {
+                                if (w.state === 'installed' && navigator.serviceWorker.controller) {
+                                    window.__pendingSwWorker = w;
+                                }
+                            });
+                        });
+                    })
                     .catch(error => {
                         console.error('Service Worker registration failed:', error);
                     });
             });
-        }
-        if (!document.documentElement.classList.contains('app-shell-embedded') && 'serviceWorker' in navigator) {
 
             // Update toast on controllerchange (never reload mid-upload)
             var swRefreshing = false;
@@ -2076,11 +2070,64 @@
                 toast.innerHTML = '<span>New version ready</span><button type="button" class="button button-reduced">Refresh</button>';
                 toast.querySelector('button').addEventListener('click', function() {
                     swRefreshing = true;
+                    if (window.__pendingSwWorker) window.__pendingSwWorker.postMessage('SKIP_WAITING');
                     window.location.reload();
                 });
                 document.body.appendChild(toast);
             });
         }
+        function showNetToast(msg, bg) {
+            var el = document.getElementById('abhiNetToast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'abhiNetToast';
+                el.setAttribute('role', 'status');
+                el.setAttribute('aria-live', 'polite');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:' + (bg || '#1d1d1f') + ';color:#ffffff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 6px 20px rgba(0,0,0,.24);max-width:90%;text-align:center;font-family:var(--sk-font-text,-apple-system,sans-serif);';
+            clearTimeout(el.__t);
+            el.__t = setTimeout(function() { if (el.parentNode) el.remove(); }, 3000);
+        }
+        window.addEventListener('offline', function() {
+            document.documentElement.classList.add('is-offline');
+            showNetToast('You are offline — using saved data', '#b25000');
+        });
+        window.addEventListener('online', function() {
+            document.documentElement.classList.remove('is-offline');
+            showNetToast('Back online', '#248a3d');
+        });
+        if (!navigator.onLine) {
+            document.documentElement.classList.add('is-offline');
+            window.addEventListener('load', function() { showNetToast('You are offline — using saved data', '#b25000'); });
+        }
+        document.addEventListener('click', function(ev) {
+            var a = ev.target.closest('a[href="/logout"], a[href^="/logout?"]');
+            if (a && navigator.serviceWorker && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_USER' });
+            }
+        });
+        window.AbhiHubOffline = {
+            save: async function(url) {
+                if (navigator.storage && navigator.storage.estimate) {
+                    var est = await navigator.storage.estimate();
+                    if ((est.quota - est.usage) < 50 * 1048576) throw new Error('Not enough space');
+                }
+                var res = await fetch(url, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Download failed');
+                var c = await caches.open('abhihub-files');
+                await c.put(url, res);
+            },
+            isSaved: async function(url) {
+                var c = await caches.open('abhihub-files');
+                return !!(await c.match(url));
+            },
+            remove: async function(url) {
+                var c = await caches.open('abhihub-files');
+                return c.delete(url);
+            }
+        };
     </script>
 
 {% if not is_auth_or_payment %}
@@ -2148,8 +2195,7 @@
     {% set user_profile_json = get_full_profile_json() | tojson %}
     {% include 'google_tag.html' %}
 
-    <!-- IndexedDB Client Store & Delta Sync -->
-    <script src="{{ url_for('static', filename='js/idb-sync-store.js') }}" defer></script>
+    <!-- Shared app scripts are delivered by the core bundle above. -->
 
     <!-- Interactive In-App Guide Engine: Disabled -->
 
@@ -2407,11 +2453,41 @@
     </script>
     {% endif %}
 
-    <script src="{{ url_for('static', filename='js/site-protection.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/feature_tracker.js') }}" defer></script>
+    <!-- site protection and feature tracking are included in the core bundle. -->
     {% if not disable_ads %}
     <script src="{{ url_for('static', filename='js/ad-popup.js') }}" defer></script>
     {% endif %}
+    <!-- Universal Apple-HIG Toast Notification Component -->
+    <style>
+      #abhiToastStack { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 100000; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 440px); pointer-events: none; }
+      .abhi-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 14px; background: var(--sk-fill, rgba(255,255,255,0.92)); color: var(--sk-headline-text-color, #1d1d1f); border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,0.08)); box-shadow: 0 12px 32px rgba(0,0,0,0.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font-size: 13.5px; font-weight: 500; animation: abhiToastIn .22s cubic-bezier(0.22,1,0.36,1) both; }
+      .abhi-toast.out { opacity: 0; transform: translateY(-8px) scale(0.98); transition: all .18s ease; }
+      .abhi-toast-dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; background: #0071e3; }
+      .abhi-toast.success .abhi-toast-dot { background: #10b981; }
+      .abhi-toast.error .abhi-toast-dot { background: #ef4444; }
+      .abhi-toast.warning .abhi-toast-dot { background: #f59e0b; }
+      .abhi-toast-close { margin-left: auto; background: transparent; border: none; color: var(--sk-glyph-gray-secondary, #6e6e73); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 6px; }
+      @keyframes abhiToastIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    </style>
+    <div id="abhiToastStack" aria-live="polite" aria-atomic="true"></div>
+    <script>
+      window.showToast = function (message, type, duration) {
+        var stack = document.getElementById('abhiToastStack');
+        if (!stack || !message) return;
+        var el = document.createElement('div');
+        el.className = 'abhi-toast ' + (type || 'info');
+        el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="abhi-toast-dot"></span><span style="flex:1;min-width:0;word-break:break-word;"></span><button type="button" class="abhi-toast-close" aria-label="Dismiss">&times;</button>';
+        el.querySelectorAll('span')[1].textContent = String(message);
+        function dismiss() {
+          el.classList.add('out');
+          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 190);
+        }
+        el.querySelector('.abhi-toast-close').addEventListener('click', dismiss);
+        stack.appendChild(el);
+        setTimeout(dismiss, duration || 3800);
+      };
+    </script>
 </body>
 <amp-auto-ads type="adsense" data-ad-client="ca-pub-8274846157272362">
 </amp-auto-ads>

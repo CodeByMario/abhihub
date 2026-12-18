@@ -1217,6 +1217,9 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             fetchAdminBadges();
+            if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+            }
         });
     </script>
     {% block extra_scripts %}{% endblock %}

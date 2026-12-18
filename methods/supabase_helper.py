@@ -1799,7 +1799,7 @@ def get_dashboard_summary_data(college_name: str = None) -> Dict:
 
     if college_name:
         college_papers = [f for f in all_papers_by_views if f.get('college', '').lower() == college_name.lower()]
-        relevant_papers = college_papers[:8] if college_papers else all_papers_by_views[:8]
+        relevant_papers = college_papers[:8]
     else:
         relevant_papers = all_papers_by_views[:8]
 
@@ -1812,14 +1812,15 @@ def get_dashboard_summary_data(college_name: str = None) -> Dict:
 
     if college_name:
         college_notes = [f for f in all_notes_by_views if f.get('college', '').lower() == college_name.lower()]
-        relevant_notes = college_notes[:8] if college_notes else all_notes_by_views[:8]
+        relevant_notes = college_notes[:8]
     else:
         relevant_notes = all_notes_by_views[:8]
 
     trending_notes = all_notes_by_views[:8]
     recent_notes = sorted(all_notes, key=lambda f: f.get('date', ''), reverse=True)[:8]
 
-    recently_added_files = sorted(files, key=lambda f: f.get('date') or '', reverse=True)[:10]
+    pool_for_recent = [f for f in files if f.get('college', '').lower() == college_name.lower()] if college_name else files
+    recently_added_files = sorted(pool_for_recent, key=lambda f: f.get('date') or '', reverse=True)[:10]
 
     premium_files = [f for f in files if f.get('is_paid') or (f.get('price') and float(f.get('price', 0)) > 0)]
     if len(premium_files) < 8:
@@ -2355,6 +2356,10 @@ def create_or_update_student_profile(user_id: str, profile_data: dict) -> Dict:
             'department_id': valid_department_id,
             'phone_number':  str(profile_data.get('student_moblie_number', '') or ''),
         }
+        # Public-profile visibility switches live on profiles.
+        for flag in ('show_identity', 'is_private'):
+            if flag in profile_data and profile_data.get(flag) is not None:
+                prof_payload[flag] = bool(profile_data.get(flag))
         if profile_data.get('semester'):
             prof_payload['semester'] = str(profile_data.get('semester')).strip()
         if profile_data.get('section'):
@@ -3135,13 +3140,6 @@ def save_document_solution(doc_id: str, solution_markdown: str) -> Dict:
     except Exception as e:
         return {'success': False, 'message': str(e)}
 
-# Dummy definitions for unused but imported
-def get_all_uploaded_files(*a, **kw): return []
-def save_uploaded_file_record(*a, **kw): pass
-def validate_mobile_number(*a): return True
-def validate_year_of_joining(*a): return True
-
-
 def _notify_uploader_of_view(doc_id: str, viewer_id: str, viewer_email: str):
     """
     Notify the uploader when someone views their file.
@@ -3614,18 +3612,8 @@ def check_if_labeled(filename: str) -> bool:
     except Exception as e:
         log.error(f'check_if_labeled error: {e}')
         return False
-def save_labeled_paper(*a): return {'success': True}
-def get_labeled_papers():
-    client = init_supabase()
-    if not client: return {'success': False, 'data': []}
-    try:
-        res = client.table('documents').select('*').execute()
-        return {'success': True, 'data': res.data}
-    except Exception as e:
-        return {'success': False, 'data': [], 'message': str(e)}
 def add_paper_verification(*a): return {'success': True}
 def get_pending_verification_papers(*a): return {'success': True, 'data': []}
-def create_labeled_papers_table(*a): return True
 
 def add_new_entity(entity_type: str, name: str, short_name: str = '', code: str = '', semester: int = None, parent_id: str = None) -> Dict:
     client = init_supabase()

@@ -4078,7 +4078,8 @@ def admin_get_timetables_api():
         'department_id': request.args.get('department_id'),
         'semester': request.args.get('semester'),
         'academic_term': request.args.get('academic_term'),
-        'exam_type': request.args.get('exam_type')
+        'exam_type': request.args.get('exam_type'),
+        'programme': request.args.get('programme')
     }
     return jsonify(get_timetables(filters))
 

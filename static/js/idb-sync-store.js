@@ -260,17 +260,24 @@
 
     _lastSyncTime: 0,
     async syncAll(force = false) {
+      if (document.hidden && !force) return;
       const now = Date.now();
       let lastSync = this._lastSyncTime;
       if (!lastSync) {
         try { lastSync = Number(localStorage.getItem('abhihub_idb_last_sync') || 0); } catch (_) {}
       }
-      if (!force && now - lastSync < 600000) return;
+      if (!force && now - lastSync < 900000) return;
       this._lastSyncTime = now;
       try { localStorage.setItem('abhihub_idb_last_sync', String(now)); } catch (_) {}
       try {
-        const res = await fetch('/api/sync/versions', { headers: { 'Accept': 'application/json' } });
+        const headers = { 'Accept': 'application/json' };
+        const prevEtag = localStorage.getItem('abhihub_sync_etag');
+        if (prevEtag && !force) headers['If-None-Match'] = prevEtag;
+        const res = await fetch('/api/sync/versions', { headers });
+        if (res.status === 304) return;
         if (!res.ok) return;
+        const newEtag = res.headers.get('ETag');
+        if (newEtag) try { localStorage.setItem('abhihub_sync_etag', newEtag); } catch (_) {}
         const body = await res.json();
         if (!body || !body.success) return;
 
@@ -314,7 +321,7 @@
       }
     },
 
-    initPeriodicSync(intervalMs = 300000) {
+    initPeriodicSync() {
       setTimeout(() => this.syncAll(), 1200);
 
       document.addEventListener('visibilitychange', () => {
@@ -322,12 +329,6 @@
           this.syncAll();
         }
       });
-
-      setInterval(() => {
-        if (!document.hidden) {
-          this.syncAll();
-        }
-      }, intervalMs);
     }
   };
 

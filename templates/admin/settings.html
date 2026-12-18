@@ -73,6 +73,28 @@
             <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Minimum creator wallet balance required to request a payout.</div>
         </div>
 
+        <!-- Standard Creator Royalty Share (%) -->
+        <div style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
+            <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Standard Creator Royalty Share (%)</label>
+            <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.35rem;">
+                <input type="number" id="set_creator_commission_pct" min="1" max="100" class="form-control" style="max-width:200px;" placeholder="70" oninput="updateCommPreview()">
+                <button class="btn-action primary" onclick="saveNumberSetting('creator_commission_pct')">Save</button>
+                <span id="stdPlatformFeeHint" style="font-size:0.78rem; color:var(--text-secondary);">Platform fee: 30%</span>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Creator share on every paid document sale (applies app-wide).</div>
+        </div>
+
+        <!-- Promo Creator Royalty Share (%) -->
+        <div style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
+            <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Promo Creator Royalty Share (%)</label>
+            <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.35rem;">
+                <input type="number" id="set_promo_creator_pct" min="1" max="100" class="form-control" style="max-width:200px;" placeholder="90" oninput="updateCommPreview()">
+                <button class="btn-action primary" onclick="saveNumberSetting('promo_creator_pct')">Save</button>
+                <span id="promoPlatformFeeHint" style="font-size:0.78rem; color:var(--text-secondary);">Platform fee: 10%</span>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Creator share during active 90-day creator promo.</div>
+        </div>
+
         <!-- Site Announcement Banner -->
         <div style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
             <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Site-Wide Announcement Banner</label>
@@ -98,10 +120,22 @@ async function loadSettings() {
         document.getElementById('set_payouts_enabled').checked = !!settings.payouts_enabled;
 
         document.getElementById('set_min_withdrawal_inr').value = settings.min_withdrawal_inr || 100;
+        document.getElementById('set_creator_commission_pct').value = settings.creator_commission_pct ?? 70;
+        document.getElementById('set_promo_creator_pct').value = settings.promo_creator_pct ?? 90;
+        updateCommPreview();
         document.getElementById('set_site_announcement').value = settings.site_announcement || '';
     } catch (e) {
         showAdminToast('Failed loading settings', 'error');
     }
+}
+
+function updateCommPreview() {
+    const std = parseFloat(document.getElementById('set_creator_commission_pct')?.value || 70);
+    const prm = parseFloat(document.getElementById('set_promo_creator_pct')?.value || 90);
+    const sh = document.getElementById('stdPlatformFeeHint');
+    const ph = document.getElementById('promoPlatformFeeHint');
+    if (sh) sh.textContent = `Platform fee: ${Math.max(0, 100 - std).toFixed(0)}%`;
+    if (ph) ph.textContent = `Platform fee: ${Math.max(0, 100 - prm).toFixed(0)}%`;
 }
 
 async function toggleSetting(key, val) {

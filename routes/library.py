@@ -3,6 +3,8 @@ import re
 import json
 import logging
 import time
+import hashlib
+import threading
 from urllib.parse import urlsplit, quote_plus
 from flask import (
     Blueprint, request, session, redirect, url_for, render_template,
@@ -22,6 +24,8 @@ from methods.supabase_helper import (
 )
 
 library_bp = Blueprint('library', __name__)
+_SUGGEST_META_LOCK = threading.Lock()
+_SUGGEST_META_JOBS = {}
 
 
 def _get_user_standing(user_id, leaderboard_data):
@@ -1317,15 +1321,22 @@ def api_edit_document(doc_id):
                 update_payload['title'] = str(val or '').strip() or doc.get('title')
             elif fld_lower in ['document_category', 'category']:
                 update_payload['document_category'] = str(val or '').strip().lower()
-            elif fld_lower == 'status' and is_admin:
+            elif fld_lower == 'status' and (is_admin or is_uploader):
                 val_status = str(val or '').strip().lower()
-                if val_status in ['approved', 'hidden', 'pending']:
+                if val_status == 'hidden':
+                    val_status = 'rejected'
+                if is_admin and val_status in ['approved', 'rejected', 'pending']:
                     update_payload['status'] = val_status
+                elif is_uploader and val_status == 'rejected':
+                    update_payload['status'] = 'rejected'
             elif fld_lower == 'price':
                 try:
-                    update_payload['price'] = max(0.0, float(val or 0))
+                    p_val = max(0.0, float(val or 0))
+                    update_payload['price'] = p_val
+                    update_payload['is_paid'] = p_val > 0
                 except (ValueError, TypeError):
                     update_payload['price'] = 0.0
+                    update_payload['is_paid'] = False
             elif fld_lower == 'is_paid':
                 update_payload['is_paid'] = bool(val)
             elif fld_lower == 'coupon_code':
@@ -1717,14 +1728,34 @@ def api_suggest_document_metadata(doc_id):
     if 'subtype' in submitted and 'exam_type' not in submitted:
         submitted['exam_type'] = submitted.pop('subtype')
 
+    force = str(data.get('force') or '').lower() in {'1', 'true', 'yes'}
+    job_inputs = {key: submitted[key] for key in sorted(submitted)}
+    job_hash = hashlib.sha256(json.dumps(job_inputs, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+    job_key = (str(doc_id), job_hash)
+    with _SUGGEST_META_LOCK:
+        existing_job = _SUGGEST_META_JOBS.get(job_key)
+        if existing_job and existing_job.get('status') in {'pending', 'done'} and not force:
+            return jsonify({'success': True, 'queued': existing_job['status'] == 'pending', 'job_id': existing_job['job_id'], 'status': existing_job['status'], 'submitted_fields': list(submitted.keys())}), 202 if existing_job['status'] == 'pending' else 200
+
     client = init_supabase_admin() or init_supabase()
     if not client:
         return jsonify({'success': False, 'message': 'Database unavailable.'}), 500
+
+    with _SUGGEST_META_LOCK:
+        existing_job = _SUGGEST_META_JOBS.get(job_key)
+        if existing_job and existing_job.get('status') in {'pending', 'done'} and not force:
+            return jsonify({'success': True, 'queued': existing_job['status'] == 'pending', 'job_id': existing_job['job_id'], 'status': existing_job['status'], 'submitted_fields': list(submitted.keys())}), 202 if existing_job['status'] == 'pending' else 200
+        job_id = hashlib.sha256(f'{doc_id}:{job_hash}'.encode('utf-8')).hexdigest()[:24]
+        if force:
+            job_id = hashlib.sha256(f'{doc_id}:{job_hash}:{time.time_ns()}'.encode('utf-8')).hexdigest()[:24]
+        _SUGGEST_META_JOBS[job_key] = {'job_id': job_id, 'status': 'pending'}
 
     def _apply_meta_bg():
         try:
             res = client.table('documents').select('id, document_category, exam_type, description').eq('id', doc_id).limit(1).execute()
             if not res.data:
+                with _SUGGEST_META_LOCK:
+                    _SUGGEST_META_JOBS[job_key]['status'] = 'done'
                 return
             row = res.data[0]
             raw_d = row.get('description')
@@ -1793,9 +1824,403 @@ def api_suggest_document_metadata(doc_id):
                     _DOCUMENTS_CACHE['ts'] = 0
                 except Exception:
                     pass
+            with _SUGGEST_META_LOCK:
+                _SUGGEST_META_JOBS[job_key]['status'] = 'done'
         except Exception as e:
             logging.warning(f"[SuggestMetaBG] Failed for {doc_id}: {e}")
+            with _SUGGEST_META_LOCK:
+                _SUGGEST_META_JOBS[job_key]['status'] = 'failed'
 
-    import threading
     threading.Thread(target=_apply_meta_bg, daemon=True).start()
-    return jsonify({'success': True, 'queued': True, 'submitted_fields': list(submitted.keys())}), 202
+    return jsonify({'success': True, 'queued': True, 'job_id': job_id, 'status': 'pending', 'submitted_fields': list(submitted.keys())}), 202
+
+
+@library_bp.route('/study-kit')
+@library_bp.route('/study-kit/<subject_id>')
+def study_kit_page(subject_id=None):
+    """Comprehensive Study Kit page organized by user profile & subject: PYQs, Notes, Practicals, Syllabus, Toppers, Faculty, YouTube Playlists."""
+    from datetime import datetime
+    client = init_supabase_admin() or init_supabase()
+    session_user = session.get('user') or {}
+    user_id = session_user.get('id') or session_user.get('uid')
+
+    user_profile = dict(session_user)
+    if client and user_id:
+        try:
+            p_res = client.table('profiles').select(
+                'id, full_name, college_id, department_id, semester, section, colleges(id, name, abbreviation), departments(id, name, abbreviation)'
+            ).eq('id', user_id).limit(1).execute()
+            if p_res.data:
+                user_profile.update(p_res.data[0])
+        except Exception as e:
+            logging.warning(f"[StudyKit] Profile load failed: {e}")
+
+    college_id = user_profile.get('college_id') or ''
+    dept_id = user_profile.get('department_id') or ''
+    user_sem = str(user_profile.get('semester') or '').strip()
+    college_obj = user_profile.get('colleges') if isinstance(user_profile.get('colleges'), dict) else {}
+    dept_obj = user_profile.get('departments') if isinstance(user_profile.get('departments'), dict) else {}
+    college_abbr = college_obj.get('abbreviation') or college_obj.get('name') or 'Campus'
+    dept_name = dept_obj.get('name') or dept_obj.get('abbreviation') or user_profile.get('branch_name') or 'Engineering'
+
+    target_subject_id = subject_id or request.args.get('subject_id') or ''
+    search_q = (request.args.get('search') or '').strip()
+    kit_id = (request.args.get('kit') or '').strip()
+    saved_kit = None
+
+    if client and kit_id:
+        try:
+            k_res = client.table('study_kits').select('*').eq('id', kit_id).limit(1).execute()
+            if k_res.data:
+                saved_kit = k_res.data[0]
+                if not target_subject_id and saved_kit.get('subject_id'):
+                    target_subject_id = saved_kit['subject_id']
+        except Exception as e:
+            logging.warning(f"[StudyKit] Saved kit load failed: {e}")
+
+    subject_info = None
+    subject_options = []
+    exam_info = None
+
+    if client:
+        # 1. Build subject switcher options from user's department / upcoming exams
+        try:
+            sq = client.table('subjects').select('id, name, subject_code, department_id').order('name').limit(60)
+            if dept_id:
+                sq = sq.eq('department_id', dept_id)
+            subject_options = sq.execute().data or []
+        except Exception:
+            subject_options = []
+
+        # 2. Resolve target subject
+        if target_subject_id:
+            try:
+                s_res = client.table('subjects').select('id, name, subject_code, department_id').eq('id', target_subject_id).limit(1).execute()
+                if s_res.data:
+                    subject_info = s_res.data[0]
+            except Exception:
+                pass
+        elif search_q:
+            try:
+                s_res = client.table('subjects').select('id, name, subject_code, department_id').ilike('name', f"%{search_q}%").limit(1).execute()
+                if not s_res.data:
+                    s_res = client.table('subjects').select('id, name, subject_code, department_id').ilike('subject_code', f"%{search_q}%").limit(1).execute()
+                if s_res.data:
+                    subject_info = s_res.data[0]
+                    target_subject_id = subject_info['id']
+            except Exception:
+                pass
+
+        if not subject_info and user_id:
+            try:
+                from services.recommendation_service import get_exam_based_recommendations
+                rec = get_exam_based_recommendations(user_id=user_id)
+                up = rec.get('upcoming_exams') or rec.get('exams') or []
+                if up:
+                    first_ex = up[0]
+                    exam_info = first_ex
+                    target_subject_id = first_ex.get('subject_id') or ''
+                    if isinstance(first_ex.get('subjects'), dict):
+                        subject_info = {'id': target_subject_id, **first_ex['subjects']}
+            except Exception:
+                pass
+
+        if not subject_info and subject_options:
+            subject_info = subject_options[0]
+            target_subject_id = subject_info['id']
+
+        # Fetch exam schedule for this subject if not already loaded
+        if target_subject_id and not exam_info:
+            try:
+                from services.recommendation_service import get_current_kolkata_date
+                today_str = get_current_kolkata_date().strftime('%Y-%m-%d')
+                eq = client.table('exam_schedules').select(
+                    'id, exam_date, start_time, end_time, exam_type, semester, programme'
+                ).eq('is_active', True).eq('subject_id', target_subject_id).gte('exam_date', today_str)
+                if college_id:
+                    eq = eq.eq('college_id', college_id)
+                ex_rows = eq.order('exam_date', desc=False).limit(1).execute().data or []
+                if ex_rows:
+                    exam_info = ex_rows[0]
+                    d_obj = datetime.strptime(exam_info['exam_date'], '%Y-%m-%d').date()
+                    exam_info['days_until_exam'] = (d_obj - get_current_kolkata_date().date()).days
+            except Exception:
+                pass
+
+    # 3. Fetch & organize all files for this subject
+    pyqs, notes, practicals, syllabus_files, assignments_qb, all_files = [], [], [], [], [], []
+    viewer_docs_map = {}
+    youtube_playlists = []
+    faculty_list = []
+    toppers = []
+    syllabus_text = ''
+
+    if client and (target_subject_id or search_q):
+        try:
+            doc_select = '*, subjects(id, name, subject_code), colleges(id, name, abbreviation), profiles!documents_uploader_id_fkey(id, full_name, rank_title, subscription_tier)'
+            raw_docs = []
+            seen_doc_ids = set()
+
+            if target_subject_id:
+                dq = client.table('documents').select(doc_select).in_('status', ['approved', 'pending']).eq('subject_id', target_subject_id)
+                for d in (dq.order('view_count', desc=True).limit(60).execute().data or []):
+                    if d['id'] not in seen_doc_ids:
+                        seen_doc_ids.add(d['id'])
+                        raw_docs.append(d)
+
+            # Fallback: match sibling subject IDs or title keywords by full subject name first
+            if len(raw_docs) < 8:
+                s_name = ((subject_info or {}).get('name') or search_q or '').strip()
+                s_code = ((subject_info or {}).get('subject_code') or '').strip()
+
+                if s_name:
+                    try:
+                        sib_subs = client.table('subjects').select('id').ilike('name', f"%{s_name}%").limit(15).execute().data or []
+                        sib_ids = [s['id'] for s in sib_subs if s.get('id') and s['id'] != target_subject_id]
+                        if sib_ids:
+                            sq_docs = client.table('documents').select(doc_select).in_('status', ['approved', 'pending']).in_('subject_id', sib_ids).order('view_count', desc=True).limit(30).execute().data or []
+                            for d in sq_docs:
+                                if d['id'] not in seen_doc_ids:
+                                    seen_doc_ids.add(d['id'])
+                                    raw_docs.append(d)
+                    except Exception:
+                        pass
+
+                terms = []
+                if s_name:
+                    terms.append(s_name)
+                    clean_n = re.sub(r'(?i)\b(and|of|for|to|in|the|with)\b', ' ', s_name)
+                    parts = [p.strip() for p in clean_n.split() if len(p.strip()) >= 3]
+                    if len(parts) >= 2:
+                        terms.append(f"{parts[0]} {parts[1]}")
+                    elif parts:
+                        terms.append(parts[0])
+                if s_code:
+                    terms.append(s_code)
+                for term in terms:
+                    try:
+                        fq_docs = client.table('documents').select(doc_select).in_('status', ['approved', 'pending']).ilike('title', f"%{term}%").order('view_count', desc=True).limit(25).execute().data or []
+                        for d in fq_docs:
+                            if d['id'] not in seen_doc_ids:
+                                seen_doc_ids.add(d['id'])
+                                raw_docs.append(d)
+                    except Exception:
+                        pass
+
+            seen_yt = set()
+            seen_fac = set()
+            uploader_stats = {}
+
+            from routes.api import generate_pdf_token
+            for doc in raw_docs:
+                all_files.append(doc)
+                d_id = str(doc.get('id') or '')
+                if d_id:
+                    s_url = f"/api/view-doc/{d_id}/stream?token={generate_pdf_token(d_id)}&stream=1"
+                    viewer_docs_map[d_id] = {
+                        'id': d_id,
+                        'title': doc.get('title') or doc.get('file_name') or 'Document',
+                        'category': (doc.get('document_category') or doc.get('type') or 'notes'),
+                        'stream_url': s_url,
+                        'slug': doc.get('canonical_slug') or doc.get('slug') or d_id
+                    }
+                cat = (doc.get('document_category') or doc.get('file_type') or doc.get('type') or 'notes').lower()
+                title_l = (doc.get('title') or '').lower()
+                if 'pyq' in cat or 'paper' in cat or 'ese' in title_l or 'cae' in title_l:
+                    pyqs.append(doc)
+                elif 'practical' in cat or 'lab' in cat or 'manual' in cat:
+                    practicals.append(doc)
+                elif 'syllab' in cat or 'curriculum' in cat:
+                    syllabus_files.append(doc)
+                elif 'assignment' in cat or 'question' in cat or 'qb' in cat:
+                    assignments_qb.append(doc)
+                else:
+                    notes.append(doc)
+
+                # Aggregate toppers/contributors
+                uid = doc.get('uploader_id')
+                prof = doc.get('profiles') if isinstance(doc.get('profiles'), dict) else {}
+                if uid and prof.get('full_name'):
+                    if uid not in uploader_stats:
+                        uploader_stats[uid] = {
+                            'id': uid,
+                            'name': prof.get('full_name'),
+                            'rank_title': prof.get('rank_title') or 'Top Contributor',
+                            'is_premium': prof.get('subscription_tier') in ('premium', 'pro', 'scholar'),
+                            'uploads': 0,
+                            'score': 0
+                        }
+                    uploader_stats[uid]['uploads'] += 1
+                    uploader_stats[uid]['score'] += int(doc.get('like_count') or doc.get('upvotes') or 0) * 3 + int(doc.get('view_count') or doc.get('views') or 0)
+
+                # Extract embedded YouTube playlists & faculty recommendations
+                desc_raw = doc.get('description')
+                if isinstance(desc_raw, str) and desc_raw.strip().startswith('{'):
+                    try:
+                        recs = (json.loads(desc_raw).get('recommendations') or {})
+                        for v in recs.get('videos') or []:
+                            u = (v.get('url') or '').strip()
+                            if u and u not in seen_yt and ('youtube.com' in u.lower() or 'youtu.be' in u.lower()):
+                                seen_yt.add(u)
+                                youtube_playlists.append({
+                                    'title': v.get('title') or 'Recommended Video / Playlist',
+                                    'channel': v.get('channel') or 'YouTube',
+                                    'url': u,
+                                    'is_playlist': ('list=' in u.lower() or 'playlist' in u.lower())
+                                })
+                        for f in recs.get('faculty') or []:
+                            fn = (f.get('name') or '').strip()
+                            if fn and fn.lower() not in seen_fac:
+                                seen_fac.add(fn.lower())
+                                faculty_list.append({
+                                    'name': fn,
+                                    'role': f.get('role') or 'Faculty',
+                                    'department': f.get('department') or dept_name,
+                                    'note': f.get('note') or ''
+                                })
+                    except Exception:
+                        pass
+
+            toppers = sorted(uploader_stats.values(), key=lambda x: (x['score'], x['uploads']), reverse=True)[:6]
+        except Exception as e:
+            logging.warning(f"[StudyKit] Documents fetch failed: {e}")
+
+    # 4. Fetch campus faculty from profiles & YouTube channels from channels table
+    if client:
+        try:
+            fq = client.table('profiles').select('id, full_name, role, rank_title, department_id').in_(
+                'role', ['faculty', 'teacher', 'professor', 'mentor']
+            )
+            if college_id:
+                fq = fq.eq('college_id', college_id)
+            f_rows = fq.limit(12).execute().data or []
+            existing_names = {f['name'].lower() for f in faculty_list}
+            for fr in f_rows:
+                fn = (fr.get('full_name') or '').strip()
+                if fn and fn.lower() not in existing_names:
+                    existing_names.add(fn.lower())
+                    faculty_list.append({
+                        'id': fr.get('id'),
+                        'name': fn,
+                        'role': fr.get('rank_title') or (fr.get('role') or 'Faculty').title(),
+                        'department': dept_name
+                    })
+        except Exception:
+            pass
+
+        try:
+            cq = client.table('channels').select('id, name, handle, youtube, description').neq('youtube', '').limit(8)
+            for ch in (cq.execute().data or []):
+                yt = (ch.get('youtube') or '').strip()
+                if yt:
+                    youtube_playlists.append({
+                        'title': ch.get('name') or 'Creator YouTube Channel',
+                        'channel': f"@{ch.get('handle')}" if ch.get('handle') else 'AbhiHub Creator',
+                        'url': yt if yt.startswith('http') else f"https://youtube.com/{yt}",
+                        'is_playlist': True
+                    })
+        except Exception:
+            pass
+
+        if target_subject_id and college_id:
+            try:
+                cs_res = client.table('college_subjects').select('syllabus_text').eq('college_id', college_id).limit(1).execute()
+                if cs_res.data:
+                    syllabus_text = (cs_res.data[0].get('syllabus_text') or '').strip()
+            except Exception:
+                pass
+
+    subj_name_str = (subject_info or {}).get('name') or search_q or 'Study Kit'
+    subj_code_str = (subject_info or {}).get('subject_code') or ''
+    yt_search_query = quote_plus(f"{subj_name_str} {subj_code_str} full playlist".strip())
+    yt_search_url = f"https://www.youtube.com/results?search_query={yt_search_query}&sp=EgIQAw%253D%253D"
+
+    return render_template(
+        'study_kit.html',
+        user_profile=user_profile,
+        college_abbr=college_abbr,
+        dept_name=dept_name,
+        user_sem=user_sem,
+        subject_info=subject_info,
+        subject_options=subject_options,
+        exam_info=exam_info,
+        all_files=all_files,
+        pyqs=pyqs,
+        notes=notes,
+        practicals=practicals,
+        syllabus_files=syllabus_files,
+        assignments_qb=assignments_qb,
+        toppers=toppers,
+        faculty_list=faculty_list,
+        youtube_playlists=youtube_playlists,
+        yt_search_url=yt_search_url,
+        syllabus_text=syllabus_text,
+        viewer_docs_map=viewer_docs_map,
+        saved_kit=saved_kit,
+        college_id=college_id
+    )
+
+
+@library_bp.route('/api/study-kit/save', methods=['POST'])
+def api_save_study_kit():
+    """Save a shareable Study Kit snapshot (open files, subject, college, creator, timestamp) to Supabase."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'error': 'Database unavailable'}), 503
+    data = request.get_json(silent=True) or {}
+    session_user = session.get('user') or {}
+    user_id = session_user.get('id') or session_user.get('uid')
+    open_files = data.get('open_files') or []
+    if not isinstance(open_files, list) or not open_files:
+        return jsonify({'success': False, 'error': 'Open at least one file before saving'}), 400
+    title = (data.get('title') or data.get('subject_name') or 'Study Kit').strip()[:120]
+    payload = {
+        'title': title,
+        'subject_id': (data.get('subject_id') or '').strip() or None,
+        'subject_name': (data.get('subject_name') or '').strip() or None,
+        'college_id': (data.get('college_id') or '').strip() or None,
+        'college_abbr': (data.get('college_abbr') or '').strip() or None,
+        'department': (data.get('department') or '').strip() or None,
+        'open_files': [str(x) for x in open_files[:10]],
+        'active_file_id': str(data.get('active_file_id') or open_files[0]),
+        'created_by': user_id
+    }
+    try:
+        res = client.table('study_kits').insert(payload).execute()
+        row = res.data[0] if res.data else payload
+        return jsonify({'success': True, 'kit': row})
+    except Exception as e:
+        logging.warning(f"[StudyKit] Save failed: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@library_bp.route('/api/study-kit/<kit_id>/rename', methods=['PATCH', 'POST'])
+def api_rename_study_kit(kit_id):
+    """Rename a saved Study Kit."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'error': 'Database unavailable'}), 503
+    data = request.get_json(silent=True) or {}
+    new_title = (data.get('title') or '').strip()[:120]
+    if not new_title:
+        return jsonify({'success': False, 'error': 'Title is required'}), 400
+    session_user = session.get('user') or {}
+    user_id = session_user.get('id') or session_user.get('uid')
+    try:
+        existing = client.table('study_kits').select('id, created_by').eq('id', kit_id).limit(1).execute()
+        if not existing.data:
+            return jsonify({'success': False, 'error': 'Study kit not found'}), 404
+        owner = existing.data[0].get('created_by')
+        if owner and user_id and owner != user_id:
+            return jsonify({'success': False, 'error': 'Only the creator can rename this kit'}), 403
+        client.table('study_kits').update({'title': new_title}).eq('id', kit_id).execute()
+        return jsonify({'success': True, 'title': new_title})
+    except Exception as e:
+        logging.warning(f"[StudyKit] Rename failed: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@library_bp.route('/creator-tips')
+def creator_tips_page():
+    """Creator growth & promotion tips page (Instagram story tags, batch sharing, Exam Radar)."""
+    return render_template('creator_tips.html')

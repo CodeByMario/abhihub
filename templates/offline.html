@@ -1,338 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline · AbhiHub</title>
-  <link rel="icon" href="/static/images/android-chrome-192x192.png">
-  <style>
-    :root {
-      --bg: #090d16;
-      --card-bg: rgba(22, 30, 46, 0.9);
-      --card-border: rgba(255, 255, 255, 0.1);
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --btn-secondary: rgba(255, 255, 255, 0.08);
-      --btn-secondary-hover: rgba(255, 255, 255, 0.14);
-      --badge-bg: rgba(239, 68, 68, 0.15);
-      --badge-text: #f87171;
-      --badge-border: rgba(239, 68, 68, 0.3);
-    }
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f8fafc;
-        --card-bg: #ffffff;
-        --card-border: #e2e8f0;
-        --text: #0f172a;
-        --text-muted: #64748b;
-        --primary: #2563eb;
-        --primary-hover: #1d4ed8;
-        --btn-secondary: #f1f5f9;
-        --btn-secondary-hover: #e2e8f0;
-        --badge-bg: #fee2e2;
-        --badge-text: #dc2626;
-        --badge-border: #fca5a5;
-      }
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      text-align: center;
-    }
-    .offline-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-radius: 24px;
-      padding: 2.5rem 2rem;
-      max-width: 460px;
-      width: 100%;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-    }
-    .icon-container {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: var(--badge-bg);
-      border: 1px solid var(--badge-border);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 1.25rem;
-      position: relative;
-    }
-    .pulse-dot {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #ef4444;
-      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: var(--badge-bg);
-      color: var(--badge-text);
-      border: 1px solid var(--badge-border);
-      font-size: 0.75rem;
-      font-weight: 600;
-      margin-bottom: 1rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    h1 {
-      font-size: 1.6rem;
-      font-weight: 600;
-      margin-bottom: 0.6rem;
-      letter-spacing: -0.02em;
-    }
-    p {
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      line-height: 1.5;
-      margin-bottom: 1.75rem;
-    }
-    .actions-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      padding: 0.75rem 1rem;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.2s ease;
-      border: none;
-    }
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-    }
-    .btn-primary:hover {
-      background: var(--primary-hover);
-      transform: translateY(-1px);
-    }
-    .btn-secondary {
-      background: var(--btn-secondary);
-      color: var(--text);
-      border: 1px solid var(--card-border);
-    }
-    .btn-secondary:hover {
-      background: var(--btn-secondary-hover);
-      transform: translateY(-1px);
-    }
-    .btn-full {
-      grid-column: span 2;
-    }
-    .game-section {
-      border-top: 1px dashed var(--card-border);
-      padding-top: 1.25rem;
-      margin-top: 0.5rem;
-    }
-    .game-toggle-btn {
-      background: transparent;
-      border: none;
-      color: var(--primary);
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    #gameCanvas {
-      display: none;
-      background: #0f172a;
-      border-radius: 12px;
-      margin-top: 1rem;
-      width: 100%;
-      height: 140px;
-      border: 1px solid var(--card-border);
-    }
-    .online-toast {
-      display: none;
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #10b981;
-      color: #ffffff;
-      padding: 0.6rem 1.25rem;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
-      z-index: 9999;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You’re offline · AbhiHub</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--label:#000;--label2:#6c6c70;--sep:rgba(60,60,67,.18);--tint:#007aff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--label:#fff;--label2:#98989f;--sep:rgba(84,84,88,.5);--tint:#0a84ff}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:var(--bg);color:var(--label);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",sans-serif}
+main{width:100%;max-width:440px;text-align:center}
+.ico{width:72px;height:72px;margin:0 auto 16px;border-radius:18px;background:var(--tint);display:grid;place-items:center}
+h1{margin:0 0 6px;font-size:28px}
+p{margin:0 0 20px;color:var(--label2)}
+button,a.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:14px;background:var(--tint);color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 60%,transparent);outline-offset:2px}
+h2{margin:28px 16px 6px;text-align:left;font-size:13px;font-weight:400;text-transform:uppercase;color:var(--label2)}
+ul{margin:0;padding:0;list-style:none;background:var(--card);border-radius:14px;overflow:hidden;text-align:left}
+li a{display:block;padding:13px 16px;color:var(--label);text-decoration:none;border-top:.5px solid var(--sep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li:first-child a{border-top:0}
+li a:active{opacity:.5}
+</style>
 </head>
 <body>
-  <div id="onlineToast" class="online-toast">🟢 Back Online! Resuming your study session...</div>
-
-  <div class="offline-card">
-    <div class="icon-container">
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="1" y1="1" x2="23" y2="23"></line>
-        <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
-        <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
-        <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
-        <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
-        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-        <line x1="12" y1="20" x2="12.01" y2="20"></line>
-      </svg>
-      <div class="pulse-dot"></div>
-    </div>
-
-    <div>
-      <span class="status-badge">No Internet Connection</span>
-    </div>
-
-    <h1>You're Offline</h1>
-    <p>AbhiHub is disconnected from the internet. Don't worry — previously viewed study notes and your dashboard remain accessible from your device cache.</p>
-
-    <div class="actions-grid">
-      <button class="btn btn-primary" onclick="retryConnection(event)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-        Try Again
-      </button>
-      <a href="/dashboard" class="btn btn-secondary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        Dashboard
-      </a>
-      <button class="btn btn-secondary btn-full" onclick="goBack()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        Return to Previous Page
-      </button>
-    </div>
-
-    <div class="game-section">
-      <button class="game-toggle-btn" onclick="toggleOfflineGame()">
-        🎮 Play Study Break Game (Tap to Jump)
-      </button>
-      <div style="margin-top: 0.5rem; text-align: center;">
-        <a href="/game" style="color: var(--primary); font-size: 0.85rem; text-decoration: none;">🎮 Snake and Flappy Bird offline arcade &rarr;</a>
-      </div>
-      <canvas id="gameCanvas" width="380" height="140"></canvas>
-    </div>
-  </div>
-
-  <script>
-    function retryConnection(e) {
-      if (e && e.currentTarget) e.currentTarget.innerText = "Reconnecting...";
-      setTimeout(() => { window.location.reload(); }, 600);
-    }
-    function goBack() {
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.location.href = '/dashboard';
+<main>
+ <div class="ico" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0120 0M5 12.6a10 10 0 0114 0M8.5 16.3a5 5 0 017 0M12 20h.01M3 3l18 18"/></svg></div>
+ <h1>You’re offline</h1>
+ <p>This page isn’t saved on your device yet. Pages and files you opened before are still available below.</p>
+ <button id="retry">Try again</button>
+ <div id="saved" hidden><h2>Available offline</h2><ul id="list"></ul></div>
+</main>
+<script>
+document.getElementById('retry').onclick = () => location.reload();
+addEventListener('online', () => location.reload());
+(async () => {
+  try {
+    const seen = new Set();
+    for (const name of await caches.keys()) {
+      if (!name.startsWith('abhihub-pages-')) continue;
+      for (const req of await (await caches.open(name)).keys()) {
+        const u = new URL(req.url);
+        if (u.origin === location.origin && !u.pathname.startsWith('/api/')) seen.add(u.pathname + u.search);
       }
     }
-    function onOnlineDetected() {
-      const toast = document.getElementById('onlineToast');
-      if (toast) toast.style.display = 'block';
-      setTimeout(() => { window.location.reload(); }, 1200);
-    }
-    window.addEventListener('online', onOnlineDetected);
-    setInterval(() => {
-      if (navigator.onLine) {
-        fetch('/static/manifest.json', { method: 'HEAD', cache: 'no-store' })
-          .then(r => { if (r.ok) onOnlineDetected(); })
-          .catch(() => {});
-      }
-    }, 4000);
-
-    // Lightweight Offline Mini-Game
-    let gameRunning = false, gInterval = null;
-    function toggleOfflineGame() {
-      const cvs = document.getElementById('gameCanvas');
-      if (cvs.style.display === 'block') {
-        cvs.style.display = 'none';
-        gameRunning = false;
-        clearInterval(gInterval);
-        return;
-      }
-      cvs.style.display = 'block';
-      startOfflineGame(cvs);
-    }
-
-    function startOfflineGame(cvs) {
-      const ctx = cvs.getContext('2d');
-      let score = 0, px = 40, py = 100, vy = 0, gravity = 0.6, jumping = false;
-      let obsX = 380, obsW = 16, obsH = 26, speed = 3.5;
-      gameRunning = true;
-      clearInterval(gInterval);
-
-      function jump() {
-        if (!jumping) { vy = -9; jumping = true; }
-      }
-      window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); jump(); } });
-      cvs.addEventListener('click', jump);
-      cvs.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
-
-      gInterval = setInterval(() => {
-        if (!gameRunning) return;
-        vy += gravity;
-        py += vy;
-        if (py >= 100) { py = 100; vy = 0; jumping = false; }
-        obsX -= speed;
-        if (obsX < -obsW) { obsX = 380; score += 1; speed = Math.min(6, speed + 0.1); }
-
-        // Collision check
-        if (obsX < px + 18 && obsX + obsW > px && py + 18 > 140 - obsH) {
-          score = 0; obsX = 380; speed = 3.5;
-        }
-
-        // Draw
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, cvs.width, cvs.height);
-        // Floor
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(0, 120, cvs.width, 20);
-        // Player (Study Cap / Student)
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(px, py, 18, 20);
-        // Obstacle (Exam Paper)
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(obsX, 120 - obsH, obsW, obsH);
-        // Score
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '12px sans-serif';
-        ctx.fillText('Score: ' + score, 15, 20);
-      }, 1000 / 60);
-    }
-  </script>
+    const items = [...seen].slice(0, 12);
+    if (!items.length) return;
+    document.getElementById('list').innerHTML = items.map(p => '<li><a href="' + p.replace(/"/g, '&quot;') + '">' + p.replace(/</g, '&lt;') + '</a></li>').join('');
+    document.getElementById('saved').hidden = false;
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>

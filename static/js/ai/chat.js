@@ -263,8 +263,22 @@
   }
   window.routeAppUrl = routeAppUrl;
 
+  function getSessionOpenRouterKey() {
+    try {
+      const legacy = localStorage.getItem('openrouter_api_key');
+      if (legacy) {
+        sessionStorage.setItem('openrouter_api_key', legacy);
+        localStorage.removeItem('openrouter_api_key');
+        return legacy;
+      }
+      return sessionStorage.getItem('openrouter_api_key') || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   window.updateTarikaSetupUi = function() {
-    const key = localStorage.getItem('openrouter_api_key');
+    const key = getSessionOpenRouterKey();
     const cloudCard = document.getElementById('aiSetupCloudCard');
     const byokCard = document.getElementById('aiSetupByokCard');
     const cloudBadge = document.getElementById('aiCloudStatusBadge');
@@ -304,7 +318,7 @@
       modal.style.display = 'flex';
       const input = document.getElementById('tarikaApiKeyModalInput');
       if (input) {
-        input.value = localStorage.getItem('openrouter_api_key') || '';
+        input.value = getSessionOpenRouterKey();
       }
       window.updateTarikaSetupUi();
     }
@@ -316,7 +330,10 @@
   };
 
   window.clearTarikaApiKey = async function() {
-    localStorage.removeItem('openrouter_api_key');
+    try {
+      sessionStorage.removeItem('openrouter_api_key');
+      localStorage.removeItem('openrouter_api_key');
+    } catch (_) {}
     const input = document.getElementById('tarikaApiKeyModalInput');
     if (input) input.value = '';
     try {
@@ -349,7 +366,10 @@
       alert('Please paste your OpenRouter API key starting with sk-or-');
       return;
     }
-    localStorage.setItem('openrouter_api_key', key);
+    try {
+      sessionStorage.setItem('openrouter_api_key', key);
+      localStorage.removeItem('openrouter_api_key');
+    } catch (_) {}
     localStorage.setItem('ai_provider', 'openrouter');
 
     try {
@@ -674,7 +694,7 @@
     }
 
     // Server execution with automatic fallback to WebLLM
-    const userApiKey = localStorage.getItem('openrouter_api_key') || '';
+    const userApiKey = getSessionOpenRouterKey();
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (userApiKey) {

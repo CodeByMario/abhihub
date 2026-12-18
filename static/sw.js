@@ -10,7 +10,7 @@
  */
 
 // Bump when shipping CSS/JS changes so devices install a fresh static cache.
-const CACHE_VERSION = 'v2.0.26';
+const CACHE_VERSION = 'v2.0.29';
 const CACHE_NAME = `abhihub-${CACHE_VERSION}`;
 const STATIC_CACHE = `abhihub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `abhihub-dynamic-${CACHE_VERSION}`;
@@ -67,18 +67,20 @@ async function getOrCreateCryptoKey(db) {
       res(null);
     }
   });
+  if (existing && existing.cryptoKey) {
+    return existing.cryptoKey;
+  }
   if (existing && existing.keyData) {
     try {
       return await crypto.subtle.importKey('raw', existing.keyData, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
     } catch (e) {}
   }
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-  const raw = await crypto.subtle.exportKey('raw', key);
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   await new Promise((res, rej) => {
     try {
       const tx = db.transaction(PDF_IDB_STORE, 'readwrite');
       const store = tx.objectStore(PDF_IDB_STORE);
-      const r = store.put({ key: '__cryptokey__', keyData: raw });
+      const r = store.put({ key: '__cryptokey__', cryptoKey: key });
       r.onsuccess = res; r.onerror = rej;
     } catch (err) {
       rej(err);
@@ -198,22 +200,9 @@ async function handleEncryptedPdfFetch(originalUrl) {
 const handleEncryptedFileFetch = handleEncryptedPdfFetch;
 // ==================== END ENCRYPTED FILE CACHE ====================
 
-// Core files to cache immediately on install
+// Precache offline fallback and generated hashed bundle files with static shell.
 const PRECACHE_URLS = [
-  '/',
-  '/home',
-  '/pyq',
-  '/channels',
-  '/dashboard',
-  '/login',
-  '/signup',
   '/offline',
-  '/game',
-  '/college',
-  '/account',
-  '/profile',
-  '/settings',
-  '/leaderboard',
   '/static/manifest.json',
   '/static/images/android-chrome-192x192.png',
   '/static/images/android-chrome-512x512.png',
@@ -375,9 +364,16 @@ self.addEventListener('install', (event) => {
         if (!manifest || !Array.isArray(manifest.assets) || manifest.assets.length === 0) {
           throw new Error('Asset manifest did not contain the release asset list');
         }
+        const staticAssets = (manifest.assets || []).filter(asset => {
+          try {
+            const pathname = new URL(asset, self.location.origin).pathname;
+            const isBundle = pathname.startsWith('/static/js/bundles/');
+            return pathname.startsWith('/static/') && pathname !== '/static/js/bundles/manifest.json' && (!isBundle || /\.[0-9a-f]{12}\.min\.js$/i.test(pathname));
+          } catch (_) { return false; }
+        });
         const assets = [...new Set([
           ...PRECACHE_URLS,
-          ...manifest.assets
+          ...staticAssets
         ])];
         const cache = await caches.open(STATIC_CACHE);
         console.log(`[SW] Precaching ${assets.length} app assets`);
@@ -784,7 +780,14 @@ self.addEventListener('fetch', (event) => {
         // Try navigation preload first
         try {
           const preloadResponse = await event.preloadResponse;
-          if (preloadResponse) return preloadResponse;
+          if (preloadResponse) {
+            const ct = preloadResponse.headers.get('Content-Type') || '';
+            if (preloadResponse.ok && !preloadResponse.redirected && ct.includes('text/html')) {
+              const dynamicCache = await caches.open(DYNAMIC_CACHE);
+              await dynamicCache.put(request, preloadResponse.clone());
+            }
+            return preloadResponse;
+          }
         } catch {}
         return handleNavigationRequest(request);
       })()
@@ -1166,9 +1169,12 @@ async function handleNavigationRequest(request) {
   // Check any active cache (STATIC_CACHE or DYNAMIC_CACHE)
   let cachedResponse = await caches.match(request);
   if (!cachedResponse) {
+    cachedResponse = await caches.match(request, { ignoreSearch: true });
+  }
+  if (!cachedResponse) {
     try {
       const url = new URL(request.url);
-      cachedResponse = await caches.match(url.pathname);
+      cachedResponse = await caches.match(url.pathname, { ignoreSearch: true });
     } catch (_) {}
   }
 
@@ -1182,8 +1188,8 @@ async function handleNavigationRequest(request) {
         return cachedResponse;
       }
       fetch(request).then(async (networkResponse) => {
-        const cc = networkResponse.headers.get('Cache-Control') || '';
-        if (networkResponse.ok && !cc.includes('no-store')) {
+        const ct = networkResponse.headers.get('Content-Type') || '';
+        if (networkResponse.ok && !networkResponse.redirected && ct.includes('text/html')) {
           const dynamicCache = await caches.open(DYNAMIC_CACHE);
           await dynamicCache.put(request, networkResponse.clone());
         }
@@ -1194,14 +1200,20 @@ async function handleNavigationRequest(request) {
 
   // No cache — wait for network
   const networkResponse = await fetch(request).then(async (res) => {
-    const cc = res.headers.get('Cache-Control') || '';
-    if (res.ok && !cc.includes('no-store')) {
+    const ct = res.headers.get('Content-Type') || '';
+    if (res.ok && !res.redirected && ct.includes('text/html')) {
       const dynamicCache = await caches.open(DYNAMIC_CACHE);
       await dynamicCache.put(request, res.clone());
     }
     return res;
   }).catch(() => null);
   if (networkResponse) return networkResponse;
+
+  // Offline fallback: serve cached app shell (/home, /study-kit, /library, /app-shell, /) before /offline page
+  for (const shellPath of ['/home', '/study-kit', '/library', '/app-shell', '/']) {
+    const shellCached = await caches.match(shellPath, { ignoreSearch: true });
+    if (shellCached) return shellCached;
+  }
 
   // Fully offline fallback — unified single offline page
   return getUnifiedOfflineResponse();
@@ -1382,6 +1394,21 @@ self.addEventListener('message', (event) => {
 
       case 'UPDATE_WIDGET':
         updateWidgetData(event.data.data);
+        break;
+
+      case 'CLEAR_USER':
+        event.waitUntil((async () => {
+          await caches.delete(DYNAMIC_CACHE);
+          await caches.delete(API_CACHE);
+          try { indexedDB.deleteDatabase(PDF_IDB_NAME); } catch (_) {}
+        })());
+        break;
+
+      case 'REPRECACHE':
+        event.waitUntil((async () => {
+          const cache = await caches.open(STATIC_CACHE);
+          await precacheUrls(cache, PRECACHE_URLS);
+        })());
         break;
     }
   }

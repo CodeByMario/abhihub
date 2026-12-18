@@ -170,6 +170,9 @@ const SearchManager = {
     searchAbortController: null,
     suggestAbortController: null,
     suggestDebounceTimer: null,
+    suggestResultCache: new Map(),
+    suggestTypeahead: null,
+    debouncedSearch: null,
 
     elements: {
         _ss: () => document.querySelector(".ss-search"),
@@ -198,13 +201,18 @@ const SearchManager = {
     async init() {
         console.log('[SearchManager] Initializing v3 discovery engine...');
         this.loadSearchHistory();
+        this.suggestTypeahead = window.AbhiHubTypeahead
+            ? window.AbhiHubTypeahead.create({ minChars: 2, cacheLimit: 40 })
+            : null;
+        this.debouncedSearch = window.AbhiHubTypeahead
+            ? window.AbhiHubTypeahead.debounce(() => this.performSearch(), 275)
+            : null;
         this.setupEventListeners();
 
-        // If search results container is on page, preload data and perform initial search
+        // Load the local catalogue for client-side filtering, but never search merely
+        // because the page loaded or the browser restored/autofilled an input value.
         if (this.elements.results()) {
-            this.preloadData().then(() => {
-                this.performSearch();
-            });
+            this.preloadData();
         } else {
             const triggerPreload = () => {
                 if (!this.cache && !this._preloading) {
@@ -279,13 +287,15 @@ const SearchManager = {
         const clearBtn = document.getElementById('searchClearBtn');
         const fileInput = this.elements.fileName();
         if (fileInput && clearBtn) {
-            fileInput.addEventListener('input', () => {
+            fileInput.addEventListener('input', (event) => {
+                if (!event.isTrusted) return;
                 const val = fileInput.value.trim();
                 clearBtn.style.display = val ? 'block' : 'none';
                 this.fetchSuggestions(val);
                 this.debounceSearch();
             });
             fileInput.addEventListener('keydown', e => {
+                if (!e.isTrusted) return;
                 const sugBox = this.elements.suggestions();
                 const isSugVisible = sugBox && sugBox.style.display !== 'none';
 
@@ -339,22 +349,34 @@ const SearchManager = {
         clearTimeout(this.suggestDebounceTimer);
         const sugBox = this.elements.suggestions();
         if (!query || query.length < 2) {
+            if (this.suggestAbortController) this.suggestAbortController.abort();
+            if (this.suggestTypeahead) this.suggestTypeahead.cancel();
             if (sugBox) sugBox.style.display = 'none';
             return;
         }
 
         this.suggestDebounceTimer = setTimeout(async () => {
-            if (this.suggestAbortController) {
-                this.suggestAbortController.abort();
-            }
-            this.suggestAbortController = new AbortController();
+            const requestedQuery = query;
+            if (this.suggestAbortController) this.suggestAbortController.abort();
+            const colVal = this.elements.college()?.value || '';
+            const url = `/api/v2/suggest?q=${encodeURIComponent(query)}&college_id=${encodeURIComponent(colVal)}`;
 
             try {
-                const colVal = this.elements.college()?.value || '';
-                const res = await fetch(`/api/v2/suggest?q=${encodeURIComponent(query)}&college_id=${encodeURIComponent(colVal)}`, {
-                    signal: this.suggestAbortController.signal
-                });
-                const data = await res.json();
+                let data;
+                if (this.suggestTypeahead) {
+                    data = await this.suggestTypeahead.request(query, url);
+                } else {
+                    const cacheKey = `${colVal}|${query.toLowerCase().replace(/\\s+/g, ' ')}`;
+                    data = this.suggestResultCache.get(cacheKey);
+                    if (!data) {
+                        this.suggestAbortController = new AbortController();
+                        const res = await fetch(url, { signal: this.suggestAbortController.signal });
+                        data = await res.json();
+                        this.suggestResultCache.set(cacheKey, data);
+                        if (this.suggestResultCache.size > 40) this.suggestResultCache.delete(this.suggestResultCache.keys().next().value);
+                    }
+                }
+                if (this.elements.fileName()?.value.trim() !== requestedQuery) return;
                 if (data.success && (data.detected || (data.suggestions && data.suggestions.length))) {
                     this.renderSuggestions(data);
                 } else {
@@ -365,7 +387,7 @@ const SearchManager = {
                     console.warn('[SearchManager] Suggest error:', err);
                 }
             }
-        }, 120);
+        }, 275);
     },
 
     renderSuggestions(data) {
@@ -522,18 +544,12 @@ const SearchManager = {
             if (loader) loader.style.display = 'block';
             if (error) error.style.display = 'none';
 
-            console.log('[SearchManager] Fetching files from API...');
-            const [filesRes] = await Promise.all([
-                fetch("/api/files/all"),
-                this.loadColleges()
-            ]);
-            console.log('[SearchManager] Fetch response:', filesRes.status, filesRes.ok);
-            if (!filesRes.ok) throw new Error("Failed to load data");
-            const result = await filesRes.json();
-            const data = result.data || [];  // Extract data array from API response
-            this.cache = data;
-            console.log(`[SearchManager] Loaded ${data.length} files from API (includes data.json + file_records)`);
-            this.populateDropdowns(this.cache);
+            console.log('[SearchManager] Loading catalog...');
+            await this.loadColleges();
+            this.cache = [];
+            if (window.AbhiHubIDB) {
+                try { this.cache = await window.AbhiHubIDB.getRecentFiles() || []; } catch (_) {}
+            }
         } catch (err) {
             console.error("Data preload failed:", err);
             if (error) {
@@ -638,7 +654,11 @@ const SearchManager = {
 
     debounceSearch() {
         clearTimeout(this.searchDebounceTimer);
-        this.searchDebounceTimer = setTimeout(() => this.performSearch(), 400);
+        if (this.debouncedSearch) {
+            this.debouncedSearch();
+        } else {
+            this.searchDebounceTimer = setTimeout(() => this.performSearch(), 275);
+        }
     },
 
     updateActivePills(params) {
@@ -785,6 +805,10 @@ const SearchManager = {
 
             const writeLocalCache = (cacheObj) => {
                 try {
+                    const cutoff = Date.now() - CACHE_TTL_MS;
+                    for (const k of Object.keys(cacheObj.entries || {})) {
+                        if (!cacheObj.entries[k]?.ts || cacheObj.entries[k].ts < cutoff) delete cacheObj.entries[k];
+                    }
                     const keys = Object.keys(cacheObj.entries || {});
                     if (keys.length > 50) {
                         keys.sort((a, b) => (cacheObj.entries[a]?.ts || 0) - (cacheObj.entries[b]?.ts || 0));
@@ -794,22 +818,8 @@ const SearchManager = {
                 } catch {}
             };
 
-            // Check lightweight server version non-blockingly every 5m to detect new uploads
             let localStore = readLocalCache() || { version: null, checkedAt: 0, entries: {} };
             const nowMs = Date.now();
-            if (!localStore.checkedAt || (nowMs - localStore.checkedAt) > 300000) {
-                fetch('/api/v2/search/version').then(r => r.ok ? r.json() : null).then(vData => {
-                    if (!vData || !vData.v) return;
-                    const cur = readLocalCache() || { version: null, checkedAt: 0, entries: {} };
-                    if (cur.version && cur.version !== vData.v) {
-                        writeLocalCache({ version: vData.v, checkedAt: Date.now(), entries: {} });
-                    } else {
-                        cur.version = vData.v;
-                        cur.checkedAt = Date.now();
-                        writeLocalCache(cur);
-                    }
-                }).catch(() => {});
-            }
 
             let data = null;
             const cachedEntry = localStore.entries[queryKey];
@@ -919,17 +929,23 @@ const SearchManager = {
             this.currentResults = filtered;
             this.displayResults(this.currentResults);
             
-            // Analytics Tracking
+            // Analytics Tracking (non-blocking beacon)
             if (fileName && fileName.length > 2) {
-                fetch('/api/v2/search/analytics', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        query: fileName,
-                        results_count: filtered.length,
-                        relaxed: Boolean(data.meta && data.meta.relaxed)
-                    })
-                }).catch(e => console.warn('Analytics logging failed', e));
+                const payload = JSON.stringify({
+                    query: fileName,
+                    results_count: filtered.length,
+                    relaxed: Boolean(data.meta && data.meta.relaxed)
+                });
+                if (navigator.sendBeacon) {
+                    navigator.sendBeacon('/api/v2/search/analytics', new Blob([payload], { type: 'application/json' }));
+                } else {
+                    fetch('/api/v2/search/analytics', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        keepalive: true,
+                        body: payload
+                    }).catch(() => {});
+                }
             }
         } catch (error) {
             if (error.name !== 'AbortError') {

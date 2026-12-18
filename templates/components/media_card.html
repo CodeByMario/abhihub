@@ -110,6 +110,10 @@
   {% endif %}
   {% set sub_label = ns.sub %}
 
+  {% set is_free_for_premium = (is_paid or premium_included or premium_cta) %}
+  {% set viewer_has_premium = (viewer_is_premium or premium_included) %}
+  {% set formatted_price = (price_val|int if price_val == price_val|int else price_val) if is_paid else (cr ~ ' Credit' ~ ('s' if cr > 1 else '')) %}
+
   <a href="{{ card_href }}"
      class="arch-apple-card note-card {% if premium_included and (not premium_cta or viewer_is_premium) %}premium-included-card {% endif %}{% if subject_detail %}subject-detail-card {% endif %}{% if is_pyq %}type-pyq{% elif is_practical %}type-practical{% elif is_syllabus %}type-syllabus{% else %}type-notes{% endif %}"
      data-title="{{ (card_heading ~ ' ' ~ subj_code)|lower }}"
@@ -121,6 +125,7 @@
         <span class="arch-type-badge">
           {% if is_pyq %}PYQ{% elif is_qb %}Question Bank{% elif is_practical %}Practical{% elif is_syllabus %}Syllabus{% elif is_assignment %}Assignment{% else %}Notes{% endif %}{% if sub_label %} · {{ sub_label }}{% endif %}
           {% if file.get('has_solution') or file.get('solution_markdown') %}<span style="margin-left:5px; padding:1px 6px; border-radius:980px; background:rgba(16,185,129,0.14); color:#059669; font-size:10px; font-weight:700;">✓ Solved</span>{% endif %}
+          {% if is_free_for_premium %}<span style="margin-left:5px;">{{ premium_identity_badge(true, true) }}</span>{% endif %}
         </span>
         <span class="arch-card-code">{{ subj_code ~ ' · ' if subj_code else '' }}{{ college_label or college_abbr }}</span>
       </div>
@@ -150,11 +155,17 @@
     <div class="arch-card-footer">
       <div style="min-width:0;">
         <div class="arch-card-price">
-          {% if premium_cta and viewer_is_premium %}Included with Premium{% elif premium_cta and is_paid %}₹{{ price_val|int if price_val == price_val|int else price_val }}{% elif premium_included %}Included with Premium{% elif is_paid %}₹{{ price_val|int if price_val == price_val|int else price_val }}{% else %}{{ cr }} Credit{{ 's' if cr > 1 else '' }}{% endif %}
+          {% if is_free_for_premium and viewer_has_premium %}
+            <s style="color:#64748B;font-weight:500;margin-right:4px;">{{ ('₹' ~ formatted_price) if is_paid else formatted_price }}</s><span style="color:#059669;font-weight:700;">{{ '₹00' if is_paid else '00' }}</span>
+          {% elif is_paid %}
+            ₹{{ formatted_price }}
+          {% else %}
+            {{ formatted_price }}
+          {% endif %}
         </div>
-        <div class="arch-card-submeta">{{ uploader_name }} {{ premium_identity_badge(uploader_is_premium, true) }} · {{ file.get('view_count', 0) }} views</div>
+        <div class="arch-card-submeta">{{ uploader_name }} · {{ file.get('view_count', 0) }} views</div>
       </div>
-      <span class="button button-reduced">{% if premium_cta %}{{ 'View file' if viewer_is_premium else 'Buy' }}{% else %}{{ 'Read' if premium_included else ('Unlock' if is_paid else 'View') }}{% endif %}</span>
+      <span class="button button-reduced">{% if premium_cta %}{{ 'View file' if viewer_is_premium else 'Buy' }}{% else %}{{ 'Read' if viewer_has_premium and is_free_for_premium else ('Unlock' if is_paid else 'View') }}{% endif %}</span>
     </div>
   </a>
 {% endmacro %}

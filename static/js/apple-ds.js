@@ -27,25 +27,25 @@ window.toggleGlobalNavMenu = function (forceClose) {
 (function () {
   var closeTimer = null;
   var MENUS = {
-    study: {
+    home: {
       cols: [
-        { title: 'Explore Study', primary: true, links: [['Student Home', '/home'], ['Question Papers', '/pyq'], ['Search Library', '#search']] },
-        { title: 'Prepare', links: [['Upload Notes', '/upload'], ['Leaderboard', '/leaderboard'], ['Study Pass', '/home#section-recommended']] },
-        { title: 'More', links: [['Help Center', '/help'], ['About AbhiHub', '/about']] }
+        { title: 'Workspace', primary: true, links: [['Student Home', '/home'], ['Search Library', '#search'], ['Recent History', '/history']] },
+        { title: 'Campus & Study', links: [['Timetables', '/timetables'], ['Notes in Demand', '/notes-in-demand'], ['Campus Network', '/campus/network']] },
+        { title: 'Account', links: [['My Profile', '/profile'], ['Help & Support', '/support']] }
       ]
     },
     library: {
       cols: [
-        { title: 'Explore Library', primary: true, links: [['All Question Papers', '/pyq'], ['Handwritten Notes', '/home?q=notes'], ['Lab Manuals', '/home?q=practical'], ['Rankings', '/leaderboard']] },
-        { title: 'Browse By', links: [['Autonomous Colleges', '/pyq'], ['Recent Releases', '/#releasesTrack']] },
-        { title: 'Support', links: [['Help Center', '/help'], ['DMCA', '/dmca']] }
+        { title: 'Resources', primary: true, links: [['Question Papers (PYQs)', '/pyq'], ['Handwritten Notes', '/home?q=notes'], ['Lab Manuals', '/home?q=practical']] },
+        { title: 'Discover', links: [['Browse by College', '/college'], ['Channels', '/channels'], ['Full Search', '/search']] },
+        { title: 'Policies', links: [['Help Center', '/help'], ['DMCA', '/dmca']] }
       ]
     },
     creators: {
       cols: [
-        { title: 'Explore Creators', primary: true, links: [['Creator Hub', '/creator-hub'], ['Upload & Earn 90%', '/upload'], ['Contribute Perks', '/contribute']] },
-        { title: 'Payouts & Rules', links: [['Royalty Terms', '/terms'], ['Open Source', '/open-source']] },
-        { title: 'Company', links: [['Careers', '/careers'], ['Our Team', '/team']] }
+        { title: 'Creator Studio', primary: true, links: [['Creator Hub', '/creator-hub'], ['Channel Studio', '/channel/studio'], ['Upload & Earn', '/upload']] },
+        { title: 'Earnings & Growth', links: [['Wallet & Passbook', '/earnings'], ['Ambassador Program', '/ambassador'], ['Contribute Perks', '/contribute']] },
+        { title: 'Guidelines', links: [['Royalty Terms', '/terms'], ['About AbhiHub', '/about']] }
       ]
     }
   };

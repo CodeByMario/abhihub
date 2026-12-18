@@ -492,7 +492,7 @@
 
             case 'SEARCH_OPEN':
                 if (typeof window.openSearchDrawer === 'function') {
-                    window.openSearchDrawer(msg.query || '');
+                    window.openSearchDrawer(msg.query || '', msg.opts || undefined);
                 }
                 break;
 

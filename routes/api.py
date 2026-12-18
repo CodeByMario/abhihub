@@ -559,13 +559,11 @@ def get_profile():
             except Exception:
                 pass
 
-        comm_info = {'creator_pct': 70, 'is_promo': False, 'promo_days_remaining': 0}
-        if user_id:
-            try:
-                from methods.wallet_service import get_creator_commission_pct
-                comm_info = get_creator_commission_pct(user_id)
-            except Exception:
-                pass
+        try:
+            from methods.wallet_service import get_creator_commission_pct
+            comm_info = get_creator_commission_pct(user_id)
+        except Exception:
+            comm_info = {'creator_pct': 90, 'is_promo': False, 'promo_days_remaining': 0}
 
         return jsonify({
             'success': True,
@@ -612,6 +610,7 @@ def api_sync_versions():
     """Return lightweight version hashes/timestamps for client-side IndexedDB delta invalidation."""
     import time
     import hashlib
+    from flask import make_response
     from cache_manager import get_cache
     from methods.supabase_helper import init_supabase
     cache = get_cache()
@@ -649,17 +648,25 @@ def api_sync_versions():
         except Exception:
             files_version = f"files:{user_id}"
 
-    return jsonify({
+    versions_payload = {
+        'colleges': global_vers.get('colleges'),
+        'departments': global_vers.get('departments'),
+        'subjects': global_vers.get('subjects'),
+        'users': global_vers.get('users'),
+        'recent_files': files_version,
+        'user_meta': user_version
+    }
+    etag = f'"{hashlib.md5(f"{user_id}:{versions_payload}".encode("utf-8")).hexdigest()[:16]}"'
+    if request.headers.get('If-None-Match') == etag:
+        resp = make_response('', 304)
+        resp.headers['ETag'] = etag
+        resp.headers['Cache-Control'] = 'private, max-age=60, must-revalidate'
+        return resp
+
+    resp = jsonify({
         'success': True,
         'user_id': user_id,
-        'versions': {
-            'colleges': global_vers.get('colleges'),
-            'departments': global_vers.get('departments'),
-            'subjects': global_vers.get('subjects'),
-            'users': global_vers.get('users'),
-            'recent_files': files_version,
-            'user_meta': user_version
-        },
+        'versions': versions_payload,
         'endpoints': {
             'colleges': '/api/colleges',
             'departments': '/api/departments',
@@ -668,7 +675,74 @@ def api_sync_versions():
             'user_meta': '/api/profile'
         },
         'timestamp': int(time.time())
+    })
+    resp.headers['ETag'] = etag
+    resp.headers['Cache-Control'] = 'private, max-age=60, must-revalidate'
+    return resp, 200
+
+
+@api_bp.route('/api/bootstrap', methods=['GET'])
+def api_bootstrap():
+    """Merged startup payload: auth/profile status, access limits, and sync versions."""
+    user_info = session.get('user') or {}
+    user_id = user_info.get('uid') or user_info.get('id')
+    versions_res = api_sync_versions()
+    versions_data = versions_res[0].get_json(silent=True) if isinstance(versions_res, tuple) else versions_res.get_json(silent=True)
+
+    if not user_id:
+        return jsonify({
+            'success': True,
+            'authenticated': False,
+            'profile_completed': False,
+            'profile': None,
+            'access': None,
+            'sync': versions_data
+        }), 200
+
+    prof_res = get_profile()
+    prof_data = prof_res[0].get_json(silent=True) if isinstance(prof_res, tuple) else prof_res.get_json(silent=True)
+    access_res = api_my_access()
+    access_data = access_res[0].get_json(silent=True) if isinstance(access_res, tuple) else access_res.get_json(silent=True)
+    completed = bool(prof_data and prof_data.get('college_id') and prof_data.get('department_id'))
+
+    return jsonify({
+        'success': True,
+        'authenticated': True,
+        'profile_completed': completed,
+        'profile': prof_data,
+        'access': access_data,
+        'sync': versions_data
     }), 200
+
+
+@api_bp.route('/api/catalog', methods=['GET'])
+def api_get_catalog():
+    """Merged static academic catalog (colleges, branches/departments, subjects)."""
+    import hashlib
+    from flask import make_response
+    col_res = api_get_colleges()
+    dept_res = api_get_departments()
+    subj_res = api_get_subjects()
+    col_data = (col_res[0] if isinstance(col_res, tuple) else col_res).get_json(silent=True) or {}
+    dept_data = (dept_res[0] if isinstance(dept_res, tuple) else dept_res).get_json(silent=True) or {}
+    subj_data = (subj_res[0] if isinstance(subj_res, tuple) else subj_res).get_json(silent=True) or {}
+
+    payload = {
+        'success': True,
+        'colleges': col_data.get('colleges', []),
+        'departments': dept_data.get('departments', []),
+        'subjects': subj_data.get('subjects', [])
+    }
+    etag = f'"{hashlib.md5(str(len(payload["colleges"])) + ":" + str(len(payload["departments"])) + ":" + str(len(payload["subjects"]))).hexdigest()[:16]}"'
+    if request.headers.get('If-None-Match') == etag:
+        resp = make_response('', 304)
+        resp.headers['ETag'] = etag
+        resp.headers['Cache-Control'] = 'public, max-age=3600, stale-while-revalidate=86400'
+        return resp
+    resp = jsonify(payload)
+    resp.headers['ETag'] = etag
+    resp.headers['Cache-Control'] = 'public, max-age=3600, stale-while-revalidate=86400'
+    return resp, 200
 
 
 @api_bp.route('/api/profile/update', methods=['POST'])
@@ -1286,9 +1360,14 @@ def api_get_subjects():
     semester = request.args.get('semester', type=int)
     query = request.args.get('q', '').strip()
 
+    def _subjects_response(payload):
+        response = jsonify(payload)
+        response.headers['Cache-Control'] = 'private, max-age=300'
+        return response
+
     client = init_supabase() or init_supabase_admin()
     if not client:
-        return jsonify({'success': False, 'subjects': []}), 200
+        return _subjects_response({'success': False, 'subjects': []})
 
     col_abbr = ''
     if college_id:
@@ -1357,7 +1436,7 @@ def api_get_subjects():
             close = difflib.get_close_matches(q_lower, list(pool_names.keys()), n=8, cutoff=0.5)
             results = [pool_names[c] for c in close if c in pool_names]
 
-        return jsonify({'success': True, 'subjects': _enrich(results[:80])}), 200
+        return _subjects_response({'success': True, 'subjects': _enrich(results[:80])})
 
     # Prioritize matching department/semester first, but NEVER restrict or hide other branches' subjects
     ordered = list(all_subjects)
@@ -1373,10 +1452,7 @@ def api_get_subjects():
             return (dept_match, sem_match, (s.get('name') or '').lower())
         ordered.sort(key=_sort_key)
 
-    response = jsonify({'success': True, 'subjects': _enrich(ordered)}), 200
-    if cache:
-        cache.set_cache_headers(response[0], max_age=cache.SHORT, stale_while_revalidate=True, stale_if_error=86400)
-    return response
+    return _subjects_response({'success': True, 'subjects': _enrich(ordered)})
 
 
 @api_bp.route('/api/subjects', methods=['POST'])
@@ -2262,8 +2338,33 @@ def api_telemetry_track():
 
 @api_bp.route('/api/ads/track', methods=['POST'])
 def api_ads_track():
-    """Record which ad was viewed, where, and by whom."""
+    """Record ad views or popup campaign events (impression, click, dismiss)."""
     data = request.get_json(silent=True) or {}
+    if 'campaign_id' in data or 'event_type' in data:
+        camp_id = data.get('campaign_id')
+        event_type = data.get('event_type')
+        if not camp_id or not event_type:
+            return jsonify({'success': False, 'error': 'campaign_id and event_type required'}), 400
+        from methods.supabase_helper import init_supabase
+        client = init_supabase()
+        if not client:
+            return jsonify({'success': False}), 500
+        try:
+            user = session.get('user', {})
+            uid = user.get('id') or user.get('uid')
+            page_path = data.get('page_path') or request.path
+            client.table('ad_events').insert({
+                'campaign_id': camp_id,
+                'user_id': uid,
+                'event_type': event_type.strip().lower(),
+                'page_path': page_path[:250],
+                'metadata': data.get('metadata') or {}
+            }).execute()
+            return jsonify({'success': True}), 200
+        except Exception as e:
+            logging.warning(f"[/api/ads/track] {e}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+
     user = session.get('user', {}) if 'user' in session else {}
     ip = (
         request.headers.get('CF-Connecting-IP')
@@ -2394,31 +2495,7 @@ def _secure_file_headers(extra=None):
         headers.update(extra)
     return headers
 
-def extract_document_pricing(document):
-    """Safely extract pricing metadata from document dict, description string, or nested payload."""
-    if not isinstance(document, dict):
-        return {}
-    if isinstance(document.get('pricing'), dict):
-        return document['pricing']
-    desc_raw = document.get('description')
-    if isinstance(desc_raw, dict):
-        return desc_raw.get('pricing', {})
-    if isinstance(desc_raw, str):
-        trimmed = desc_raw.strip()
-        if trimmed.startswith('{') and trimmed.endswith('}'):
-            try:
-                parsed = json.loads(trimmed)
-                if isinstance(parsed, dict) and isinstance(parsed.get('pricing'), dict):
-                    return parsed['pricing']
-            except Exception:
-                pass
-    if document.get('is_paid'):
-        try:
-            p = float(document.get('price', 0))
-        except (ValueError, TypeError):
-            p = 0.0
-        return {'is_paid': True, 'price': p, 'seller_id': document.get('uploader_id')}
-    return {}
+from data.pricing import extract_document_pricing
 
 def has_document_access(user_id, doc_id, document=None):
     """Check if user has full access to a document (free, owner, admin, or purchased)."""
@@ -2875,7 +2952,7 @@ def view_doc(doc_id, filename=None):
         allowed_hosts = ('abhihub.edu.eu.org', 'www.abhihub.edu.eu.org', 'localhost', '127.0.0.1', cur_host)
         if not any(ref_host == h or ref_host.endswith('.' + h) for h in allowed_hosts):
             abort(403, description="Access forbidden: file can only be loaded from its resource page.")
-        if not (ref_parsed.path.startswith('/resource/') or ref_parsed.path.startswith('/resources/') or '/pdfjs-' in ref_parsed.path):
+        if not (ref_parsed.path.startswith('/resource/') or ref_parsed.path.startswith('/resources/') or ref_parsed.path.startswith('/study-kit') or '/pdfjs-' in ref_parsed.path):
             abort(403, description="Access forbidden: file can only be loaded from its resource page.")
 
     doc_res = get_document_by_id_rich(doc_id)
@@ -4371,8 +4448,8 @@ def api_get_user_uploads():
             return jsonify({'success': True, 'data': [], 'count': 0}), 200
 
         res = client.table('documents').select(
-            'id, title, document_category, file_type, file_size_bytes, status, view_count, like_count, is_paid, price, created_at, subjects(name)'
-        ).eq('uploader_id', u_id).order('created_at', desc=True).limit(50).execute()
+            'id, title, document_category, file_type, file_size_bytes, status, view_count, like_count, is_paid, price, coupon_code, coupon_discount, created_at, subjects(name)'
+        ).eq('uploader_id', u_id).in_('status', ['approved', 'pending']).order('created_at', desc=True).limit(200).execute()
 
         raw_data = res.data or []
         items = []
@@ -4389,6 +4466,8 @@ def api_get_user_uploads():
                 'likes': r.get('like_count') or 0,
                 'is_paid': bool(r.get('is_paid')),
                 'price': float(r.get('price') or 0),
+                'coupon_code': r.get('coupon_code') or '',
+                'coupon_discount': int(r.get('coupon_discount') or 50),
                 'created_at': r.get('created_at', '')
             })
 
@@ -4542,36 +4621,6 @@ def api_get_active_ad_popups():
     except Exception as e:
         logging.warning(f"[/api/ads/active-popups] {e}")
         return jsonify({'success': False, 'popups': []}), 200
-
-
-@api_bp.route('/api/ads/track', methods=['POST'])
-def api_track_ad_event():
-    """Records user interactions with advertising popups (impression, click, dismiss)."""
-    data = request.get_json(silent=True) or {}
-    camp_id = data.get('campaign_id')
-    event_type = data.get('event_type')  # 'impression', 'click', 'dismiss'
-    page_path = data.get('page_path') or request.path
-    if not camp_id or not event_type:
-        return jsonify({'success': False, 'error': 'campaign_id and event_type required'}), 400
-
-    from methods.supabase_helper import init_supabase
-    client = init_supabase()
-    if not client:
-        return jsonify({'success': False}), 500
-    try:
-        user = session.get('user', {})
-        uid = user.get('id') or user.get('uid')
-        client.table('ad_events').insert({
-            'campaign_id': camp_id,
-            'user_id': uid,
-            'event_type': event_type.strip().lower(),
-            'page_path': page_path[:250],
-            'metadata': data.get('metadata') or {}
-        }).execute()
-        return jsonify({'success': True}), 200
-    except Exception as e:
-        logging.warning(f"[/api/ads/track] {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @api_bp.route('/api/ads/lead-submit', methods=['POST'])

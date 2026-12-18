@@ -44,7 +44,7 @@ VIEW_EARNING_RATE_INR = 0.20
 # Standard: 30% platform commission (creator keeps 70%)
 # Launch Promo: 10% platform commission (creator keeps 90%) for 90 days starting from activation/claim moment
 PROMO_DURATION_DAYS = 90
-STANDARD_CREATOR_PCT = 70
+STANDARD_CREATOR_PCT = 90
 PROMO_CREATOR_PCT = 90
 
 
@@ -61,56 +61,30 @@ def is_creator_verified(creator_id) -> bool:
     return False
 
 
+def _get_commission_rates() -> tuple[int, int]:
+    """Return (standard_creator_pct, promo_creator_pct) from admin site settings."""
+    try:
+        from services.admin_service import get_site_settings
+        s = get_site_settings() or {}
+        std = int(float(s.get('creator_commission_pct') or STANDARD_CREATOR_PCT))
+        prm = int(float(s.get('promo_creator_pct') or PROMO_CREATOR_PCT))
+        return max(1, min(100, std)), max(1, min(100, prm))
+    except Exception:
+        return STANDARD_CREATOR_PCT, PROMO_CREATOR_PCT
+
+
 def get_creator_commission_pct(creator_id: str = None) -> dict:
     """
-    Computes file sales commission percentage:
-    - Base: 70% creator share (30% platform commission)
-    - Active Promo: 90% creator share for 90 days from activation date (subscription_expires_at).
+    Returns the unified app-wide creator royalty share percentage from admin site settings.
     """
-    if not creator_id:
-        return {'creator_pct': STANDARD_CREATOR_PCT, 'is_promo': False, 'is_claimed': False, 'promo_days_remaining': 0, 'reason': 'Standard Creator (70%)'}
-
-    try:
-        res = supabase.table('profiles').select('created_at, subscription_tier, subscription_expires_at').eq('id', str(creator_id)).limit(1).execute()
-        if res and res.data and isinstance(res.data, list) and len(res.data) > 0:
-            row = res.data[0]
-            expires_raw = row.get('subscription_expires_at')
-            now = datetime.now(timezone.utc)
-            if expires_raw:
-                exp_date = datetime.fromisoformat(expires_raw.replace('Z', '+00:00')) if isinstance(expires_raw, str) else expires_raw
-                if exp_date.tzinfo is None:
-                    exp_date = exp_date.replace(tzinfo=timezone.utc)
-                if exp_date > now:
-                    remaining = max(1, int(((exp_date - now).total_seconds() + 86399) // 86400))
-                    return {
-                        'creator_pct': PROMO_CREATOR_PCT,
-                        'is_promo': True,
-                        'is_claimed': True,
-                        'promo_days_remaining': remaining,
-                        'reason': f'Launch Creator Promo: 90% share ({remaining} days remaining)'
-                    }
-                else:
-                    return {
-                        'creator_pct': STANDARD_CREATOR_PCT,
-                        'is_promo': False,
-                        'is_claimed': True,
-                        'is_expired': True,
-                        'promo_days_remaining': 0,
-                        'reason': 'Promo Expired (70%)'
-                    }
-
-            # Claimed only when the user explicitly clicks Claim 90%
-            return {
-                'creator_pct': STANDARD_CREATOR_PCT,
-                'is_promo': False,
-                'is_claimed': False,
-                'promo_days_remaining': 0,
-                'reason': 'Launch Creator Promo: 90% available upon claiming'
-            }
-    except Exception as e:
-        logging.error("[WALLET] Creator registration lookup failed (error_type=%s)", type(e).__name__)
-
-    return {'creator_pct': STANDARD_CREATOR_PCT, 'is_promo': False, 'is_claimed': False, 'promo_days_remaining': 0, 'reason': 'Standard Creator (70%)'}
+    std_pct, _ = _get_commission_rates()
+    return {
+        'creator_pct': std_pct,
+        'is_promo': False,
+        'is_claimed': False,
+        'promo_days_remaining': 0,
+        'reason': f'Creator Share ({std_pct}%)'
+    }
 
 
 def claim_creator_promo(creator_id: str) -> dict:

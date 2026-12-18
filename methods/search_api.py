@@ -10,8 +10,9 @@ import time
 import math
 import logging
 import threading
+import hashlib
 from typing import Dict, List, Optional, Tuple, Any
-from flask import request, jsonify
+from flask import request, jsonify, make_response
 from methods.supabase_helper import init_supabase, init_supabase_admin, _cache_get, _cache_set
 
 try:
@@ -404,6 +405,8 @@ _DOCUMENTS_CACHE: Dict[str, Any] = {
 _DOCUMENTS_TTL = 1800  # 30 minutes TTL (invalidated immediately on upload/edit)
 _DOCUMENTS_REFRESHING = [False]
 _CATALOG_VERSION = [int(time.time())]
+from methods.search_result_cache import SearchResultCache
+_SEARCH_RESULTS = SearchResultCache()
 
 def get_catalog_version() -> int:
     return _CATALOG_VERSION[0]
@@ -414,6 +417,7 @@ def invalidate_search_cache():
     with _DOCUMENTS_LOCK:
         _DOCUMENTS_CACHE['last_updated'] = 0
         _CATALOG_VERSION[0] = int(time.time() * 1000)
+    _SEARCH_RESULTS.clear()
     if hasattr(search_v2_endpoint, '_l1'):
         search_v2_endpoint._l1.clear()
 
@@ -475,11 +479,13 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
                         'created_at', desc=True
                     ).range(page * page_size, (page + 1) * page_size - 1).execute()
                 except Exception as query_error:
-                    if active_select_fields == fallback_select_fields:
+                    error_text = str(query_error).lower()
+                    is_timeout = any(marker in error_text for marker in ('timeout', 'timed out', 'read operation'))
+                    if active_select_fields == fallback_select_fields or not is_timeout:
                         raise
                     logger.warning(
-                        "[Search API] Relationship projection failed; "
-                        "retrying without embeds: %s", query_error,
+                        "[Search API] Catalogue query timed out; making one bounded retry "
+                        "without relationship embeds (page=%s)", page,
                     )
                     active_select_fields = fallback_select_fields
                     page_res = client.table('documents').select(
@@ -1740,20 +1746,35 @@ def search_v2_endpoint():
     except Exception:
         sem_int = None
 
-    # Check L1 memory cache before quota/analytics DB overhead
-    import hashlib, time as _time
-    from methods.redis_client import cache_get_json, cache_set_json
-    norm_q = norm_text(q) if q else ""
-    cache_params = f"{norm_q}|{college_id or ''}|{department_id or ''}|{sem_int or ''}|{document_type or ''}|{subject or ''}|{year or ''}|{author or ''}|{sort}"
-    search_cache_key = f"cache:search:{hashlib.sha256(cache_params.encode()).hexdigest()[:16]}"
+    # Normalize the full query string for a bounded process-local result cache.
+    norm_q = ' '.join(q.lower().split())
+    cache_params = json.dumps([
+        norm_q, college_id or '', department_id or '', sem_int or '',
+        document_type or '', subject or '', year or '',
+        ' '.join(author.lower().split()) if author else '', sort
+    ], ensure_ascii=True, separators=(',', ':'))
+    search_cache_key = hashlib.sha256(cache_params.encode('utf-8')).hexdigest()
 
-    _l1 = getattr(search_v2_endpoint, '_l1', None)
-    if _l1 is None:
-        _l1 = {}
-        search_v2_endpoint._l1 = _l1
-    _now = _time.time()
-    if search_cache_key in _l1 and _now - _l1[search_cache_key][0] < 300:
-        return jsonify(_l1[search_cache_key][1])
+    def _search_response(payload, cache_hit):
+        response_payload = dict(payload)
+        if isinstance(response_payload.get('meta'), dict):
+            response_payload['meta'] = dict(response_payload['meta'])
+            if cache_hit:
+                response_payload['meta']['cached'] = True
+        response = make_response(jsonify(response_payload))
+        response.headers['Cache-Control'] = 'private, max-age=60'
+        response.set_etag(hashlib.sha256(response.get_data()).hexdigest())
+        if not request.args.get('q', '').strip():
+            response.headers['Cache-Control'] = 'no-store'
+        response.make_conditional(request)
+        return response
+
+    # Serve cached results before quota/analytics overhead, but only after honoring
+    # the existing per-user quota gate below for uncached searches.
+    cached_payload = _SEARCH_RESULTS.get(search_cache_key)
+    if cached_payload is not None:
+        logger.info('[SEARCH_CACHE] hit key=%s', search_cache_key[:12])
+        return _search_response(cached_payload, True)
 
     # Quota enforcement via session counter (avoids synchronous DB hit on every search)
     try:
@@ -1776,41 +1797,35 @@ def search_v2_endpoint():
     except Exception as quota_err:
         logger.warning(f"[GATING] search quota check skipped: {quota_err}")
 
-    cached_payload = cache_get_json(search_cache_key)
-    if cached_payload is not None:
-        if isinstance(cached_payload, dict) and 'meta' in cached_payload:
-            cached_payload['meta']['cached'] = True
-        _l1[search_cache_key] = (_now, cached_payload)
-        return jsonify(cached_payload)
+    def _compute_search_payload():
+        from methods.baseline_telemetry import measure_thread_cpu
+        # Do not put search text (which can contain personal data) in logs.
+        safe_meta = {'query_length': len(q), 'query_hash': hashlib.sha256(norm_q.encode('utf-8')).hexdigest()[:12]}
+        with measure_thread_cpu('uncached_search', safe_meta):
+            results, meta = execute_search_v3(
+                query=q,
+                college_id=college_id,
+                department_id=department_id,
+                semester=sem_int,
+                document_type=document_type,
+                subject=subject,
+                year=year,
+                author=author,
+                sort=sort
+            )
+        if isinstance(meta, dict):
+            meta['catalog_version'] = get_catalog_version()
+        return {
+            'success': True,
+            'count': len(results),
+            'results': results,
+            'meta': meta
+        }
 
-    from methods.baseline_telemetry import measure_thread_cpu
-    with measure_thread_cpu('uncached_search', {'query': q}):
-        results, meta = execute_search_v3(
-            query=q,
-            college_id=college_id,
-            department_id=department_id,
-            semester=sem_int,
-            document_type=document_type,
-            subject=subject,
-            year=year,
-            author=author,
-            sort=sort
-        )
-
-    if isinstance(meta, dict):
-        meta['catalog_version'] = get_catalog_version()
-    payload = {
-        'success': True,
-        'count': len(results),
-        'results': results,
-        'meta': meta
-    }
-    if len(_l1) > 64:
-        _l1.clear()
-    _l1[search_cache_key] = (_now, payload)
-    cache_set_json(search_cache_key, payload, ttl_seconds=7200)
-
-    return jsonify(payload)
+    payload, cache_hit = _SEARCH_RESULTS.get_or_compute(search_cache_key, _compute_search_payload)
+    if cache_hit:
+        logger.info('[SEARCH_CACHE] hit key=%s', search_cache_key[:12])
+    return _search_response(payload, cache_hit)
 
 
 def search_version_endpoint():

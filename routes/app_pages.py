@@ -420,14 +420,16 @@ def home():
             future_limit_str = (now_kolkata + timedelta(days=45)).strftime('%Y-%m-%d')
             client = init_supabase()
             if client:
-                res = client.table('exam_schedules').select(
-                    'id, exam_date, start_time, end_time, exam_type, semester, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+                q_fb = client.table('exam_schedules').select(
+                    'id, subject_id, exam_date, start_time, end_time, exam_type, semester, subjects(id, name, subject_code), departments(id, name, abbreviation)'
                 ).eq('is_active', True)\
                  .gte('exam_date', today_str)\
-                 .lte('exam_date', future_limit_str)\
-                 .order('exam_date', desc=False)\
-                 .limit(10)\
-                 .execute()
+                 .lte('exam_date', future_limit_str)
+                if college_id:
+                    q_fb = q_fb.eq('college_id', college_id)
+                if branch_id:
+                    q_fb = q_fb.eq('department_id', branch_id)
+                res = q_fb.order('exam_date', desc=False).limit(10).execute()
                 for s in (res.data or []):
                     exam_date_obj = datetime.strptime(s['exam_date'], '%Y-%m-%d').date()
                     days_left = (exam_date_obj - now_kolkata.date()).days
@@ -540,6 +542,41 @@ def home():
     from methods.channel_service import get_featured_channels
     featured_channels = get_featured_channels(limit=8, user_college_id=user_college_id)
 
+    saved_study_kits = []
+    try:
+        sk_client = init_supabase_admin() or init_supabase()
+        if sk_client:
+            sk_q = sk_client.table('study_kits').select(
+                'id, title, subject_id, subject_name, college_abbr, department, open_files, created_by, created_at'
+            )
+            if user_college_id and current_user_id:
+                sk_q = sk_q.or_(f"college_id.eq.{user_college_id},created_by.eq.{current_user_id}")
+            elif user_college_id:
+                sk_q = sk_q.eq('college_id', user_college_id)
+            saved_study_kits = sk_q.order('created_at', desc=True).limit(8).execute().data or []
+    except Exception as e:
+        logging.debug(f"[Dashboard] study_kits fetch skipped: {e}")
+
+    premium_plans_list = []
+    active_premium_offer = None
+    try:
+        from methods.payment_plans import PREMIUM_PLANS
+        premium_plans_list = [
+            PREMIUM_PLANS[k] for k in ('monthly_pass', 'semester_pro', 'yearly_pro') if k in PREMIUM_PLANS
+        ]
+    except Exception:
+        pass
+    try:
+        from services import premium_offer_service
+        offer_obj = premium_offer_service.get_offer()
+        if offer_obj and premium_offer_service.offer_is_available(offer_obj):
+            c_count = premium_offer_service.get_claim_count()
+            c_rem = max(0, int(offer_obj.get('max_claims') or 0) - int(c_count or 0))
+            if c_rem > 0:
+                active_premium_offer = {**offer_obj, 'claims_remaining': c_rem}
+    except Exception:
+        pass
+
     from methods.domain_tier_service import classify_email
     email = user_info.get('email', '')
     tier_info = classify_email(email)
@@ -581,6 +618,9 @@ def home():
         is_premium=is_premium,
         premium_relevant_files=premium_relevant_files,
         premium_trending_files=premium_trending_files,
+        saved_study_kits=saved_study_kits,
+        premium_plans_list=premium_plans_list,
+        active_premium_offer=active_premium_offer,
     )
 
 
@@ -727,8 +767,8 @@ def update_account():
         'year_of_joining': request.form.get('year_of_joining'),
         'pursuing_year': request.form.get('pursuing_year') if request.form.get('pursuing_year') else None,
         'registration_number': request.form.get('registration_number'),
-        'show_identity': bool(request.form.get('show_identity')),
-        'is_private': bool(request.form.get('is_private'))
+        'show_identity': request.form.get('show_identity') == 'true',
+        'is_private': request.form.get('is_private') == 'true'
     }
 
     result = create_or_update_student_profile(user_id, profile_data)
@@ -858,14 +898,20 @@ def settings():
     user_id = user_info.get('uid')
     profile_result = get_student_profile(user_id)
     profile = profile_result.get('data') if profile_result.get('success') else None
-    colleges_result = get_all_colleges()
-    branches_result = get_all_branches()
-    colleges = colleges_result.get('data', []) if colleges_result.get('success') else []
-    branches = branches_result.get('data', []) if branches_result.get('success') else []
 
     merged_user_data = dict(user_info)
     if profile:
         merged_user_data.update(profile)
+    if user_id:
+        try:
+            from methods.supabase_helper import init_supabase, init_supabase_admin
+            sb = init_supabase_admin() or init_supabase()
+            if sb:
+                sub_res = sb.table('profiles').select('subscription_tier, subscription_expires_at').eq('id', user_id).limit(1).execute()
+                if sub_res.data:
+                    merged_user_data.update(sub_res.data[0])
+        except Exception:
+            pass
     from methods.payment_plans import is_user_premium
     is_premium, premium_until = is_user_premium(merged_user_data)
 
@@ -877,19 +923,12 @@ def settings():
     except Exception:
         pass
 
-    from methods.gamification_service import get_all_badges_with_user_status
-    col_id = profile.get('college_id') if profile else None
-    user_badges = get_all_badges_with_user_status(user_id, college_id=col_id) if user_id else []
-
     return render_template('settings.html',
                            user_data=merged_user_data,
                            user=user_info,
                            profile=profile,
                            is_premium=is_premium,
-                           premium_until=premium_until,
-                           colleges=colleges,
-                           branches=branches,
-                           badges=user_badges)
+                           premium_until=premium_until)
 
 
 @app_pages_bp.route('/dashboard/setting')
@@ -1103,7 +1142,8 @@ def app_shell():
                 withdrawable = float(w_data.get('withdrawable_balance') or 0.0)
                 pending = float(w_data.get('pending_balance') or 0.0)
                 wallet_balance = withdrawable if withdrawable > 0 else pending
-                royalties_pct = int(w_data.get('creator_commission_pct') or 90)
+                from methods.wallet_service import get_creator_commission_pct
+                royalties_pct = int(w_data.get('creator_commission_pct') or get_creator_commission_pct(uid)['creator_pct'])
         except Exception:
             pass
 
@@ -2620,7 +2660,10 @@ def api_get_student_timetables():
 
     filters = {
         'academic_term': request.args.get('academic_term') or 'Winter 2026',
-        'exam_type': request.args.get('exam_type')
+        'exam_type': request.args.get('exam_type'),
+        'viewer_user_id': uid,
+        'viewer_profile': prof,
+        'is_admin': is_admin
     }
 
     if is_admin:
@@ -2637,12 +2680,34 @@ def api_get_student_timetables():
 
 
 @app_pages_bp.route('/api/timetables/submit', methods=['POST'])
+@auth_required
 def api_submit_student_timetable():
-    """Allows student/user to add an exam timetable entry based on their college & branch."""
+    """Allows student/user to add an exam timetable entry for their college, branch & semester."""
     from services.timetable_service import submit_user_timetable_entry
+    from methods.supabase_helper import get_student_profile
     user_info = session.get('user', {})
+    uid = user_info.get('uid') or user_info.get('id')
+    prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
     data = request.get_json() or {}
-    res = submit_user_timetable_entry(data=data, user=user_info)
+    res = submit_user_timetable_entry(data=data, user=user_info, profile=prof)
+    return jsonify(res), (200 if res.get('success') else 400)
+
+
+@app_pages_bp.route('/api/timetables/verify', methods=['POST'])
+@auth_required
+def api_verify_student_timetable():
+    """Allows a peer student with the same college, branch & semester to confirm or dispute an exam date."""
+    from services.timetable_service import verify_user_timetable_entry
+    from methods.supabase_helper import get_student_profile
+    user_info = session.get('user', {})
+    uid = user_info.get('uid') or user_info.get('id')
+    prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+    data = request.get_json() or {}
+    schedule_id = data.get('schedule_id')
+    vote = data.get('vote', 'confirm')
+    if not schedule_id:
+        return jsonify({'success': False, 'message': 'schedule_id is required.'}), 400
+    res = verify_user_timetable_entry(schedule_id=schedule_id, vote=vote, user=user_info, profile=prof)
     return jsonify(res), (200 if res.get('success') else 400)
 
 

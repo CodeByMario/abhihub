@@ -1,8 +1,97 @@
 {% extends 'p_struct.html' %}
+{% block head_css %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/abhihub-select.css') }}">
+{% endblock %}
 {% block page_styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-card.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload.css', v='20261130_apple3') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload_status_modal.css') }}">
+  <style>
+    .s3-progress-wrap { margin-bottom: 1.1rem; }
+    .s3-progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 6px; }
+    .s3-progress-track { height: 5px; border-radius: 999px; background: var(--sk-fill-gray-tertiary-alpha); overflow: hidden; }
+    .s3-progress-fill { height: 100%; width: 25%; border-radius: 999px; background: var(--sk-body-link-color); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .s3-dots { display: flex; gap: 6px; align-items: center; }
+    .s3-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--sk-fill-gray-tertiary); transition: all 0.25s ease; cursor: pointer; border: none; padding: 0; }
+    .s3-dot.active { width: 20px; background: var(--sk-body-link-color); }
+    .s3-dot.done { background: #10b981; }
+    .s3-card-pane { display: none; }
+    .s3-card-pane.active { display: block; }
+    .s3-anim-next { animation: s3SlideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .s3-anim-prev { animation: s3SlideInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes s3SlideInRight { from { opacity: 0; transform: translateX(22px) scale(0.985); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    @keyframes s3SlideInLeft { from { opacity: 0; transform: translateX(-22px) scale(0.985); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    .s3-preview-showcase { padding: 14px; border-radius: 16px; background: var(--sk-fill-tertiary); border: 1px solid var(--sk-fill-gray-tertiary-alpha); margin-bottom: 1rem; }
+    .s3-preview-showcase .arch-apple-card { pointer-events: none; margin: 0; animation: s3CardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes s3CardPop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .s3-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+    .s3-summary-item { padding: 8px 10px; border-radius: 10px; background: var(--sk-fill-tertiary); border: 1px solid var(--sk-fill-gray-tertiary-alpha); font-size: 12px; }
+    .s3-summary-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sk-glyph-gray-secondary); font-weight: 600; }
+    .s3-summary-val { font-weight: 600; color: var(--sk-headline-text-color); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .apple-paid-panel { display: flex; flex-direction: column; gap: 14px; margin-top: 0.75rem; }
+    .apple-paid-row { flex-wrap: wrap; gap: 8px; }
+    .apple-chip-group { flex-wrap: wrap; gap: 8px; }
+    .apple-chip-btn.active, .apple-chip-btn.active:hover { background: #0071e3; color: #fff; border-color: #0071e3; }
+    @media (max-width: 600px) {
+      .s3-summary-grid, .coupon-builder-grid { grid-template-columns: 1fr !important; }
+      #uploadEarningsCalc { padding: 12px !important; }
+      #calcTotalPayout { font-size: 24px !important; }
+    }
+    .ci-app { display: grid; grid-template-columns: minmax(340px, 410px) 1fr; min-height: 76vh; background: var(--sk-fill-tertiary, #f2f2f7); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 22px; overflow: hidden; }
+    .ci-side { overflow-y: auto; max-height: 82vh; border-right: 1px solid var(--sk-fill-gray-tertiary-alpha); padding: 16px; background: var(--sk-fill-tertiary, #f2f2f7); }
+    .ci-navrow { display: flex; justify-content: flex-end; gap: 10px; align-items: center; margin-bottom: 6px; }
+    .ci-link { color: #007aff; font-size: 14px; font-weight: 600; text-decoration: none; background: none; border: 0; cursor: pointer; padding: 4px 8px; }
+    .ci-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+    .ci-stat { background: var(--sk-fill, #fff); border-radius: 14px; padding: 12px 14px; border: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-stat small { display: block; color: var(--sk-glyph-gray-secondary); font-size: 12px; }
+    .ci-stat b { display: block; font-size: 24px; line-height: 1.15; font-weight: 700; color: var(--sk-headline-text-color); font-variant-numeric: tabular-nums; }
+    .ci-search { display: flex; align-items: center; gap: 8px; background: var(--sk-fill, #fff); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 12px; padding: 0 12px; min-height: 40px; }
+    .ci-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 14px; color: var(--sk-headline-text-color); }
+    .ci-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sk-fill-gray-tertiary-alpha); border-radius: 10px; padding: 2px; margin: 10px 0 4px; }
+    .ci-seg button { min-height: 34px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 0; background: transparent; color: var(--sk-glyph-gray-secondary); cursor: pointer; }
+    .ci-seg button[aria-pressed="true"] { background: var(--sk-fill, #fff); color: var(--sk-headline-text-color); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .ci-hd { margin: 12px 4px 6px; color: var(--sk-glyph-gray-secondary); font-size: 12.5px; font-weight: 600; }
+    .ci-group { background: var(--sk-fill, #fff); border-radius: 14px; overflow: hidden; border: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 14px; min-height: 60px; border: 0; background: transparent; cursor: pointer; position: relative; color: var(--sk-headline-text-color); }
+    .ci-item + .ci-item { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-item[aria-current="true"] { background: #007aff; color: #fff; }
+    .ci-item[aria-current="true"] .ci-t2, .ci-item[aria-current="true"] .ci-rt { color: rgba(255,255,255,.85); }
+    .ci-ico { flex: none; width: 38px; height: 38px; border-radius: 10px; background: rgba(0,122,255,.12); color: #007aff; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+    .ci-item[aria-current="true"] .ci-ico { background: rgba(255,255,255,.22); color: #fff; }
+    .ci-mid { flex: 1; min-width: 0; }
+    .ci-t1 { font-weight: 600; font-size: 14px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .ci-t2 { display: block; color: var(--sk-glyph-gray-secondary); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ci-rt { flex: none; color: var(--sk-glyph-gray-secondary); font-size: 13px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .ci-detail { overflow-y: auto; max-height: 82vh; background: var(--sk-fill-tertiary, #f2f2f7); display: flex; flex-direction: column; }
+    .ci-dnav { position: sticky; top: 0; z-index: 6; display: none; align-items: center; min-height: 44px; padding: 6px 12px; background: var(--sk-fill, #fff); border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-dbody { width: 100%; max-width: 640px; margin: 0 auto; padding: 24px 20px 16px; flex: 1; }
+    .ci-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 4px; background: var(--sk-fill, #fff); border-radius: 14px; border: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-facts div { padding: 12px 8px; text-align: center; }
+    .ci-facts div + div { border-left: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-facts b { display: block; font-size: 20px; color: var(--sk-headline-text-color); }
+    .ci-facts small { color: var(--sk-glyph-gray-secondary); font-size: 12px; }
+    .ci-gt { margin: 20px 12px 6px; color: var(--sk-glyph-gray-secondary); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .ci-fr { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; }
+    .ci-fr + .ci-fr { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-fr > span:first-child { flex: none; width: 96px; font-size: 14px; font-weight: 500; }
+    .ci-fr input, .ci-fr select { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; outline: 0; text-align: right; font-size: 14px; color: var(--sk-headline-text-color); }
+    .ci-btnrow { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 0 14px; text-align: left; color: #007aff; text-decoration: none; border: 0; background: transparent; cursor: pointer; font-size: 14.5px; font-weight: 500; }
+    .ci-btnrow + .ci-btnrow { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
+    .ci-btnrow.danger { color: #dc2626; justify-content: center; font-weight: 600; }
+    .ci-savebar { position: sticky; bottom: 0; z-index: 6; background: var(--sk-fill, #fff); border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); padding: 10px 20px; }
+    .ci-savebar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+    .ci-sb { min-height: 44px; border-radius: 12px; font-weight: 600; border: 0; cursor: pointer; background: rgba(0,122,255,.12); color: #007aff; font-size: 14px; }
+    .ci-sb.main { background: #007aff; color: #fff; }
+    .ci-sb:disabled { opacity: .35; cursor: default; }
+    @media (max-width: 899px) {
+      .ci-app { display: block; border-radius: 16px; }
+      .ci-side { max-height: none; border-right: 0; }
+      .ci-detail { position: fixed; inset: 0; max-height: none; z-index: 99990; display: none; }
+      body.ci-pushed .ci-detail { display: flex; animation: s3SlideInRight .25s ease both; }
+      .ci-dnav { display: flex; }
+    }
+  </style>
 {% endblock %}
 {% block content %}
 
@@ -30,25 +119,108 @@
   <div class="apple-stepper">
     <div class="apple-step active" id="stepIndicator1">
       <span class="step-num">1</span>
-      <span class="step-label">Select File</span>
+      <span class="step-label">Price &amp; Coupon</span>
     </div>
     <div class="step-divider" id="stepDivider1"></div>
     <div class="apple-step" id="stepIndicator2">
       <span class="step-num">2</span>
-      <span class="step-label">Document Details</span>
+      <span class="step-label">Select File</span>
     </div>
     <div class="step-divider" id="stepDivider2"></div>
     <div class="apple-step" id="stepIndicator3">
       <span class="step-num">3</span>
-      <span class="step-label">Price &amp; Coupon</span>
+      <span class="step-label">Document Details</span>
     </div>
   </div>
 
   <form id="uploadForm" class="upload-wizard-form" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
-    <!-- ── STEP 1: SELECT & COMPRESS FILE ── -->
+    <!-- ── STEP 1: PRICE & COUPON (Payment First) ── -->
     <div id="stepPane1" class="wizard-step-pane">
+      <div class="step-card">
+        <!-- Section: Access & Monetization -->
+        <div class="apple-form-section">
+          <div class="apple-section-title">Pricing</div>
+
+          <div id="paidSettingsPanel" class="apple-paid-panel">
+            <div class="apple-paid-row">
+              <label class="apple-label" for="inputPrice" style="margin:0;">Set Price (₹) <span style="font-weight:400; color:var(--sk-glyph-gray-secondary);">· ₹0 = Free</span></label>
+              <span id="earningsBadge" class="apple-earnings-badge">Free · Shared with everyone</span>
+            </div>
+            <div class="apple-currency-input-wrap">
+              <span class="apple-currency-symbol">₹</span>
+              <input type="number" id="inputPrice" name="price" min="0" max="5000" step="1" value="0" class="apple-input apple-currency-input">
+            </div>
+            <div class="apple-chip-group">
+              <button type="button" class="apple-chip-btn price-chip-btn active" data-price="0">Free (₹0)</button>
+              <button type="button" class="apple-chip-btn price-chip-btn" data-price="19">₹19</button>
+              <button type="button" class="apple-chip-btn price-chip-btn" data-price="29">₹29</button>
+              <button type="button" class="apple-chip-btn price-chip-btn" data-price="49">₹49</button>
+              <button type="button" class="apple-chip-btn price-chip-btn" data-price="99">₹99</button>
+            </div>
+
+            <!-- Smooth Collapsible Earning Estimator (only visible when Price > 0) -->
+            <div id="uploadEarningsCalc">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-size:12.5px; font-weight:700; color:var(--sk-headline-text-color);">Estimated Earnings</span>
+                <span id="calcRoyaltyTag" style="font-size:11px; font-weight:700; color:#0066cc; background:#e8f1fc; padding:2px 8px; border-radius:999px;">Keep 70%</span>
+              </div>
+              <div style="margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                  <span style="color:var(--sk-glyph-gray-secondary);">If unlocked by</span>
+                  <strong id="calcStudentsVal" style="color:#0066cc;">50 students</strong>
+                </div>
+                <input type="range" id="calcStudentsSlider" min="1" max="200" step="1" value="50" style="width:100%; accent-color:#0071e3; cursor:pointer;">
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:var(--sk-fill); border:1px solid var(--sk-fill-gray-tertiary-alpha); border-radius:12px; padding:10px 14px;">
+                <div>
+                  <div style="font-size:11px; color:var(--sk-glyph-gray-secondary); font-weight:600;" id="calcPayoutLabel">You earn (70%)</div>
+                  <div style="font-size:11.5px; color:var(--sk-glyph-gray-secondary);" id="calcBreakdownText">₹0.00/sale · T+9 UPI payout</div>
+                </div>
+                <div style="font-size:26px; font-weight:800; letter-spacing:-0.03em; color:var(--sk-headline-text-color);" id="calcTotalPayout">₹0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Classmate Coupon Code Builder (Only visible when Paid) -->
+        <div id="couponSection" class="apple-form-section" style="display: none;">
+          <div class="apple-hairline-divider" style="margin-bottom: 1.25rem;"></div>
+          <div class="apple-section-title">Classmate Coupon</div>
+          <p class="coupon-subnote">Share a discount code with classmates.</p>
+
+          <div class="coupon-builder-grid">
+            <div class="apple-field">
+              <label class="apple-label" for="couponCode">Coupon Code</label>
+              <div class="coupon-input-wrap">
+                <input type="text" id="couponCode" name="coupon_code" class="apple-input uppercase-input" placeholder="e.g. BATCH2025" maxlength="12">
+                <button type="button" id="generateCouponBtn" class="coupon-gen-btn" title="Generate random coupon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 2px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></svg><span>Auto</span></button>
+              </div>
+            </div>
+            <div class="apple-field">
+              <label class="apple-label" for="couponDiscount">Discount (% Off)</label>
+              <select id="couponDiscount" name="coupon_discount" class="apple-select">
+                <option value="10">10% Off</option>
+                <option value="25">25% Off</option>
+                <option value="50" selected>50% Off (Recommended)</option>
+                <option value="90">90% Off</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="apple-actions-row" style="margin-top: 1.5rem;">
+          <button type="button" class="apple-btn-primary" id="goToSelectFileBtn">
+            <span>Continue</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: SELECT & COMPRESS FILE ── -->
+    <div id="stepPane2" class="wizard-step-pane" style="display: none;">
       <div class="step-card">
         <div class="apple-card-header">
           <h1 class="apple-card-title">Select File</h1>
@@ -186,8 +358,12 @@
           </div>
         </div>
 
-        <!-- Step 1 Actions -->
+        <!-- Step 2 Actions -->
         <div class="apple-actions-row" style="margin-top: 1.5rem;">
+          <button type="button" class="apple-btn-secondary" id="backToPricingBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Back</span>
+          </button>
           <button type="button" class="apple-btn-primary" id="goToStep2Btn" disabled>
             <span>Continue</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -196,8 +372,8 @@
       </div>
     </div>
 
-    <!-- ── STEP 2: FILL DOCUMENT DETAILS (With Live Image Reference) ── -->
-    <div id="stepPane2" class="wizard-step-pane" style="display: none;">
+    <!-- ── STEP 3: FILL DOCUMENT DETAILS & PUBLISH ── -->
+    <div id="stepPane3" class="wizard-step-pane" style="display: none;">
       <div class="step2-split-grid">
         
         <!-- LEFT: Live Document Reference Canvas (Always Visible While Filling) -->
@@ -232,76 +408,23 @@
           </div>
         </div>
 
-        <!-- RIGHT: Interactive Form with Smart Chips (Ordered by Importance) -->
+        <!-- RIGHT: Interactive One-Section-At-A-Time Cards -->
         <div class="step-card">
-          
-          <!-- Smart Subject Selection Block (Option 1: Quick Auto-Fill) -->
-          <div class="smart-subject-card" style="background: var(--sk-fill-tertiary); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 18px; padding: 14px 16px; margin-bottom: 0.75rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-              <div style="display:flex; align-items:center; gap:7px;">
-                <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; background:var(--sk-fill-blue); color:#fff; font-size:11px;">
-                  <i class="fas fa-bolt"></i>
-                </span>
-                <span style="font-size:13px; font-weight: 600; color:var(--sk-headline-text-color); text-transform:uppercase; letter-spacing:0.04em;">
-                  Quick Auto-Fill
-                </span>
-              </div>
-              <span style="font-size:11px; font-weight:600; background:var(--sk-fill-quaternary); color:var(--sk-body-link-color); padding:3px 9px; border-radius:980px;">
-                From Timetable
-              </span>
-            </div>
-
-            <p style="font-size:12px; color:var(--sk-glyph-gray-secondary); margin:0 0 10px 0; line-height:1.4;">
-              Select a completed exam to auto-fill college, branch, semester, category, and title.
-            </p>
-
-            <select id="smartSubjectSelect" class="apple-input" style="font-size:13px; padding:7px 10px; width:100%; cursor:pointer;" onchange="applySmartSubjectSelect(this)">
-              <option value="">⚡ Select completed exam subject to auto-fill form...</option>
-              {% for ex in (completed_exams or recent_exams or []) %}
-              <option value="{{ ex.subject_id }}"
-                      data-subid="{{ ex.subject_id }}"
-                      data-subname="{{ ex.subject_name }}"
-                      data-subcode="{{ ex.subject_code }}"
-                      data-sem="{{ ex.semester }}"
-                      data-type="{{ ex.exam_type }}"
-                      data-date="{{ ex.exam_date }}"
-                      data-term="{{ ex.academic_term }}"
-                      data-collegeid="{{ ex.college_id }}"
-                      data-collegename="{{ ex.college_name }}"
-                      data-collegeabbr="{{ ex.college_abbreviation }}"
-                      data-branchid="{{ ex.department_id }}"
-                      data-branchname="{{ ex.department_name }}"
-                      data-branchabbr="{{ ex.department_abbreviation }}"
-                      data-program="{{ ex.programme }}">
-                {{ ex.subject_name }} {% if ex.subject_code %}({{ ex.subject_code }}){% endif %} • Sem {{ ex.semester }} • Completed {{ ex.exam_date }}
-              </option>
-              {% endfor %}
-            </select>
-
-            <div id="smartSubjectSuccessBanner" style="display:none; font-size:12px; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:8px 12px; margin-top:10px; font-weight:600;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <i class="fas fa-check-circle" style="color:#10b981; font-size:14px;"></i>
-                  <span id="smartSubjectSuccessMsg">All details filled automatically from your timetable!</span>
-                </div>
-                <button type="button" onclick="clearSmartSubjectAutoFill()" style="background:#fff; border:1px solid var(--sk-fill-gray-tertiary); color:var(--sk-glyph-gray-secondary); font-size:11px; padding:3px 8px; border-radius:6px; cursor:pointer; font-weight:600;">
-                  Clear / Edit Manually
-                </button>
+          <div class="s3-progress-wrap">
+            <div class="s3-progress-meta">
+              <span id="s3StepLabel">Section 1 of 4 · Classification</span>
+              <div class="s3-dots" aria-label="Section progress">
+                <button type="button" class="s3-dot active" data-s3="1" title="Classification"></button>
+                <button type="button" class="s3-dot" data-s3="2" title="Subject &amp; Year"></button>
+                <button type="button" class="s3-dot" data-s3="3" title="Program &amp; Institution"></button>
+                <button type="button" class="s3-dot" data-s3="4" title="Preview &amp; Publish"></button>
               </div>
             </div>
+            <div class="s3-progress-track"><div class="s3-progress-fill" id="s3ProgressFill"></div></div>
           </div>
 
-          <!-- Divider: Option 2 Fill Manually -->
-          <div style="display: flex; align-items: center; text-align: center; margin: 1.25rem 0 1.25rem 0; color: #94a3b8;">
-            <div style="flex: 1; border-bottom: 1px solid #e2e8f0;"></div>
-            <span style="padding: 4px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sk-glyph-gray-secondary); background: var(--sk-fill-tertiary); border: 1.5px solid var(--sk-fill-gray-tertiary); border-radius: 20px; display: inline-flex; align-items: center; gap: 6px;">
-              <span style="color: var(--sk-body-link-color); font-weight: 600;">OR</span>
-              <span style="color: var(--sk-glyph-gray-secondary);">Option 2: Fill Details Manually Below</span>
-            </span>
-            <div style="flex: 1; border-bottom: 1px solid #e2e8f0;"></div>
-          </div>
-
-          <!-- Section 1 (Highest Priority): What is this material? -->
+          <!-- S3 Card 1: Material Classification -->
+          <div id="s3Card1" class="s3-card-pane active">
           <div class="apple-form-section">
             <div class="apple-section-title">1. Material Classification</div>
 
@@ -429,9 +552,20 @@
             </div>
           </div>
 
-          <div class="apple-hairline-divider"></div>
+            <div class="apple-actions-row" style="margin-top: 1.25rem;">
+              <button type="button" class="apple-btn-secondary" id="backToStep1Btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                <span>Back to File</span>
+              </button>
+              <button type="button" class="apple-btn-primary" id="s3Next1">
+                <span>Next: Subject</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
 
-          <!-- Section 2: Subject & Academic Curriculum -->
+          <!-- S3 Card 2: Subject & Academic Curriculum -->
+          <div id="s3Card2" class="s3-card-pane">
           <div class="apple-form-section">
             <div class="apple-section-title">2. Subject &amp; Curriculum</div>
 
@@ -496,9 +630,20 @@
             </div>
           </div>
 
-          <div class="apple-hairline-divider"></div>
+            <div class="apple-actions-row" style="margin-top: 1.25rem;">
+              <button type="button" class="apple-btn-secondary" id="s3Prev2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                <span>Back</span>
+              </button>
+              <button type="button" class="apple-btn-primary" id="s3Next2">
+                <span>Next: Institution</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
 
-          <!-- Section 3: College, Branch, Program & Semester (Progressive Disclosure - Collapsed Whole by Default) -->
+          <!-- S3 Card 3: Program & Institution -->
+          <div id="s3Card3" class="s3-card-pane">
           <div class="apple-form-section program-inst-wrapper">
             <button type="button" id="toggleInstSectionBtn" class="apple-disclosure-card-btn" aria-expanded="false">
               <div class="inst-btn-left">
@@ -573,182 +718,135 @@
             </div>
           </div>
 
-          <!-- Step 2 Actions -->
-          <div class="apple-actions-row">
-            <button type="button" class="apple-btn-secondary" id="backToStep1Btn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-              <span>Back</span>
-            </button>
-            <button type="button" class="apple-btn-primary" id="goToStep3Btn">
-              <span>Continue</span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- ── STEP 3: PRICE, COUPON & PUBLISH ── -->
-    <div id="stepPane3" class="wizard-step-pane" style="display: none;">
-      <div class="step-card">
-        <!-- Section: Access & Monetization -->
-        <div class="apple-form-section">
-          <div class="apple-section-title">Pricing</div>
-          <div class="apple-segmented-pricing" role="tablist">
-            <button type="button" class="apple-pricing-seg active" id="btnAccessFree">Free</button>
-            <button type="button" class="apple-pricing-seg" id="btnAccessPaid">Paid</button>
-          </div>
-
-          <div id="paidSettingsPanel" class="apple-paid-panel" style="display: none;">
-            <div class="apple-paid-row">
-              <label class="apple-label" for="inputPrice" style="margin:0;">Unlock Price (₹)</label>
-              <span id="earningsBadge" class="apple-earnings-badge">Calculating earnings…</span>
-            </div>
-            <div class="apple-currency-input-wrap">
-              <span class="apple-currency-symbol">₹</span>
-              <input type="number" id="inputPrice" name="price" min="0" max="5000" step="1" value="0" class="apple-input apple-currency-input">
-            </div>
-            <div class="apple-chip-group">
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="19">₹19</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="29">₹29</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="49">₹49</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="99">₹99</button>
+            <div class="apple-actions-row" style="margin-top: 1.25rem;">
+              <button type="button" class="apple-btn-secondary" id="s3Prev3">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                <span>Back</span>
+              </button>
+              <button type="button" class="apple-btn-primary" id="s3Next3">
+                <span>Preview Card</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
             </div>
           </div>
-        </div>
 
-        <!-- Section: Classmate Coupon Code Builder (Only visible when Paid) -->
-        <div id="couponSection" class="apple-form-section" style="display: none;">
-          <div class="apple-hairline-divider" style="margin-bottom: 1.25rem;"></div>
-          <div class="apple-section-title">Classmate Coupon</div>
-          <p class="coupon-subnote">Share a discount code with classmates.</p>
+          <!-- S3 Card 4: Live Card Preview & Publish -->
+          <div id="s3Card4" class="s3-card-pane">
+            <div class="apple-section-title" style="margin-bottom: 0.65rem;">4. Card Preview &amp; Publish</div>
 
-          <div class="coupon-builder-grid">
-            <div class="apple-field">
-              <label class="apple-label" for="couponCode">Coupon Code</label>
-              <div class="coupon-input-wrap">
-                <input type="text" id="couponCode" name="coupon_code" class="apple-input uppercase-input" placeholder="e.g. BATCH2025" maxlength="12">
-                <button type="button" id="generateCouponBtn" class="coupon-gen-btn" title="Generate random coupon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 2px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></svg><span>Auto</span></button>
+            <div class="s3-preview-showcase">
+              <div style="font-size: 11px; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em;">How your card will appear in Library</div>
+              <div id="s3LiveCardPreview" class="arch-apple-card note-card type-notes">
+                <div>
+                  <div class="arch-card-top">
+                    <span class="arch-type-badge" id="prevCardBadge">Notes</span>
+                    <span class="arch-card-code" id="prevCardCode">SVPCET</span>
+                  </div>
+                  <h3 class="arch-card-title" id="prevCardTitle" style="margin-top: 8px;">Subject Title</h3>
+                  <p class="arch-card-desc" id="prevCardDesc">Document details will appear here.</p>
+                </div>
+                <div class="arch-card-footer" style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
+                  <span id="prevCardMeta" style="color: var(--sk-glyph-gray-secondary);">PDF · Ready</span>
+                  <span id="prevCardPrice" style="font-weight: 700; color: var(--sk-body-link-color);">Free</span>
+                </div>
               </div>
             </div>
-            <div class="apple-field">
-              <label class="apple-label" for="couponDiscount">Discount (% Off)</label>
-              <select id="couponDiscount" name="coupon_discount" class="apple-select">
-                <option value="10">10% Off</option>
-                <option value="25">25% Off</option>
-                <option value="50" selected>50% Off (Recommended)</option>
-                <option value="90">90% Off</option>
-              </select>
+
+            <div class="s3-summary-grid" id="s3SummaryGrid">
+              <div class="s3-summary-item"><div class="s3-summary-label">Subject</div><div class="s3-summary-val" id="sumSubject">-</div></div>
+              <div class="s3-summary-item"><div class="s3-summary-label">Program &amp; Sem</div><div class="s3-summary-val" id="sumProgSem">-</div></div>
+              <div class="s3-summary-item"><div class="s3-summary-label">Institution</div><div class="s3-summary-val" id="sumInst">-</div></div>
+              <div class="s3-summary-item"><div class="s3-summary-label">Pricing &amp; File</div><div class="s3-summary-val" id="sumPriceFile">-</div></div>
+            </div>
+
+          <!-- Copyright Acknowledgment -->
+          <div class="apple-ack-card">
+            <label class="apple-ack-label">
+              <input type="checkbox" required name="copyright_ack" id="copyrightAck" class="apple-ack-checkbox" checked>
+              <span class="apple-ack-text">I confirm this material complies with the <a href="{{ url_for('site.dmca') }}" target="_blank">DMCA Policy</a>.</span>
+            </label>
+          </div>
+
+          <!-- Inline Upload Progress Bar & Step Pipeline -->
+          <div id="uploadProgressContainer" class="apple-progress-container" style="display: none; background: var(--sk-fill-tertiary); border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span id="uploadStageBadge" style="font-size: 11px; font-weight: 600; background: var(--sk-body-link-color); color: #fff; padding: 2px 7px; border-radius: 10px;">Step 1/4</span>
+                <span id="uploadStatusText" style="font-weight: 600; font-size: 13px; color: var(--sk-headline-text-color);">Preparing document…</span>
+              </div>
+              <span id="uploadPercentText" style="font-size: 13px; font-weight: 600; color: var(--sk-body-link-color); font-family: monospace;">0%</span>
+            </div>
+            <div class="apple-progress-bar-track" style="height: 8px; border-radius: 6px; background: #e2e8f0; overflow: hidden; margin-bottom: 6px;">
+              <div id="uploadProgressBar" class="apple-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--sk-body-link-color), #3b82f6); transition: width 0.2s ease;"></div>
+            </div>
+            <div id="uploadSubStatusText" style="font-size: 11.5px; color: #64748b; line-height: 1.35;">
+              Analyzing file structure and optimizing…
             </div>
           </div>
-        </div>
 
-        <div class="apple-hairline-divider"></div>
-
-        <!-- Copyright Acknowledgment -->
-        <div class="apple-ack-card">
-          <label class="apple-ack-label">
-            <input type="checkbox" required name="copyright_ack" id="copyrightAck" class="apple-ack-checkbox" checked>
-            <span class="apple-ack-text">I confirm this material complies with the <a href="{{ url_for('site.dmca') }}" target="_blank">DMCA Policy</a>.</span>
-          </label>
-        </div>
-
-        <!-- Inline Upload Progress Bar & Step Pipeline -->
-        <div id="uploadProgressContainer" class="apple-progress-container" style="display: none; background: var(--sk-fill-tertiary); border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 1.25rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span id="uploadStageBadge" style="font-size: 11px; font-weight: 600; background: var(--sk-body-link-color); color: #fff; padding: 2px 7px; border-radius: 10px;">Step 1/4</span>
-              <span id="uploadStatusText" style="font-weight: 600; font-size: 13px; color: var(--sk-headline-text-color);">Preparing document…</span>
-            </div>
-            <span id="uploadPercentText" style="font-size: 13px; font-weight: 600; color: var(--sk-body-link-color); font-family: monospace;">0%</span>
+          <!-- Step 3 Actions -->
+          <div class="apple-actions-row">
+            <button type="button" class="apple-btn-secondary" id="s3Prev4">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>Edit Details</span>
+            </button>
+            <button type="submit" class="apple-btn-primary" id="submitBtn">
+              <span class="btn-spinner" id="btnSpinner" style="display:none;"></span>
+              <span id="submitBtnText">Publish</span>
+              <span class="apple-btn-xp">+25 XP</span>
+            </button>
           </div>
-          <div class="apple-progress-bar-track" style="height: 8px; border-radius: 6px; background: #e2e8f0; overflow: hidden; margin-bottom: 6px;">
-            <div id="uploadProgressBar" class="apple-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--sk-body-link-color), #3b82f6); transition: width 0.2s ease;"></div>
-          </div>
-          <div id="uploadSubStatusText" style="font-size: 11.5px; color: #64748b; line-height: 1.35;">
-            Analyzing file structure and optimizing…
           </div>
         </div>
 
-        <!-- Step 3 Actions -->
-        <div class="apple-actions-row">
-          <button type="button" class="apple-btn-secondary" id="backToStep2Btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Back</span>
-          </button>
-          <button type="submit" class="apple-btn-primary" id="submitBtn">
-            <span class="btn-spinner" id="btnSpinner" style="display:none;"></span>
-            <span id="submitBtnText">Publish</span>
-            <span class="apple-btn-xp">+25 XP</span>
-          </button>
-        </div>
       </div>
     </div>
 
   </form>
   </div>
 
-  <!-- ── Upload History Section (Apple Tab Pane) ── -->
-  <section class="upload-history-section apple-tab-pane" id="uploadHistorySection" style="display:none;">
-    <div class="apple-history-card">
-      <div class="apple-history-header">
-        <div>
-          <h2 class="apple-history-title">Creator Insights</h2>
-          <p class="apple-history-subtitle">Views, upvotes, and review status for your uploads.</p>
+  <!-- ── Creator Insights (Apple Split View + Mobile Push) ── -->
+  <section class="upload-history-section apple-tab-pane" id="uploadHistorySection" style="display:none; max-width:1120px; margin:0 auto;">
+    <div class="ci-app">
+      <div class="ci-side">
+        <div class="ci-navrow">
+          <a href="/creator-tips" class="ci-link">Growth Tips</a>
+          <button type="button" id="refreshHistoryBtn" class="ci-link">Refresh</button>
         </div>
-        <button type="button" id="refreshHistoryBtn" onclick="loadUploadHistory()" class="apple-refresh-btn">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Refresh</span>
-        </button>
-      </div>
+        <h2 style="margin:0 0 2px; font-size:28px; font-weight:700; color:var(--sk-headline-text-color);">Creator Insights</h2>
+        <p style="margin:0 0 12px; color:var(--sk-glyph-gray-secondary); font-size:14px;">Views, upvotes and review status for your uploads.</p>
 
-      <!-- Analytics Dashboard -->
-      <div id="historyAnalyticsDashboard" class="history-analytics-grid" style="display:none;">
-        <div class="analytics-card">
-          <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
-          <div class="metric-number" id="statTotalViews">0</div>
-          <div class="metric-label">Total Student Views</div>
+        <div class="ci-stats">
+          <div class="ci-stat"><small>Student views</small><b id="statTotalViews">0</b></div>
+          <div class="ci-stat"><small>Helpful upvotes</small><b id="statTotalLikes">0</b></div>
         </div>
-        <div class="analytics-card">
-          <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
-          <div class="metric-number" id="statTotalLikes">0</div>
-          <div class="metric-label">Helpful Upvotes</div>
-        </div>
-        <div class="analytics-card" id="topViewedCard" style="display:none;">
-          <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg></div>
-          <div class="metric-number" id="statTopTitle" style="font-size:1.15rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</div>
-          <div class="metric-label" id="statTopSub">0 views</div>
-        </div>
-      </div>
 
-      <!-- Filter & Search Bar -->
-      <div class="history-filter-bar">
-        <div class="filter-pills" id="historyFilterPills">
-          <button type="button" class="history-filter-pill active" data-filter="all">All (<span id="uploadHistoryCount">0</span>)</button>
-          <button type="button" class="history-filter-pill" data-filter="most_viewed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span>Most Viewed</span></button>
-          <button type="button" class="history-filter-pill" data-filter="approved"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>Approved</span></button>
-          <button type="button" class="history-filter-pill" data-filter="pending">⏳ In Review</button>
+        <label class="ci-search">
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--sk-glyph-gray-secondary); flex:none;"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
+          <input type="search" id="historySearchInput" name="ci_filter_query" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search uploads" />
+        </label>
+
+        <div class="ci-seg" id="historyFilterPills" role="group" aria-label="Filter uploads">
+          <button type="button" class="ci-flt-btn" data-filter="all" aria-pressed="true">All (<span id="uploadHistoryCount">0</span>)</button>
+          <button type="button" class="ci-flt-btn" data-filter="most_viewed" aria-pressed="false">Popular</button>
+          <button type="button" class="ci-flt-btn" data-filter="approved" aria-pressed="false">Approved</button>
+          <button type="button" class="ci-flt-btn" data-filter="pending" aria-pressed="false">In Review</button>
         </div>
-        <div class="history-search-box">
-          <input type="text" id="historySearchInput" placeholder="Filter uploads..." class="history-search-field" />
+
+        <div class="ci-hd" id="ciListCountHead">Loading…</div>
+        <div id="historyLoading" style="text-align:center; padding:2rem 1rem; color:var(--sk-glyph-gray-secondary); font-size:14px;">Loading your uploads…</div>
+        <div id="historyEmpty" style="display:none; text-align:center; padding:2.5rem 1rem; color:var(--sk-glyph-gray-secondary); font-size:14px;">No uploads found.</div>
+        <div class="ci-group" id="historyList" style="display:none;"><div id="historyTableBody"></div></div>
+
+        <div id="historyPagination" style="display:none; justify-content:space-between; align-items:center; margin-top:12px; font-size:13px;">
+          <button type="button" id="histPrevBtn" class="ci-link">‹ Prev</button>
+          <span id="histPageInfo" style="color:var(--sk-glyph-gray-secondary); font-weight:600;">Page 1</span>
+          <button type="button" id="histNextBtn" class="ci-link">Next ›</button>
         </div>
       </div>
 
-      <!-- Loading State -->
-      <div id="historyLoading" style="text-align:center;padding:2rem 1rem;color:#86868b;font-size:0.9rem;">
-        <div class="btn-spinner" style="display:inline-block;border-color:#0071e3;border-top-color:transparent;width:24px;height:24px;border-width:2.5px;margin-bottom:0.6rem;"></div>
-        <div>Loading your uploads…</div>
-      </div>
-
-      <!-- Empty State -->
-      <div id="historyEmpty" style="display:none;text-align:center;padding:3rem 1.5rem;color:#86868b;">
-        <div style="margin-bottom:0.5rem; color:#94a3b8;"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
-        <div style="font-weight: 600;font-size:1rem;color:var(--sk-headline-text-color);margin-bottom:0.35rem;">No files uploaded yet</div>
-        <p style="font-size:0.85rem;max-width:360px;margin:0 auto;color:var(--sk-glyph-gray-secondary);">Your uploaded materials and views appear here.</p>
-      </div>
-
-      <!-- History Items Container -->
-      <div id="historyList" class="history-items-container" style="display:none;"></div>
+      <!-- Right Detail / Editor Pane -->
+      <section class="ci-detail" id="ciDetailPane" aria-label="Edit upload"></section>
     </div>
   </section>
 
@@ -1034,10 +1132,10 @@ document.addEventListener('DOMContentLoaded', function () {
   const stepIndicator2 = document.getElementById('stepIndicator2');
   const stepIndicator3 = document.getElementById('stepIndicator3');
 
+  const goToSelectFileBtn = document.getElementById('goToSelectFileBtn');
+  const backToPricingBtn = document.getElementById('backToPricingBtn');
   const goToStep2Btn = document.getElementById('goToStep2Btn');
-  const goToStep3Btn = document.getElementById('goToStep3Btn');
   const backToStep1Btn = document.getElementById('backToStep1Btn');
-  const backToStep2Btn = document.getElementById('backToStep2Btn');
   const ribbonChangeBtn = document.getElementById('ribbonChangeBtn');
 
   // Step 1 Elements
@@ -1088,12 +1186,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Step navigation helper
   function setStep(step) {
+    currentStep = step;
     stepPane1.style.display = step === 1 ? 'block' : 'none';
     stepPane2.style.display = step === 2 ? 'block' : 'none';
     stepPane3.style.display = step === 3 ? 'block' : 'none';
 
     if (uploadWorkspace) {
-      if (step === 2) {
+      if (step === 3) {
         uploadWorkspace.classList.add('step-2-active');
       } else {
         uploadWorkspace.classList.remove('step-2-active');
@@ -1106,10 +1205,147 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (step === 2 && window.AbhiHubSelect && typeof window.AbhiHubSelect.init === 'function') {
+    if (step === 3 && window.AbhiHubSelect && typeof window.AbhiHubSelect.init === 'function') {
       window.AbhiHubSelect.init();
     }
+    if (step === 3 && typeof window.setS3Card === 'function') {
+      window.setS3Card(1, 'next');
+    }
   }
+
+  // Step 3 Sub-Card Carousel & Live Card Preview
+  let currentS3Card = 1;
+  const s3Labels = [
+    'Section 1 of 4 · Classification',
+    'Section 2 of 4 · Subject & Year',
+    'Section 3 of 4 · Program & Institution',
+    'Section 4 of 4 · Preview & Publish'
+  ];
+
+  function getSelectedLabel(selectId) {
+    const el = document.getElementById(selectId);
+    if (!el) return '';
+    const ts = el.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[selectId]);
+    if (ts && ts.getValue()) {
+      const opt = ts.options[ts.getValue()];
+      if (opt && opt.text) return opt.text;
+    }
+    return (el.options && el.selectedIndex >= 0) ? el.options[el.selectedIndex].text : '';
+  }
+
+  function updateFinalCardPreview() {
+    const cat = (document.getElementById('docCategory')?.value || 'notes').toLowerCase();
+    const catLabels = { notes: 'Notes', papers: 'PYQ', practical: 'Practical', syllabus: 'Syllabus', assisment: 'Assignment', question_bank: 'Question Bank' };
+    const catClasses = { notes: 'type-notes', papers: 'type-pyq', practical: 'type-practical', syllabus: 'type-syllabus' };
+    const subType = cat === 'papers'
+      ? (document.getElementById('examTypeHiddenInput')?.value || '')
+      : (cat === 'notes' ? (document.getElementById('unitHiddenInput')?.value || '') : '');
+
+    const card = document.getElementById('s3LiveCardPreview');
+    if (card) {
+      card.className = 'arch-apple-card note-card ' + (catClasses[cat] || 'type-notes');
+    }
+    const badgeEl = document.getElementById('prevCardBadge');
+    if (badgeEl) badgeEl.textContent = (catLabels[cat] || 'Notes') + (subType ? ' · ' + subType : '');
+
+    const subjText = getSelectedLabel('subjectSelect') || document.getElementById('docTitle')?.value || 'Subject Title';
+    const colText = getSelectedLabel('collegeSelect') || 'College';
+    const branchText = getSelectedLabel('branchSelect') || 'Branch';
+    const prog = (document.getElementById('programSelect')?.value || 'B.Tech').toUpperCase();
+    const sem = document.getElementById('semesterSelect')?.value || '1';
+    const year = document.getElementById('docYear')?.value || '2026';
+    const desc = (document.getElementById('docDescription')?.value || '').trim();
+    const price = parseFloat(document.getElementById('inputPrice')?.value || '0') || 0;
+    const coupon = (document.getElementById('couponCode')?.value || '').trim().toUpperCase();
+    const fileName = document.getElementById('ribbonFileName')?.textContent || 'Document';
+    const fileSize = document.getElementById('ribbonFileSize')?.textContent || '';
+
+    const codeEl = document.getElementById('prevCardCode');
+    if (codeEl) codeEl.textContent = colText.split('(')[0].trim();
+    const titleEl = document.getElementById('prevCardTitle');
+    if (titleEl) titleEl.textContent = document.getElementById('docTitle')?.value || subjText;
+    const descEl = document.getElementById('prevCardDesc');
+    if (descEl) descEl.textContent = desc || `${prog} · Sem ${sem} · ${branchText} (${year})`;
+    const metaEl = document.getElementById('prevCardMeta');
+    if (metaEl) metaEl.textContent = `${fileName}${fileSize ? ' · ' + fileSize : ''}`;
+    const priceEl = document.getElementById('prevCardPrice');
+    if (priceEl) priceEl.textContent = price > 0 ? `₹${price}${coupon ? ' (Coupon: ' + coupon + ')' : ''}` : 'Free';
+
+    const sumSubj = document.getElementById('sumSubject');
+    if (sumSubj) sumSubj.textContent = `${subjText} (${year})`;
+    const sumPS = document.getElementById('sumProgSem');
+    if (sumPS) sumPS.textContent = `${prog} · Sem ${sem}`;
+    const sumInst = document.getElementById('sumInst');
+    if (sumInst) sumInst.textContent = `${colText} · ${branchText}`;
+    const sumPF = document.getElementById('sumPriceFile');
+    if (sumPF) sumPF.textContent = `${price > 0 ? '₹' + price : 'Free'} · ${fileName}`;
+  }
+
+  function validateS3Card(cardIdx) {
+    const pane = document.getElementById('s3Card' + cardIdx);
+    if (!pane) return true;
+    let valid = true;
+    pane.querySelectorAll('select[required], input[required]').forEach(input => {
+      const ts = input.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[input.id]);
+      if (ts && ts.getValue()) {
+        input.value = String(ts.getValue());
+        if (typeof input.setCustomValidity === 'function') input.setCustomValidity('');
+      }
+      if (!input.checkValidity()) {
+        input.reportValidity();
+        valid = false;
+      }
+    });
+    return valid;
+  }
+
+  window.setS3Card = function(idx, dir) {
+    currentS3Card = idx;
+    for (let i = 1; i <= 4; i++) {
+      const el = document.getElementById('s3Card' + i);
+      if (!el) continue;
+      el.classList.remove('active', 's3-anim-next', 's3-anim-prev');
+      if (i === idx) {
+        el.classList.add('active', dir === 'prev' ? 's3-anim-prev' : 's3-anim-next');
+      }
+    }
+    const fill = document.getElementById('s3ProgressFill');
+    if (fill) fill.style.width = (idx * 25) + '%';
+    const lbl = document.getElementById('s3StepLabel');
+    if (lbl) lbl.textContent = s3Labels[idx - 1] || '';
+    document.querySelectorAll('.s3-dot').forEach(d => {
+      const n = parseInt(d.getAttribute('data-s3'), 10);
+      d.classList.toggle('active', n === idx);
+      d.classList.toggle('done', n < idx);
+    });
+    if (idx === 3) {
+      const instCol = document.getElementById('instSectionCollapse');
+      if (instCol && instCol.style.display === 'none') instCol.style.display = 'block';
+    }
+    if (idx === 4) {
+      syncRealTimeTitle();
+      updateFinalCardPreview();
+    }
+  };
+
+  const s3Next1 = document.getElementById('s3Next1');
+  const s3Prev2 = document.getElementById('s3Prev2');
+  const s3Next2 = document.getElementById('s3Next2');
+  const s3Prev3 = document.getElementById('s3Prev3');
+  const s3Next3 = document.getElementById('s3Next3');
+  const s3Prev4 = document.getElementById('s3Prev4');
+  if (s3Next1) s3Next1.addEventListener('click', () => window.setS3Card(2, 'next'));
+  if (s3Prev2) s3Prev2.addEventListener('click', () => window.setS3Card(1, 'prev'));
+  if (s3Next2) s3Next2.addEventListener('click', () => { if (validateS3Card(2)) window.setS3Card(3, 'next'); });
+  if (s3Prev3) s3Prev3.addEventListener('click', () => window.setS3Card(2, 'prev'));
+  if (s3Next3) s3Next3.addEventListener('click', () => { if (validateS3Card(3)) window.setS3Card(4, 'next'); });
+  if (s3Prev4) s3Prev4.addEventListener('click', () => window.setS3Card(3, 'prev'));
+  document.querySelectorAll('.s3-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const target = parseInt(dot.getAttribute('data-s3'), 10);
+      if (target < currentS3Card) window.setS3Card(target, 'prev');
+    });
+  });
 
   // Real-Time Title Generation State
   let manualTitleEdited = false;
@@ -1188,30 +1424,46 @@ document.addEventListener('DOMContentLoaded', function () {
   function syncRealTimeTitle(force = false) {
     if (manualTitleEdited && !force) return;
 
+    const getAbbrOrName = (selId) => {
+      const el = document.getElementById(selId);
+      if (!el) return '';
+      const ts = el.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[selId]);
+      let txt = '';
+      if (ts && ts.getValue()) {
+        const opt = ts.options[ts.getValue()];
+        txt = (opt && (opt.abbreviation || opt.abbr || opt.text)) || '';
+      } else if (el.options && el.selectedIndex >= 0 && el.value) {
+        txt = el.options[el.selectedIndex].text || '';
+      }
+      const m = txt.match(/\(([^)]+)\)\s*$/);
+      return (m ? m[1] : txt).trim();
+    };
+
+    const col = getAbbrOrName('collegeSelect');
+    const branch = getAbbrOrName('branchSelect');
     const subject = getSubjectName();
     const primaryCode = getPrimarySubjectCode();
     const cat = document.getElementById('docCategory')?.value || 'notes';
     const catLabel = getCategoryLabel(cat);
     const catDetail = getCategoryDetail(cat);
+    const prog = (document.getElementById('programSelect')?.value || 'B.Tech').toUpperCase();
     const sem = document.getElementById('semesterSelect')?.value || '1';
-    const yr = document.getElementById('docYear')?.value || '2025';
+    const yr = document.getElementById('docYear')?.value || '2026';
 
     let parts = [];
+    if (col) parts.push(col);
+    if (branch) parts.push(branch);
     if (subject) {
       parts.push(primaryCode ? `${subject} (${primaryCode})` : subject);
     } else if (stagedFile) {
       const cleanBase = stagedFile.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
       parts.push(cleanBase.charAt(0).toUpperCase() + cleanBase.slice(1));
-    } else {
-      const prog = (document.getElementById('programSelect')?.value || 'B.Tech').toUpperCase();
-      parts.push(prog);
     }
 
     let mid = catLabel;
     if (catDetail) mid += ' (' + catDetail + ')';
     parts.push(mid);
-
-    parts.push('Sem ' + sem + ' (' + yr + ')');
+    parts.push(`${prog} Sem ${sem} (${yr})`);
 
     const generated = parts.join(' - ');
     if (docTitle) {
@@ -1523,13 +1775,13 @@ document.addEventListener('DOMContentLoaded', function () {
       const sem = document.getElementById('semesterSelect')?.value || '1';
 
       if (!name) {
-        alert('Please enter a subject name.');
+        showToast('Please enter a subject name.', 'warning');
         if (newSubjectNameInput) newSubjectNameInput.focus();
         return;
       }
 
       if (!deptId) {
-        alert('Please select a department / branch first.');
+        showToast('Please select a department / branch first.', 'warning');
         return;
       }
 
@@ -1572,10 +1824,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 3000);
           }
         } else {
-          alert(data.message || 'Failed to add subject.');
+          showToast(data.message || 'Failed to add subject.', 'error');
         }
       } catch (err) {
-        alert('Network error while adding subject. Please try again.');
+        showToast('Network error while adding subject. Please try again.', 'error');
       } finally {
         saveInlineSubjBtn.disabled = false;
         saveInlineSubjBtn.innerHTML = '<span>Save &amp; Select</span>';
@@ -1732,10 +1984,13 @@ document.addEventListener('DOMContentLoaded', function () {
     if (scanActionRow) scanActionRow.style.display = 'flex';
     if (compressionStatusRow) compressionStatusRow.style.display = 'none';
     goToStep2Btn.disabled = true;
-    setStep(1);
+    setStep(2);
   }
 
   // Event Listeners for Step Navigation
+  if (goToSelectFileBtn) goToSelectFileBtn.addEventListener('click', () => setStep(2));
+  if (backToPricingBtn) backToPricingBtn.addEventListener('click', () => setStep(1));
+
   goToStep2Btn.addEventListener('click', async () => {
     if (!stagedFile) return;
     if (document.getElementById('hasBackSideCheck')?.checked && (window._editedBackFile || window._backSideFile) && !window._combinedFile) {
@@ -1765,35 +2020,11 @@ document.addEventListener('DOMContentLoaded', function () {
       step2PdfFallback.style.display = 'flex';
     }
 
-    setStep(2);
+    setStep(3);
   });
 
-  goToStep3Btn.addEventListener('click', () => {
-    // Validate Step 2 inputs
-    const requiredInputs = stepPane2.querySelectorAll('select[required], input[required]');
-    let valid = true;
-    requiredInputs.forEach(input => {
-      const ts = input.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[input.id]);
-      if (ts && ts.getValue()) {
-        input.value = String(ts.getValue());
-        if (typeof input.setCustomValidity === 'function') input.setCustomValidity('');
-      }
-      if (!input.checkValidity()) {
-        if (instSectionCollapse && instSectionCollapse.style.display === 'none') {
-          instSectionCollapse.style.display = 'block';
-          if (toggleInstSectionBtn) toggleInstSectionBtn.classList.add('expanded');
-          if (instToggleActionText) instToggleActionText.textContent = 'Hide details';
-        }
-        input.reportValidity();
-        valid = false;
-      }
-    });
-    if (valid) setStep(3);
-  });
-
-  backToStep1Btn.addEventListener('click', () => setStep(1));
-  ribbonChangeBtn.addEventListener('click', () => setStep(1));
-  backToStep2Btn.addEventListener('click', () => setStep(2));
+  backToStep1Btn.addEventListener('click', () => setStep(2));
+  ribbonChangeBtn.addEventListener('click', () => setStep(2));
   changeFileBtn.addEventListener('click', resetDropzone);
 
   // Apple Stepper Interactive Click Navigation
@@ -1801,8 +2032,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (currentStep > 1) setStep(1);
   });
   stepIndicator2.addEventListener('click', () => {
-    if (currentStep === 3) setStep(2);
-    else if (currentStep === 1 && stagedFile) goToStep2Btn.click();
+    if (currentStep === 1) setStep(2);
+    else if (currentStep === 3) setStep(2);
+  });
+  stepIndicator3.addEventListener('click', () => {
+    if (currentStep === 2 && stagedFile) goToStep2Btn.click();
   });
 
   // --- Phase 5: Draft Persistence & Swipe Gestures ---
@@ -1863,17 +2097,17 @@ document.addEventListener('DOMContentLoaded', function () {
       if (Math.abs(diffX) > 65 && diffY < 50) {
         if (diffX < 0) {
           // Swipe Left -> Next Step (Guarded by Step Validation)
-          if (currentStep === 1 && stagedFile && !goToStep2Btn.disabled) {
+          if (currentStep === 1 && goToSelectFileBtn) {
+            goToSelectFileBtn.click();
+          } else if (currentStep === 2 && stagedFile && !goToStep2Btn.disabled) {
             goToStep2Btn.click();
-          } else if (currentStep === 2) {
-            goToStep3Btn.click(); // Automatically validates required fields!
           }
         } else if (diffX > 0) {
           // Swipe Right -> Previous Step
           if (currentStep === 3) {
-            backToStep2Btn.click();
-          } else if (currentStep === 2) {
             backToStep1Btn.click();
+          } else if (currentStep === 2 && backToPricingBtn) {
+            backToPricingBtn.click();
           }
         }
       }
@@ -1938,27 +2172,65 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  let creatorPct = 70;
+  let creatorPct = Number((window.SERVER_PROFILE_DATA && window.SERVER_PROFILE_DATA.creator_commission_pct) || 90);
   let isPromo = false;
   let promoDays = 0;
 
   function updateEarnings(val) {
-    const net = Math.round((parseFloat(val) || 0) * (creatorPct / 100.0) * 100) / 100;
+    const price = Math.max(0, parseFloat(val) || 0);
+    const net = Math.round(price * (creatorPct / 100.0) * 100) / 100;
+    const feePct = Math.max(0, 100 - creatorPct);
+    const isFree = price <= 0;
+
+    if (couponSection) couponSection.style.display = isFree ? 'none' : 'block';
+    if (isFree && couponCodeInput) couponCodeInput.value = '';
+    document.querySelectorAll('.price-chip-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.getAttribute('data-price')) === Math.round(price));
+    });
+
+    const calcEl = document.getElementById('uploadEarningsCalc');
+    if (calcEl) calcEl.classList.toggle('open', !isFree);
+
     if (earningsBadge) {
-      if (isPromo) {
-        earningsBadge.textContent = '90% Royalties (' + promoDays + 'd bonus left) — You keep ₹' + net.toFixed(2);
+      if (isFree) {
+        earningsBadge.textContent = 'Free · Shared with everyone';
+        earningsBadge.style.background = '#ecfdf5';
+        earningsBadge.style.color = '#065f46';
+      } else {
+        earningsBadge.textContent = 'You keep ₹' + net.toFixed(2) + ' (' + creatorPct + '%)';
         earningsBadge.style.background = '#dbeafe';
         earningsBadge.style.color = '#1e40af';
-      } else {
-        earningsBadge.textContent = 'Standard 70% — You keep ₹' + net.toFixed(2);
-        earningsBadge.style.background = '#f1f5f9';
-        earningsBadge.style.color = 'var(--sk-glyph-gray-secondary)';
       }
     }
+    const sSlider = document.getElementById('calcStudentsSlider');
+    const students = parseInt(sSlider?.value || '50', 10) || 50;
+    const totalPayout = Math.round(price * students * (creatorPct / 100.0));
+    const tagEl = document.getElementById('calcRoyaltyTag');
+    const sValEl = document.getElementById('calcStudentsVal');
+    const lblEl = document.getElementById('calcPayoutLabel');
+    const totEl = document.getElementById('calcTotalPayout');
+    const brkEl = document.getElementById('calcBreakdownText');
+    if (tagEl) tagEl.textContent = 'Keep ' + creatorPct + '%';
+    if (sValEl) sValEl.textContent = students + (students === 1 ? ' student' : ' students');
+    if (lblEl) lblEl.textContent = 'You earn (' + creatorPct + '%)';
+    if (totEl) totEl.textContent = '₹' + totalPayout.toLocaleString('en-IN');
+    if (brkEl) brkEl.textContent = '₹' + net.toFixed(2) + '/sale · Platform fee ' + feePct + '% · T+9 UPI payout';
   }
 
   if (inputPrice) {
     inputPrice.addEventListener('input', () => updateEarnings(inputPrice.value));
+    updateEarnings(inputPrice.value);
+  }
+  fetch('/api/profile-status').then(r => r.ok ? r.json() : null).then(d => {
+    const pct = d && (d.creator_commission_pct || (d.creator_commission && d.creator_commission.creator_pct));
+    if (pct) {
+      creatorPct = Number(pct) || creatorPct;
+      if (inputPrice) updateEarnings(inputPrice.value);
+    }
+  }).catch(() => {});
+  const calcStudentsSlider = document.getElementById('calcStudentsSlider');
+  if (calcStudentsSlider) {
+    calcStudentsSlider.addEventListener('input', () => updateEarnings(inputPrice ? inputPrice.value : 0));
   }
 
   document.querySelectorAll('.price-chip-btn').forEach(btn => {
@@ -2297,12 +2569,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       const uploadFile = window._combinedFile || compressedFile || stagedFile;
       if (!uploadFile) {
-        alert('Please select or capture a file to upload.');
+        showToast('Please select or capture a file to upload.', 'warning');
         if (progressContainer) progressContainer.style.display = 'none';
         submitBtn.disabled = false;
         btnSpinner.style.display = 'none';
         submitBtnText.textContent = 'Publish Material';
-        setStep(1);
+        setStep(2);
         return;
       }
 
@@ -2324,8 +2596,17 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       updatePipelineStatus('2/4', 'Standardizing Document Name…', 'Building canonical college, department & exam title…', 30);
+      syncRealTimeTitle();
       const formData = new FormData(uploadForm);
-      formData.set('upload_document', uploadFile, uploadFile.name);
+      const extMatch = (uploadFile.name || '').match(/\.([a-zA-Z0-9]+)$/);
+      const fileExt = extMatch ? extMatch[1].toLowerCase() : 'pdf';
+      const cleanStem = (docTitle?.value || uploadFile.name || 'document')
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[^a-zA-Z0-9\s\-_()]+/g, '')
+        .trim()
+        .replace(/\s+/g, '_')
+        .slice(0, 120) || 'document';
+      formData.set('upload_document', uploadFile, `${cleanStem}.${fileExt}`);
 
       updatePipelineStatus('2/4', 'Generating Checksum…', 'Computing cryptographic SHA-256 integrity hash to prevent duplicates…', 45);
       // Client-side SHA-256 for instant duplicate validation
@@ -2651,7 +2932,238 @@ document.addEventListener('DOMContentLoaded', function () {
   if (tabHistoryBtn) tabHistoryBtn.addEventListener('click', () => switchTab('history'));
 });
 
-// Upload History Loader
+// Upload History Loader with Pagination, Performance, Edit & Unlist
+window._allUploadsData = [];
+window._histFilter = 'all';
+window._histPage = 1;
+const HIST_PER_PAGE = 10;
+
+window.changeHistoryPage = function (delta) {
+  window._histPage = Math.max(1, window._histPage + delta);
+  renderHistoryList();
+};
+
+window.renderHistoryList = function () {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  const pag = document.getElementById('historyPagination');
+  const prevBtn = document.getElementById('histPrevBtn');
+  const nextBtn = document.getElementById('histNextBtn');
+  const pageInfo = document.getElementById('histPageInfo');
+  const headEl = document.getElementById('ciListCountHead');
+  if (!list) return;
+
+  const q = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+  let filtered = [...(window._allUploadsData || [])];
+  if (window._histFilter === 'approved') filtered = filtered.filter(i => i.status === 'approved');
+  else if (window._histFilter === 'pending') filtered = filtered.filter(i => i.status !== 'approved');
+  else if (window._histFilter === 'most_viewed') filtered = filtered.filter(i => (i.views || 0) >= 100).sort((a, b) => (b.views || 0) - (a.views || 0));
+
+  if (q) {
+    filtered = filtered.filter(i => (i.title || '').toLowerCase().includes(q) || (i.subject || '').toLowerCase().includes(q));
+  }
+
+  if (headEl) headEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'upload' : 'uploads'}`;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / HIST_PER_PAGE));
+  if (window._histPage > totalPages) window._histPage = totalPages;
+  const start = (window._histPage - 1) * HIST_PER_PAGE;
+  const pageItems = filtered.slice(start, start + HIST_PER_PAGE);
+
+  const tbody = document.getElementById('historyTableBody');
+  if (pageItems.length === 0) {
+    list.style.display = 'none';
+    if (pag) pag.style.display = 'none';
+    if (empty) empty.style.display = 'block';
+    renderCiDetail();
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+  if (!window._ciSelectedId || !filtered.some(i => i.id === window._ciSelectedId)) {
+    window._ciSelectedId = pageItems[0].id;
+  }
+
+  const isWide = window.matchMedia('(min-width: 900px)').matches;
+  if (tbody) {
+    tbody.innerHTML = pageItems.map(item => `
+      <button type="button" class="ci-item" data-ci-id="${item.id}" aria-current="${isWide && item.id === window._ciSelectedId ? 'true' : 'false'}">
+        <span class="ico ci-ico">${(item.file_type || 'PDF').slice(0, 3)}</span>
+        <span class="ci-mid">
+          <span class="ci-t1">${item.title}</span>
+          <span class="ci-t2">${item.subject || 'Subject'} · ${item.views || 0} views · ${item.status === 'approved' ? 'Published' : 'In Review'}</span>
+        </span>
+        <span class="ci-rt">${item.price > 0 ? '₹' + item.price : 'Free'} ›</span>
+      </button>
+    `).join('');
+  }
+  list.style.display = 'block';
+
+  if (pag) {
+    pag.style.display = totalPages > 1 ? 'flex' : 'none';
+    if (pageInfo) pageInfo.textContent = `Page ${window._histPage} of ${totalPages}`;
+    if (prevBtn) prevBtn.disabled = window._histPage <= 1;
+    if (nextBtn) nextBtn.disabled = window._histPage >= totalPages;
+  }
+  renderCiDetail();
+};
+
+function renderCiDetail() {
+  const pane = document.getElementById('ciDetailPane');
+  if (!pane) return;
+  const item = (window._allUploadsData || []).find(i => i.id === window._ciSelectedId);
+  if (!item) {
+    pane.innerHTML = `<div class="ci-dnav"><button type="button" class="ci-link" data-ci-action="back">‹ Insights</button></div><div style="margin:auto; padding:32px; color:var(--sk-glyph-gray-secondary); text-align:center;">Select an upload to view performance &amp; edit.</div>`;
+    return;
+  }
+  if (!window._ciDraft || window._ciDraft.id !== item.id) {
+    const sampleOpts = [19, 29, 49];
+    const randSample = sampleOpts[Math.floor(Math.random() * sampleOpts.length)];
+    window._ciDraft = {
+      id: item.id,
+      title: item.title || '',
+      price: String(item.price || 0),
+      coupon_code: item.coupon_code || '',
+      coupon_discount: String(item.coupon_discount || 50),
+      _samplePrice: randSample
+    };
+  }
+  const d = window._ciDraft;
+  const views = item.views || 0;
+  const priceNum = Math.max(0, parseFloat(d.price || '0') || 0);
+  const shareRate = (typeof creatorPct !== 'undefined' ? creatorPct : 90) / 100.0;
+  const isFree = priceNum <= 0;
+  const sampleP = d._samplePrice || 29;
+  const estEarn = Math.round(views * (isFree ? sampleP : priceNum) * shareRate);
+  const perSale = (priceNum * shareRate).toFixed(2);
+  const rate = views ? Math.round(((item.likes || 0) / views) * 100) + '%' : '–';
+  const isDirty = d.title.trim() !== (item.title || '').trim()
+    || Number(d.price || 0) !== Number(item.price || 0)
+    || d.coupon_code.trim().toUpperCase() !== (item.coupon_code || '').trim().toUpperCase()
+    || Number(d.coupon_discount || 50) !== Number(item.coupon_discount || 50);
+
+  pane.innerHTML = `
+    <div class="ci-dnav"><button type="button" class="ci-link" data-ci-action="back">‹ Insights</button></div>
+    <div class="ci-dbody">
+      <h2 style="margin:0; font-size:22px; line-height:1.2; font-weight:700; color:var(--sk-headline-text-color);">${item.title}</h2>
+      <p style="margin:4px 0 0; font-size:13.5px; color:var(--sk-glyph-gray-secondary);">${item.subject || 'General'} · ${item.category || 'Notes'} · ${item.file_type || 'PDF'}</p>
+
+      <div class="ci-facts">
+        <div><b>${views.toLocaleString()}</b><small>Views</small></div>
+        <div><b>${item.likes || 0}</b><small>Likes</small></div>
+        <div><b>${rate}</b><small>Like rate</small></div>
+      </div>
+
+      <div class="ci-gt">${isFree ? 'Estimated Earning Potential' : 'Earnings (' + Math.round(shareRate * 100) + '% Share)'}</div>
+      <div class="ci-group" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:24px; font-weight:800; color:var(--sk-headline-text-color);">₹${estEarn.toLocaleString('en-IN')}</div>
+            <div style="font-size:12.5px; color:var(--sk-glyph-gray-secondary); margin-top:2px;">
+              ${isFree
+                ? `If priced at ₹${sampleP}, ${views.toLocaleString()} views ≈ ₹${estEarn.toLocaleString('en-IN')} (${Math.round(shareRate * 100)}% share)`
+                : `₹${perSale}/sale · Based on ${views.toLocaleString()} views at ₹${priceNum}`}
+            </div>
+          </div>
+          ${isFree ? `<button type="button" class="ci-sb" style="min-height:34px; padding:0 12px; font-size:12.5px;" data-ci-action="apply_sample" data-sample-price="${sampleP}">Set ₹${sampleP}</button>` : ''}
+        </div>
+      </div>
+
+      <div class="ci-gt">Price (₹0 = Free)</div>
+      <div class="ci-group">
+        <label class="ci-fr"><span>Price (₹)</span><input type="number" min="0" max="5000" step="1" data-ci-field="price" value="${d.price}"></label>
+      </div>
+
+      <div class="ci-gt">Classmate Coupon ${item.coupon_code ? '· Active: ' + item.coupon_code : ''}</div>
+      <div class="ci-group">
+        <label class="ci-fr"><span>Coupon Code</span><input type="text" maxlength="12" placeholder="e.g. EXAM50" style="text-transform:uppercase;" data-ci-field="coupon_code" value="${d.coupon_code}"><button type="button" class="ci-link" style="font-size:12.5px; padding:0 0 0 8px;" data-ci-action="gen_coupon">Auto</button></label>
+        <label class="ci-fr"><span>Discount</span>
+          <select data-ci-field="coupon_discount" style="direction:rtl; color:#007aff;">
+            <option value="10" ${Number(d.coupon_discount) === 10 ? 'selected' : ''}>10% Off</option>
+            <option value="25" ${Number(d.coupon_discount) === 25 ? 'selected' : ''}>25% Off</option>
+            <option value="50" ${Number(d.coupon_discount) === 50 ? 'selected' : ''}>50% Off</option>
+            <option value="90" ${Number(d.coupon_discount) === 90 ? 'selected' : ''}>90% Off</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="ci-gt">Details</div>
+      <div class="ci-group">
+        <label class="ci-fr"><span>Title</span><input type="text" data-ci-field="title" value="${d.title.replace(/"/g, '&quot;')}"></label>
+        <div class="ci-fr"><span>Status</span><span style="margin-left:auto; font-size:13px; font-weight:600; color:${item.status === 'approved' ? '#059669' : '#d97706'};">${item.status === 'approved' ? 'Published' : 'In Review'}</span></div>
+      </div>
+
+      <div class="ci-gt">Boost Reach &amp; Sales</div>
+      <div class="ci-group">
+        <button type="button" class="ci-btnrow" data-ci-action="share_wa"><span>Share in WhatsApp Group</span><span>›</span></button>
+        <button type="button" class="ci-btnrow" data-ci-action="share_ig"><span>Copy Instagram Story (@_abhihub_)</span><span>›</span></button>
+      </div>
+
+      <div class="ci-gt">File</div>
+      <div class="ci-group">
+        <a class="ci-btnrow" href="/resources/${item.id}" target="_blank" rel="noopener"><span>Open File</span><span>›</span></a>
+        <button type="button" class="ci-btnrow" data-ci-action="copy"><span>Copy Link</span><span>›</span></button>
+      </div>
+
+      <div class="ci-group" style="margin-top:18px;">
+        <button type="button" class="ci-btnrow danger" data-ci-action="unlist">Unlist Upload</button>
+      </div>
+    </div>
+    <div class="ci-savebar">
+      <div class="ci-savebar-inner">
+        <button type="button" class="ci-sb" data-ci-action="revert" ${isDirty ? '' : 'disabled'}>Revert</button>
+        <button type="button" class="ci-sb main" data-ci-action="save" ${isDirty && d.title.trim() ? '' : 'disabled'}>Save Changes</button>
+      </div>
+    </div>
+  `;
+}
+
+async function saveCiDetail() {
+  const d = window._ciDraft;
+  if (!d || !d.title.trim()) return;
+  const price = Math.max(0, parseFloat(d.price || '0') || 0);
+  const coupon_code = (d.coupon_code || '').trim().toUpperCase();
+  const coupon_discount = parseInt(d.coupon_discount || '50', 10) || 50;
+  try {
+    const res = await fetch(`/api/documents/${d.id}/edit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: d.title.trim(), price, coupon_code, coupon_discount })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('Changes saved', 'success');
+      window._ciDraft = null;
+      loadUploadHistory();
+    } else {
+      showToast(data.message || 'Failed updating file', 'error');
+    }
+  } catch (e) {
+    showToast('Network error updating file', 'error');
+  }
+}
+
+window.unlistUploadedDoc = async function (docId) {
+  if (!confirm('Unlist this file from public search and library?')) return;
+  try {
+    const res = await fetch(`/api/documents/${docId}/edit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'hidden' })
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.body.classList.remove('ci-pushed');
+      window._ciSelectedId = null;
+      window._ciDraft = null;
+      showToast('Upload unlisted', 'success');
+      loadUploadHistory();
+    } else {
+      showToast(data.message || 'Failed unlisting file', 'error');
+    }
+  } catch (e) {
+    showToast('Network error unlisting file', 'error');
+  }
+};
+
 window.loadUploadHistory = async function () {
   const loading = document.getElementById('historyLoading');
   const empty = document.getElementById('historyEmpty');
@@ -2669,6 +3181,10 @@ window.loadUploadHistory = async function () {
     if (loading) loading.style.display = 'none';
 
     if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+      const hSearchEl = document.getElementById('historySearchInput');
+      if (hSearchEl && hSearchEl.hasAttribute('readonly')) hSearchEl.value = '';
+      window._allUploadsData = data.data;
+      window._histPage = 1;
       if (countEl) countEl.textContent = data.data.length;
       if (tabBadge) tabBadge.textContent = data.data.length;
 
@@ -2676,42 +3192,134 @@ window.loadUploadHistory = async function () {
       const totalLikes = data.data.reduce((acc, it) => acc + (it.likes || 0), 0);
       const statViews = document.getElementById('statTotalViews');
       const statLikes = document.getElementById('statTotalLikes');
-      const dash = document.getElementById('historyAnalyticsDashboard');
 
       if (statViews) statViews.textContent = totalViews.toLocaleString();
       if (statLikes) statLikes.textContent = totalLikes.toLocaleString();
-      if (dash) dash.style.display = 'grid';
 
-      if (list) {
-        list.innerHTML = data.data.map(item => `
-          <div class="history-item-row">
-            <div class="hist-main-col">
-              <div class="hist-title-row">
-                <a href="/resources/${item.id}" target="_blank" class="hist-title-link">${item.title}</a>
-                <span class="hist-badge ${item.status === 'approved' ? 'status-approved' : 'status-in-review'}">${item.status === 'approved' ? 'Published' : 'Review'}</span>
-              </div>
-              <div class="hist-meta-row">
-                <span>${item.subject || 'Subject'}</span>
-                <span>• ${item.views || 0} reads</span>
-                <span>• ${item.likes || 0} likes</span>
-              </div>
-            </div>
-            <a href="/resources/${item.id}" target="_blank" class="hist-action-btn">View ↗</a>
-          </div>
-        `).join('');
-        list.style.display = 'flex';
-        list.style.flexDirection = 'column';
-      }
+      renderHistoryList();
     } else {
+      window._allUploadsData = [];
       if (countEl) countEl.textContent = '0';
       if (tabBadge) tabBadge.textContent = '0';
       if (empty) empty.style.display = 'block';
+      renderCiDetail();
     }
   } catch (err) {
     if (loading) loading.style.display = 'none';
     if (empty) empty.style.display = 'block';
   }
 };
+
+function initCreatorInsightsBindings() {
+  if (window._ciBound) return;
+  window._ciBound = true;
+
+  const syncCiDirtyBtns = () => {
+    const item = (window._allUploadsData || []).find(i => i.id === window._ciDraft?.id);
+    if (!item || !window._ciDraft) return;
+    const isDirty = window._ciDraft.title.trim() !== (item.title || '').trim()
+      || Number(window._ciDraft.price || 0) !== Number(item.price || 0)
+      || (window._ciDraft.coupon_code || '').trim().toUpperCase() !== (item.coupon_code || '').trim().toUpperCase()
+      || Number(window._ciDraft.coupon_discount || 50) !== Number(item.coupon_discount || 50);
+    const rv = document.querySelector('[data-ci-action="revert"]');
+    const sv = document.querySelector('[data-ci-action="save"]');
+    if (rv) rv.disabled = !isDirty;
+    if (sv) sv.disabled = !isDirty || !window._ciDraft.title.trim();
+  };
+
+  document.addEventListener('input', (e) => {
+    const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
+    if (!fld || !window._ciDraft) return;
+    window._ciDraft[fld] = fld === 'coupon_code' ? e.target.value.toUpperCase() : e.target.value;
+    syncCiDirtyBtns();
+  });
+
+  document.addEventListener('change', (e) => {
+    const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
+    if (!fld || !window._ciDraft) return;
+    window._ciDraft[fld] = e.target.value;
+    syncCiDirtyBtns();
+  });
+
+  document.addEventListener('click', (e) => {
+    const itemBtn = e.target.closest('.ci-item');
+    if (itemBtn) {
+      window._ciSelectedId = itemBtn.getAttribute('data-ci-id');
+      window._ciDraft = null;
+      renderHistoryList();
+      if (!window.matchMedia('(min-width: 900px)').matches) document.body.classList.add('ci-pushed');
+      return;
+    }
+    const actBtn = e.target.closest('[data-ci-action]');
+    if (actBtn) {
+      const act = actBtn.getAttribute('data-ci-action');
+      const d = window._ciDraft;
+      if (act === 'back') document.body.classList.remove('ci-pushed');
+      else if (act === 'save') saveCiDetail();
+      else if (act === 'revert') { window._ciDraft = null; renderCiDetail(); showToast('Changes reverted', 'info'); }
+      else if (act === 'unlist' && window._ciSelectedId) unlistUploadedDoc(window._ciSelectedId);
+      else if (act === 'apply_sample' && d) {
+        d.price = actBtn.getAttribute('data-sample-price') || '29';
+        renderCiDetail();
+      }
+      else if (act === 'gen_coupon' && d) {
+        d.coupon_code = 'BATCH' + Math.floor(100 + Math.random() * 900);
+        renderCiDetail();
+      }
+      else if (act === 'share_wa' && d) {
+        const url = location.origin + '/resources/' + d.id;
+        const cTxt = d.coupon_code ? ` Use code ${d.coupon_code} for ${d.coupon_discount}% off!` : '';
+        window.open('https://wa.me/?text=' + encodeURIComponent(`Check out "${d.title}" on AbhiHub:${cTxt} ${url}`), '_blank', 'noopener');
+      }
+      else if (act === 'share_ig' && d) {
+        const url = location.origin + '/resources/' + d.id;
+        const cTxt = d.coupon_code ? ` (Code: ${d.coupon_code} for ${d.coupon_discount}% off)` : '';
+        navigator.clipboard?.writeText(`Grab "${d.title}" on AbhiHub${cTxt} — @_abhihub_ ${url}`);
+        showToast('Instagram Story caption copied! Tag @_abhihub_', 'success');
+      }
+      else if (act === 'copy' && window._ciSelectedId) {
+        const url = location.origin + '/resources/' + window._ciSelectedId;
+        navigator.clipboard?.writeText(url);
+        showToast('Link copied', 'success');
+      }
+      return;
+    }
+  });
+
+  const refBtn = document.getElementById('refreshHistoryBtn');
+  if (refBtn) refBtn.addEventListener('click', loadUploadHistory);
+  const prevBtn = document.getElementById('histPrevBtn');
+  const nextBtn = document.getElementById('histNextBtn');
+  if (prevBtn) prevBtn.addEventListener('click', () => changeHistoryPage(-1));
+  if (nextBtn) nextBtn.addEventListener('click', () => changeHistoryPage(1));
+
+  document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(p => p.setAttribute('aria-pressed', 'false'));
+      pill.setAttribute('aria-pressed', 'true');
+      window._histFilter = pill.getAttribute('data-filter') || 'all';
+      window._histPage = 1;
+      renderHistoryList();
+    });
+  });
+  const hSearch = document.getElementById('historySearchInput');
+  if (hSearch) {
+    hSearch.addEventListener('input', () => {
+      window._histPage = 1;
+      renderHistoryList();
+    });
+  }
+  if (window.location.hash === '#my-uploads') {
+    const tabBtn = document.getElementById('tabHistoryBtn');
+    if (tabBtn) tabBtn.click();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initCreatorInsightsBindings);
+} else {
+  initCreatorInsightsBindings();
+}
   // ── On-Device Image Editor & Side-by-Side Combiner Suite ──
   window._editorTargetSide = 'front';
   window._editorRotation = 0;

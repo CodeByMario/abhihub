@@ -289,6 +289,9 @@
         <a href="/admin/api/timetables/template" class="btn-action secondary">
             <i class="fas fa-download"></i> CSV Template
         </a>
+        <button type="button" class="btn-action secondary" onclick="openAddDeptModal()">
+            <i class="fas fa-building"></i> Add Department
+        </button>
         <button type="button" class="btn-action primary" onclick="openAddExamModal()">
             <i class="fas fa-plus"></i> Add Exam Schedule
         </button>
@@ -351,12 +354,28 @@
                     <option value="{{ d.id }}">{{ d.abbreviation or d.name }} — {{ d.name }}</option>
                     {% endfor %}
                 </select>
+                <select id="filterProgramme" class="filter-input" onchange="loadTimetables()">
+                    <option value="">All Programmes</option>
+                    <option value="B.Tech">B.Tech</option>
+                    <option value="M.Tech">M.Tech</option>
+                    <option value="B.Sc">B.Sc</option>
+                    <option value="M.Sc">M.Sc</option>
+                    <option value="MBA">MBA</option>
+                    <option value="MCA">MCA</option>
+                    <option value="BCA">BCA</option>
+                    <option value="BBA">BBA</option>
+                    <option value="Ph.D">Ph.D</option>
+                </select>
                 <select id="filterSemester" class="filter-input" onchange="loadTimetables()">
                     <option value="">All Semesters</option>
                     <option value="First">First / I (Year 1)</option>
+                    <option value="II">Sem II (Year 1)</option>
                     <option value="III">Sem III (Year 2)</option>
+                    <option value="IV">Sem IV (Year 2)</option>
                     <option value="V">Sem V (Year 3)</option>
+                    <option value="VI">Sem VI (Year 3)</option>
                     <option value="VII">Sem VII (Year 4)</option>
+                    <option value="VIII">Sem VIII (Year 4)</option>
                 </select>
                 <select id="filterExamType" class="filter-input" onchange="loadTimetables()">
                     <option value="">All Types (Theory + Practical)</option>
@@ -540,7 +559,10 @@
                 <input type="hidden" id="editScheduleId">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
                     <div>
-                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Branch / Department *</label>
+                        <label style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">
+                            <span>Branch / Department *</span>
+                            <button type="button" onclick="openAddDeptModal()" style="background:transparent; border:none; color:var(--accent-indigo); cursor:pointer; font-size:0.72rem; font-weight:700; padding:0;">+ New Dept</button>
+                        </label>
                         <select id="modalDeptSelect" required class="filter-input" style="width:100%;">
                             <option value="">Select Department</option>
                             {% for d in departments %}
@@ -549,8 +571,41 @@
                         </select>
                     </div>
                     <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Programme / Degree *</label>
+                        <select id="modalProgramme" class="filter-input" style="width:100%;" onchange="toggleOtherProgramme()">
+                            <option value="B.Tech">B.Tech</option>
+                            <option value="M.Tech">M.Tech</option>
+                            <option value="B.Sc">B.Sc</option>
+                            <option value="M.Sc">M.Sc</option>
+                            <option value="MBA">MBA</option>
+                            <option value="MCA">MCA</option>
+                            <option value="BCA">BCA</option>
+                            <option value="BBA">BBA</option>
+                            <option value="Ph.D">Ph.D</option>
+                            <option value="__OTHER__">Other...</option>
+                        </select>
+                        <input type="text" id="modalProgrammeOther" placeholder="Enter programme (e.g. Diploma)" class="filter-input" style="width:100%; margin-top:0.35rem; display:none;">
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                    <div>
                         <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Semester *</label>
-                        <input type="text" id="modalSemester" required placeholder="e.g. First, III, V, VII" class="filter-input" style="width:100%;">
+                        <select id="modalSemester" required class="filter-input" style="width:100%;">
+                            <option value="I">Sem I (1st)</option>
+                            <option value="II">Sem II (2nd)</option>
+                            <option value="III">Sem III (3rd)</option>
+                            <option value="IV">Sem IV (4th)</option>
+                            <option value="V">Sem V (5th)</option>
+                            <option value="VI">Sem VI (6th)</option>
+                            <option value="VII">Sem VII (7th)</option>
+                            <option value="VIII">Sem VIII (8th)</option>
+                            <option value="First">First Year (Common)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Section / Group</label>
+                        <input type="text" id="modalSection" placeholder="e.g. A, B, GROUP 01-12" class="filter-input" style="width:100%;">
                     </div>
                 </div>
 
@@ -592,20 +647,45 @@
                     </div>
                 </div>
 
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:1rem;">
-                    <div>
-                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Section / Group</label>
-                        <input type="text" id="modalSection" placeholder="e.g. A, B, GROUP 01-12" class="filter-input" style="width:100%;">
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Academic Term</label>
-                        <input type="text" id="modalTerm" value="Winter 2026" class="filter-input" style="width:100%;">
-                    </div>
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Academic Term</label>
+                    <input type="text" id="modalTerm" value="Winter 2026" class="filter-input" style="width:100%;">
                 </div>
 
                 <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
                     <button type="button" class="btn-action secondary" onclick="closeExamModal()">Cancel</button>
                     <button type="submit" class="btn-action primary">Save Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add New Department -->
+<div class="modal-backdrop" id="deptModal">
+    <div class="confirm-modal" style="max-width:420px;">
+        <div class="confirm-modal-header" style="justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:0.6rem;">
+                <div class="confirm-modal-icon" style="background:rgba(99,102,241,0.15); color:var(--accent-indigo);"><i class="fas fa-building"></i></div>
+                <h3 class="confirm-modal-title">Add New Department</h3>
+            </div>
+            <button type="button" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:1.1rem;" onclick="closeAddDeptModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="confirm-modal-body" style="padding-top:0.5rem;">
+            <form id="deptForm" onsubmit="saveDeptForm(event)">
+                <div style="margin-bottom:0.85rem;">
+                    <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Department Name *</label>
+                    <input type="text" id="newDeptName" required placeholder="e.g. Computer Science & Engineering" class="filter-input" style="width:100%;">
+                </div>
+                <div style="margin-bottom:0.85rem;">
+                    <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Abbreviation</label>
+                    <input type="text" id="newDeptAbbr" placeholder="e.g. CSE" maxlength="20" class="filter-input" style="width:100%;">
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
+                    <button type="button" class="btn-action secondary" onclick="closeAddDeptModal()">Cancel</button>
+                    <button type="submit" class="btn-action primary">Create Department</button>
                 </div>
             </form>
         </div>
@@ -733,10 +813,11 @@ async function onCollegeFilterChanged() {
 async function loadTimetables() {
     const colId = document.getElementById('filterCollege')?.value || '';
     const dept = document.getElementById('filterDepartment')?.value || '';
+    const prog = document.getElementById('filterProgramme')?.value || '';
     const sem = document.getElementById('filterSemester')?.value || '';
     const type = document.getElementById('filterExamType')?.value || '';
 
-    const url = `/admin/api/timetables?college_id=${encodeURIComponent(colId)}&department_id=${encodeURIComponent(dept)}&semester=${encodeURIComponent(sem)}&exam_type=${encodeURIComponent(type)}`;
+    const url = `/admin/api/timetables?college_id=${encodeURIComponent(colId)}&department_id=${encodeURIComponent(dept)}&programme=${encodeURIComponent(prog)}&semester=${encodeURIComponent(sem)}&exam_type=${encodeURIComponent(type)}`;
     try {
         const res = await fetch(url);
         const data = await res.json();
@@ -938,12 +1019,15 @@ function openDayDetailModal(dateStr, exams) {
                             ${reregBadge}
                         </div>
                         <div style="font-size:0.75rem; color:var(--text-secondary); display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.35rem;">
-                            <span><i class="fas fa-graduation-cap"></i> ${dept}</span>
+                            <span><i class="fas fa-graduation-cap"></i> ${ex.programme ? ex.programme + ' · ' : ''}${dept}</span>
                             <span><i class="fas fa-layer-group"></i> Sem ${ex.semester} ${ex.section ? '(' + ex.section + ')' : ''}</span>
                             <span><i class="fas fa-clock"></i> ${timeStr || 'Time TBA'}</span>
                         </div>
                     </div>
-                    <div>
+                    <div style="display:flex; gap:0.5rem; align-items:center;">
+                        <button type="button" style="background:transparent; border:none; color:var(--accent-indigo); cursor:pointer; font-size:0.85rem;" onclick="openEditExamModal('${ex.id}')" title="Edit Schedule">
+                            <i class="fas fa-pen"></i>
+                        </button>
                         <button type="button" style="background:transparent; border:none; color:var(--accent-rose); cursor:pointer; font-size:0.85rem;" onclick="deleteExam('${ex.id}')" title="Delete Schedule">
                             <i class="fas fa-trash"></i>
                         </button>
@@ -986,7 +1070,7 @@ function renderTable(list) {
                     <div style="font-weight:700; color:var(--text-primary);">${subName}</div>
                     <div style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">${subCode}</div>
                 </td>
-                <td style="padding:0.75rem; color:var(--text-secondary);">${dept}</td>
+                <td style="padding:0.75rem; color:var(--text-secondary);">${item.programme ? `<span style="font-size:0.7rem; font-weight:700; color:var(--accent-indigo); margin-right:0.35rem;">${item.programme}</span>` : ''}${dept}</td>
                 <td style="padding:0.75rem; color:var(--text-secondary);">${item.semester} ${item.section ? `(${item.section})` : ''}</td>
                 <td style="padding:0.75rem;">
                     <div style="color:var(--text-primary); font-weight:600;">${item.exam_date}</div>
@@ -994,7 +1078,10 @@ function renderTable(list) {
                 </td>
                 <td style="padding:0.75rem;">${typeBadge}</td>
                 <td style="padding:0.75rem;">${flags}</td>
-                <td style="padding:0.75rem; text-align:right;">
+                <td style="padding:0.75rem; text-align:right; white-space:nowrap;">
+                    <button style="background:transparent; border:none; color:var(--accent-indigo); cursor:pointer; font-size:0.85rem; margin-right:0.5rem;" onclick="openEditExamModal('${item.id}')" title="Edit Schedule">
+                        <i class="fas fa-pen"></i>
+                    </button>
                     <button style="background:transparent; border:none; color:var(--accent-rose); cursor:pointer; font-size:0.85rem;" onclick="deleteExam('${item.id}')" title="Delete Schedule">
                         <i class="fas fa-trash"></i>
                     </button>
@@ -1008,6 +1095,7 @@ function renderTable(list) {
 function openAddExamModal(prefillDate) {
     document.getElementById('editScheduleId').value = '';
     document.getElementById('examForm').reset();
+    document.getElementById('modalProgrammeOther').style.display = 'none';
     document.getElementById('modalTitle').textContent = 'Add Examination Schedule';
     if (prefillDate) {
         document.getElementById('modalExamDate').value = prefillDate;
@@ -1016,6 +1104,93 @@ function openAddExamModal(prefillDate) {
 }
 function closeExamModal() {
     document.getElementById('examModal').classList.remove('show');
+}
+
+function openEditExamModal(id) {
+    const ex = currentSchedules.find(s => s.id === id);
+    if (!ex) return;
+    closeDayDetailModal();
+    document.getElementById('editScheduleId').value = ex.id;
+    document.getElementById('modalTitle').textContent = 'Edit Examination Schedule';
+    document.getElementById('modalDeptSelect').value = ex.department_id || '';
+    const progSel = document.getElementById('modalProgramme');
+    const progOther = document.getElementById('modalProgrammeOther');
+    const progVal = ex.programme || 'B.Tech';
+    if (Array.from(progSel.options).some(o => o.value === progVal && o.value !== '__OTHER__')) {
+        progSel.value = progVal;
+        progOther.style.display = 'none';
+        progOther.required = false;
+    } else {
+        progSel.value = '__OTHER__';
+        progOther.value = progVal;
+        progOther.style.display = 'block';
+        progOther.required = true;
+    }
+    const semSel = document.getElementById('modalSemester');
+    const semVal = ex.semester || 'I';
+    if (!Array.from(semSel.options).some(o => o.value === semVal)) {
+        semSel.add(new Option(semVal, semVal));
+    }
+    semSel.value = semVal;
+    document.getElementById('modalSection').value = ex.section || '';
+    document.getElementById('modalCourseCode').value = ex.subjects?.subject_code || '';
+    document.getElementById('modalCourseName').value = ex.subjects?.name || '';
+    document.getElementById('modalExamDate').value = (ex.exam_date || '').slice(0, 10);
+    document.getElementById('modalExamType').value = ex.exam_type || 'THEORY';
+    document.getElementById('modalStartTime').value = (ex.start_time || '').slice(0, 5);
+    document.getElementById('modalEndTime').value = (ex.end_time || '').slice(0, 5);
+    document.getElementById('modalTerm').value = ex.academic_term || 'Winter 2026';
+    document.getElementById('examModal').classList.add('show');
+}
+
+function toggleOtherProgramme() {
+    const sel = document.getElementById('modalProgramme');
+    const other = document.getElementById('modalProgrammeOther');
+    if (!sel || !other) return;
+    other.style.display = sel.value === '__OTHER__' ? 'block' : 'none';
+    other.required = sel.value === '__OTHER__';
+}
+
+function openAddDeptModal() {
+    document.getElementById('deptForm').reset();
+    document.getElementById('deptModal').classList.add('show');
+}
+function closeAddDeptModal() {
+    document.getElementById('deptModal').classList.remove('show');
+}
+
+async function saveDeptForm(e) {
+    e.preventDefault();
+    const name = document.getElementById('newDeptName').value.trim();
+    const abbreviation = document.getElementById('newDeptAbbr').value.trim();
+    const college_id = document.getElementById('filterCollege')?.value || '';
+    try {
+        const res = await fetch('/api/departments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, abbreviation, college_id })
+        });
+        const data = await res.json();
+        if (data.success && data.department) {
+            const d = data.department;
+            const filterSel = document.getElementById('filterDepartment');
+            const modalSel = document.getElementById('modalDeptSelect');
+            if (filterSel && !Array.from(filterSel.options).some(o => o.value === d.id)) {
+                filterSel.add(new Option(`${d.abbreviation || d.name} — ${d.name}`, d.id));
+            }
+            if (modalSel) {
+                if (!Array.from(modalSel.options).some(o => o.value === d.id)) {
+                    modalSel.add(new Option(`${d.name} (${d.abbreviation || 'DEPT'})`, d.id));
+                }
+                modalSel.value = d.id;
+            }
+            closeAddDeptModal();
+        } else {
+            alert(data.message || 'Failed creating department');
+        }
+    } catch (err) {
+        alert('Network or server error creating department');
+    }
 }
 
 function openMergeAliasModal() {
@@ -1027,18 +1202,30 @@ function closeAliasModal() {
 
 async function saveExamForm(e) {
     e.preventDefault();
+    const startTime = document.getElementById('modalStartTime').value || null;
+    const endTime = document.getElementById('modalEndTime').value || null;
+    if (startTime && endTime && endTime <= startTime) {
+        alert('End time must be after start time (use 24h / PM format, e.g. 12:30 instead of 00:30).');
+        return;
+    }
+    const progSel = document.getElementById('modalProgramme').value;
+    const programme = progSel === '__OTHER__'
+        ? (document.getElementById('modalProgrammeOther').value.trim() || 'Other')
+        : progSel;
+
     const id = document.getElementById('editScheduleId').value;
     const colId = document.getElementById('filterCollege')?.value || '87928d20-edb3-4185-94e3-b0678470e850';
     const payload = {
         college_id: colId,
         department_id: document.getElementById('modalDeptSelect').value,
+        programme: programme,
         semester: document.getElementById('modalSemester').value,
         course_code: document.getElementById('modalCourseCode').value,
         course_name: document.getElementById('modalCourseName').value,
         exam_date: document.getElementById('modalExamDate').value,
         exam_type: document.getElementById('modalExamType').value,
-        start_time: document.getElementById('modalStartTime').value || null,
-        end_time: document.getElementById('modalEndTime').value || null,
+        start_time: startTime,
+        end_time: endTime,
         section: document.getElementById('modalSection').value || null,
         academic_term: document.getElementById('modalTerm').value || 'Winter 2026'
     };

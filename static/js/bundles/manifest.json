@@ -1,0 +1,13 @@
+{
+  "core": {
+    "path": "/static/js/bundles/core.4a8328f56175.min.js",
+    "stablePath": "/static/js/bundles/core.min.js",
+    "hash": "4a8328f56175"
+  },
+  "premium-search": {
+    "path": "/static/js/bundles/premium-search.2963fbd7892d.min.js",
+    "stablePath": "/static/js/bundles/premium-search.min.js",
+    "hash": "2963fbd7892d"
+  },
+  "premiumSearch": "/static/js/bundles/premium-search.2963fbd7892d.min.js"
+}

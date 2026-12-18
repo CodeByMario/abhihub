@@ -32,7 +32,7 @@ def _render_premium_offer(slug=None):
             'already_claimed': ('info', 'This account has already claimed this offer.'),
             'sold_out': ('info', 'All 20 free Premium passes have been claimed. Thank you for being part of AbhiHub.'),
             'referrals_required': ('info', 'Invite two friends. Each must verify their email and complete their profile before you can claim.'),
-            'ineligible': ('error', 'This offer is only available to accounts created by December 12, 2026 (IST).'),
+            'ineligible': ('error', 'This account is not eligible for this offer.'),
             'offer_unavailable': ('info', 'This offer is not accepting claims right now.'),
             'already_lifetime_premium': ('info', 'Your account already has lifetime Premium access.'),
             'account_not_found': ('error', 'We could not verify this account. Please sign in again and retry.'),
@@ -319,11 +319,6 @@ def features():
 def logo():
     from flask import send_file
     return send_file('static/images/logo.png', mimetype='image/png')
-
-
-@site_bp.route('/offline')
-def offline_page():
-    return render_template('offline.html')
 
 
 @site_bp.route('/game')

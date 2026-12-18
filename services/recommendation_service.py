@@ -146,6 +146,7 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
         }
 
     department_id = user_profile.get('department_id') if user_profile else None
+    college_id = user_profile.get('college_id') if user_profile else None
     user_sec = str(user_profile.get('section', '')).strip().upper() if (user_profile and user_profile.get('section')) else None
 
     # Resolve matching department IDs (e.g. AI matches Artificial Intelligence, CSE (AI), etc.)
@@ -185,6 +186,8 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
          .lte('exam_date', future_limit_str)\
          .order('exam_date', desc=False)
 
+        if college_id:
+            q = q.eq('college_id', college_id)
         if target_dept_ids:
             q = q.in_('department_id', target_dept_ids)
 
@@ -201,13 +204,18 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
 
     current_time_str = now_kolkata.strftime('%H:%M:%S')
 
+    sem_norm_map = {'1': 'I', 'FIRST': 'I', '2': 'II', 'SECOND': 'II', '3': 'III', 'THIRD': 'III', '4': 'IV', 'FOURTH': 'IV', '5': 'V', 'FIFTH': 'V', '6': 'VI', 'SIXTH': 'VI', '7': 'VII', 'SEVENTH': 'VII', '8': 'VIII', 'EIGHTH': 'VIII'}
+    user_sem_norm = sem_norm_map.get(user_sem, user_sem)
+
     for s in raw_schedules:
         sem_str = str(s.get('semester') or '').strip().upper()
+        sem_str_norm = sem_norm_map.get(sem_str, sem_str)
         offered_str = str(s.get('offered_in_semester') or '').strip().upper()
+        offered_norm = sem_norm_map.get(offered_str, offered_str)
         sec_str = str(s.get('section') or '').strip().upper() if s.get('section') else None
 
         # Matches semester directly OR offered as re-registration in user's semester
-        sem_match = (sem_str == user_sem or offered_str == user_sem or sem_str in user_sem or user_sem in sem_str)
+        sem_match = (sem_str_norm == user_sem_norm or offered_norm == user_sem_norm or sem_str in user_sem or user_sem in sem_str)
         if not sem_match:
             continue
 

@@ -428,36 +428,36 @@ def sitemap_audit():
     return {'unclassified_get_routes': sorted(missing)}
 
 
-@seo_bp.route('/sw.js')
-def service_worker_root():
-    """Serve service worker from root with proper headers"""
-    from flask import make_response, send_file
-    response = make_response(send_file('static/sw.js', mimetype='application/javascript'))
-    # Let browsers retain the worker script validator and send conditional
-    # requests. Unchanged deployments return 304 instead of retransferring it.
-    response.headers['Cache-Control'] = 'no-cache, must-revalidate'
-    response.headers['Service-Worker-Allowed'] = '/'
-    return response
-
-
 @seo_bp.route('/app-assets-manifest.json')
 def app_assets_manifest():
     """List local app CSS/JS for one-time per-release offline precaching."""
     static_root = current_app.static_folder
     assets = []
+    max_bytes = 500_000
     for root, dirs, files in os.walk(static_root):
-        dirs[:] = [name for name in dirs if not name.startswith('pdfjs-')]
+        dirs[:] = [name for name in dirs if not name.startswith('pdfjs-') and name not in ('settings_preview', 'node_modules', 'uploads', 'screenshots')]
         for filename in files:
-            if not filename.lower().endswith(('.css', '.js', '.mjs')):
+            if not filename.lower().endswith(('.css', '.js', '.mjs')) or filename.lower().endswith('.map'):
+                continue
+            if filename in ('sw.js', 'service-worker.js') or filename.startswith('admin'):
                 continue
             full_path = os.path.join(root, filename)
+            if os.path.getsize(full_path) > max_bytes:
+                continue
             relative_path = os.path.relpath(full_path, static_root).replace(os.sep, '/')
-            if relative_path == 'sw.js':
+            if 'settings_preview' in relative_path:
+                continue
+            if relative_path.startswith('js/bundles/') and not re.search(r'\.[0-9a-f]{12}\.min\.js$', relative_path, re.IGNORECASE):
                 continue
             assets.append('/static/' + relative_path)
 
-    response = make_response(jsonify({'assets': sorted(set(assets))}))
-    response.headers['Cache-Control'] = 'no-store'
+    payload = jsonify({'assets': sorted(set(assets))})
+    response = make_response(payload)
+    manifest_hash = __import__('hashlib').sha256(payload.get_data()).hexdigest()
+    response.set_etag(manifest_hash)
+    response.last_modified = max((os.path.getmtime(os.path.join(static_root, *asset[len('/static/'):].split('/'))) for asset in assets), default=os.path.getmtime(static_root))
+    response.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    response.make_conditional(request)
     return response
 
 

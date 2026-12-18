@@ -228,6 +228,38 @@
     font-size: 12px;
   }
   .sd-grid-select.has-value { border-color: var(--sk-body-link-color); }
+  .sd-ac-wrap { position: relative; }
+  .sd-ac-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    max-height: 190px;
+    overflow-y: auto;
+    background: var(--sk-fill);
+    border: 1px solid var(--sk-fill-gray-tertiary);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+  }
+  .sd-ac-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--sk-body-text-color);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sd-ac-item:hover, .sd-ac-item.active {
+    background: var(--sk-fill-tertiary);
+    color: var(--sk-body-link-color);
+  }
 
   .sd-results-body { flex: 1; overflow-y: auto; padding: 12px 16px; }
   .sd-skeleton-card {
@@ -358,13 +390,17 @@
   </div>
 
   <div id="sdFilterAccordion" class="sd-filters-grid" style="display: none;">
-    <div>
-      <label class="sd-filter-label" for="sdCollege">College</label>
-      <select id="sdCollege" class="sd-grid-select"><option value="">All Colleges</option></select>
+    <div class="sd-ac-wrap">
+      <label class="sd-filter-label" for="sdCollegeInput">College</label>
+      <input id="sdCollegeInput" type="text" class="sd-grid-select" placeholder="All Colleges" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sdCollegeList">
+      <input type="hidden" id="sdCollege" value="">
+      <div id="sdCollegeList" class="sd-ac-list" role="listbox" style="display: none;"></div>
     </div>
-    <div>
-      <label class="sd-filter-label" for="sdBranch">Branch</label>
-      <select id="sdBranch" class="sd-grid-select"><option value="">All Branches</option></select>
+    <div class="sd-ac-wrap">
+      <label class="sd-filter-label" for="sdBranchInput">Branch</label>
+      <input id="sdBranchInput" type="text" class="sd-grid-select" placeholder="All Branches" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sdBranchList">
+      <input type="hidden" id="sdBranch" value="">
+      <div id="sdBranchList" class="sd-ac-list" role="listbox" style="display: none;"></div>
     </div>
     <div>
       <label class="sd-filter-label" for="sdSemester">Semester</label>
@@ -414,9 +450,13 @@
       <button type="button" id="sdLoadMoreBtn" class="button button-secondary button-reduced">Load More</button>
     </div>
 
-    <div id="sdNoResults" style="display: none; padding: 32px 8px; text-align: center;">
-      <p class="typography-body-reduced" style="margin: 0 0 4px; font-weight: 600;">No papers found</p>
-      <p class="typography-caption sk-text-secondary" style="margin: 0;">Try different keywords or reset filters.</p>
+    <div id="sdNoResults" style="display: none; padding: 32px 12px; text-align: center;">
+      <p id="sdNoResultsTitle" class="typography-body-reduced" style="margin: 0 0 4px; font-weight: 600;">No files found</p>
+      <p id="sdNoResultsSub" class="typography-caption sk-text-secondary" style="margin: 0 0 14px;">Try different keywords or reset filters.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
+        <button type="button" id="sdSearchOtherCollegesBtn" class="button button-secondary button-reduced" style="display: none;">Search other colleges</button>
+        <a href="/upload" class="button button-reduced" onclick="if(window.navigateTo){event.preventDefault();window.closeSearchDrawer();window.navigateTo('/upload');}">Upload yours to get started</a>
+      </div>
     </div>
 
     {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
@@ -435,7 +475,7 @@
 <script>
 (function () {
   if (window.parent && window.parent !== window) {
-    window.openSearchDrawer = q => window.parent.postMessage({ type: 'SEARCH_OPEN', query: q || '' }, '*');
+    window.openSearchDrawer = (q, opts) => window.parent.postMessage({ type: 'SEARCH_OPEN', query: q || '', opts: opts || null }, '*');
     window.closeSearchDrawer = () => window.parent.postMessage({ type: 'SEARCH_CLOSE' }, '*');
     window.toggleSearchDrawer = q => window.parent.postMessage({ type: 'SEARCH_TOGGLE', query: q || '' }, '*');
     document.addEventListener('DOMContentLoaded', () => {
@@ -451,10 +491,13 @@
   }
 
   let _searchOpen = false, _abortCtrl = null, _debounceTimer = null, _lastToggle = 0;
+  let _userOverrodeCollege = false, _profileFetchDone = false, _cachedColleges = null, _cachedBranches = null;
+  const USER_PROFILE_CACHE_KEY = 'abhihub_user_profile_v1';
+  const USER_PROFILE_TTL_MS = 24 * 60 * 60 * 1000;
   const PAGE_SIZE = 12;
   const _clientCache = new Map();
   const _clientCacheAt = new Map();
-  const SEARCH_CACHE_FRESH_MS = 10 * 1000;
+  const SEARCH_CACHE_FRESH_MS = 5 * 60 * 1000;
   let _activeSearchKey = null;
   let _results = [], _rendered = 0;
 
@@ -513,13 +556,74 @@
     return tags;
   }
 
-  window.openSearchDrawer = function (query) {
+  function readCachedUserProfile() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(USER_PROFILE_CACHE_KEY) || 'null');
+      if (raw && raw.timestamp && (Date.now() - raw.timestamp) < USER_PROFILE_TTL_MS && raw.data) {
+        return raw.data;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function applyUserProfileCollege(profile) {
+    if (!profile || _userOverrodeCollege) return false;
+    const u = profile.user || {};
+    const colId = profile.college_id || u.college_id || '';
+    const colName = profile.college_name || u.college_name || '';
+    const colAbbr = profile.college_abbreviation || u.college_abbreviation || '';
+    const colHidden = document.getElementById('sdCollege');
+    const colInput = document.getElementById('sdCollegeInput');
+    if (!colId || !colHidden || !colInput || colHidden.value) return false;
+    const label = colAbbr ? (colName ? `${colAbbr} - ${colName}` : colAbbr) : (colName || 'My College');
+    colHidden.value = colId;
+    colInput.value = label;
+    colInput.classList.add('has-value');
+    updateFilterBadge();
+    return true;
+  }
+
+  async function ensureUserProfileLoaded(rerunOnApply) {
+    const cached = readCachedUserProfile();
+    if (cached) {
+      applyUserProfileCollege(cached);
+      return;
+    }
+    if (_profileFetchDone) return;
+    _profileFetchDone = true;
+    try {
+      const resp = await fetch('/api/profile', { credentials: 'same-origin' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && (data.success || data.college_id)) {
+        try {
+          localStorage.setItem(USER_PROFILE_CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() }));
+        } catch (_) {}
+        if (applyUserProfileCollege(data) && rerunOnApply && _searchOpen) {
+          runLiveSearch();
+        }
+      }
+    } catch (_) {}
+  }
+
+  window.openSearchDrawer = function (query, opts) {
     if (typeof window.closeTarikaDrawer === 'function') window.closeTarikaDrawer();
     const drw = document.getElementById('abhiSearchDrawer');
     if (!drw) return;
     _searchOpen = true;
     const shellNotif = document.getElementById('shellNotifPanel');
     if (shellNotif) shellNotif.style.display = 'none';
+
+    if (opts && opts.allColleges) {
+      _userOverrodeCollege = true;
+      const colHidden = document.getElementById('sdCollege');
+      const colInput = document.getElementById('sdCollegeInput');
+      if (colHidden) colHidden.value = '';
+      if (colInput) { colInput.value = ''; colInput.classList.remove('has-value'); }
+      updateFilterBadge();
+    } else {
+      ensureUserProfileLoaded(true);
+    }
 
     drw.classList.add('open');
     drw.setAttribute('aria-hidden', 'false');
@@ -611,7 +715,7 @@
     if (noResults) noResults.style.display = 'none';
     setTopStatus('');
     const params = new URLSearchParams();
-    const map = { q: () => q, college_id: () => document.getElementById('sdCollege')?.value, branch: () => document.getElementById('sdBranch')?.value, sem: () => document.getElementById('sdSemester')?.value, type: () => document.getElementById('sdType')?.value, year: () => document.getElementById('sdYear')?.value, sort: () => document.getElementById('sdSort')?.value };
+    const map = { q: () => q, college_id: () => document.getElementById('sdCollege')?.value || (_userOverrodeCollege ? 'ALL' : ''), branch: () => document.getElementById('sdBranch')?.value, sem: () => document.getElementById('sdSemester')?.value, type: () => document.getElementById('sdType')?.value, year: () => document.getElementById('sdYear')?.value, sort: () => document.getElementById('sdSort')?.value };
     Object.entries(map).forEach(([k, fn]) => { const v = fn(); if (v) params.set(k, v); });
 
     const hasFilters = Boolean(params.get('college_id') || params.get('branch') || params.get('sem') || params.get('type') || params.get('year'));
@@ -640,7 +744,18 @@
       container.innerHTML = '';
       const loadMoreWrap = document.getElementById('sdLoadMoreWrap');
       if (!results.length) {
-        if (noResults) noResults.style.display = 'block';
+        if (noResults) {
+          const hasCol = Boolean(document.getElementById('sdCollege')?.value);
+          const tEl = document.getElementById('sdNoResultsTitle');
+          const sEl = document.getElementById('sdNoResultsSub');
+          const otherBtn = document.getElementById('sdSearchOtherCollegesBtn');
+          if (tEl) tEl.textContent = hasCol ? 'No files found for this college' : 'No files found';
+          if (sEl) sEl.textContent = hasCol
+            ? 'Search other colleges or upload your own notes/PYQs to get started.'
+            : 'Try different keywords, reset filters, or upload yours to get started.';
+          if (otherBtn) otherBtn.style.display = hasCol ? 'inline-flex' : 'none';
+          noResults.style.display = 'block';
+        }
         if (loadMoreWrap) loadMoreWrap.style.display = 'none';
         return;
       }
@@ -818,7 +933,8 @@
     }
   }
 
-  async function populateFilterDropdowns() {
+  async function loadFilterOptions() {
+    if (_cachedColleges && _cachedBranches) return;
     try {
       const cacheKey = 'abhihub_sd_filters_v1';
       let cached = null;
@@ -827,40 +943,98 @@
         if (raw && (Date.now() - raw.ts) < 3600000) cached = raw;
       } catch (_) {}
 
-      const colEl = document.getElementById('sdCollege');
       let colleges = cached ? cached.colleges : null;
-      if (colEl && colEl.options.length <= 1) {
-        if (!colleges) {
-          const resp = await fetch('/api/colleges?has_documents=true');
-          const data = await resp.json();
-          colleges = (data.colleges || []).filter(c => (Number(c.doc_count) || Number(c.document_count) || 0) > 0);
-        }
-        colleges.forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c.id || c.name;
-          opt.textContent = c.abbreviation ? `${c.abbreviation} - ${c.name}` : c.name;
-          colEl.appendChild(opt);
-        });
+      if (!colleges) {
+        const resp = await fetch('/api/colleges?has_documents=true');
+        const data = await resp.json();
+        colleges = (data.colleges || []).filter(c => (Number(c.doc_count) || Number(c.document_count) || 0) > 0);
       }
-      const brEl = document.getElementById('sdBranch');
       let branches = cached ? cached.branches : null;
-      if (brEl && brEl.options.length <= 1) {
-        if (!branches) {
-          const resp = await fetch('/api/branches');
-          const data = await resp.json();
-          branches = data.branches || [];
-        }
-        branches.forEach(b => {
-          const opt = document.createElement('option');
-          opt.value = b.id || b.name;
-          opt.textContent = b.abbreviation ? `${b.abbreviation} - ${b.name}` : b.name;
-          brEl.appendChild(opt);
-        });
+      if (!branches) {
+        const resp = await fetch('/api/branches');
+        const data = await resp.json();
+        branches = data.branches || [];
       }
+      _cachedColleges = colleges || [];
+      _cachedBranches = branches || [];
       if (!cached && (colleges || branches)) {
-        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), colleges: colleges || [], branches: branches || [] })); } catch (_) {}
+        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), colleges: _cachedColleges, branches: _cachedBranches })); } catch (_) {}
       }
-    } catch (e) {}
+    } catch (_) {
+      _cachedColleges = _cachedColleges || [];
+      _cachedBranches = _cachedBranches || [];
+    }
+  }
+
+  function wireFilterAutocomplete({ inputId, hiddenId, listId, allLabel, getItems, onClear }) {
+    const inp = document.getElementById(inputId);
+    const hidden = document.getElementById(hiddenId);
+    const list = document.getElementById(listId);
+    if (!inp || !hidden || !list) return;
+
+    const closeList = () => {
+      list.style.display = 'none';
+      inp.setAttribute('aria-expanded', 'false');
+    };
+
+    const renderList = async () => {
+      await loadFilterOptions();
+      const term = inp.value.trim().toLowerCase();
+      const items = (getItems() || []).filter(item => {
+        if (!term) return true;
+        const name = (item.name || '').toLowerCase();
+        const abbr = (item.abbreviation || '').toLowerCase();
+        return name.includes(term) || abbr.includes(term);
+      }).slice(0, 30);
+
+      list.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'sd-ac-item';
+      allBtn.textContent = allLabel;
+      allBtn.addEventListener('mousedown', e => {
+        e.preventDefault();
+        hidden.value = '';
+        inp.value = '';
+        inp.classList.remove('has-value');
+        if (onClear) onClear();
+        closeList();
+        runLiveSearch();
+      });
+      list.appendChild(allBtn);
+
+      items.forEach(item => {
+        const label = item.abbreviation ? `${item.abbreviation} - ${item.name}` : item.name;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sd-ac-item';
+        btn.textContent = label;
+        btn.addEventListener('mousedown', e => {
+          e.preventDefault();
+          hidden.value = item.id || item.name || '';
+          inp.value = label;
+          inp.classList.toggle('has-value', Boolean(hidden.value));
+          closeList();
+          runLiveSearch();
+        });
+        list.appendChild(btn);
+      });
+
+      list.style.display = 'block';
+      inp.setAttribute('aria-expanded', 'true');
+    };
+
+    inp.addEventListener('focus', renderList);
+    inp.addEventListener('input', () => {
+      if (!inp.value.trim() && hidden.value) {
+        hidden.value = '';
+        inp.classList.remove('has-value');
+        if (onClear) onClear();
+        runLiveSearch();
+      }
+      renderList();
+    });
+    inp.addEventListener('blur', () => setTimeout(closeList, 140));
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -891,18 +1065,50 @@
         const open = accordion.style.display === 'none';
         accordion.style.display = open ? 'grid' : 'none';
         toggleBtn.setAttribute('aria-expanded', String(open));
-        if (open) populateFilterDropdowns();
+        if (open) loadFilterOptions();
       });
     }
 
-    document.querySelectorAll('.sd-grid-select').forEach(sel => {
+    wireFilterAutocomplete({
+      inputId: 'sdCollegeInput',
+      hiddenId: 'sdCollege',
+      listId: 'sdCollegeList',
+      allLabel: 'All Colleges',
+      getItems: () => _cachedColleges,
+      onClear: () => { _userOverrodeCollege = true; }
+    });
+    wireFilterAutocomplete({
+      inputId: 'sdBranchInput',
+      hiddenId: 'sdBranch',
+      listId: 'sdBranchList',
+      allLabel: 'All Branches',
+      getItems: () => _cachedBranches
+    });
+
+    const otherColBtn = document.getElementById('sdSearchOtherCollegesBtn');
+    if (otherColBtn) {
+      otherColBtn.addEventListener('click', () => {
+        _userOverrodeCollege = true;
+        const colHidden = document.getElementById('sdCollege');
+        const colInput = document.getElementById('sdCollegeInput');
+        if (colHidden) colHidden.value = '';
+        if (colInput) { colInput.value = ''; colInput.classList.remove('has-value'); }
+        updateFilterBadge();
+        runLiveSearch();
+      });
+    }
+
+    document.querySelectorAll('select.sd-grid-select').forEach(sel => {
       sel.addEventListener('change', () => { sel.classList.toggle('has-value', Boolean(sel.value && sel.value !== 'relevance')); runLiveSearch(); });
     });
 
     const resetBtn = document.getElementById('sdResetBtn');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
-        document.querySelectorAll('.sd-grid-select').forEach(s => { s.selectedIndex = 0; s.classList.remove('has-value'); });
+        _userOverrodeCollege = true;
+        document.querySelectorAll('select.sd-grid-select').forEach(s => { s.selectedIndex = 0; s.classList.remove('has-value'); });
+        ['sdCollege', 'sdBranch'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['sdCollegeInput', 'sdBranchInput'].forEach(id => { const el = document.getElementById(id); if (el) { el.value = ''; el.classList.remove('has-value'); } });
         document.querySelectorAll('.sd-chip').forEach((c, i) => c.classList.toggle('active', i === 0));
         const hiddenType = document.getElementById('sdType');
         if (hiddenType) hiddenType.value = '';
@@ -912,6 +1118,8 @@
         runLiveSearch();
       });
     }
+
+    ensureUserProfileLoaded(false);
 
     const loadMoreBtn = document.getElementById('sdLoadMoreBtn');
     if (loadMoreBtn) loadMoreBtn.addEventListener('click', e => { e.preventDefault(); renderSearchPage(); });

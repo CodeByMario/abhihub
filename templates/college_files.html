@@ -576,11 +576,23 @@
         </section>
       {% elif filters.total == 0 and (filters.search or filters.type or filters.branch) %}
         <section class="arch-empty-state" role="status">
-          <h2>No matching materials found</h2>
-          <p>Try searching with a broader keyword, different branch, or reset the filters.</p>
-          <a class="arch-search-btn" href="{{ request.path }}">Show all materials</a>
+          <h2>No matching materials found in {{ _abbr }}</h2>
+          <p>Search other colleges or upload your own notes/PYQs to get started.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+            <button type="button" class="arch-search-btn" onclick="window.openSearchDrawer && window.openSearchDrawer({{ filters.search|tojson }}, { allColleges: true })">Search other colleges</button>
+            <a class="arch-search-btn" href="/upload">Upload yours to get started</a>
+            <a class="arch-search-btn" href="{{ request.path }}">Show all {{ _abbr }} materials</a>
+          </div>
         </section>
       {% elif filters.total == 0 %}
+        <section class="arch-empty-state" role="status" style="margin-bottom:16px;">
+          <h2>No files uploaded for {{ _abbr }} yet</h2>
+          <p>Search materials from other colleges or upload yours to get started.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+            <button type="button" class="arch-search-btn" onclick="window.openSearchDrawer && window.openSearchDrawer('', { allColleges: true })">Search other colleges</button>
+            <a class="arch-search-btn" href="/upload">Upload yours to get started</a>
+          </div>
+        </section>
         <div style="grid-column: 1/-1;">
           {% set queue_target_name = (college.name ~ ' (' ~ _abbr ~ ')') if college is defined else 'this filter criteria' %}
           {% include 'includes/psychological_queue.html' %}
