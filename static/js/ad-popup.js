@@ -133,7 +133,9 @@
   }
 
   function renderPopup(campaign) {
+    if (window.__ABHIHUB_PROMO_LOCK__) return;
     if (document.getElementById('abhihub-ad-popup-overlay')) return;
+    window.__ABHIHUB_PROMO_LOCK__ = true;
 
     const c = campaign.content || {};
     const cid = campaign.id;
@@ -237,8 +239,20 @@
       const statusNote = document.createElement('div');
       statusNote.style.cssText = 'font-size:0.8rem;text-align:center;min-height:16px;';
 
+      let adTsEl = null;
+      if (window.ABHI_TURNSTILE_SITEKEY) {
+        adTsEl = document.createElement('div');
+        adTsEl.style.cssText = 'display:flex;justify-content:center;margin-top:4px;';
+      }
+
       form.onsubmit = async function (e) {
         e.preventDefault();
+        const turnstileToken = adTsEl ? (adTsEl.dataset.tsToken || '') : '';
+        if (adTsEl && !turnstileToken) {
+          statusNote.textContent = 'Please complete the security check.';
+          statusNote.style.color = '#ef4444';
+          return;
+        }
         submitBtn.disabled = true;
         submitBtn.textContent = 'Submitting…';
         const formData = {};
@@ -254,7 +268,8 @@
             body: JSON.stringify({
               campaign_id: cid,
               form_data: formData,
-              page_path: window.location.pathname
+              page_path: window.location.pathname,
+              turnstile_token: turnstileToken
             })
           });
           if (sRes.ok) {
@@ -262,12 +277,14 @@
             submitBtn.style.background = '#10b981';
             setTimeout(dismissPopup, 1500);
           } else {
+            if (window.resetTurnstileEl) window.resetTurnstileEl(adTsEl);
             submitBtn.disabled = false;
             submitBtn.textContent = c.cta_text || 'Submit';
             statusNote.textContent = 'Failed to submit. Please retry.';
             statusNote.style.color = '#ef4444';
           }
         } catch (err) {
+          if (window.resetTurnstileEl) window.resetTurnstileEl(adTsEl);
           submitBtn.disabled = false;
           submitBtn.textContent = c.cta_text || 'Submit';
           statusNote.textContent = 'Network error. Please try again.';
@@ -275,6 +292,10 @@
         }
       };
 
+      if (adTsEl) {
+        form.appendChild(adTsEl);
+        if (window.ensureTurnstile) window.ensureTurnstile(adTsEl);
+      }
       form.appendChild(submitBtn);
       form.appendChild(statusNote);
       card.appendChild(form);

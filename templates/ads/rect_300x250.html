@@ -1,0 +1,122 @@
+{#
+  300x250 Medium Rectangle Ad Card — Fits 380px sidebars & card breaks.
+  Uses sandboxed /ad-frame.html?slot=300x250 so third-party scripts cannot overflow.
+#}
+{% if ad_density in ('high', 'medium', 'low', 'minimum', 'monthly') %}
+<aside class="ad-rect-shell" aria-label="Advertisement">
+  <div class="ad-rect-header">
+    <span class="ad-rect-badge">Sponsored</span>
+    <span class="ad-rect-sub">Supports Free Access</span>
+  </div>
+  <div class="ad-rect-slot" data-ad-rect-slot></div>
+</aside>
+
+<style>
+  .ad-rect-shell {
+    width: 100%;
+    max-width: 340px;
+    margin: 0.75rem auto;
+    padding: 0.55rem 0.75rem 0.7rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  [data-theme="dark"] .ad-rect-shell {
+    background: rgba(22, 22, 26, 0.82);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  .ad-rect-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 0.45rem;
+  }
+  .ad-rect-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 1px 7px;
+    border-radius: 980px;
+    background: rgba(0, 113, 227, 0.08);
+    color: #0071E3;
+    border: 1px solid rgba(0, 113, 227, 0.16);
+  }
+  [data-theme="dark"] .ad-rect-badge {
+    background: rgba(56, 189, 248, 0.12);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.24);
+  }
+  .ad-rect-sub {
+    font-size: 10px;
+    color: #86868b;
+    font-weight: 500;
+  }
+  [data-theme="dark"] .ad-rect-sub {
+    color: #94a3b8;
+  }
+  .ad-rect-slot {
+    width: 100%;
+    height: 250px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .ad-rect-slot iframe {
+    border: 0;
+    display: block;
+    width: 300px;
+    max-width: 100%;
+    height: 250px;
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  (function () {
+    var slots = document.querySelectorAll('[data-ad-rect-slot]:not([data-loaded])');
+    if (!slots.length) return;
+
+    slots.forEach(function (el) {
+      el.setAttribute('data-loaded', '1');
+      var iframe = document.createElement('iframe');
+      iframe.src = '/ad-frame.html?slot=300x250';
+      iframe.title = 'Advertisement';
+      iframe.loading = 'lazy';
+      iframe.width = '300';
+      iframe.height = '250';
+      iframe.setAttribute('scrolling', 'no');
+      iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      el.appendChild(iframe);
+
+      try {
+        window.__trackedAdKeys = window.__trackedAdKeys || {};
+        var trackKey = '300x250:rect_card';
+        if (!window.__trackedAdKeys[trackKey]) {
+          window.__trackedAdKeys[trackKey] = true;
+          var payload = JSON.stringify({
+            ad_slot: '300x250',
+            placement: 'rect_card',
+            page_path: window.location.pathname,
+            action: 'view'
+          });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/ads/track', new Blob([payload], { type: 'application/json' }));
+          } else {
+            fetch('/api/ads/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+          }
+        }
+      } catch (_) {}
+    });
+  })();
+</script>
+{% endif %}

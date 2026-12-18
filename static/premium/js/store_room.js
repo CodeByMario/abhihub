@@ -781,7 +781,7 @@ class StoreRoomStudio {
         if (countTot) countTot.textContent = total;
         if (mobileQueueCount) mobileQueueCount.textContent = this.state.remainingCount;
 
-        // Gamified Points: Each labeled file gives potential 5 Points per unique viewer (₹0.05 / view)
+        // Gamified Points: Each labeled file gives potential 5 Reward Points per unique viewer (non-cash)
         const pointsBadge = document.getElementById('rewardPointsCount');
         if (pointsBadge) {
             const earnedPoints = this.state.sortedCount * 5;
@@ -1578,7 +1578,7 @@ class StoreRoomStudio {
             const rect = anchorEl ? anchorEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2 };
             const pop = document.createElement('div');
             pop.className = 'point-pop-badge';
-            pop.innerHTML = '✨ +5 Points Earned! (₹0.05/view)';
+            pop.innerHTML = '✨ +5 Reward Points!';
             pop.style.left = `${Math.max(16, rect.left - 40)}px`;
             pop.style.top = `${Math.max(16, rect.top - 20)}px`;
             document.body.appendChild(pop);

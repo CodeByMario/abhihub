@@ -1,7 +1,7 @@
-"""Persistence and entitlement operations for the six-month Premium offer."""
+"""Persistence and entitlement operations for the free Premium offer."""
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from methods.supabase_helper import init_supabase_admin
@@ -9,6 +9,7 @@ from methods.supabase_helper import init_supabase_admin
 
 CAMPAIGN_ID = "free-six-month-premium"
 MAX_CLAIMS = 20
+OFFER_DAYS = 6
 ELIGIBILITY_CUTOFF_LABEL = "December 12, 2026 (IST)"
 KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
 
@@ -179,15 +180,7 @@ def validate_offer_form(form):
     }
 
 
-def _add_months(dt, months):
-    month = dt.month - 1 + months
-    year = dt.year + month // 12
-    month = month % 12 + 1
-    day = min(dt.day, [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1])
-    return dt.replace(year=year, month=month, day=day)
-
-
-def _claim_without_cutoff(user_id, database):
+def _grant_six_days_claim(user_id, database):
     offer = get_offer(database)
     if not offer or not offer_is_available(offer):
         return {"status": "offer_unavailable", "premium_expires_at": None}
@@ -210,7 +203,7 @@ def _claim_without_cutoff(user_id, database):
         return {"status": "already_claimed", "premium_expires_at": None}
 
     progress = get_referral_progress(user_id, database)
-    if progress["qualified_referrals"] < 2:
+    if progress["qualified_referrals"] < 1:
         return {"status": "referrals_required", "premium_expires_at": None}
 
     if get_claim_count(database) >= int(offer.get("max_claims") or MAX_CLAIMS):
@@ -225,15 +218,20 @@ def _claim_without_cutoff(user_id, database):
         if curr_exp > now:
             expiry_base = curr_exp
 
-    duration_months = int(offer.get("duration_months") or 6)
-    new_expires_at = _add_months(expiry_base, duration_months).isoformat()
+    new_expires_at = (expiry_base + timedelta(days=OFFER_DAYS)).isoformat()
 
-    database.table("premium_offer_claims").insert({
-        "campaign_id": CAMPAIGN_ID,
-        "user_id": user_id,
-        "account_created_at": prof.get("created_at") or now.isoformat(),
-        "premium_expires_at": new_expires_at,
-    }).execute()
+    try:
+        database.table("premium_offer_claims").insert({
+            "campaign_id": CAMPAIGN_ID,
+            "user_id": user_id,
+            "account_created_at": prof.get("created_at") or now.isoformat(),
+            "premium_expires_at": new_expires_at,
+        }).execute()
+    except Exception as exc:
+        err_text = str(exc).lower()
+        if "23505" in err_text or "duplicate" in err_text or "unique" in err_text:
+            return {"status": "already_claimed", "premium_expires_at": None}
+        raise
 
     database.table("profiles").update({
         "subscription_tier": "premium",
@@ -247,25 +245,9 @@ def claim_offer(user_id, client=None):
     if not user_id:
         raise ValueError("A signed-in user is required.")
     database = _client(client)
-    result = database.rpc(
-        "claim_six_month_premium_offer",
-        {"p_user_id": user_id},
-    ).execute()
-    rows = result.data or []
-    row = rows[0] if isinstance(rows, list) and rows else rows
-    if not isinstance(row, dict) or not row.get("result_status"):
-        raise RuntimeError("Premium offer claim returned an invalid response")
-    status = row["result_status"]
-    expires_at = row.get("premium_expires_at")
-    if status == "ineligible":
-        fallback = _claim_without_cutoff(user_id, database)
-        status = fallback["status"]
-        expires_at = fallback["premium_expires_at"]
-    if status == "success":
+    result = _grant_six_days_claim(user_id, database)
+    if result["status"] == "success":
         from methods.redis_client import cache_delete
         cache_delete(f"user:profile:{user_id}")
         cache_delete(f"user:{user_id}")
-    return {
-        "status": status,
-        "premium_expires_at": expires_at,
-    }
+    return result

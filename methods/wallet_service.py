@@ -326,16 +326,19 @@ def unlock_eligible_entries(creator_id=None):
             creators_delta[cid] = creators_delta.get(cid, 0.0) + amt
             unlocked_ids.append(e['id'])
 
-        # Mark entries available
-        for entry_id in unlocked_ids:
-            supabase.table('wallet_ledger').update({'status': 'available'}).eq('id', entry_id).execute()
+        # Mark entries available in one batch
+        supabase.table('wallet_ledger').update({'status': 'available'}).in_('id', unlocked_ids).execute()
+
+        # Fetch all affected creator wallets in one batch
+        wallets_res = supabase.table('creator_wallets').select('*').in_('user_id', list(creators_delta.keys())).execute()
+        wallets_by_uid = {row['user_id']: row for row in (wallets_res.data or [])}
 
         # Update creator wallets
         for cid, delta in creators_delta.items():
-            w = supabase.table('creator_wallets').select('*').eq('user_id', cid).limit(1).execute()
-            if w.data:
-                curr_pend = max(0.0, float(w.data[0].get('pending_balance', 0)) - delta)
-                curr_with = float(w.data[0].get('withdrawable_balance', 0)) + delta
+            wallet_row = wallets_by_uid.get(cid)
+            if wallet_row:
+                curr_pend = max(0.0, float(wallet_row.get('pending_balance', 0)) - delta)
+                curr_with = float(wallet_row.get('withdrawable_balance', 0)) + delta
                 supabase.table('creator_wallets').update({
                     'pending_balance': round(curr_pend, 2),
                     'withdrawable_balance': round(curr_with, 2),

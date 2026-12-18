@@ -742,11 +742,14 @@ def verify_user_timetable_entry(schedule_id: str, vote: str, user: Optional[dict
                 .eq('college_id', row['college_id']).eq('department_id', row['department_id'])\
                 .eq('subject_id', row['subject_id']).eq('exam_type', row['exam_type'])\
                 .eq('academic_term', row['academic_term']).eq('is_active', True).neq('id', schedule_id).execute().data or []
+            deactivate_ids = []
             for p in peers:
                 if _parse_semester_num(p.get('semester')) == sem_num:
                     p_meta = _parse_peer_meta(p.get('notes_flags'), p.get('created_by'))
                     if not p_meta.get('is_official') and p_meta.get('status') != 'verified':
-                        client.table('exam_schedules').update({'is_active': False}).eq('id', p['id']).execute()
+                        deactivate_ids.append(p['id'])
+            if deactivate_ids:
+                client.table('exam_schedules').update({'is_active': False}).in_('id', deactivate_ids).execute()
 
         return {
             'success': True,

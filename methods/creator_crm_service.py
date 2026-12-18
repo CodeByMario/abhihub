@@ -199,9 +199,9 @@ def get_creator_products_with_sales(creator_id: str) -> Dict[str, Any]:
             except Exception as e_s:
                 logger.debug(f"[CREATOR_CRM] Subject fetch note: {e_s}")
 
-        # 3. Aggregate sales from wallet_ledger
+        # 3. Aggregate real sales from wallet_ledger (exclude admin/refund/payout rows)
         ledger_res = db.table('wallet_ledger') \
-            .select('doc_id, amount, status') \
+            .select('doc_id, order_id, amount, status') \
             .eq('creator_id', str(creator_id)) \
             .eq('type', 'credit') \
             .execute()
@@ -212,6 +212,9 @@ def get_creator_products_with_sales(creator_id: str) -> Dict[str, Any]:
         total_gross_sales = 0.0
 
         for row in (ledger_res.data or []):
+            oid = str(row.get('order_id') or '')
+            if oid.startswith(('ADMIN-', 'REFUND-', 'PAYOUT-')):
+                continue
             d_id = row.get('doc_id')
             amt = float(row.get('amount') or 0.0)
             if d_id:

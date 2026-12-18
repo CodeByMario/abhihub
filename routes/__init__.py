@@ -15,6 +15,7 @@ from .ai import ai_bp
 from .channels import channels_bp
 from .observability import observability_bp
 from .extensions import extensions_bp
+from .followup import followup_bp
 
 def register_blueprints(app):
     """Register all modular route blueprints."""
@@ -32,3 +33,4 @@ def register_blueprints(app):
     app.register_blueprint(ai_bp)
     app.register_blueprint(channels_bp)
     app.register_blueprint(extensions_bp)
+    app.register_blueprint(followup_bp)

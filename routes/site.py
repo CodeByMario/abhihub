@@ -1,8 +1,9 @@
 import os
 import logging
-from flask import Blueprint, render_template, session, redirect, url_for, request, abort
+from flask import Blueprint, render_template, session, redirect, url_for, request, abort, jsonify
 from routes.seo import sitemap_page
 from routes.auth import auth_required
+from methods.turnstile import require_turnstile
 
 site_bp = Blueprint('site', __name__)
 
@@ -23,15 +24,17 @@ def _render_premium_offer(slug=None):
     try:
         claim = premium_offer_service.get_user_claim(user_id) if user_id else None
         referral_progress = premium_offer_service.get_referral_progress(user_id)
-        claim_count = premium_offer_service.get_claim_count()
-        claims_remaining = max(0, offer['max_claims'] - claim_count)
+        six_month_max = int(offer.get('max_claims') or premium_offer_service.MAX_CLAIMS)
+        raw_claim_count = premium_offer_service.get_claim_count()
+        claims_remaining = max(0, min(19, six_month_max - raw_claim_count))
+        claim_count = six_month_max - claims_remaining
         offer_url = url_for('site.premium_offer_by_slug', slug=offer['slug'], _external=True)
         outcome = request.args.get('outcome', '')
         messages = {
-            'success': ('success', 'Premium is active. Your six-month access has been added to your account.'),
+            'success': ('success', f'Premium is active. Your {premium_offer_service.OFFER_DAYS} days of free Premium have been added to your account.'),
             'already_claimed': ('info', 'This account has already claimed this offer.'),
-            'sold_out': ('info', 'All 20 free Premium passes have been claimed. Thank you for being part of AbhiHub.'),
-            'referrals_required': ('info', 'Invite two friends. Each must verify their email and complete their profile before you can claim.'),
+            'sold_out': ('info', f'All {six_month_max} free Premium passes have been claimed.'),
+            'referrals_required': ('info', 'Invite at least 1 friend. They must verify their email and complete their profile before you can claim.'),
             'ineligible': ('error', 'This account is not eligible for this offer.'),
             'offer_unavailable': ('info', 'This offer is not accepting claims right now.'),
             'already_lifetime_premium': ('info', 'Your account already has lifetime Premium access.'),
@@ -41,10 +44,12 @@ def _render_premium_offer(slug=None):
         return render_template(
             'premium_offer.html',
             offer=offer,
+            offer_days=premium_offer_service.OFFER_DAYS,
             offer_available=premium_offer_service.offer_is_available(offer) and claims_remaining > 0,
             claim_count=claim_count,
             claims_remaining=claims_remaining,
-            qualified_referrals=min(2, referral_progress['qualified_referrals']),
+            six_month_max=six_month_max,
+            qualified_referrals=min(1, referral_progress['qualified_referrals']),
             total_referrals=referral_progress['total_referrals'],
             is_claimed=bool(claim),
             claim=claim,
@@ -52,10 +57,10 @@ def _render_premium_offer(slug=None):
             feedback=feedback,
             eligibility_cutoff=premium_offer_service.ELIGIBILITY_CUTOFF_LABEL,
             offer_url=offer_url,
-            seo_title=offer['title'] + " | AbhiHub Premium Offer",
-            seo_description=offer['description'],
+            seo_title=f"{premium_offer_service.OFFER_DAYS} Days of Free Premium | AbhiHub",
+            seo_description=f"Claim {premium_offer_service.OFFER_DAYS} days of free AbhiHub Premium once per account with at least 1 referral.",
             canonical_url=offer_url,
-            noindex=False,
+            noindex=(slug is None),
             disable_ads=True,
         )
     except Exception:
@@ -108,13 +113,72 @@ def open_source():
 @site_bp.route('/ads')
 def ads_showcase():
     """Show the advertising formats configured for the site."""
-    return render_template('ads_page.html', disable_ads=True)
+    return render_template('ads_page.html', disable_ads=True, noindex=True)
 
 
 @site_bp.route('/features-tour')
 @sitemap_page(priority="0.85")
 def features_tour():
     return render_template('features.html')
+
+
+@site_bp.route('/promotions')
+@sitemap_page(priority="0.85")
+def feature_promotions():
+    from data.feature_promotions import get_feature_promotions, FEATURE_STATES
+    return render_template('promotions.html', features=get_feature_promotions(enabled_only=True), states=FEATURE_STATES)
+
+
+@site_bp.route('/api/feature-promotions/feed')
+def feature_promotions_feed():
+    from data.feature_promotions import get_feature_promotions, FEATURE_STATES
+    return jsonify({
+        'success': True,
+        'features': get_feature_promotions(enabled_only=True),
+        'states': FEATURE_STATES,
+    })
+
+
+@site_bp.route('/promotions/<slug>')
+def feature_promotion_detail(slug):
+    from data.feature_promotions import FEATURE_STATES, get_promotion_by_slug
+    feature = get_promotion_by_slug(slug)
+    if not feature:
+        abort(404)
+    return render_template(
+        'promotion_detail.html',
+        feature=feature,
+        state_meta=FEATURE_STATES[feature['state']],
+    )
+
+
+@site_bp.route('/bugs')
+def public_bug_list():
+    from data.feature_bugs import list_feature_bugs, OPEN_SOURCE_REPO_URL
+    bugs = list_feature_bugs(published_only=True)
+    return render_template('bugs.html', bugs=bugs, repo_url=OPEN_SOURCE_REPO_URL, noindex=True)
+
+
+@site_bp.route('/api/feature-bugs', methods=['POST'])
+@require_turnstile
+def submit_feature_bug():
+    from data.feature_bugs import create_feature_bug
+    payload = request.get_json(silent=True) or {}
+    title = (payload.get('title') or '').strip()
+    description = (payload.get('description') or '').strip()
+    if not title or not description:
+        return jsonify({'success': False, 'error': 'Title and description are required.'}), 400
+    user = session.get('user') or {}
+    reporter = user.get('name') or user.get('email') or 'Guest'
+    bug = create_feature_bug(
+        feature_slug=payload.get('feature_slug'),
+        feature_title=payload.get('feature_title'),
+        title=title,
+        description=description,
+        error_details=payload.get('error_details', ''),
+        reporter=reporter,
+    )
+    return jsonify({'success': True, 'bug': bug}), 201
 
 
 @site_bp.route('/terms')
@@ -163,7 +227,6 @@ def join_team():
 
 
 @site_bp.route('/team')
-@sitemap_page()
 def team():
     """Team page"""
     return render_template('team.html')

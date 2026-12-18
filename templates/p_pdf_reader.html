@@ -791,9 +791,11 @@
   </div><!-- /.reader-bar -->
 
   <!-- Ad Placement (Banner) -->
+  {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
   <div style="background: var(--surface); padding: 0.5rem 1rem; border-bottom: 1px solid var(--border);">
-    {% if show_secondary_ads %}{% include 'ads/banner.html' %}{% endif %}
+    {% include 'ads/banner.html' %}
   </div>
+  {% endif %}
 
   <!-- PDF viewport -->
   <div class="reader-viewport">
@@ -802,6 +804,9 @@
     <div class="reader-loading" id="loadingOverlay" role="status" aria-live="polite">
       <div class="spinner" aria-hidden="true"></div>
       <span class="loading-label">Preparing document…</span>
+      {% if TURNSTILE_SITEKEY %}
+      <div id="turnstileGate" style="margin-top:12px;"></div>
+      {% endif %}
     </div>
 
   </div><!-- /.reader-viewport -->
@@ -1108,14 +1113,15 @@
       }, 50);
     }
 
-    if (docId) {
-      fetch('/api/documents/' + encodeURIComponent(docId) + '/authorize')
+    function authorizeAndMount(turnstileToken) {
+      var fetchOpts = turnstileToken ? { headers: { 'X-Turnstile-Token': turnstileToken } } : undefined;
+      fetch('/api/documents/' + encodeURIComponent(docId) + '/authorize', fetchOpts)
         .then(function (res) {
           if (res.status === 402) {
             throw new Error('Payment required to view or download this document.');
           }
           if (res.status === 403) {
-            throw new Error('You do not have permission to view this document.');
+            throw new Error('Security check or permission denied for this document.');
           }
           if (res.status === 404) {
             throw new Error('Document not found or no longer available.');
@@ -1135,6 +1141,23 @@
         .catch(function (err) {
           showError(err.message || 'Unable to open document.');
         });
+    }
+
+    var turnstileSiteKey = "{{ TURNSTILE_SITEKEY or '' }}";
+    if (docId) {
+      if (turnstileSiteKey) {
+        window.onTurnstileReaderLoad = function () {
+          if (window.turnstile) {
+            window.turnstile.render('#turnstileGate', {
+              sitekey: turnstileSiteKey,
+              callback: function (token) { authorizeAndMount(token); },
+              'error-callback': function () { showError('Security check failed. Please refresh and try again.'); }
+            });
+          }
+        };
+      } else {
+        authorizeAndMount('');
+      }
     } else {
       mountPdfJs(pdfUrl);
     }
@@ -1218,5 +1241,8 @@
   }
 
 </script>
+{% if TURNSTILE_SITEKEY %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileReaderLoad" async defer></script>
+{% endif %}
 
 {% endblock %}

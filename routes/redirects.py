@@ -56,8 +56,3 @@ def register_redirect_handlers(app):
         def redirect_document(doc_id):
             return redirect(f"/resources/{doc_id}", code=301)
         app.add_url_rule('/document/<path:doc_id>', 'redirect_document', redirect_document)
-
-    if '/prepair/<path:subject>' not in [str(rule) for rule in app.url_map.iter_rules()]:
-        def redirect_prepair(subject):
-            return redirect(f"/prepare/{subject}", code=301)
-        app.add_url_rule('/prepair/<path:subject>', 'redirect_prepair', redirect_prepair)

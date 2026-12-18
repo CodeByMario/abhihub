@@ -219,14 +219,6 @@ main {
     object-fit: contain;
 }
 
-.nav-careers-link:hover {
-    color: var(--apple-blue, #0071E3) !important;
-}
-
-[data-theme="dark"] .nav-careers-link {
-    color: var(--apple-gray, #A1A1A6) !important;
-}
-
 [data-theme="dark"] .nav-careers-link:hover {
     color: #38bdf8 !important;
 }

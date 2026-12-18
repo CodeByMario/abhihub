@@ -29,23 +29,44 @@ window.toggleGlobalNavMenu = function (forceClose) {
   var MENUS = {
     home: {
       cols: [
-        { title: 'Workspace', primary: true, links: [['Student Home', '/home'], ['Search Library', '#search'], ['Recent History', '/history']] },
-        { title: 'Campus & Study', links: [['Timetables', '/timetables'], ['Notes in Demand', '/notes-in-demand'], ['Campus Network', '/campus/network']] },
-        { title: 'Account', links: [['My Profile', '/profile'], ['Help & Support', '/support']] }
+        { title: 'Workspace', primary: true, links: [['Student Home', '/home'], ['Study Kits', '/study-kit'], ['Recent History', '/history']] },
+        { title: 'Campus & Study', links: [['Timetables', '/timetables'], ['Notes in Demand', '/notes-in-demand'], ['Search Library', '#search']] },
+        { title: 'Quick Links', links: [['Promotions & Roadmap', '/promotions'], ['Open Source Bug List', '/bugs'], ['Study Pass', '/payment'], ['L&T Automation', '/lnt-automation'], ['Features Tour', '/features'], ['Help & Support', '/support']] }
       ]
     },
     library: {
       cols: [
-        { title: 'Resources', primary: true, links: [['Question Papers (PYQs)', '/pyq'], ['Handwritten Notes', '/home?q=notes'], ['Lab Manuals', '/home?q=practical']] },
-        { title: 'Discover', links: [['Browse by College', '/college'], ['Channels', '/channels'], ['Full Search', '/search']] },
+        { title: 'Study Resources', primary: true, links: [['Question Papers (PYQs)', '/pyq'], ['Study Kits', '/study-kit'], ['Handwritten Notes', '/home?q=notes'], ['Lab Manuals', '/home?q=practical'], ['Store Room', '/store-room']] },
+        { title: 'Browse & Discover', links: [['Browse by College', '/college'], ['Channels', '/channels'], ['Full Search', '/search']] },
         { title: 'Policies', links: [['Help Center', '/help'], ['DMCA', '/dmca']] }
+      ]
+    },
+    upload: {
+      cols: [
+        { title: 'Contribute', primary: true, links: [['Upload Notes & Papers', '/upload'], ['Store Room', '/store-room'], ['Fulfill Requests', '/notes-in-demand']] },
+        { title: 'Creator Perks', links: [['Earn with AbhiHub', '/earn-with-abhihub'], ['Contribute Perks', '/contribute'], ['Creator Tips', '/creator-tips']] },
+        { title: 'Guidelines', links: [['Royalty Terms', '/terms'], ['Privacy Policy', '/privacy']] }
+      ]
+    },
+    ranking: {
+      cols: [
+        { title: 'Community', primary: true, links: [['Leaderboard', '/leaderboard'], ['Campus Network', '/campus/network'], ['Peer Chat', '/chat']] },
+        { title: 'Campus Social', links: [['Memory Wall', '/memorywall'], ['Ambassador Program', '/ambassador'], ['Retro Arcade', '/game']] },
+        { title: 'More', links: [['Join AbhiHub', '/join'], ['Our Team', '/team']] }
       ]
     },
     creators: {
       cols: [
         { title: 'Creator Studio', primary: true, links: [['Creator Hub', '/creator-hub'], ['Channel Studio', '/channel/studio'], ['Upload & Earn', '/upload']] },
-        { title: 'Earnings & Growth', links: [['Wallet & Passbook', '/earnings'], ['Ambassador Program', '/ambassador'], ['Contribute Perks', '/contribute']] },
+        { title: 'Earnings & Growth', links: [['Wallet & Passbook', '/earnings'], ['Creator Tips', '/creator-tips'], ['Contribute Perks', '/contribute']] },
         { title: 'Guidelines', links: [['Royalty Terms', '/terms'], ['About AbhiHub', '/about']] }
+      ]
+    },
+    settings: {
+      cols: [
+        { title: 'Account', primary: true, links: [['Account Settings', '/settings'], ['My Profile', '/profile'], ['Notifications', '/notifications']] },
+        { title: 'Membership & Billing', links: [['Study Pass & Plans', '/payment'], ['Wallet & Passbook', '/earnings']] },
+        { title: 'Support', links: [['Help & Support', '/support'], ['Contact Us', '/contact']] }
       ]
     }
   };

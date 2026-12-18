@@ -29,7 +29,7 @@ TIER_LIMITS: Dict[str, Dict[str, int]] = {
     'free': {
         'ai': 3,
         'ocr': 3,
-        'know_me': 1,
+        'know_me': 3,
     },
     'premium': {
         'ai': 30,

@@ -6,6 +6,8 @@ __pycache__
 .codegraph
 .env
 .env.*
+.secret_key
+firebase-auth.json
 
 # Generated artifacts and repository-only tooling
 dist
@@ -53,3 +55,37 @@ SEO_*.md
 # Editor & CI/CD tooling
 .vscode
 .github
+
+# Additional local-only directories & artifacts (not needed on server)
+.anyindex
+.idea
+Microsoft
+abhihub-educator-preview
+abhihub-educator-preview.html
+scratch
+screenshots
+tools
+release
+scripts
+frontend
+pytest.ini
+tailwind.config.js
+serviceAccountKey.json
+*.pem
+*.key
+*.p12
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+Thumbs.db
+data/raw
+data/admin_users.json
+data/contact_messages.json
+data/push_subscriptions.json
+data/suspects.json
+data/notification_history.json
+data/*_schema.md
+static/Documents/*
+static/premium/test.ipynb
+exports

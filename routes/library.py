@@ -16,8 +16,8 @@ from cache_manager import get_cache, TTL
 from methods.supabase_helper import (
     init_supabase, init_supabase_admin, get_all_colleges, get_all_branches, get_college_by_slug,
     get_colleges_by_brand, get_college_stats, get_waitlist_count,
-    get_recent_college_files, get_department_by_slug, get_department_stats,
-    get_recent_department_files, get_subjects_by_slug, get_subject_stats,
+    get_recent_college_files, get_department_by_slug,
+    get_subjects_by_slug, get_subject_stats,
     get_recent_subject_files, get_document_by_id_rich, get_leaderboard_data,
     get_departments_by_college,
     log_notification
@@ -135,8 +135,35 @@ def _get_user_standing(user_id, leaderboard_data):
     }
 
 
+@library_bp.route('/trend', methods=['GET'])
+@sitemap_page()
+def trend():
+    """Campus Trend page: top trending channels, students, colleges, and files by day/week/month/year."""
+    import app
+    from methods.analytics_reporter import get_trend_data
+
+    period = (request.args.get('period') or 'week').strip().lower()
+    if period not in ('day', 'week', 'month', 'year'):
+        period = 'week'
+
+    cache = app.cache
+    cache_key = f"trend:v1:{period}"
+    trend_data = cache.get_cached(
+        cache_key,
+        level=cache.L2,
+        ttl=cache.LONG,
+        fetcher=lambda: get_trend_data(period=period, limit=10)
+    ) or {'channels': [], 'students': [], 'colleges': [], 'files': [], 'period': period}
+
+    if request.headers.get('Accept') == 'application/json' or request.args.get('format') == 'json':
+        return jsonify({'success': True, 'period': period, 'data': trend_data}), 200
+
+    return render_template('trend.html', period=period, trend=trend_data)
+
+
 @library_bp.route('/leaderboard', methods=['GET'])
 def leaderboard():
+    return redirect(url_for('library.trend'), code=301)
     """Global Gamification Leaderboard with Apple HIG UI/UX, rate limiting, multi-level caching & pagination."""
     import app
     cache = app.cache
@@ -245,6 +272,147 @@ def leaderboard():
         response.headers['Cache-Control'] = 'private, no-cache, no-store, must-revalidate'
     else:
         cache.set_cache_headers(response, max_age=cache.LONG, stale_while_revalidate=True)
+    return response
+
+
+@library_bp.route('/library')
+@sitemap_page(priority="0.9", changefreq="daily")
+def library_catalog():
+    """Global study library catalog with category, tier, college, and search filters."""
+    client = init_supabase()
+    cache = get_cache()
+
+    raw_cat = (request.args.get('category') or request.args.get('type') or '').strip().lower()
+    doc_type_map = {
+        'pyq': 'papers',
+        'papers': 'papers',
+        'paper': 'papers',
+        'notes': 'notes',
+        'practical': 'practical',
+        'practicals': 'practical',
+        'syllabus': 'syllabus',
+        'other': 'other',
+    }
+    doc_type = doc_type_map.get(raw_cat, raw_cat)
+    tier = request.args.get('tier', '').strip().lower()
+    if tier not in ('premium', 'free'):
+        tier = ''
+    college_slug = request.args.get('college', '').strip().lower()
+    sort_by = request.args.get('sort', 'popular').strip().lower()
+    if sort_by not in ('popular', 'latest'):
+        sort_by = 'popular'
+
+    search_query = (request.args.get('search') or request.args.get('q') or '').strip()
+    search_query = re.sub(r'[^a-zA-Z0-9\s_-]', ' ', search_query)
+    search_query = re.sub(r'\s+', ' ', search_query).strip()[:200]
+
+    try:
+        page = max(1, int(request.args.get('page', '1') or '1'))
+    except (TypeError, ValueError):
+        abort(400, description='page must be a positive integer')
+    page_size = 16
+    requested_page = page
+
+    selected_college = None
+    college_id = None
+    if college_slug:
+        col_res = get_college_by_slug(college_slug)
+        if col_res.get('success') and col_res.get('data'):
+            selected_college = col_res['data']
+            college_id = selected_college.get('id')
+
+    colleges = cache.get_cached(
+        'library:colleges:v1',
+        ttl=TTL.LONG,
+        fetcher=lambda: (get_all_colleges().get('data') or [])
+    ) or []
+
+    cache_key = f"library_catalog:{doc_type}:{tier}:{college_id or ''}:{sort_by}:{search_query}:{page}:{page_size}"
+
+    def _fetch_library():
+        select_cols = (
+            '*, subjects(name, subject_code), '
+            'profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), '
+            'colleges(name, abbreviation), departments(name, abbreviation)'
+        )
+        order_col = 'created_at' if sort_by == 'latest' else 'view_count'
+        q = client.table('documents').select(select_cols).eq('status', 'approved').order(order_col, desc=True)
+        count_q = client.table('documents').select('id', count='exact').eq('status', 'approved')
+
+        if doc_type:
+            q = q.eq('document_category', doc_type)
+            count_q = count_q.eq('document_category', doc_type)
+        if tier == 'premium':
+            q = q.eq('premium_free_access', True).eq('is_paid', True).gt('price', 0)
+            count_q = count_q.eq('premium_free_access', True).eq('is_paid', True).gt('price', 0)
+        elif tier == 'free':
+            q = q.eq('is_paid', False)
+            count_q = count_q.eq('is_paid', False)
+        if college_id:
+            q = q.eq('college_id', college_id)
+            count_q = count_q.eq('college_id', college_id)
+
+        if search_query:
+            search_terms = [
+                f"title.ilike.%{search_query}%",
+                f"description.ilike.%{search_query}%",
+                f"search_text.ilike.%{search_query}%",
+            ]
+            try:
+                subj_rows = client.table('subjects').select('id').or_(
+                    f"name.ilike.%{search_query}%,subject_code.ilike.%{search_query}%"
+                ).limit(100).execute().data or []
+                subj_ids = [r['id'] for r in subj_rows if r.get('id')]
+                if subj_ids:
+                    search_terms.append(f"subject_id.in.({','.join(subj_ids)})")
+            except Exception as search_err:
+                logging.warning(f"[library] subject search lookup failed: {search_err}")
+            or_expr = ','.join(search_terms)
+            q = q.or_(or_expr)
+            count_q = count_q.or_(or_expr)
+
+        total_cnt = count_q.execute().count or 0
+        tot_pages = max(1, (total_cnt + page_size - 1) // page_size)
+        cur_page = min(page, tot_pages)
+        offset = (cur_page - 1) * page_size
+        items = q.limit(page_size).offset(offset).execute().data or []
+        return {'files': items, 'total_count': total_cnt, 'page': cur_page}
+
+    query_error = False
+    try:
+        res = cache.get_cached(cache_key, ttl=180, fetcher=_fetch_library)
+        files = res.get('files', [])
+        total_count = res.get('total_count', 0)
+        actual_page = res.get('page', page)
+        if actual_page != requested_page:
+            corrected = request.args.to_dict(flat=True)
+            corrected['page'] = actual_page
+            return redirect(url_for('library.library_catalog', **corrected), code=301)
+        page = actual_page
+    except Exception as e:
+        logging.error(f"[library] query failed: {e}")
+        files = []
+        total_count = 0
+        query_error = True
+
+    response = make_response(render_template(
+        'library.html',
+        files=files,
+        colleges=colleges,
+        selected_college=selected_college,
+        filters={
+            'category': doc_type,
+            'tier': tier,
+            'college': college_slug,
+            'sort': sort_by,
+            'search': search_query,
+            'page': page,
+            'page_size': page_size,
+            'total': total_count,
+            'query_error': query_error,
+        },
+    ))
+    cache.set_cache_headers(response, max_age=180, stale_while_revalidate=True)
     return response
 
 
@@ -476,7 +644,7 @@ def college_files(college_slug):
         if actual_page != requested_page:
             corrected_args = request.args.to_dict(flat=True)
             corrected_args['page'] = actual_page
-            return redirect(url_for('library.college_files', college_slug=college_slug, **corrected_args), code=302)
+            return redirect(url_for('library.college_files', college_slug=college_slug, **corrected_args), code=301)
         page = actual_page
     except Exception as e:
         logging.error(f"[college_files] query failed: {e}")
@@ -678,6 +846,11 @@ def legacy_view_redirect(slug):
 
 
 @library_bp.route('/resource/<path:slug>')
+def resource_singular_redirect(slug):
+    """301 permanent redirect from singular /resource/<slug> to canonical /resources/<slug>."""
+    return redirect(url_for('library.resource_landing', slug=slug), code=301)
+
+
 @library_bp.route('/resources/<path:slug>')
 def resource_landing(slug):
     """Dynamic SEO-optimized resource landing page"""
@@ -847,7 +1020,16 @@ def resource_landing(slug):
             ))
             resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
-        record_resource_view_and_start_cooling(viewer_key, profile=user_profile)
+        cooling_res = record_resource_view_and_start_cooling(viewer_key, profile=user_profile)
+        if cooling_res.get('reason') == 'free_trial':
+            show_resource_trial_popup = True
+            resource_trial_remaining = cooling_res.get('trial_views_remaining', 0)
+        else:
+            show_resource_trial_popup = False
+            resource_trial_remaining = 0
+    else:
+        show_resource_trial_popup = False
+        resource_trial_remaining = 0
 
     if current_user_id and client:
         try:
@@ -1121,7 +1303,11 @@ def resource_landing(slug):
         syllabus_data=syllabus_data,
         syllabus_units=syllabus_units,
         syllabus_outcomes=syllabus_outcomes,
-        syllabus_references=syllabus_references
+        syllabus_references=syllabus_references,
+        show_premium_trial_popup=show_resource_trial_popup,
+        trial_remaining=resource_trial_remaining,
+        trial_total=3,
+        trial_feature_name='Uninterrupted Resource Access'
     )
 
 
@@ -1547,18 +1733,11 @@ def api_edit_document(doc_id):
 
     except Exception as e:
         logging.error(f"[api_edit_document] {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
-
-
-@library_bp.route('/prepare/<subject>')
-def exam_prep(subject="HE"):
-    with open('static/premium/data.json', 'r') as f:
-        data = json.load(f)
-    prepair = [item for item in data if item.get('subject', '').lower().startswith(subject.lower())]
-    return render_template('exam_page.html', data=prepair)
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @library_bp.route('/uhv')
+@sitemap_page()
 def uhv_notes():
     return render_template('video_page.html')
 
@@ -1574,13 +1753,14 @@ def calculate_rank():
             'rank': rank_list
         }), 200
     except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        logging.error(f"[library_leaderboard] Error: {e}")
+        return jsonify({'status': 'error', 'message': 'Internal server error'}), 500
 
 
 @library_bp.route('/show_rank')
 def show_rank():
-    """Legacy route: redirect to new leaderboard"""
-    return redirect(url_for('library.leaderboard'))
+    """Legacy route: 301 redirect directly to /trend."""
+    return redirect(url_for('library.trend'), code=301)
 
 
 @library_bp.route('/api/document/<doc_id>/recommendations', methods=['POST'])
@@ -1700,7 +1880,7 @@ def api_save_document_recommendations(doc_id):
         }).eq('id', doc_id).execute()
     except Exception as e:
         logging.error(f"[api_save_document_recommendations] DB Error: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
     try:
         import app
@@ -1835,7 +2015,28 @@ def api_suggest_document_metadata(doc_id):
     return jsonify({'success': True, 'queued': True, 'job_id': job_id, 'status': 'pending', 'submitted_fields': list(submitted.keys())}), 202
 
 
+def _is_study_kit_premium(client, session_user: dict, profile: dict = None) -> bool:
+    """Return True if the current user has an active Premium subscription."""
+    from methods.payment_plans import is_user_premium
+    if is_user_premium(session_user)[0]:
+        return True
+    if profile and is_user_premium(profile)[0]:
+        return True
+    user_id = (session_user or {}).get('id') or (session_user or {}).get('uid')
+    if client and user_id:
+        try:
+            res = client.table('profiles').select(
+                'subscription_tier, subscription_expires_at'
+            ).eq('id', user_id).limit(1).execute()
+            if res.data and is_user_premium(res.data[0])[0]:
+                return True
+        except Exception:
+            pass
+    return False
+
+
 @library_bp.route('/study-kit')
+@library_bp.route('/study-kit/')
 @library_bp.route('/study-kit/<subject_id>')
 def study_kit_page(subject_id=None):
     """Comprehensive Study Kit page organized by user profile & subject: PYQs, Notes, Practicals, Syllabus, Toppers, Faculty, YouTube Playlists."""
@@ -1848,12 +2049,22 @@ def study_kit_page(subject_id=None):
     if client and user_id:
         try:
             p_res = client.table('profiles').select(
-                'id, full_name, college_id, department_id, semester, section, colleges(id, name, abbreviation), departments(id, name, abbreviation)'
+                'id, full_name, college_id, department_id, semester, section, subscription_tier, subscription_expires_at, colleges(id, name, abbreviation), departments(id, name, abbreviation)'
             ).eq('id', user_id).limit(1).execute()
             if p_res.data:
                 user_profile.update(p_res.data[0])
         except Exception as e:
             logging.warning(f"[StudyKit] Profile load failed: {e}")
+
+    show_trial_popup = False
+    trial_remaining = 0
+    if not _is_study_kit_premium(client, session_user, user_profile):
+        from methods.payment_plans import consume_feature_trial
+        viewer_key = str(user_id or f"anon:{request.remote_addr or 'local'}")
+        allowed, trial_remaining = consume_feature_trial('study_kit', viewer_key, max_tries=3)
+        if not allowed:
+            return render_template('study_kit_locked.html', is_logged_in=bool(user_id)), 403
+        show_trial_popup = True
 
     college_id = user_profile.get('college_id') or ''
     dept_id = user_profile.get('department_id') or ''
@@ -1883,12 +2094,32 @@ def study_kit_page(subject_id=None):
     exam_info = None
 
     if client:
-        # 1. Build subject switcher options from user's department / upcoming exams
+        # 1. Build subject switcher options scoped to user's department / college
         try:
-            sq = client.table('subjects').select('id, name, subject_code, department_id').order('name').limit(60)
+            from methods.supabase_helper import dedupe_subjects
+            cols = 'id, name, subject_code, department_id, semester'
+            raw_subjects = []
             if dept_id:
-                sq = sq.eq('department_id', dept_id)
-            subject_options = sq.execute().data or []
+                raw_subjects = client.table('subjects').select(cols).eq('department_id', dept_id).order('name').limit(500).execute().data or []
+            if not raw_subjects and college_id:
+                dept_rows = client.table('departments').select('id').eq('college_id', college_id).execute().data or []
+                college_dept_ids = [d['id'] for d in dept_rows if d.get('id')]
+                if college_dept_ids:
+                    raw_subjects = client.table('subjects').select(cols).in_('department_id', college_dept_ids).order('name').limit(500).execute().data or []
+            if not raw_subjects and not college_id and not dept_id:
+                raw_subjects = client.table('subjects').select(cols).order('name').limit(100).execute().data or []
+
+            subject_options = dedupe_subjects(raw_subjects)
+
+            def _matches_user_sem(subj):
+                if not user_sem:
+                    return False
+                sem = subj.get('semester')
+                if isinstance(sem, list):
+                    return any(str(x).strip() == user_sem for x in sem)
+                return str(sem or '').strip() == user_sem
+
+            subject_options.sort(key=lambda s: (0 if _matches_user_sem(s) else 1, (s.get('name') or '').lower()))
         except Exception:
             subject_options = []
 
@@ -2012,6 +2243,94 @@ def study_kit_page(subject_id=None):
             uploader_stats = {}
 
             from routes.api import generate_pdf_token
+            from methods.supabase_helper import make_acronym
+
+            _roman_map = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
+
+            def _build_study_kit_tab_label(doc_obj, fallback_subj=''):
+                subj_obj = doc_obj.get('subjects') if isinstance(doc_obj.get('subjects'), dict) else {}
+                s_name = (subj_obj.get('name') or fallback_subj or '').strip()
+                s_code = (subj_obj.get('subject_code') or '').strip()
+                subj_abbr = make_acronym(s_name) or (re.sub(r'[^A-Za-z0-9]', '', s_code).upper()[:6] if s_code else '')
+
+                desc_obj = {}
+                d_raw = doc_obj.get('description')
+                if isinstance(d_raw, str) and d_raw.strip().startswith('{'):
+                    try:
+                        desc_obj = json.loads(d_raw) or {}
+                    except Exception:
+                        desc_obj = {}
+
+                raw_sub = ' '.join(str(x or '').strip() for x in (
+                    doc_obj.get('exam_type'),
+                    doc_obj.get('unit'),
+                    desc_obj.get('unit'),
+                    desc_obj.get('exam_type'),
+                    doc_obj.get('assignment_num'),
+                    doc_obj.get('title'),
+                    doc_obj.get('file_name'),
+                ) if x)
+
+                subtype = ''
+                m_unit = re.search(r'(?i)\bunit\s*[-_:]?\s*(\d+|ix|iv|v?i{1,3}|x)\b', raw_sub)
+                m_cae = re.search(r'(?i)\bcae\s*[-_:]?\s*(\d+|i{1,3})\b', raw_sub)
+                m_exp = re.search(r'(?i)\b(?:exp|experiment|practical|lab)\s*[-_:]?\s*(\d+)\b', raw_sub)
+                m_asgn = re.search(r'(?i)\b(?:assignment|assign|assgn)\s*[-_:]?\s*(\d+)\b', raw_sub)
+
+                if m_unit:
+                    u_num = m_unit.group(1).lower()
+                    subtype = f"unit{_roman_map.get(u_num, u_num)}"
+                elif m_cae:
+                    c_num = m_cae.group(1).lower()
+                    subtype = f"CAE{_roman_map.get(c_num, c_num)}"
+                elif re.search(r'(?i)\bese\b', raw_sub):
+                    subtype = 'ESE'
+                elif re.search(r'(?i)\bmse\b', raw_sub):
+                    subtype = 'MSE'
+                elif re.search(r'(?i)\bcae\b', raw_sub):
+                    subtype = 'CAE'
+                elif m_exp:
+                    subtype = f"Exp{m_exp.group(1)}"
+                elif m_asgn:
+                    subtype = f"Assign{m_asgn.group(1)}"
+                else:
+                    ex_val = (doc_obj.get('exam_type') or desc_obj.get('exam_type') or '').strip()
+                    if ex_val:
+                        subtype = re.sub(r'[\s_]+', '', ex_val)[:10]
+                    else:
+                        c_low = (doc_obj.get('document_category') or doc_obj.get('file_type') or doc_obj.get('type') or 'notes').lower()
+                        if 'pyq' in c_low or 'paper' in c_low:
+                            subtype = 'PYQ'
+                        elif 'practical' in c_low or 'lab' in c_low or 'manual' in c_low:
+                            subtype = 'Lab'
+                        elif 'syllab' in c_low or 'curriculum' in c_low:
+                            subtype = 'Syllabus'
+                        elif 'assignment' in c_low or 'question' in c_low or 'qb' in c_low:
+                            subtype = 'QB'
+                        else:
+                            subtype = 'Notes'
+
+                if subtype and subj_abbr:
+                    return f"{subtype}-{subj_abbr}"
+                return subtype or subj_abbr or (doc_obj.get('title') or doc_obj.get('file_name') or 'Document')[:18]
+
+            liked_doc_ids = set()
+            bookmarked_doc_ids = set()
+            if user_id and raw_docs:
+                all_doc_ids = [str(d.get('id')) for d in raw_docs if d.get('id')]
+                if all_doc_ids:
+                    try:
+                        l_rows = client.table('document_votes').select('document_id').eq('user_id', user_id).in_('document_id', all_doc_ids).execute().data or []
+                        liked_doc_ids = {str(r['document_id']) for r in l_rows if r.get('document_id')}
+                    except Exception:
+                        pass
+                    try:
+                        b_rows = client.table('bookmarks').select('document_id').eq('user_id', user_id).in_('document_id', all_doc_ids).execute().data or []
+                        bookmarked_doc_ids = {str(r['document_id']) for r in b_rows if r.get('document_id')}
+                    except Exception:
+                        pass
+
+            fallback_subj_name = (subject_info or {}).get('name') or search_q or ''
             for doc in raw_docs:
                 all_files.append(doc)
                 d_id = str(doc.get('id') or '')
@@ -2020,9 +2339,14 @@ def study_kit_page(subject_id=None):
                     viewer_docs_map[d_id] = {
                         'id': d_id,
                         'title': doc.get('title') or doc.get('file_name') or 'Document',
+                        'tab_label': _build_study_kit_tab_label(doc, fallback_subj_name),
                         'category': (doc.get('document_category') or doc.get('type') or 'notes'),
                         'stream_url': s_url,
-                        'slug': doc.get('canonical_slug') or doc.get('slug') or d_id
+                        'slug': doc.get('canonical_slug') or doc.get('slug') or d_id,
+                        'like_count': int(doc.get('like_count') or doc.get('upvotes') or 0),
+                        'bookmark_count': int(doc.get('bookmark_count') or 0),
+                        'is_liked': d_id in liked_doc_ids,
+                        'is_bookmarked': d_id in bookmarked_doc_ids,
                     }
                 cat = (doc.get('document_category') or doc.get('file_type') or doc.get('type') or 'notes').lower()
                 title_l = (doc.get('title') or '').lower()
@@ -2157,7 +2481,11 @@ def study_kit_page(subject_id=None):
         syllabus_text=syllabus_text,
         viewer_docs_map=viewer_docs_map,
         saved_kit=saved_kit,
-        college_id=college_id
+        college_id=college_id,
+        show_premium_trial_popup=show_trial_popup,
+        trial_remaining=trial_remaining,
+        trial_total=3,
+        trial_feature_name='Study Kit'
     )
 
 
@@ -2170,6 +2498,13 @@ def api_save_study_kit():
     data = request.get_json(silent=True) or {}
     session_user = session.get('user') or {}
     user_id = session_user.get('id') or session_user.get('uid')
+    if not user_id:
+        return jsonify({'success': False, 'error': 'Authentication required', 'upgrade_required': True}), 401
+    if not _is_study_kit_premium(client, session_user):
+        from methods.payment_plans import consume_feature_trial
+        allowed, _ = consume_feature_trial('study_kit_save', str(user_id), max_tries=3)
+        if not allowed:
+            return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
     open_files = data.get('open_files') or []
     if not isinstance(open_files, list) or not open_files:
         return jsonify({'success': False, 'error': 'Open at least one file before saving'}), 400
@@ -2191,7 +2526,7 @@ def api_save_study_kit():
         return jsonify({'success': True, 'kit': row})
     except Exception as e:
         logging.warning(f"[StudyKit] Save failed: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 @library_bp.route('/api/study-kit/<kit_id>/rename', methods=['PATCH', 'POST'])
@@ -2206,6 +2541,13 @@ def api_rename_study_kit(kit_id):
         return jsonify({'success': False, 'error': 'Title is required'}), 400
     session_user = session.get('user') or {}
     user_id = session_user.get('id') or session_user.get('uid')
+    if not user_id:
+        return jsonify({'success': False, 'error': 'Authentication required', 'upgrade_required': True}), 401
+    if not _is_study_kit_premium(client, session_user):
+        from methods.payment_plans import consume_feature_trial
+        allowed, _ = consume_feature_trial('study_kit_save', str(user_id), max_tries=3)
+        if not allowed:
+            return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
     try:
         existing = client.table('study_kits').select('id, created_by').eq('id', kit_id).limit(1).execute()
         if not existing.data:
@@ -2217,10 +2559,11 @@ def api_rename_study_kit(kit_id):
         return jsonify({'success': True, 'title': new_title})
     except Exception as e:
         logging.warning(f"[StudyKit] Rename failed: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 @library_bp.route('/creator-tips')
+@sitemap_page()
 def creator_tips_page():
     """Creator growth & promotion tips page (Instagram story tags, batch sharing, Exam Radar)."""
     return render_template('creator_tips.html')

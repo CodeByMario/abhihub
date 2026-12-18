@@ -7,6 +7,7 @@ static/premium/test.ipynb
 
 # Firebase credentials
 firebase-auth.json
+.secret_key
 serviceAccountKey.json
 
 # Other credential files
@@ -138,3 +139,9 @@ ORGANIC_CONVERSION_PLAN.md
 automation_test_report.md
 
 .anyindex
+scratch/
+screenshots/
+frontend/
+static/uploads/*
+data/cache/*
+*.map

@@ -2,13 +2,18 @@
 <html lang="en">
 
 <head>
-    <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "yfrzyxgek1");
+    {% include 'includes/clarity.html' %}
+    <!-- Google Tag Manager -->
+    <script>
+        (function(w,d,s,l,i){
+            if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0|.*\.local)$/.test(w.location.hostname)) return;
+            w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+            var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+            j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
+            f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer','GTM-PNJKMCRV');
     </script>
+    <!-- End Google Tag Manager -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=20261124_tokens">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261213_layout1">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
@@ -324,6 +329,9 @@
 
     <!-- Central SEO Template -->
     {% include 'includes/seo_head.html' %}
+    <!-- Google Tag & Analytics -->
+    {% set user_profile_json = get_full_profile_json() | tojson %}
+    {% include 'google_tag.html' %}
     <!-- Third-party ad placements use the sandboxed Adsterra frame only. -->
 
     <!-- PWA Manifest & App Icons -->
@@ -369,10 +377,9 @@
 
     <!-- ===== PROMO COMPONENTS ===== -->
     {% include 'includes/promo_card.html' %}
-
-    <!-- Feature Tour Elements -->
-    <div id="featureTourOverlay" style="display:none;"></div>
-    <div id="featureTourTooltip" style="display:none;"></div>
+    {% if not is_auth_or_payment %}
+    {% include 'includes/_promo_card_styles.html' %}
+    {% endif %}
 
     <!-- Popup Container -->
     <div id="popup" class="popup">
@@ -511,17 +518,20 @@
                 <a href="{{ url_for('library.pyq_landing') }}" class="nav-desktop-link {% if cur_path.startswith('/pyq') %}active{% endif %}" data-page="library" data-flyout="library">
                     <span>Library</span>
                 </a>
-                <a href="{{ url_for('app_pages.upload') }}" class="nav-desktop-link {% if cur_path.startswith('/upload') %}active{% endif %}" data-page="upload">
+                <a href="{{ url_for('app_pages.upload') }}" class="nav-desktop-link {% if cur_path.startswith('/upload') %}active{% endif %}" data-page="upload" data-flyout="upload">
                     <span>Upload</span>
                 </a>
-                <a href="{{ url_for('library.leaderboard') }}" class="nav-desktop-link {% if cur_path.startswith('/leaderboard') %}active{% endif %}" data-page="ranking">
-                    <span>Ranking</span>
+                <a href="{{ url_for('library.trend') }}" class="nav-desktop-link {% if cur_path.startswith('/trend') or cur_path.startswith('/leaderboard') %}active{% endif %}" data-page="trend" data-flyout="trend">
+                    <span>Trend</span>
                 </a>
                 <a href="{{ url_for('channels.creator_hub') }}" class="nav-desktop-link {% if cur_path.startswith('/creator-hub') %}active{% endif %}" data-page="creator-hub" data-flyout="creators">
                     <span>Creator Hub</span>
                 </a>
-                <a href="{{ url_for('app_pages.settings') }}" class="nav-desktop-link {% if cur_path.startswith('/settings') %}active{% endif %}" data-page="settings">
+                <a href="{{ url_for('app_pages.settings') }}" class="nav-desktop-link {% if cur_path.startswith('/settings') %}active{% endif %}" data-page="settings" data-flyout="settings">
                     <span>Settings</span>
+                </a>
+                <a href="{{ url_for('site.careers') }}" class="nav-desktop-link {% if cur_path.startswith('/careers') %}active{% endif %}" data-page="careers">
+                    <span>Careers</span>
                 </a>
                 {% if session.get('user', {}).get('email', '').lower() in ['codebymario@gmail.com', 'info@abhihub.edu.eu.org', 'admin@abhihub.edu.eu.org'] %}
                 <a href="{{ url_for('admin.admin_control_panel') }}" class="nav-desktop-link {% if cur_path.startswith('/admin') %}active{% endif %}" data-page="admin">
@@ -604,11 +614,23 @@
             </svg>
         </button>
         <a href="{{ url_for('app_pages.home') }}">Home</a>
-        <a href="{{ url_for('library.pyq_landing') }}">Library</a>
-        <a href="{{ url_for('app_pages.upload') }}">Upload</a>
+        <a href="{{ url_for('library.pyq_landing') }}">Library (PYQs)</a>
+        <a href="{{ url_for('library.study_kit_page') }}">Study Kits</a>
         <a href="{{ url_for('app_pages.student_timetables_page') }}">Timetables</a>
-        <a href="{{ url_for('library.leaderboard') }}">Ranking</a>
+        <a href="{{ url_for('app_pages.notes_in_demand_page') }}">Notes in Demand</a>
+        <a href="{{ url_for('app_pages.upload') }}">Upload</a>
+        <a href="{{ url_for('app_pages.store_room') }}">Store Room</a>
+        <a href="{{ url_for('library.trend') }}">Trend</a>
+        <a href="{{ url_for('app_pages.campus_network') }}">Campus Network</a>
+        <a href="{{ url_for('app_pages.chat_page') }}">Peer Chat</a>
+        <a href="{{ url_for('app_pages.memorywall_dashboard') }}">Memory Wall</a>
         <a href="{{ url_for('channels.creator_hub') }}">Creator Hub</a>
+        <a href="{{ url_for('app_pages.earnings') }}">Wallet &amp; Earnings</a>
+        <a href="{{ url_for('app_pages.notifications_page') }}">Notifications</a>
+        <a href="{{ url_for('site.feature_promotions') }}">Promotions &amp; Roadmap</a>
+        <a href="{{ url_for('site.payment_page') }}">Study Pass</a>
+        <a href="{{ url_for('extensions.lnt_automation_landing') }}">L&amp;T Automation</a>
+        <a href="{{ url_for('site.careers') }}">Careers</a>
         <a href="{{ url_for('app_pages.settings') }}">Settings</a>
         {% if not session.get('user') and not is_auth_or_payment %}
         <a href="{{ url_for('auth.login') }}">Log In</a>
@@ -655,12 +677,12 @@
                                 </div>
                                 <div class="notif-stat-sub">Remaining</div>
                             </a>
-                            <a class="notif-stat-card notif-stat-link" href="/wallet" aria-label="Open wallet balance and creator earnings">
+                            <a class="notif-stat-card notif-stat-link" href="/earnings" aria-label="Open wallet balance and creator earnings">
                                 <div class="notif-stat-label">Wallet</div>
                                 <div class="notif-stat-val" id="drawerUserWallet">₹0.00</div>
                                 <div class="notif-stat-sub">Balance</div>
                             </a>
-                            <a class="notif-stat-card notif-stat-link" href="/creator/hub#overview" aria-label="Open Creator Hub and royalty details">
+                            <a class="notif-stat-card notif-stat-link" href="/creator-hub#overview" aria-label="Open Creator Hub and royalty details">
                                 <div class="notif-stat-label">Creator Share</div>
                                 <div class="notif-stat-val" id="drawerCreatorPct">90%</div>
                                 <div class="notif-stat-sub">Launch Deal</div>
@@ -723,7 +745,7 @@
 
 
         {% endblock %}
-        {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+        {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
           {% include 'ads/compact_banner.html' %}
         {% endif %}
     </main>
@@ -1137,59 +1159,16 @@
                 document.documentElement.style.setProperty('--strip-h', '0px');
             };
 
-            // ── Card modal ────────────────────────────────────────────────
-            function initPromoCard() {
-                if (!inCampaign() || hasUploaded()) return;
-                // Only show once per calendar day
-                if (localStorage.getItem(KEY_CARD_TODAY) === todayStr()) return;
-                // Respect snooze
-                if (snoozedUntilTomorrow(KEY_CARD_SNOOZE)) return;
-
-                setTimeout(function () {
-                    var overlay = document.getElementById('promoCardOverlay');
-                    if (overlay) {
-                        overlay.classList.add('show');
-                        localStorage.setItem(KEY_CARD_TODAY, todayStr());
-                    }
-                }, 5000);
-            }
-
-            window.closePromoCard = function () {
-                var overlay = document.getElementById('promoCardOverlay');
-                if (overlay) overlay.classList.remove('show');
-            };
-
-            // "Remind me tomorrow" — snoozes card until tomorrow
-            window.snoozePromoCard = function () {
-                var midnight = new Date();
-                midnight.setHours(23, 59, 59, 999);
-                localStorage.setItem(KEY_CARD_SNOOZE, midnight.getTime().toString());
-                closePromoCard();
-            };
-
             // Call this right after a successful upload (from upload page JS)
             window.markUserUploaded = function () {
                 localStorage.setItem(KEY_UPLOADED, 'yes');
-                closePromoCard();
                 var strip = document.getElementById('promoStrip');
                 if (strip) { strip.classList.add('hidden'); }
                 document.documentElement.style.setProperty('--strip-h', '0px');
             };
 
-            // Track CTA click — navigates to upload; markUserUploaded() should be
-            // called from the upload success handler on p_upload.html
-            window.markUploadClicked = function () {
-                closePromoCard();
-            };
-
-            // Close on backdrop click (snooze, not permanent)
-            document.getElementById('promoCardOverlay').addEventListener('click', function (e) {
-                if (e.target === this) window.snoozePromoCard();
-            });
-
             document.addEventListener('DOMContentLoaded', function () {
                 initPromoStrip();
-                initPromoCard();
             });
 
         })();
@@ -2191,10 +2170,6 @@
     </script>
     {% endif %}
 
-    <!-- Google Tag & Analytics -->
-    {% set user_profile_json = get_full_profile_json() | tojson %}
-    {% include 'google_tag.html' %}
-
     <!-- Shared app scripts are delivered by the core bundle above. -->
 
     <!-- Interactive In-App Guide Engine: Disabled -->
@@ -2454,6 +2429,42 @@
     {% endif %}
 
     <!-- site protection and feature tracking are included in the core bundle. -->
+    {% if not is_auth_or_payment %}
+    <script src="{{ url_for('static', filename='js/promo-guide-system.js') }}" defer></script>
+    {% endif %}
+    {% if TURNSTILE_SITEKEY %}
+    <script>
+      window.ABHI_TURNSTILE_SITEKEY = {{ TURNSTILE_SITEKEY|tojson }};
+      window.ensureTurnstile = function (el, cb) {
+        if (!el || !window.ABHI_TURNSTILE_SITEKEY) return;
+        const render = () => {
+          if (!window.turnstile || el.dataset.tsRendered) return;
+          el.dataset.tsRendered = '1';
+          el.dataset.tsWidgetId = window.turnstile.render(el, {
+            sitekey: window.ABHI_TURNSTILE_SITEKEY,
+            callback: (t) => { el.dataset.tsToken = t; if (cb) cb(t); },
+            'expired-callback': () => { el.dataset.tsToken = ''; },
+            'error-callback': () => { el.dataset.tsToken = ''; }
+          });
+        };
+        if (window.turnstile) return render();
+        if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+          const s = document.createElement('script');
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          s.async = true; s.defer = true;
+          s.onload = render;
+          document.head.appendChild(s);
+        } else {
+          const iv = setInterval(() => { if (window.turnstile) { clearInterval(iv); render(); } }, 100);
+        }
+      };
+      window.resetTurnstileEl = function (el) {
+        if (!el) return;
+        el.dataset.tsToken = '';
+        if (window.turnstile && el.dataset.tsWidgetId !== undefined) window.turnstile.reset(el.dataset.tsWidgetId);
+      };
+    </script>
+    {% endif %}
     {% if not disable_ads %}
     <script src="{{ url_for('static', filename='js/ad-popup.js') }}" defer></script>
     {% endif %}

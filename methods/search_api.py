@@ -965,18 +965,24 @@ def execute_search_v3(
     did_you_mean_query = None
     if active_fuzz and residual_text and len(residual_text) >= 4:
         vocab_list = taxonomy.get('vocab', [])
+        vocab_terms_set = set()
+        vocab_by_len = {}
+        for v in vocab_list:
+            v_term = v.get('term', '')
+            if v_term:
+                vocab_terms_set.add(v_term)
+                vocab_by_len.setdefault(len(v_term), []).append(v_term)
         corrected_words = []
         changed = False
         for word in residual_text.split():
             w_low = word.lower()
-            if len(w_low) < 4 or w_low in {'for', 'and', 'the', 'iot', 'cse', 'it'}:
+            if len(w_low) < 4 or w_low in {'for', 'and', 'the', 'iot', 'cse', 'it'} or w_low in vocab_terms_set:
                 corrected_words.append(word)
                 continue
             best_match = None
             best_score = 0
-            for v in vocab_list:
-                v_term = v.get('term', '')
-                if abs(len(v_term) - len(w_low)) <= 2:
+            for ln in range(max(1, len(w_low) - 2), len(w_low) + 3):
+                for v_term in vocab_by_len.get(ln, ()):
                     score = active_fuzz.ratio(w_low, v_term)
                     if score > best_score and score >= 80:
                         best_score = score
@@ -994,12 +1000,15 @@ def execute_search_v3(
 
     def fetch_documents_by_filter(c_ids, sub_ids, title_keyword=None, cat_filter=target_category, yr_filter=target_year):
         out = []
+        c_id_set = set(c_ids) if c_ids else None
+        sub_id_set = set(sub_ids) if sub_ids else None
         kw_norm = norm_text(title_keyword) if title_keyword else ''
+        query_tokens = [token for token in kw_norm.split() if len(token) >= 2] if kw_norm else []
         for d in all_cached_docs:
             # 1. College constraint
-            if c_ids:
+            if c_id_set:
                 doc_cid = d.get('college_id') or (d.get('colleges') or {}).get('id')
-                if doc_cid not in c_ids:
+                if doc_cid not in c_id_set:
                     continue
 
             # 2. Department constraint
@@ -1034,17 +1043,13 @@ def execute_search_v3(
                     continue
 
             # 5. Subject or Title match
-            if sub_ids:
-                if d.get('subject_id') not in sub_ids:
+            if sub_id_set:
+                if d.get('subject_id') not in sub_id_set:
                     continue
             elif kw_norm:
                 d_title_norm = d.get('title_norm') or norm_text(d.get('title'))
                 d_search_text = d.get('search_text_norm') or norm_text(d.get('search_text') or '')
                 searchable = f"{d_title_norm} {d_search_text}".strip()
-                query_tokens = [
-                    token for token in kw_norm.split()
-                    if len(token) >= 2
-                ]
                 exact_match = kw_norm in searchable
                 token_match = bool(query_tokens) and all(
                     token in searchable for token in query_tokens

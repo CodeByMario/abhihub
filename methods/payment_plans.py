@@ -5,12 +5,54 @@ Manages Razorpay premium subscription tiers, HMAC signature validation,
 database-backed payment idempotency, entitlement lifecycle, and 15m signed URLs.
 """
 import os
+import time
 import hmac
 import hashlib
 import logging
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
-from methods.redis_client import cache_delete
+from methods.redis_client import cache_delete, get_redis_client
+
+DEFAULT_FEATURE_TRIAL_TRIES = 3
+TRIAL_DEDUCT_INTERVAL_SECONDS = 180  # 3 minutes minimum between deductions
+
+
+def consume_feature_trial(
+    feature: str,
+    user_key: str,
+    max_tries: int = DEFAULT_FEATURE_TRIAL_TRIES,
+    cooldown_seconds: int = TRIAL_DEDUCT_INTERVAL_SECONDS,
+    now: Optional[int] = None,
+) -> Tuple[bool, int]:
+    """
+    Allow non-premium users at least `max_tries` (default 3) free tries per feature.
+    Only deducts a try if at least `cooldown_seconds` (3 min) elapsed since the last deduction.
+    Returns (allowed, remaining_tries).
+    """
+    if not user_key:
+        return False, 0
+    try:
+        r = get_redis_client()
+        now_ts = int(now if now is not None else time.time())
+        key = f"trial:{feature}:{user_key}"
+        last_key = f"trial_last:{feature}:{user_key}"
+        used = int(r.get(key) or 0)
+        last_ts = int(r.get(last_key) or 0)
+
+        if used > 0 and last_ts > 0 and (now_ts - last_ts) < cooldown_seconds:
+            return True, max(0, max_tries - used)
+
+        if used >= max_tries:
+            return False, 0
+        new_used = r.incr(key)
+        if new_used == 1:
+            r.expire(key, 86400 * 30)
+        if new_used > max_tries:
+            return False, 0
+        r.setex(last_key, cooldown_seconds, str(now_ts))
+        return True, max(0, max_tries - new_used)
+    except Exception:
+        return False, 0
 
 logger = logging.getLogger("payment.plans")
 
@@ -194,7 +236,9 @@ def generate_signed_document_url(doc_id_or_path: str, file_url: str = "", expire
         logger.debug("[SIGNED_URL] Supabase storage sign skipped: %s", e)
 
     # 2. Cryptographic HMAC fallback signature query parameter
-    secret = os.getenv("SIGNING_SECRET") or os.getenv("SUPABASE_KEY", "abhihub_secret_key")
+    secret = os.getenv("SIGNING_SECRET") or os.getenv("SUPABASE_KEY")
+    if not secret:
+        raise RuntimeError("SIGNING_SECRET or SUPABASE_KEY environment variable is required")
     exp_ts = int(datetime.now(timezone.utc).timestamp()) + expires_in
     data_to_sign = f"{doc_id_or_path}:{exp_ts}".encode('utf-8')
     sig = hmac.new(secret.encode('utf-8'), data_to_sign, hashlib.sha256).hexdigest()[:16]

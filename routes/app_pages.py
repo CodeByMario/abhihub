@@ -8,6 +8,7 @@ from flask import (
     flash, current_app, jsonify
 )
 from routes.auth import auth_required
+from routes.seo import sitemap_page
 from methods.supabase_helper import (
     get_student_profile, get_all_colleges, get_all_branches,
     create_or_update_student_profile, get_user_file_history,
@@ -41,6 +42,12 @@ def home():
     file_history = []
     bookmarked_files = []
     college_name = ''
+    cache = None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+    except Exception:
+        pass
 
     if 'user' in session:
         user_name = user_info.get('name', '')
@@ -48,14 +55,6 @@ def home():
         user_id = user_info.get('uid', '')
         if user_id and not validate_uuid(str(user_id)):
             user_id = ''
-
-        # Fast indexed query for user's own uploads with L1 cache
-        cache = None
-        try:
-            from cache_manager import get_cache
-            cache = get_cache()
-        except Exception:
-            pass
 
         user_files = []
         user_notes_count = 0
@@ -73,7 +72,7 @@ def home():
                 if client:
                     u_res = client.table('documents').select(
                         'id, title, document_category, file_type, file_url, price, is_paid, created_at, view_count, status, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
-                    ).eq('uploader_id', user_id).order('created_at', desc=True).limit(8).execute()
+                    ).eq('uploader_id', user_id).order('created_at', desc=True).limit(50).execute()
                     for d in (u_res.data or []):
                         cat = (d.get('document_category') or '').lower()
                         ft = (d.get('file_type') or '').lower()
@@ -108,10 +107,6 @@ def home():
             except Exception as e:
                 logging.warning(f"[Dashboard] Error fetching user uploads: {e}")
         user_uploads_count = len(user_files)
-
-        history_result = get_user_file_history(user_email=user_email, user_id=user_id, limit=8)
-        file_history = history_result.get('data', []) if history_result.get('success') else []
-
         purchased_files = []
         purch_c_key = f"home:purchased:{user_id}"
         cached_purch, _ = cache.l1.get(purch_c_key) if cache else (None, False)
@@ -158,6 +153,8 @@ def home():
                             cache.l1.set(purch_c_key, purchased_files, ttl=300)
                 except Exception as e:
                     logging.warning(f"[Dashboard] Error fetching purchased files: {e}")
+            elif cache and user_id:
+                cache.l1.set(purch_c_key, [], ttl=300)
 
         bm_c_key = f"home:bookmarks:{user_id}"
         cached_bm, _ = cache.l1.get(bm_c_key) if cache else (None, False)
@@ -183,12 +180,15 @@ def home():
                 logging.warning(f"[Dashboard] Error fetching bookmarked files: {e}")
 
         try:
+            import time as _t
             profile_data = session.get('profile')
-            if not profile_data or not profile_data.get('college_id') or 'semester' not in profile_data:
+            profile_age = _t.time() - float(session.get('profile_ts') or 0)
+            if not profile_data or not profile_data.get('college_id') or 'semester' not in profile_data or profile_age > 300:
                 profile_res = get_student_profile(user_id)
                 profile_data = profile_res.get('data', {}) if profile_res.get('success') else {}
                 if profile_data:
                     session['profile'] = profile_data
+                    session['profile_ts'] = _t.time()
                     session.modified = True
             college_name = profile_data.get('college_name') or ''
 
@@ -226,18 +226,12 @@ def home():
                 if cache:
                     cache.l1.set(rank_c_key, (global_rank, computed_score), ttl=600)
 
-            rep_stats = session.get('rep_stats')
-            if not rep_stats:
-                rep_c_key = f"home:rep_stats:{user_id}"
-                cached_rep, _ = cache.l1.get(rep_c_key) if cache else (None, False)
-                if cached_rep is not None:
-                    rep_stats = cached_rep
-                else:
-                    rep_stats = get_reputation_stats(user_id) or {}
-                    if cache and rep_stats.get('success'):
-                        cache.l1.set(rep_c_key, rep_stats, ttl=600)
-                if rep_stats.get('success'):
-                    session['rep_stats'] = rep_stats
+            rep_c_key = f"home:rep_stats:{user_id}"
+            rep_stats, _ = cache.l1.get(rep_c_key) if cache else (None, False)
+            if rep_stats is None:
+                rep_stats = get_reputation_stats(user_id) or {}
+                if cache and rep_stats.get('success'):
+                    cache.l1.set(rep_c_key, rep_stats, ttl=600)
             students_helped = rep_stats.get('students_helped', 0) if rep_stats.get('success') else 0
             badges = rep_stats.get('badges', []) if rep_stats.get('success') else []
         except Exception as e:
@@ -315,81 +309,11 @@ def home():
     top_authors = summary.get('top_authors', [])
     preview_pool = summary.get('preview_pool', [])
 
-    # 3. Resolve recently viewed & peer recommended files
+    # 3. Build file lookup for recommendations (skip unused recently_viewed_files DB queries)
     file_pool = preview_pool + relevant_papers + trending_papers + relevant_notes + trending_notes
     file_lookup = {f.get('record_id'): f for f in file_pool if f.get('record_id')}
     user_viewed_ids = set()
     recently_viewed_files = []
-    missing_history = []
-    for h in file_history:
-        did = h.get('document_id')
-        if did and did not in user_viewed_ids:
-            user_viewed_ids.add(did)
-            if did in file_lookup:
-                recently_viewed_files.append(file_lookup[did])
-            else:
-                missing_history.append((did, h))
-
-    if missing_history:
-        missing_ids = [m[0] for m in missing_history]
-        try:
-            client = init_supabase()
-            if client:
-                m_res = client.table('documents').select(
-                    'id, title, document_category, file_type, file_url, price, is_paid, view_count, subjects(name, subject_code), profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at), colleges(abbreviation)'
-                ).in_('id', missing_ids).execute()
-                fetched_map = {doc['id']: doc for doc in (m_res.data or [])}
-                for did, h in missing_history:
-                    if did in fetched_map:
-                        doc = dict(fetched_map[did])
-                        doc.update({
-                            'record_id': did,
-                            'document_id': did,
-                            'file-name': doc.get('title'),
-                            'file_name': doc.get('title'),
-                            'price_inr': doc.get('price', 0)
-                        })
-                        recently_viewed_files.append(doc)
-                    else:
-                        recently_viewed_files.append({
-                            'id': did,
-                            'document_id': did,
-                            'record_id': did,
-                            'title': h.get('file_name', 'Document'),
-                            'file_name': h.get('file_name', 'Document'),
-                            'file-name': h.get('file_name', 'Document'),
-                            'document_category': h.get('document_category', 'papers'),
-                            'type': h.get('document_category', 'papers'),
-                            'file_url': h.get('file_url', ''),
-                            'subject': 'Recent',
-                            'subject_name': 'Recent',
-                            'view_count': 0,
-                            'date': (h.get('accessed_at') or '')[:10],
-                            'file_type': h.get('file_type', 'pdf'),
-                            'price': 0,
-                            'is_paid': False
-                        })
-        except Exception as e:
-            logging.warning(f"[Dashboard] Error resolving missing recent docs: {e}")
-            for did, h in missing_history:
-                recently_viewed_files.append({
-                    'id': did,
-                    'document_id': did,
-                    'record_id': did,
-                    'title': h.get('file_name', 'Document'),
-                    'file_name': h.get('file_name', 'Document'),
-                    'file-name': h.get('file_name', 'Document'),
-                    'document_category': h.get('document_category', 'papers'),
-                    'type': h.get('document_category', 'papers'),
-                    'file_url': h.get('file_url', ''),
-                    'subject': 'Recent',
-                    'subject_name': 'Recent',
-                    'view_count': 0,
-                    'date': (h.get('accessed_at') or '')[:10],
-                    'file_type': h.get('file_type', 'pdf'),
-                    'price': 0,
-                    'is_paid': False
-                })
 
     recommended_files = []
     upcoming_exams = []
@@ -400,52 +324,65 @@ def home():
 
     # Timetable-Based Exam Recommendation Engine (Asia/Kolkata)
     if current_user_id:
-        try:
-            from services.recommendation_service import get_exam_based_recommendations
-            exam_rec_result = get_exam_based_recommendations(user_id=current_user_id)
-            if exam_rec_result.get('source') == 'timetable':
-                recommended_files = exam_rec_result.get('recommended_files', [])
-                upcoming_exams = exam_rec_result.get('upcoming_exams') or exam_rec_result.get('exams', [])
-                completed_exams_today = exam_rec_result.get('completed_exams_today', [])
-                today_exams = exam_rec_result.get('today_exams', [])
-        except Exception as e:
-            logging.warning(f"[Dashboard] Exam recommendations fallback: {e}")
+        exam_recs_c_key = f"home:exam_recs:{current_user_id}"
+        exam_rec_result, _ = cache.l1.get(exam_recs_c_key) if cache else (None, False)
+        if exam_rec_result is None:
+            try:
+                from services.recommendation_service import get_exam_based_recommendations
+                exam_rec_result = get_exam_based_recommendations(user_id=current_user_id)
+                if cache and isinstance(exam_rec_result, dict) and exam_rec_result.get('source') == 'timetable':
+                    cache.l1.set(exam_recs_c_key, exam_rec_result, ttl=300)
+            except Exception as e:
+                logging.warning(f"[Dashboard] Exam recommendations fallback: {e}")
+                exam_rec_result = {}
+        if isinstance(exam_rec_result, dict) and exam_rec_result.get('source') == 'timetable':
+            recommended_files = exam_rec_result.get('recommended_files', [])
+            upcoming_exams = exam_rec_result.get('upcoming_exams') or exam_rec_result.get('exams', [])
+            completed_exams_today = exam_rec_result.get('completed_exams_today', [])
+            today_exams = exam_rec_result.get('today_exams', [])
 
     # Fallback to college upcoming exams if user doesn't have timetable-specific exams
     if not upcoming_exams:
-        try:
-            from services.recommendation_service import get_current_kolkata_date
-            now_kolkata = get_current_kolkata_date()
-            today_str = now_kolkata.strftime('%Y-%m-%d')
-            future_limit_str = (now_kolkata + timedelta(days=45)).strftime('%Y-%m-%d')
-            client = init_supabase()
-            if client:
-                q_fb = client.table('exam_schedules').select(
-                    'id, subject_id, exam_date, start_time, end_time, exam_type, semester, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-                ).eq('is_active', True)\
-                 .gte('exam_date', today_str)\
-                 .lte('exam_date', future_limit_str)
-                if college_id:
-                    q_fb = q_fb.eq('college_id', college_id)
-                if branch_id:
-                    q_fb = q_fb.eq('department_id', branch_id)
-                res = q_fb.order('exam_date', desc=False).limit(10).execute()
-                for s in (res.data or []):
-                    exam_date_obj = datetime.strptime(s['exam_date'], '%Y-%m-%d').date()
-                    days_left = (exam_date_obj - now_kolkata.date()).days
-                    s['days_until_exam'] = days_left
-                    if days_left == 0:
-                        s['is_today'] = True
-                        s['status'] = 'TODAY'
-                        s['countdown_label'] = 'Exam is TODAY!'
-                    elif days_left == 1:
-                        s['status'] = 'TOMORROW'
-                        s['countdown_label'] = 'Tomorrow'
-                    else:
-                        s['countdown_label'] = f"in {days_left} days"
-                    upcoming_exams.append(s)
-        except Exception as e:
-            logging.warning(f"[Dashboard] Fallback college upcoming exams error: {e}")
+        exams_c_key = f"home:upcoming_exams:{college_id or '*'}:{branch_id or '*'}"
+        cached_exams, _ = cache.l1.get(exams_c_key) if cache else (None, False)
+        if cached_exams is not None:
+            upcoming_exams = cached_exams
+        else:
+            try:
+                from services.recommendation_service import get_current_kolkata_date
+                now_kolkata = get_current_kolkata_date()
+                today_str = now_kolkata.strftime('%Y-%m-%d')
+                future_limit_str = (now_kolkata + timedelta(days=45)).strftime('%Y-%m-%d')
+                client = init_supabase()
+                if client:
+                    q_fb = client.table('exam_schedules').select(
+                        'id, subject_id, exam_date, start_time, end_time, exam_type, semester, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+                    ).eq('is_active', True)\
+                     .gte('exam_date', today_str)\
+                     .lte('exam_date', future_limit_str)
+                    if college_id:
+                        q_fb = q_fb.eq('college_id', college_id)
+                    if branch_id:
+                        q_fb = q_fb.eq('department_id', branch_id)
+                    res = q_fb.order('exam_date', desc=False).limit(10).execute()
+                    for s in (res.data or []):
+                        exam_date_obj = datetime.strptime(s['exam_date'], '%Y-%m-%d').date()
+                        days_left = (exam_date_obj - now_kolkata.date()).days
+                        s['days_until_exam'] = days_left
+                        if days_left == 0:
+                            s['is_today'] = True
+                            s['status'] = 'TODAY'
+                            s['countdown_label'] = 'Exam is TODAY!'
+                        elif days_left == 1:
+                            s['status'] = 'TOMORROW'
+                            s['countdown_label'] = 'Tomorrow'
+                        else:
+                            s['countdown_label'] = f"in {days_left} days"
+                        upcoming_exams.append(s)
+                    if cache:
+                        cache.l1.set(exams_c_key, upcoming_exams, ttl=300)
+            except Exception as e:
+                logging.warning(f"[Dashboard] Fallback college upcoming exams error: {e}")
 
     # Fallback to peer recommendations if no exam files returned
     if not recommended_files:
@@ -495,67 +432,99 @@ def home():
                             break
 
     is_premium = False
+    premium_until = None
     if user_id:
-        try:
-            premium_client = init_supabase_admin() or init_supabase()
-            if premium_client:
-                premium_profile = premium_client.table('profiles').select(
-                    'subscription_tier, subscription_expires_at'
-                ).eq('id', user_id).limit(1).execute()
-                if premium_profile.data:
-                    from methods.payment_plans import is_user_premium
-                    is_premium = is_user_premium(premium_profile.data[0])[0]
-        except Exception as e:
-            logging.warning(
-                "[Dashboard] Premium entitlement lookup failed (%s)",
-                type(e).__name__,
-            )
+        prem_c_key = f"home:premium:{user_id}"
+        cached_prem, _ = cache.l1.get(prem_c_key) if cache else (None, False)
+        if cached_prem is not None:
+            is_premium, premium_until, tier_val, exp_val = cached_prem
+            user_data['subscription_tier'] = tier_val
+            user_data['subscription_expires_at'] = exp_val
+        else:
+            try:
+                from methods.payment_plans import is_user_premium
+                premium_client = init_supabase_admin() or init_supabase()
+                if premium_client:
+                    premium_profile = premium_client.table('profiles').select(
+                        'subscription_tier, subscription_expires_at'
+                    ).eq('id', user_id).limit(1).execute()
+                    if premium_profile.data:
+                        prof_sub = premium_profile.data[0]
+                        is_premium, premium_until = is_user_premium(prof_sub)
+                        user_data['subscription_tier'] = (prof_sub.get('subscription_tier') or 'premium') if is_premium else 'free'
+                        user_data['subscription_expires_at'] = prof_sub.get('subscription_expires_at') if is_premium else None
+                    else:
+                        is_premium, premium_until = is_user_premium(user_data)
+                        if not is_premium:
+                            user_data['subscription_tier'] = 'free'
+                    if cache:
+                        cache.l1.set(prem_c_key, (is_premium, premium_until, user_data.get('subscription_tier', 'free'), user_data.get('subscription_expires_at')), ttl=120)
+            except Exception as e:
+                logging.warning(
+                    "[Dashboard] Premium entitlement lookup failed (%s)",
+                    type(e).__name__,
+                )
 
     premium_relevant_files = []
     premium_trending_files = []
-    try:
-        from services.recommendation_service import get_premium_home_recommendations
-        recommendation_profile = dict(profile_data or {})
-        recommendation_profile.setdefault('college_id', user_data.get('college_id'))
-        recommendation_profile.setdefault('department_id', user_data.get('branch_id'))
-        premium_recommendations = get_premium_home_recommendations(
-            profile=recommendation_profile,
-            recommended_files=recommended_files,
-            limit=6,
-        )
-        premium_relevant_files = premium_recommendations.get('relevant_files', [])
-        premium_trending_files = premium_recommendations.get('trending_files', [])
-        # The query returns files included with Premium; expose the benefit only
-        # to Premium viewers so free users see the purchase price and CTA.
-        for premium_file in premium_relevant_files + premium_trending_files:
-            premium_file['premium_included_for_viewer'] = is_premium
-    except Exception as e:
-        logging.warning(
-            "[Dashboard] Premium recommendations unavailable (%s)",
-            type(e).__name__,
-        )
+    prem_recs_c_key = f"home:prem_recs:{college_id or '*'}:{branch_id or '*'}"
+    cached_prem_recs, _ = cache.l1.get(prem_recs_c_key) if cache else (None, False)
+    if cached_prem_recs is not None:
+        raw_rel, raw_trend = cached_prem_recs
+        premium_relevant_files = [{**f, 'premium_included_for_viewer': is_premium} for f in raw_rel]
+        premium_trending_files = [{**f, 'premium_included_for_viewer': is_premium} for f in raw_trend]
+    else:
+        try:
+            from services.recommendation_service import get_premium_home_recommendations
+            recommendation_profile = dict(profile_data or {})
+            recommendation_profile.setdefault('college_id', user_data.get('college_id'))
+            recommendation_profile.setdefault('department_id', user_data.get('branch_id'))
+            premium_recommendations = get_premium_home_recommendations(
+                profile=recommendation_profile,
+                recommended_files=recommended_files,
+                limit=6,
+            )
+            raw_rel = premium_recommendations.get('relevant_files', [])
+            raw_trend = premium_recommendations.get('trending_files', [])
+            if cache:
+                cache.l1.set(prem_recs_c_key, (raw_rel, raw_trend), ttl=180)
+            # The query returns files included with Premium; expose the benefit only
+            # to Premium viewers so free users see the purchase price and CTA.
+            premium_relevant_files = [{**f, 'premium_included_for_viewer': is_premium} for f in raw_rel]
+            premium_trending_files = [{**f, 'premium_included_for_viewer': is_premium} for f in raw_trend]
+        except Exception as e:
+            logging.warning(
+                "[Dashboard] Premium recommendations unavailable (%s)",
+                type(e).__name__,
+            )
 
     user_data['is_premium'] = is_premium
 
     community_feedbacks = []
     user_college_id = user_data.get('college_id') or None
-    from methods.channel_service import get_featured_channels
-    featured_channels = get_featured_channels(limit=8, user_college_id=user_college_id)
+    featured_channels = []
 
     saved_study_kits = []
-    try:
-        sk_client = init_supabase_admin() or init_supabase()
-        if sk_client:
-            sk_q = sk_client.table('study_kits').select(
-                'id, title, subject_id, subject_name, college_abbr, department, open_files, created_by, created_at'
-            )
-            if user_college_id and current_user_id:
-                sk_q = sk_q.or_(f"college_id.eq.{user_college_id},created_by.eq.{current_user_id}")
-            elif user_college_id:
-                sk_q = sk_q.eq('college_id', user_college_id)
-            saved_study_kits = sk_q.order('created_at', desc=True).limit(8).execute().data or []
-    except Exception as e:
-        logging.debug(f"[Dashboard] study_kits fetch skipped: {e}")
+    sk_c_key = f"home:study_kits:{user_college_id or '*'}:{current_user_id or '*'}"
+    cached_sk, _ = cache.l1.get(sk_c_key) if cache else (None, False)
+    if cached_sk is not None:
+        saved_study_kits = cached_sk
+    else:
+        try:
+            sk_client = init_supabase_admin() or init_supabase()
+            if sk_client:
+                sk_q = sk_client.table('study_kits').select(
+                    'id, title, subject_id, subject_name, college_abbr, department, open_files, created_by, created_at'
+                )
+                if user_college_id and current_user_id:
+                    sk_q = sk_q.or_(f"college_id.eq.{user_college_id},created_by.eq.{current_user_id}")
+                elif user_college_id:
+                    sk_q = sk_q.eq('college_id', user_college_id)
+                saved_study_kits = sk_q.order('created_at', desc=True).limit(8).execute().data or []
+                if cache:
+                    cache.l1.set(sk_c_key, saved_study_kits, ttl=120)
+        except Exception as e:
+            logging.debug(f"[Dashboard] study_kits fetch skipped: {e}")
 
     premium_plans_list = []
     active_premium_offer = None
@@ -566,16 +535,26 @@ def home():
         ]
     except Exception:
         pass
-    try:
-        from services import premium_offer_service
-        offer_obj = premium_offer_service.get_offer()
-        if offer_obj and premium_offer_service.offer_is_available(offer_obj):
-            c_count = premium_offer_service.get_claim_count()
-            c_rem = max(0, int(offer_obj.get('max_claims') or 0) - int(c_count or 0))
-            if c_rem > 0:
-                active_premium_offer = {**offer_obj, 'claims_remaining': c_rem}
-    except Exception:
-        pass
+    offer_c_key = "home:active_premium_offer"
+    cached_offer, _ = cache.l1.get(offer_c_key) if cache else (None, False)
+    if cached_offer is not None:
+        active_premium_offer = cached_offer or None
+    else:
+        try:
+            from services import premium_offer_service
+            offer_obj = premium_offer_service.get_offer()
+            if offer_obj and premium_offer_service.offer_is_available(offer_obj):
+                c_count = premium_offer_service.get_claim_count()
+                c_rem = max(0, min(19, int(offer_obj.get('max_claims') or 20) - int(c_count or 0)))
+                active_premium_offer = {
+                    **offer_obj,
+                    'claims_remaining': c_rem,
+                    'offer_days': premium_offer_service.OFFER_DAYS,
+                }
+            if cache:
+                cache.l1.set(offer_c_key, active_premium_offer or False, ttl=60)
+        except Exception:
+            pass
 
     from methods.domain_tier_service import classify_email
     email = user_info.get('email', '')
@@ -650,7 +629,17 @@ def history():
 
     doc_ids = [h.get('document_id') for h in paged_history if h.get('document_id')]
     history_files = []
-    if doc_ids:
+    cache = None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+    except Exception:
+        pass
+    hist_c_key = f"history:page:{user_id}:{page}" if user_id else None
+    cached_hist_files, _ = cache.l1.get(hist_c_key) if (cache and hist_c_key) else (None, False)
+    if cached_hist_files is not None:
+        history_files = cached_hist_files
+    elif doc_ids:
         try:
             client = init_supabase()
             if client:
@@ -690,6 +679,8 @@ def history():
                             'price': 0,
                             'is_paid': False
                         })
+                if cache and hist_c_key:
+                    cache.l1.set(hist_c_key, history_files, ttl=120)
         except Exception as e:
             logging.warning(f"[History] Error resolving history docs: {e}")
             for h in paged_history:
@@ -775,6 +766,14 @@ def update_account():
     if result.get('success'):
         session.pop('onboarding_step', None)
         session.pop('onboarding_data', None)
+        session.pop('profile', None)
+        session.pop('profile_ts', None)
+        session.modified = True
+        try:
+            from cache_manager import invalidate_home_cache
+            invalidate_home_cache(user_id)
+        except Exception:
+            pass
     msg_type = 'success' if result.get('success') else 'error'
     msg = result.get('message') or ('Profile updated!' if result.get('success') else 'Failed to update profile')
 
@@ -824,7 +823,7 @@ def onboarding():
     user_info = session.get('user', {})
     user_id = user_info.get('uid')
     profile_result = get_student_profile(user_id)
-    profile = profile_result.get('data') if profile_result.get('success') else {}
+    profile = (profile_result.get('data') if profile_result.get('success') else None) or {}
     
     colleges_result = get_all_colleges()
     branches_result = get_all_branches()
@@ -870,7 +869,7 @@ def ambassador_program():
     user_info = session.get('user', {})
     user_id = user_info.get('uid')
     profile_result = get_student_profile(user_id)
-    profile = profile_result.get('data') if profile_result.get('success') else {}
+    profile = (profile_result.get('data') if profile_result.get('success') else None) or {}
 
     college_id = profile.get('college_id') or request.args.get('college_id')
     college_name = profile.get('college_name') or 'Your College'
@@ -902,7 +901,7 @@ def settings():
     merged_user_data = dict(user_info)
     if profile:
         merged_user_data.update(profile)
-    if user_id:
+    if user_id and not profile:
         try:
             from methods.supabase_helper import init_supabase, init_supabase_admin
             sb = init_supabase_admin() or init_supabase()
@@ -937,8 +936,6 @@ def p_setting():
 
 
 @app_pages_bp.route('/earnings')
-@app_pages_bp.route('/wallet')
-@app_pages_bp.route('/passbook')
 @auth_required
 def earnings():
     """Eligibility, wallet, KYC, and passbook statement page."""
@@ -1143,7 +1140,7 @@ def app_shell():
                 pending = float(w_data.get('pending_balance') or 0.0)
                 wallet_balance = withdrawable if withdrawable > 0 else pending
                 from methods.wallet_service import get_creator_commission_pct
-                royalties_pct = int(w_data.get('creator_commission_pct') or get_creator_commission_pct(uid)['creator_pct'])
+                royalties_pct = int(w_data.get('creator_commission_pct') or get_creator_commission_pct(user_id)['creator_pct'])
         except Exception:
             pass
 
@@ -1157,6 +1154,17 @@ def app_shell():
 
 def get_campus_network_roster(college_id=None, branch_id=None, user_year=None, current_user_id=None):
     """Fetch faculty, seniors, classmates, and peers for the campus hierarchy."""
+    cache = None
+    c_key = f"campus_roster:{college_id or '*'}:{branch_id or '*'}:{user_year or '*'}:{current_user_id or '*'}"
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        cached, _ = cache.l1.get(c_key)
+        if cached is not None:
+            return cached
+    except Exception:
+        cache = None
+
     roster = {
         'faculty': [],
         'seniors': [],
@@ -1244,6 +1252,8 @@ def get_campus_network_roster(college_id=None, branch_id=None, user_year=None, c
     except Exception as e:
         logging.error(f"[get_campus_network_roster] {e}")
 
+    if cache and any(roster.values()):
+        cache.l1.set(c_key, roster, ttl=300)
     return roster
 
 
@@ -1254,7 +1264,7 @@ def campus_network():
     user_info = session.get('user', {})
     user_id = user_info.get('uid')
     profile_result = get_student_profile(user_id)
-    profile = profile_result.get('data') if profile_result.get('success') else {}
+    profile = (profile_result.get('data') if profile_result.get('success') else None) or {}
 
     college_id = profile.get('college_id') or session.get('profile', {}).get('college_id')
     branch_id = profile.get('branch_id') or profile.get('department_id') or session.get('profile', {}).get('branch_id') or session.get('profile', {}).get('department_id')
@@ -1413,21 +1423,33 @@ def _resolve_abbreviations(college_id, branch_id, subject_id, subject_name, prog
 @auth_required
 def upload():
     if request.method != 'POST':
+        import time as _t
         user_info = session.get('user', {})
         user_id = user_info.get('uid')
         prof_data = None
         completed_exams = []
         if user_id:
+            if session.get('profile') and (_t.time() - float(session.get('profile_ts') or 0)) <= 300:
+                prof_data = session.get('profile')
+            else:
+                try:
+                    from methods.supabase_helper import get_student_profile
+                    sp_res = get_student_profile(user_id)
+                    if sp_res and sp_res.get('success'):
+                        prof_data = sp_res.get('data')
+                except Exception:
+                    pass
             try:
-                from methods.supabase_helper import get_student_profile
-                sp_res = get_student_profile(user_id)
-                if sp_res and sp_res.get('success'):
-                    prof_data = sp_res.get('data')
-            except Exception:
-                pass
-            try:
-                from services.recommendation_service import get_completed_exam_subjects_for_user
-                completed_exams = get_completed_exam_subjects_for_user(user_id=user_id, prof_data=prof_data)
+                from cache_manager import get_cache
+                cache = get_cache()
+                ce_c_key = f"upload:completed_exams:{user_id}"
+                cached_ce, _ = cache.l1.get(ce_c_key)
+                if cached_ce is not None:
+                    completed_exams = cached_ce
+                else:
+                    from services.recommendation_service import get_completed_exam_subjects_for_user
+                    completed_exams = get_completed_exam_subjects_for_user(user_id=user_id, prof_data=prof_data)
+                    cache.l1.set(ce_c_key, completed_exams, ttl=300)
             except Exception:
                 pass
         try:
@@ -1435,6 +1457,12 @@ def upload():
             log_feature_event(user_id, 'upload_intent', 'page_visit', path='/upload', req=request)
         except Exception:
             pass
+        if user_id:
+            try:
+                from services.followup_service import record_event
+                record_event('task.started', user_id, 'UPLOAD', reference_id='active_upload', step_reached='page_visit')
+            except Exception:
+                pass
         return render_template('app/upload.html', profile_data=prof_data, completed_exams=completed_exams, recent_exams=completed_exams)
 
     import app
@@ -1830,6 +1858,11 @@ def upload():
             except Exception:
                 pass
             try:
+                from cache_manager import invalidate_home_cache
+                invalidate_home_cache(u_id)
+            except Exception:
+                pass
+            try:
                 notify_all_new_upload(doc_id=d_id, title=d_title, uploader_id=u_id, subject=s_name)
             except Exception as ex:
                 logging.warning(f"[UPLOAD NOTIFY] notify_all_new_upload failed: {ex}")
@@ -1845,6 +1878,13 @@ def upload():
             if pending_admin else
             "File uploaded and published successfully."
         )
+
+        if user_id:
+            try:
+                from services.followup_service import record_event
+                record_event('task.completed', user_id, 'UPLOAD', reference_id='active_upload', metadata={'doc_id': doc_id, 'title': title_val})
+            except Exception:
+                pass
 
         return jsonify(
             success=True,
@@ -2147,24 +2187,53 @@ def instagram_profile(user_id):
     if not client:
         abort(500)
 
+    cache = None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+    except Exception:
+        pass
+
     target_id = user_id
     if not app.validate_uuid(user_id):
-        clean_name = user_id.lstrip('@').strip().lower()
-        spaced_name = clean_name.replace('-', ' ').replace('_', ' ')
-        try:
-            m1 = client.table('profiles').select('id').ilike('email', f"{clean_name}@%").limit(1).execute()
-            if m1.data:
-                target_id = m1.data[0]['id']
-            else:
-                m2 = client.table('profiles').select('id').ilike('full_name', f"%{spaced_name}%").limit(1).execute()
-                if m2.data:
-                    target_id = m2.data[0]['id']
+        h_c_key = f"u_handle:{user_id.lower()}"
+        cached_tid, _ = cache.l1.get(h_c_key) if cache else (None, False)
+        if cached_tid is not None:
+            target_id = cached_tid
+        else:
+            clean_name = user_id.lstrip('@').strip().lower()
+            spaced_name = clean_name.replace('-', ' ').replace('_', ' ')
+            try:
+                m1 = client.table('profiles').select('id').ilike('email', f"{clean_name}@%").limit(1).execute()
+                if m1.data:
+                    target_id = m1.data[0]['id']
                 else:
-                    abort(404)
-        except Exception:
-            abort(404)
+                    m2 = client.table('profiles').select('id').ilike('full_name', f"%{spaced_name}%").limit(1).execute()
+                    if m2.data:
+                        target_id = m2.data[0]['id']
+                    else:
+                        abort(404)
+                if cache:
+                    cache.l1.set(h_c_key, target_id, ttl=600)
+            except Exception:
+                abort(404)
 
-    try:
+    prof_c_key = f"u_profile:{target_id}"
+    cached_bundle, _ = cache.l1.get(prof_c_key) if cache else (None, False)
+    if cached_bundle is not None:
+        peer = cached_bundle['peer']
+        uploads = cached_bundle['uploads']
+        referred = cached_bundle['referred']
+        memory_wall = cached_bundle['memory_wall']
+        campus_peers = cached_bundle['campus_peers']
+        user_badges = cached_bundle['user_badges']
+        is_founding_ambassador = cached_bundle['is_founding_ambassador']
+        buyer_reviews = cached_bundle['buyer_reviews']
+        is_private = cached_bundle['is_private']
+        og_title = cached_bundle['og_title']
+        og_description = cached_bundle['og_description']
+    else:
+      try:
         pr = None
         for sel in (
             'id, full_name, email, rank_title, reputation_score, is_verified, referral_code, college_id, department_id, show_identity, is_private, subscription_tier, subscription_expires_at, colleges(name), departments(name, abbreviation)',
@@ -2214,13 +2283,14 @@ def instagram_profile(user_id):
             'year_of_joining': academic.get('year_of_joining') or '',
             'is_private': is_private,
         }
-    except Exception as e:
+      except Exception as e:
         logging.error(f"[u/profile] {e}")
         abort(404)
 
-    uploads = []
-    buyer_reviews = []
-    try:
+    if cached_bundle is None:
+      uploads = []
+      buyer_reviews = []
+      try:
         docs = client.table('documents') \
             .select('id, title, document_category, view_count, subjects(name)') \
             .eq('uploader_id', target_id).eq('status', 'approved') \
@@ -2233,13 +2303,13 @@ def instagram_profile(user_id):
                 'subject': (d.get('subjects') or {}).get('name', ''),
                 'views': d.get('view_count', 0),
             })
-    except Exception:
+      except Exception:
         pass
 
-    memory_wall = {'exists': False, 'is_open': False, 'url': '', 'response_count': 0}
-    try:
+      memory_wall = {'exists': False, 'is_open': False, 'url': '', 'response_count': 0}
+      try:
         from methods.know_me import get_wall_by_user
-        wall_result = get_wall_by_user(user_id)
+        wall_result = get_wall_by_user(target_id)
         wall = wall_result.get('data') if wall_result.get('success') else None
         if wall:
             memory_wall = {
@@ -2248,14 +2318,14 @@ def instagram_profile(user_id):
                 'url': url_for('app_pages.memorywall_public', slug=wall.get('slug')),
                 'response_count': wall.get('response_count') or 0,
             }
-    except Exception:
+      except Exception:
         pass
 
-    referred = []
-    try:
+      referred = []
+      try:
         views = client.table('document_views') \
             .select('document_id, documents(id, title, document_category, subjects(name))') \
-            .eq('user_id', user_id).order('accessed_at', desc=True).limit(8).execute()
+            .eq('user_id', target_id).order('accessed_at', desc=True).limit(8).execute()
         seen = set()
         for v in (views.data or []):
             doc = v.get('documents') or {}
@@ -2268,22 +2338,22 @@ def instagram_profile(user_id):
                     'type': doc.get('document_category') or 'notes',
                     'subject': (doc.get('subjects') or {}).get('name', ''),
                 })
-    except Exception:
+      except Exception:
         pass
 
     crush_state = {'is_crush': False, 'is_match': False, 'crushes_remaining': 2, 'is_self': False}
     viewer_id = session.get('user', {}).get('uid')
     if viewer_id:
-        if viewer_id == user_id:
+        if viewer_id == target_id:
             crush_state['is_self'] = True
         else:
             year = datetime.utcnow().year
             try:
                 ac = init_supabase_admin() or client
                 i_crushed = bool(ac.table('user_crushes').select('id')
-                    .eq('from_user', viewer_id).eq('to_user', user_id).eq('year', year).execute().data)
+                    .eq('from_user', viewer_id).eq('to_user', target_id).eq('year', year).execute().data)
                 they_crushed = bool(ac.table('user_crushes').select('id')
-                    .eq('from_user', user_id).eq('to_user', viewer_id).eq('year', year).execute().data)
+                    .eq('from_user', target_id).eq('to_user', viewer_id).eq('year', year).execute().data)
                 used = (ac.table('user_crushes').select('id', count='exact')
                     .eq('from_user', viewer_id).eq('year', year).execute().count or 0)
                 crush_state = {
@@ -2295,11 +2365,12 @@ def instagram_profile(user_id):
             except Exception:
                 pass
 
-    campus_peers = []
-    try:
+    if cached_bundle is None:
+      campus_peers = []
+      try:
         col_id = p.get('college_id')
         dept_id = p.get('department_id')
-        seen_ids = {user_id}
+        seen_ids = {target_id}
 
         def _format_cp(cp, tag):
             c_name = ((cp.get('colleges') or {}).get('name') or '').strip()
@@ -2321,8 +2392,8 @@ def instagram_profile(user_id):
         if dept_id:
             try:
                 res_d = client.table('profiles').select(
-                    'id, full_name, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
-                ).neq('id', user_id).eq('department_id', dept_id).order('reputation_score', desc=True).limit(6).execute()
+                    'id, full_name, role, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
+                ).neq('id', target_id).eq('department_id', dept_id).order('reputation_score', desc=True).limit(6).execute()
                 for cp in (res_d.data or []):
                     if cp.get('id') not in seen_ids:
                         seen_ids.add(cp.get('id'))
@@ -2335,7 +2406,7 @@ def instagram_profile(user_id):
             try:
                 res_c = client.table('profiles').select(
                     'id, full_name, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
-                ).neq('id', user_id).eq('college_id', col_id).order('reputation_score', desc=True).limit(6).execute()
+                ).neq('id', target_id).eq('college_id', col_id).order('reputation_score', desc=True).limit(6).execute()
                 for cp in (res_c.data or []):
                     if cp.get('id') not in seen_ids:
                         seen_ids.add(cp.get('id'))
@@ -2348,25 +2419,25 @@ def instagram_profile(user_id):
             try:
                 res_top = client.table('profiles').select(
                     'id, full_name, rank_title, reputation_score, is_verified, subscription_tier, subscription_expires_at, college_id, colleges(name), department_id, departments(name, abbreviation)'
-                ).neq('id', user_id).order('reputation_score', desc=True).limit(10).execute()
+                ).neq('id', target_id).order('reputation_score', desc=True).limit(10).execute()
                 for cp in (res_top.data or []):
                     if cp.get('id') not in seen_ids and len(campus_peers) < 6:
                         seen_ids.add(cp.get('id'))
                         campus_peers.append(_format_cp(cp, 'Study Network'))
             except Exception:
                 pass
-    except Exception as e:
+      except Exception as e:
         logging.error(f"[campus_peers] {e}")
 
-    og_title = f"{peer['name']} on AbhiHub"
-    og_description = f"{peer['name']} has shared {len(uploads)} study materials on AbhiHub."
+      og_title = f"{peer['name']} on AbhiHub"
+      og_description = f"{peer['name']} has shared {len(uploads)} study materials on AbhiHub."
 
-    from methods.gamification_service import get_user_badges, get_college_ambassador_status
-    user_badges = get_user_badges(target_id)
-    amb_info = get_college_ambassador_status(p.get('college_id')) if p.get('college_id') else {}
-    is_founding_ambassador = bool((amb_info.get('founding_ambassador') or {}).get('id') == target_id)
+      from methods.gamification_service import get_user_badges, get_college_ambassador_status
+      user_badges = get_user_badges(target_id)
+      amb_info = get_college_ambassador_status(p.get('college_id')) if p.get('college_id') else {}
+      is_founding_ambassador = bool((amb_info.get('founding_ambassador') or {}).get('id') == target_id)
 
-    if uploads:
+      if uploads:
         try:
             doc_ids = [u['record_id'] for u in uploads]
             rev_res = client.table('document_comments') \
@@ -2384,6 +2455,21 @@ def instagram_profile(user_id):
         except Exception:
             pass
 
+      if cache:
+        cache.l1.set(prof_c_key, {
+            'peer': peer,
+            'uploads': uploads,
+            'referred': referred,
+            'memory_wall': memory_wall,
+            'campus_peers': campus_peers,
+            'user_badges': user_badges,
+            'is_founding_ambassador': is_founding_ambassador,
+            'buyer_reviews': buyer_reviews,
+            'is_private': is_private,
+            'og_title': og_title,
+            'og_description': og_description,
+        }, ttl=180)
+
     og_img_url = url_for('seo.og_image_default', _external=True) if is_private else url_for('seo.og_image_profile', username=peer['username'], _external=True)
     return render_template('profile_instagram.html',
                            peer=peer,
@@ -2395,7 +2481,7 @@ def instagram_profile(user_id):
                            og_title=og_title,
                            og_description=og_description,
                            og_image=og_img_url,
-                           noindex=is_private,
+                           noindex=True,
                            badges=user_badges,
                            is_founding_ambassador=is_founding_ambassador,
                            buyer_reviews=buyer_reviews)
@@ -2407,8 +2493,14 @@ dashboard = home
 
 # ─── Notes in Demand & Exam Forecast ──────────────────────────────────────────
 
-@app_pages_bp.route('/notes-in-demand')
 @app_pages_bp.route('/requests')
+def requests_redirect():
+    """301 permanent redirect from /requests to canonical /notes-in-demand."""
+    return redirect(url_for('app_pages.notes_in_demand_page'), code=301)
+
+
+@app_pages_bp.route('/notes-in-demand')
+@sitemap_page()
 def notes_in_demand_page():
     """Notes in Demand and Exam Forecast page."""
     user_info = session.get('user', {})
@@ -2567,22 +2659,48 @@ def student_timetables_page():
 
     colleges = []
     departments = []
+    cache = None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+    except Exception:
+        pass
     if client:
-        try:
-            colleges = client.table('colleges').select('id, name, abbreviation, city').order('name').execute().data or []
-        except Exception:
-            colleges = []
-        try:
-            # Fetch departments linked to this college
-            cd = client.table('college_departments').select('department_id, departments(id, name, abbreviation)').eq('college_id', college_id).execute().data or []
-            departments = [c['departments'] for c in cd if c.get('departments')]
-            if not departments:
-                departments = client.table('departments').select('id, name, abbreviation').order('name').execute().data or []
-        except Exception:
-            departments = []
+        col_c_key = "timetables:colleges"
+        cached_cols, _ = cache.l1.get(col_c_key) if cache else (None, False)
+        if cached_cols is not None:
+            colleges = cached_cols
+        else:
+            try:
+                colleges = client.table('colleges').select('id, name, abbreviation, city').order('name').execute().data or []
+                if cache and colleges:
+                    cache.l1.set(col_c_key, colleges, ttl=1800)
+            except Exception:
+                colleges = []
 
-    schedule_res = get_college_academic_schedule(college_id=college_id)
-    schedule = schedule_res.get('schedule', {})
+        dept_c_key = f"timetables:depts:{college_id}"
+        cached_depts, _ = cache.l1.get(dept_c_key) if cache else (None, False)
+        if cached_depts is not None:
+            departments = cached_depts
+        else:
+            try:
+                # Fetch departments linked to this college
+                cd = client.table('college_departments').select('department_id, departments(id, name, abbreviation)').eq('college_id', college_id).execute().data or []
+                departments = [c['departments'] for c in cd if c.get('departments')]
+                if not departments:
+                    departments = client.table('departments').select('id, name, abbreviation').order('name').execute().data or []
+                if cache and departments:
+                    cache.l1.set(dept_c_key, departments, ttl=1800)
+            except Exception:
+                departments = []
+
+    sched_c_key = f"timetables:schedule:{college_id}"
+    schedule = cache.l1.get(sched_c_key)[0] if cache else None
+    if schedule is None:
+        schedule_res = get_college_academic_schedule(college_id=college_id)
+        schedule = schedule_res.get('schedule', {})
+        if cache:
+            cache.l1.set(sched_c_key, schedule, ttl=300)
 
     return render_template(
         'app/timetables.html',

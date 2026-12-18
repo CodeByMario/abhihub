@@ -1,0 +1,42 @@
+<!-- Microsoft Clarity (env-guarded, consent-aware, zero-PII) -->
+<script type="text/javascript">
+  (function (w, d) {
+    if (w.__ABHIHUB_CLARITY_LOADED__) return;
+    w.__ABHIHUB_CLARITY_LOADED__ = true;
+
+    var isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|.*\.local)$/.test(w.location.hostname);
+    if (isLocal || w.__ABHIHUB_ANALYTICS_DISABLED__) return;
+
+    var consentGranted = false;
+    try {
+      consentGranted = w.localStorage.getItem('abhihub-consent') === 'granted';
+    } catch (e) {}
+    if (!consentGranted) return;
+
+    (function (c, l, a, r, i, t, y) {
+      c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+      t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+      y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+    })(w, d, 'clarity', 'script', 'yfrzyxgek1');
+
+    w.clarity('consent', true);
+
+    function tagClarityContext() {
+      if (typeof w.clarity !== 'function') return;
+      var profile = w.ABHIHUB_USER_PROFILE || {};
+      if (profile.role) w.clarity('set', 'role', String(profile.role));
+      if (profile.college) w.clarity('set', 'college', String(profile.college));
+      if (profile.branch) w.clarity('set', 'branch', String(profile.branch));
+      if (profile.yearOfStudy) w.clarity('set', 'year_of_study', String(profile.yearOfStudy));
+      if (w.AbhiHubAnalytics && w.AbhiHubAnalytics.sessionId) {
+        w.clarity('set', 'session_id', String(w.AbhiHubAnalytics.sessionId));
+      }
+    }
+
+    if (w.ABHIHUB_USER_PROFILE) {
+      tagClarityContext();
+    } else {
+      d.addEventListener('DOMContentLoaded', tagClarityContext, { once: true });
+    }
+  })(window, document);
+</script>

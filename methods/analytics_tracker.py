@@ -407,6 +407,15 @@ def _log_file_access_to_supabase(data):
             'device_type': data.get('device_type', ''),
             'accessed_at': data.get('timestamp', ''),
         }).execute()
+        uid = data.get('user_id')
+        if uid:
+            try:
+                from cache_manager import get_cache
+                c = get_cache()
+                c.invalidate_pattern(f"user_file_history:{uid}:*", level="all")
+                c.invalidate_pattern(f"history:page:{uid}:*", level="all")
+            except Exception:
+                pass
     except Exception as e:
         logging.warning(f"[Analytics] Supabase file access log failed: {e}")
 

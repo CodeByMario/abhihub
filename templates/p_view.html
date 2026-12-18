@@ -93,9 +93,11 @@
   </div>
 
   <!-- Ad Placement (Banner) -->
+  {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
   <div class="ad-banner">
-    {% if show_secondary_ads %}{% include 'ads/banner.html' %}{% endif %}
+    {% include 'ads/banner.html' %}
   </div>
+  {% endif %}
 
   <div class="viewer-viewport">
     <div class="viewer-loading" id="loadingOverlay" role="status" aria-live="polite">

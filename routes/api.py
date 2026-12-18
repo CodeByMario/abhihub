@@ -25,6 +25,7 @@ from flask import (
 )
 
 from routes.auth import auth_required, admin_required, is_admin_user
+from methods.turnstile import require_turnstile, verify_turnstile_request
 from methods.supabase_helper import (
     init_supabase,
     check_profile_completed,
@@ -82,7 +83,11 @@ def get_upload_signature():
     folder = "uploads"
     data = request.get_json(silent=True) or {}
     filename = os.path.basename(str(data.get('filename') or 'upload'))
-    is_pdf = filename.lower().endswith('.pdf')
+    ext = os.path.splitext(filename)[1].lower()
+    allowed_exts = {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.txt'}
+    if ext not in allowed_exts:
+        return jsonify({'success': False, 'message': 'Unsupported file type'}), 400
+    is_pdf = ext == '.pdf'
     params = {
         'timestamp': timestamp,
         'folder': folder
@@ -212,7 +217,8 @@ def api_my_access():
             'progress': progress,
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        logging.error(f"[API] Error: {e}")
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @api_bp.route('/api/events', methods=['POST'])
@@ -297,7 +303,7 @@ def api_track_event():
 
     except Exception as e:
         logging.error(f"[EVENTS API ERROR] {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 # ─── Auth, User Profiles & Accounts ──────────────────────────────────────────
@@ -602,7 +608,8 @@ def get_profile():
             }
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        logging.error(f"[API] Error: {e}")
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @api_bp.route('/api/sync/versions', methods=['GET'])
@@ -798,10 +805,12 @@ def api_update_profile():
 
             # Invalidate session cache & L1/L2 cache
             session.pop('profile', None)
+            session.pop('profile_ts', None)
             session.modified = True
             try:
-                from cache_manager import get_cache
+                from cache_manager import get_cache, invalidate_home_cache
                 cache = get_cache()
+                invalidate_home_cache(user_id)
                 cache.invalidate(f"user:profile:{user_id}", level="all")
             except Exception:
                 pass
@@ -827,7 +836,8 @@ def api_update_profile():
         
         return jsonify({'success': False, 'message': 'No valid fields provided'}), 400
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        logging.error(f"[API] Profile update error: {e}")
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @api_bp.route('/api/onboarding/status', methods=['GET'])
@@ -924,12 +934,14 @@ def api_reports():
             result = client.table('viewer_failure_reports').insert(report_data).execute()
             report_id = result.data[0].get('id') if result.data else None
         except Exception as e:
-            return jsonify({'success': False, 'error': str(e)}), 500
+            logging.error(f"[viewer_failure_reports] DB error: {e}")
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
         return jsonify({'success': True, 'message': 'Report submitted successfully', 'report_id': report_id}), 200
 
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        logging.error(f"[viewer_failure_reports] Error: {e}")
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 # ─── Referral & Credits APIs ─────────────────────────────────────────────────
@@ -1045,7 +1057,7 @@ def api_buy_credits():
         }), 200
     except Exception as e:
         logging.error(f"[BUY-CREDITS] Error: {e}", exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @api_bp.route('/api/ad-supported-access', methods=['POST'])
@@ -1172,7 +1184,8 @@ def api_credit_history():
             'history': txs
         }), 200
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        logging.error(f"[API] Credit history error: {e}")
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 # ─── Academic Taxonomy & Metadata APIs ───────────────────────────────────────
@@ -1807,7 +1820,7 @@ def api_save_document():
         
     except Exception as e:
         logging.error(f"[API /api/save-document] Error: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @api_bp.route('/api/check-duplicate', methods=['POST'])
@@ -1953,7 +1966,8 @@ def api_extract_upload_metadata():
         return jsonify({'success': True, 'source': 'heuristic_fallback', 'metadata': known_fields, 'fields_filled': []}), 200
 
     content_type = file.mimetype or 'application/octet-stream'
-    is_pdf = app._looks_like_pdf(content_type, filename, content_bytes)
+    from routes.ai import _looks_like_pdf, extract_pdf_info
+    is_pdf = _looks_like_pdf(content_type, filename, content_bytes)
 
     extracted_text = ""
     img_bytes = None
@@ -1961,7 +1975,7 @@ def api_extract_upload_metadata():
 
     if is_pdf:
         try:
-            pdf_text, pdf_img_bytes, pdf_img_mime = app.extract_pdf_info(content_bytes)
+            pdf_text, pdf_img_bytes, pdf_img_mime = extract_pdf_info(content_bytes)
             if pdf_text and len(pdf_text.strip()) > 50:
                 extracted_text = pdf_text.strip()
             elif pdf_img_bytes:
@@ -2113,6 +2127,7 @@ def api_create_subject_request():
 
 
 @api_bp.route('/api/waitlist/join', methods=['POST'])
+@require_turnstile
 def api_waitlist_join():
     """Public endpoint — join college waitlist. No auth required."""
     from methods.supabase_helper import join_college_waitlist
@@ -2158,6 +2173,14 @@ def api_toggle_bookmark():
     if not doc_id or not user_email:
         return jsonify({'success': False, 'message': 'Missing document or user info'}), 400
     res = toggle_bookmark(user_email, doc_id)
+    if res.get('success'):
+        uid = session.get('user', {}).get('uid')
+        if uid:
+            try:
+                from cache_manager import invalidate_home_cache
+                invalidate_home_cache(uid, section='bookmarks')
+            except Exception:
+                pass
     return jsonify(res), 200 if res.get('success') else 500
 
 
@@ -2363,7 +2386,7 @@ def api_ads_track():
             return jsonify({'success': True}), 200
         except Exception as e:
             logging.warning(f"[/api/ads/track] {e}")
-            return jsonify({'success': False, 'error': str(e)}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
     user = session.get('user', {}) if 'user' in session else {}
     ip = (
@@ -2449,7 +2472,7 @@ def api_mark_single_notification_read(notif_id):
         return jsonify({'success': False, 'message': 'Notification not found'}), 404
     except Exception as e:
         logging.error(f"[api_mark_single_notification_read] {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 # ─── File Serving Gateways & Streaming Proxies ───────────────────────────────
@@ -2804,6 +2827,7 @@ def _document_is_visible(document):
 @api_bp.route('/api/documents/<doc_id>/authorize', methods=['GET', 'POST'])
 @api_bp.route('/api/view-doc/<doc_id>/authorize', methods=['GET', 'POST'])
 @api_bp.route('/api/view-doc/<doc_id>/auth', methods=['GET', 'POST'])
+@require_turnstile
 def api_authorize_document(doc_id):
     """Authorization endpoint for direct cloud storage document delivery."""
     payload, status = authorize_document_access(doc_id)
@@ -3040,7 +3064,10 @@ def view_doc(doc_id, filename=None):
     # Support local static files (such as chat uploads) directly from disk
     if file_url.startswith('/static/') or file_url.startswith('static/'):
         clean_rel = file_url.lstrip('/')
-        local_disk_path = os.path.join(current_app.root_path, clean_rel)
+        static_root = os.path.realpath(os.path.join(current_app.root_path, 'static'))
+        local_disk_path = os.path.realpath(os.path.join(current_app.root_path, clean_rel))
+        if not local_disk_path.startswith(static_root + os.sep):
+            abort(403)
         if os.path.exists(local_disk_path):
             from flask import send_file
             if is_image_preview:
@@ -3458,34 +3485,12 @@ def _load_contact_messages():
 
 
 @api_bp.route('/api/contact', methods=['POST'])
+@require_turnstile
 def api_contact():
     """Contact form submission with Cloudflare Turnstile bot verification."""
-    import requests
     data = request.get_json()
     if not data:
         return jsonify({'success': False, 'error': 'No data'})
-
-    turnstile_token = data.get('turnstile_token', '')
-    turnstile_secret = os.environ.get('TURNSTILE_SECRET', '')
-    turnstile_sitekey = os.environ.get('TURNSTILE_SITEKEY', '')
-    if turnstile_secret and turnstile_sitekey:
-        if not turnstile_token:
-            return jsonify({'success': False, 'error': 'Please complete the security check'}), 403
-        try:
-            client_ip = request.headers.get('X-Forwarded-For', request.remote_addr) or ''
-            ts_resp = requests.post(
-                'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-                data={'secret': turnstile_secret, 'response': turnstile_token, 'remoteip': client_ip},
-                timeout=5
-            )
-            ts_resp.raise_for_status()
-            ts_result = ts_resp.json()
-        except Exception as e:
-            logging.warning(f'[Turnstile] siteverify error: {e}')
-            return jsonify({'success': False, 'error': 'Security check failed'}), 403
-
-        if not ts_result.get('success'):
-            return jsonify({'success': False, 'error': 'Security check failed'}), 403
 
     name = (data.get('name') or '').strip()[:100]
     contact_val = (data.get('contact') or '').strip()[:200]
@@ -3528,7 +3533,8 @@ def api_contact():
         with open(CONTACT_FILE, 'w') as f:
             json.dump(messages, f)
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        logging.error(f"[contact] Error saving message: {e}")
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
     # Notify admin via push/observability best-effort (also visible in /api/admin/contact-messages)
     try:
@@ -4482,6 +4488,9 @@ def feedback_endpoint():
     """Submit and retrieve student app feedback and ratings."""
     from data.tea_supporters import add_app_feedback, get_recent_feedbacks
     if request.method == 'POST':
+        turnstile_err = verify_turnstile_request()
+        if turnstile_err is not None:
+            return turnstile_err
         data = request.get_json(silent=True) or request.form or {}
         try:
             rating = int(data.get('rating', 5))
@@ -4624,6 +4633,7 @@ def api_get_active_ad_popups():
 
 
 @api_bp.route('/api/ads/lead-submit', methods=['POST'])
+@require_turnstile
 def api_submit_ad_lead():
     """Captures interactive form responses from targeted popups."""
     data = request.get_json(silent=True) or {}
@@ -4665,5 +4675,5 @@ def api_submit_ad_lead():
         return jsonify({'success': True, 'message': 'Lead received'}), 200
     except Exception as e:
         logging.warning(f"[/api/ads/lead-submit] {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 

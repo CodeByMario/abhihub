@@ -277,6 +277,27 @@ def initiate_payment():
         'user_agent': user_agent,
         'admin_notes': ';'.join(admin_notes_parts)
     })
+    if user_id:
+        try:
+            from cache_manager import invalidate_home_cache
+            invalidate_home_cache(user_id, section='purchased')
+            if plan_id:
+                invalidate_home_cache(user_id, section='premium')
+        except Exception:
+            pass
+        try:
+            from services.followup_service import record_event
+            _t_type = 'PREMIUM_PURCHASE' if plan_id else 'FILE_PURCHASE'
+            record_event(
+                'task.started',
+                user_id,
+                _t_type,
+                reference_id=rzp_order_id,
+                step_reached='checkout_opened',
+                metadata={'doc_id': doc_id, 'plan_id': plan_id, 'amount': price},
+            )
+        except Exception:
+            pass
 
     invoice_id = f"INV-{rzp_order_id.replace('order_', '')}" if rzp_order_id.startswith('order_') else f"INV-{rzp_order_id}"
     return jsonify({
@@ -388,6 +409,20 @@ def verify_payment():
     amount = float(rec.get('amount', 0))
     user_id = rec.get('user_id') or session.get('user', {}).get('uid', '')
     fulfill_order_transaction(rzp_order_id, amount, doc_id=doc_id, user_id=user_id, source='razorpay_verify')
+    if user_id:
+        try:
+            from cache_manager import invalidate_home_cache
+            invalidate_home_cache(user_id, section='purchased')
+            if plan_id:
+                invalidate_home_cache(user_id, section='premium')
+        except Exception:
+            pass
+        try:
+            from services.followup_service import record_event
+            _t_type = 'PREMIUM_PURCHASE' if plan_id else 'FILE_PURCHASE'
+            record_event('task.completed', user_id, _t_type, reference_id=rzp_order_id)
+        except Exception:
+            pass
     if extension_plan and user_id:
         from methods.extension_licenses import create_extension_license
         create_extension_license(rzp_payment_id, user_id, extension_plan, amount)
@@ -517,9 +552,10 @@ def api_creator_earnings():
     gate = get_feature_gate(user_id)
     is_rank_eligible = (gate.get('level') or '').lower() in ['contributor', 'power_contributor', 'community_leader']
     is_verified = is_creator_verified(user_id)
-    total_views, raw_view_earnings = get_creator_views_and_earnings(user_id)
-    view_earnings = raw_view_earnings if is_verified else 0.0
-    view_rate = VIEW_EARNING_RATE_INR if is_verified else 0.0
+    total_views, _ = get_creator_views_and_earnings(user_id)
+    # Real money comes strictly from completed gateway sales; view earnings are disabled
+    view_earnings = 0.0
+    view_rate = 0.0
     comm_info = get_creator_commission_pct(user_id)
     creator_share_ratio = comm_info['creator_pct'] / 100.0
 
@@ -569,16 +605,29 @@ def api_creator_earnings():
 
     total_sales = 0
     total_earnings = 0.0
+    ledger_by_doc = {}
+    doc_ids = [str(d['id']) for d in paid_docs if d.get('id')]
+    if doc_ids:
+        try:
+            all_ledger = supabase.table('wallet_ledger').select('doc_id, order_id, amount, status, type').eq('type', 'credit').in_('doc_id', doc_ids).execute()
+            for row in (all_ledger.data or []):
+                oid = str(row.get('order_id') or '')
+                if oid.startswith(('ADMIN-', 'REFUND-', 'PAYOUT-')):
+                    continue
+                ledger_by_doc.setdefault(str(row.get('doc_id')), []).append(row)
+        except Exception:
+            pass
+
     for d in paid_docs:
         try:
-            # Check sales in ledger first, fallback to credit_transactions
-            ledger_res = supabase.table('wallet_ledger').select('amount, status').eq('doc_id', str(d['id'])).execute()
-            if ledger_res.data:
-                sales_count = len(ledger_res.data)
-                earnings = sum(float(l.get('amount') or 0.0) for l in ledger_res.data)
+            # Check sales in prefetched ledger first, fallback to completed gateway credit_transactions
+            doc_ledger = ledger_by_doc.get(str(d['id']))
+            if doc_ledger:
+                sales_count = len(doc_ledger)
+                earnings = sum(float(l.get('amount') or 0.0) for l in doc_ledger)
                 gross_amt = round(earnings / creator_share_ratio, 2) if creator_share_ratio > 0 else earnings
             else:
-                tx_res = supabase.table('credit_transactions').select('amount, status').ilike('admin_notes', f"%{d['id']}%").execute()
+                tx_res = supabase.table('credit_transactions').select('amount, status').eq('status', 'completed').ilike('admin_notes', f"%{d['id']}%").execute()
                 sales_count = len(tx_res.data or [])
                 gross_amt = sum(float(t.get('amount', 0)) for t in (tx_res.data or []))
                 earnings = round(gross_amt * creator_share_ratio, 2)

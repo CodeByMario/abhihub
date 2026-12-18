@@ -9,25 +9,25 @@
   function gtag() { window.dataLayer.push(arguments); }
   window.gtag = gtag;
 
+  function getConsentChoice() {
+    try {
+      return localStorage.getItem(CONSENT_KEY) === 'granted';
+    } catch (e) {
+      return false;
+    }
+  }
+
   // ─── Consent Mode v2: Fire BEFORE gtag script loads ─────────────────────
   // 'denied' storage = cookieless traffic modelling (counts visitors even without opt-in)
   // 'granted' storage = full cookie-based analytics after explicit consent
   gtag('consent', 'default', {
-    analytics_storage: 'granted',
+    analytics_storage: getConsentChoice() ? 'granted' : 'denied',
     ad_storage: 'denied',
     ad_user_data: 'denied',
     ad_personalization: 'denied',
     wait_for_update: 500
   });
   // ─────────────────────────────────────────────────────────────────────────
-
-  function getConsentChoice() {
-    try {
-      return localStorage.getItem(CONSENT_KEY) !== 'denied';
-    } catch (e) {
-      return true;
-    }
-  }
 
   function setConsentChoice(granted) {
     try {
@@ -42,6 +42,9 @@
       ad_personalization: 'denied'   // Always off — no ad targeting on student platform
     });
 
+    if (typeof window.clarity === 'function') {
+      window.clarity('consent', Boolean(granted));
+    }
     if (window.AbhiHubAnalytics) {
       window.AbhiHubAnalytics.track('consent_updated', { analytics_allowed: Boolean(granted) });
     }
@@ -114,10 +117,14 @@
   // Always initialize GA4 (Consent Mode v2 ensures cookieless modelling even before opt-in)
   initializeAnalytics();
 
-  // Analytics accepted by default, banner removed
+  // Show cookie consent banner until the user makes an explicit choice
   try {
     if (localStorage.getItem(CONSENT_KEY) === null) {
-      localStorage.setItem(CONSENT_KEY, 'granted');
+      if (document.body) {
+        ensureConsentBanner();
+      } else {
+        document.addEventListener('DOMContentLoaded', ensureConsentBanner, { once: true });
+      }
     }
   } catch (e) { }
 </script>
@@ -256,3 +263,4 @@
 </style>
 <script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
 <script src="{{ url_for('static', filename='js/analytics-helper.js') }}" defer></script>
+{% include 'includes/clarity.html' %}

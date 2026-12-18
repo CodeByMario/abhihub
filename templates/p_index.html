@@ -1516,6 +1516,9 @@
         <input type="text" id="feedbackUserCollege" class="feedback-input" placeholder="College / Branch (e.g. GHRCE · CSE)" value="{{ user_data.college_name if user_data else '' }}" maxlength="60" style="padding:0.5rem 0.75rem; border:1px solid #cbd5e1; border-radius:8px;">
       </div>
       <textarea id="feedbackMessage" class="feedback-textarea" placeholder="Tell us what you love or what new notes / features you'd like to see next..." required maxlength="300" style="width:100%; box-sizing:border-box; padding:0.6rem 0.75rem; border:1px solid #cbd5e1; border-radius:8px; min-height:80px;"></textarea>
+      {% if TURNSTILE_SITEKEY %}
+      <div id="feedbackTurnstile" style="display:flex; justify-content:flex-end; margin-top:0.65rem;"></div>
+      {% endif %}
       <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.75rem;">
         <button type="button" id="cancelFeedbackBtn" class="deck-btn-hollow" style="color:#0f172a; border-color:#cbd5e1;">Cancel</button>
         <button type="submit" id="submitFeedbackBtn" class="deck-btn-primary">Submit Review 🚀</button>
@@ -1890,17 +1893,21 @@
     const rating = parseInt(document.getElementById('feedbackRatingValue')?.value || '5', 10);
     const message = (document.getElementById('feedbackMessage')?.value || '').trim();
 
+    const msgTsEl = document.getElementById('feedbackTurnstile');
+    const turnstileToken = msgTsEl ? (msgTsEl.dataset.tsToken || '') : '';
     if (!message) return;
+    if (msgTsEl && !turnstileToken) { alert('Please complete the security check.'); return; }
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
 
     try {
       const res = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, college, rating, message })
+        body: JSON.stringify({ name, college, rating, message, turnstile_token: turnstileToken })
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        if (window.resetTurnstileEl) window.resetTurnstileEl(msgTsEl);
         const toast = document.getElementById('feedbackToast');
         if (toast) {
           toast.style.display = 'flex';
@@ -1911,9 +1918,11 @@
         const formBox = document.getElementById('feedbackFormBox');
         if (formBox) formBox.style.display = 'none';
       } else {
+        if (window.resetTurnstileEl) window.resetTurnstileEl(msgTsEl);
         alert(data.error || 'Failed to submit review.');
       }
     } catch (err) {
+      if (window.resetTurnstileEl) window.resetTurnstileEl(msgTsEl);
       console.error('Feedback submit error:', err);
       alert('Could not submit feedback. Please check your connection.');
     } finally {
@@ -1922,6 +1931,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    const fbTsEl = document.getElementById('feedbackTurnstile');
+    if (fbTsEl && window.ensureTurnstile) window.ensureTurnstile(fbTsEl);
     startCovenantTimer();
     PWAManager.init();
     initFeedbackUI();

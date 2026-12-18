@@ -648,7 +648,7 @@
             if (eligWrap) eligWrap.style.display = 'none';
             if (lockWrap) {
               lockWrap.style.display = 'block';
-              lockWrap.innerHTML = '🔒 Minimum <strong>₹' + minAmt.toFixed(2) + '</strong> required to request withdrawal (Your balance: <strong>₹' + (w.withdrawable_balance || 0).toFixed(2) + '</strong>). Earn more from views (@ ₹0.20/view) or note sales to unlock Level ' + tier + ' payout!';
+              lockWrap.innerHTML = '🔒 Minimum <strong>₹' + minAmt.toFixed(2) + '</strong> required to request withdrawal (Your balance: <strong>₹' + (w.withdrawable_balance || 0).toFixed(2) + '</strong>). Earn more from completed note sales to unlock Level ' + tier + ' payout!';
             }
           }
 

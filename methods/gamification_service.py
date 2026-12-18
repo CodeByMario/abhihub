@@ -267,54 +267,23 @@ def award_badge(user_id: str, badge_slug: str, college_id: Optional[str] = None,
         return False
 
 
-def record_user_activity(user_id: str, activity_type: str, metadata: Optional[Dict] = None, college_id: Optional[str] = None):
-    """
-    Scalable event-driven gamification pipeline:
-    - Ingests user actions (search, upload, etc.)
-    - Records activity in user_activities with non-blocking fallback
-    - Triggers badge evaluation & real-time unlock notifications
-    """
-    if not user_id or not activity_type:
-        return
+def get_college_ambassador_status(college_id: str) -> Dict[str, Any]:
+    """Get ambassador unlocking status and progress for a college."""
+    if not college_id:
+        return {'is_unlocked': False, 'approved_uploads': 0, 'required': 3, 'founding_ambassador': None}
+    cache = None
+    c_key = f"ambassador:status:{college_id}"
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        cached, _ = cache.l1.get(c_key)
+        if cached is not None:
+            return cached
+    except Exception:
+        cache = None
 
     client = _get_client()
     if not client:
-        return
-
-    now_iso = datetime.now(timezone.utc).isoformat()
-    meta = metadata or {}
-
-    # 1. Log activity to user_activities for analytics & milestone triggers
-    try:
-        client.table('user_activities').insert({
-            'user_id': user_id,
-            'activity_type': activity_type,
-            'metadata': meta,
-            'created_at': now_iso
-        }).execute()
-    except Exception as e:
-        log.debug(f"[Gamification] user_activities log (non-fatal): {e}")
-
-    # 2. Trigger activity badges
-    if activity_type == 'search':
-        # Immediate milestone: first search query award
-        award_badge(user_id, 'knowledge_seeker', college_id=college_id, metadata=meta)
-
-        # Milestone: 10+ searches award Master Researcher
-        try:
-            res = client.table('user_activities').select('id', count='exact') \
-                .eq('user_id', user_id).eq('activity_type', 'search').execute()
-            count = res.count or len(res.data or [])
-            if count >= 10:
-                award_badge(user_id, 'master_researcher', college_id=college_id, metadata={'total_searches': count})
-        except Exception:
-            pass
-
-
-def get_college_ambassador_status(college_id: str) -> Dict[str, Any]:
-    """Get ambassador unlocking status and progress for a college."""
-    client = _get_client()
-    if not client or not college_id:
         return {'is_unlocked': False, 'approved_uploads': 0, 'required': 3, 'founding_ambassador': None}
 
     try:
@@ -334,13 +303,16 @@ def get_college_ambassador_status(college_id: str) -> Dict[str, Any]:
                 'name': p.get('full_name') or (p.get('email', '').split('@')[0]) or 'Campus Lead'
             }
 
-        return {
+        result = {
             'is_unlocked': approved_count >= 1,
             'approved_uploads': approved_count,
             'required': 3,
             'remaining_to_unlock': max(0, 3 - approved_count),
             'founding_ambassador': founding_user
         }
+        if cache:
+            cache.l1.set(c_key, result, ttl=300)
+        return result
     except Exception as e:
         log.debug(f"[Gamification] get_college_ambassador_status fallback: {e}")
         return {'is_unlocked': False, 'approved_uploads': 0, 'required': 3, 'founding_ambassador': None}
@@ -348,8 +320,21 @@ def get_college_ambassador_status(college_id: str) -> Dict[str, Any]:
 
 def get_college_referral_leaderboard(college_id: str, limit: int = 10) -> List[Dict[str, Any]]:
     """Return top student inviters/ambassadors for a college."""
+    if not college_id:
+        return []
+    cache = None
+    c_key = f"ambassador:leaderboard:{college_id}:{limit}"
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        cached, _ = cache.l1.get(c_key)
+        if cached is not None:
+            return cached
+    except Exception:
+        cache = None
+
     client = _get_client()
-    if not client or not college_id:
+    if not client:
         return []
 
     try:
@@ -370,6 +355,8 @@ def get_college_referral_leaderboard(college_id: str, limit: int = 10) -> List[D
                 'referral_code': p.get('referral_code', ''),
                 'is_verified': p.get('is_verified', False)
             })
+        if cache:
+            cache.l1.set(c_key, leaders, ttl=300)
         return leaders
     except Exception as e:
         log.warning(f"[Gamification] Leaderboard query error: {e}")

@@ -1,0 +1,103 @@
+{% extends 'p_struct.html' %}
+{% from 'includes/_promo_mini_preview.html' import render_mini_preview %}
+{% block title %}About {{ feature.title }} • AbhiHub Promotions{% endblock %}
+
+{% block content %}
+<style>
+  .pd-wrap { max-width: 860px; margin: 0 auto; padding: 36px 20px 72px; color: var(--sk-body-text-color, #1d1d1f); }
+  .pd-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: #0071e3; text-decoration: none; margin-bottom: 18px; }
+  .pd-hero { background: var(--sk-fill-secondary, #fff); border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,.1)); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+  .pd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  .pd-badge { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+  .pd-hero h1 { margin: 0; font-size: clamp(26px, 3vw, 32px); font-weight: 700; letter-spacing: -0.02em; }
+  .pd-lead { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  .pd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .pd-card { background: var(--sk-fill-secondary, #fff); border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,.1)); border-radius: 16px; padding: 20px; }
+  .pd-card h2 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+  .pd-card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  .pd-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .pd-tag { font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: var(--sk-body-background-color, #f5f5f7); border: 1px solid var(--sk-fill-gray-quaternary-alpha, rgba(0,0,0,.08)); }
+  .pd-cta { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; background: #0071e3; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; align-self: flex-start; }
+  /* Miniature CSS UI Preview (shared styles) */
+  .promo-vis { border-radius: 16px; padding: 20px; height: 172px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .promo-sheet { position: relative; background: rgba(255,255,255,.94); border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.08); width: 100%; box-sizing: border-box; padding: 14px; }
+  .promo-vis.is-preview-state .promo-sheet { filter: saturate(0.72); }
+  .promo-sheet-beta { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 980px; background: #fef3c7; color: #92400e; }
+  .promo-sheet-split { display: flex; gap: 14px; padding: 12px; align-items: stretch; }
+  .promo-side { width: 64px; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+  .promo-side-item { height: 8px; border-radius: 4px; background: #e5e5ea; }
+  .promo-side-item.cs-s2 { width: 72%; }
+  .promo-side-item.cs-s3 { width: 86%; background: #0071e3; }
+  .promo-kpi-tile { flex: 1; background: #0071e3; border-radius: 12px; color: #fff; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; }
+  .promo-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .promo-kpi-label { font-size: 11.5px; font-weight: 600; opacity: .9; }
+  .promo-kpi-tick { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 980px; background: #1a7f37; color: #fff; }
+  .promo-kpi-val { font-size: 32px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+  .promo-kpi-sub { font-size: 11.5px; font-weight: 500; opacity: .9; }
+  .promo-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .promo-chip { font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 980px; background: #f2f2f7; color: #3a3a3c; }
+  .promo-chip.on, .promo-chip.sk-c1 { background: #0071e3; color: #fff; }
+  .promo-chip.g { background: #1a7f37; color: #fff; }
+  .promo-bar { height: 6px; border-radius: 3px; background: #e5e5ea; margin-top: 8px; }
+  .promo-bar.sk-bar1 { width: 100%; }
+  .promo-bar.sk-bar2 { width: 68%; }
+  .promo-sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .promo-cell { border-radius: 10px; background: #f2f2f7; color: #3a3a3c; font-size: 12px; font-weight: 600; padding: 8px 0; text-align: center; }
+  .promo-cell.on, .promo-cell.tt-1, .promo-cell.tt-2 { background: #0071e3; color: #fff; }
+  .promo-cell.g { background: #1a7f37; color: #fff; }
+  .promo-vote { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .promo-vote b { font-size: 12.5px; color: #5b3bb5; background: #ece6fb; border-radius: 10px; padding: 5px 9px; min-width: 44px; text-align: center; }
+  .dm-num-a { display: none; }
+  .promo-vote-lines { flex: 1; }
+  .promo-progress { height: 4px; border-radius: 2px; background: #f2f2f7; margin-top: 7px; overflow: hidden; }
+  .dm-fill { display: block; height: 100%; width: 100%; background: #1a7f37; }
+  .promo-sheet-chat { display: flex; flex-direction: column; gap: 8px; }
+  .promo-bubble { font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 12px; background: #f2f2f7; color: #3a3a3c; align-self: flex-start; }
+  .promo-bubble.is-blue { background: #0071e3; color: #fff; align-self: flex-end; }
+  .promo-bubble.is-green { background: #1a7f37; color: #fff; align-self: flex-end; }
+  .promo-typing { display: none; }
+</style>
+
+<div class="pd-wrap">
+  <a href="{{ url_for('site.feature_promotions') }}" class="pd-back">&larr; All Promotions &amp; Roadmap</a>
+
+  <section class="pd-hero">
+    <div class="pd-meta">
+      <span class="pd-badge" style="background:{{ state_meta.bg }};color:{{ state_meta.color }};">{{ state_meta.label }}</span>
+      <span>Version {{ feature.version }}</span>
+      <span>&bull;</span>
+      <span>Updated {{ feature.date }}</span>
+    </div>
+    <h1>{{ feature.title }}</h1>
+    <p class="pd-lead">{{ feature.short_desc }}</p>
+    {{ render_mini_preview(feature.preview_kind, state=feature.state) }}
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      {% if feature.launch_url and feature.state in ('beta_testing', 'final_rollout') %}
+      <a href="{{ feature.launch_url }}?guide={{ feature.slug }}" class="pd-cta">Open {{ feature.title }} &rarr;</a>
+      {% endif %}
+      <button type="button" onclick="openFeatureBugModal('{{ feature.slug }}', '{{ feature.title }}')" style="padding:9px 16px;border-radius:999px;border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,.16));background:transparent;color:inherit;font-size:13.5px;font-weight:600;cursor:pointer;">Report Bug / Error</button>
+      <a href="{{ url_for('site.public_bug_list') }}" style="font-size:13.5px;font-weight:600;color:#0071e3;text-decoration:none;margin-left:auto;">View Public Bug List &rarr;</a>
+    </div>
+  </section>
+
+  <div class="pd-grid">
+    <article class="pd-card">
+      <h2>Story Behind the Feature</h2>
+      <p>{{ feature.story }}</p>
+    </article>
+    <article class="pd-card">
+      <h2>What It Intends To Be</h2>
+      <p>{{ feature.intent }}</p>
+    </article>
+    <article class="pd-card" style="grid-column: 1 / -1;">
+      <h2>Built With</h2>
+      <div class="pd-tags">
+        {% for tech in feature.tech_used %}
+        <span class="pd-tag">{{ tech }}</span>
+        {% endfor %}
+      </div>
+    </article>
+  </div>
+</div>
+{% include 'includes/_bug_report_modal.html' %}
+{% endblock %}

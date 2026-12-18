@@ -241,7 +241,11 @@
   const RULES = {
     name: [/^.{2,}$/, 'Enter at least 2 characters.'],
     mobile: [/^([6-9]\d{9})?$/, 'Enter a 10-digit Indian mobile number.'],
-    upi: [/^([\w.\-]{2,}@[a-zA-Z]{2,})?$/, 'Enter a valid UPI ID, like name@bank.']
+    upi: [/^([\w.\-_]{2,256}@[\w]{2,64})?$/, 'Enter a valid UPI ID, like name@bank.'],
+    kycName: [/^.{2,}$/, 'Enter your full legal name as on PAN.'],
+    pan: [/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/, 'Enter a valid 10-character PAN (e.g. ABCDE1234F).'],
+    acct: [/^\d{9,18}$/, 'Enter a 9–18 digit bank account number.'],
+    ifsc: [/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, 'Enter a valid 11-character IFSC (e.g. SBIN0001234).']
   };
   const KYC = { none: ['Not added', ''], pending: ['Verification pending', 'wait'], ok: ['Verified', 'ok'] };
 
@@ -261,7 +265,7 @@
       id: 'profile', n: 'Profile', c: '#007aff', sum: () => U.rank,
       hero: () => `<div class="st-ios-hero"><div class="who"><span class="st-ios-av" aria-hidden="true">${avHtml()}</span><div><div class="n">${esc(V.name ?? U.name)}</div><span class="st-ios-e">${esc(U.rank)} · ${esc(U.points)} pts</span></div></div><div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="st-ios-pill tint">${esc(U.role)}</span><span class="st-ios-pill ${U.verified ? 'ok' : 'wait'}">${U.verified ? 'Profile verified' : 'Pending verification'}</span></div></div>`,
       groups: () => [
-        { rows: [nav('profile-info', 'Personal information', 'Name, mobile, college and course'), nav('profile-public', 'Public profile', 'Who can see your name, notes and badges')] },
+        { rows: [nav('profile-info', 'Personal information', 'Name, mobile, college and course'), nav('profile-public', 'Public profile', 'Who can see your name, notes and badges'), act('Channel settings', 'Handle, bio and social links in Creator Hub', 'Opening Channel settings', { href: '/creator-hub#channel' })] },
         { h: 'Security', rows: [act('Reset password', 'We email a verified reset link', 'Opening password reset', { href: '/reset-password' })] }
       ]
     },
@@ -331,8 +335,38 @@
       groups: () => [{ rows: [list(CREDIT_LOG, 'No credit activity yet.')] }]
     },
     'wallet-kyc': {
-      t: 'Payout account', d: 'Verify where your royalties are sent.',
-      groups: () => [{ rows: [val('Status', KYC[V.kyc][0], KYC[V.kyc]), inp('UPI ID', 'upi', '', 'name@bank', { mode: 'email' }), act('Verify UPI', 'Takes a few minutes', '', { verify: 1 })], f: 'We only use this to send your royalties.' }]
+      t: 'Payout account', d: 'Verify your identity (PAN) and where royalties are sent.',
+      groups: () => {
+        const method = V.kycMethod || 'UPI';
+        const methodRows = method === 'Bank transfer'
+          ? [
+              inp('Bank name', 'bank', '', 'e.g. State Bank of India'),
+              inp('Account number', 'acct', '', '9–18 digit account number', { mode: 'numeric', req: 1 }),
+              inp('IFSC code', 'ifsc', '', 'e.g. SBIN0001234', { req: 1 })
+            ]
+          : [inp('UPI ID', 'upi', '', 'name@bank', { mode: 'email', req: 1 })];
+        return [
+          {
+            h: 'Tax & Legal Identity',
+            rows: [
+              val('Status', KYC[V.kyc][0], KYC[V.kyc]),
+              ...(V.kycReason ? [val('Note', V.kycReason)] : []),
+              inp('Legal name', 'kycName', U.name, 'Full name as on PAN card', { req: 1 }),
+              inp('PAN number', 'pan', '', 'ABCDE1234F', { req: 1 })
+            ],
+            f: 'PAN and legal name are required for 1% TDS (Section 194-O) compliance.'
+          },
+          {
+            h: 'Payout Destination',
+            rows: [
+              sel('Payout method', 'kycMethod', ['UPI', 'Bank transfer'], 'UPI'),
+              ...methodRows,
+              act('Submit for verification', 'Reviewed within 24–48 hours', '', { verify: 1 })
+            ],
+            f: 'We only use these details to settle your royalties on a T+9 schedule.'
+          }
+        ];
+      }
     },
     'wallet-history': {
       t: 'Payout history', d: 'Every payout you have requested.',
@@ -340,7 +374,7 @@
     },
     'wallet-orders': {
       t: 'Orders & receipts', d: 'Document unlocks and official receipts.',
-      groups: () => [{ rows: [list(ORDER_LOG, 'Purchases and receipts will appear here.')] }, { rows: [act('View full passbook', 'Receipts for tax records', 'Opening passbook', { href: '/passbook' })] }]
+      groups: () => [{ rows: [list(ORDER_LOG, 'Purchases and receipts will appear here.')] }]
     },
     'tarika-keys': {
       t: 'Provider API keys', d: 'Paste a key to use that provider.',
@@ -438,80 +472,118 @@
     try { sessionStorage.setItem('abhihub_st_' + k, JSON.stringify({ ts: Date.now(), d })); } catch (_) {}
   }
   function ssDel(k) { try { sessionStorage.removeItem('abhihub_st_' + k); } catch (_) {} }
+  function cachedFetch(k, url, apply) {
+    const c = ssGet(k);
+    if (c) { apply(c); return; }
+    fetch(url, { credentials: 'same-origin' })
+      .then(res => res.json())
+      .then(d => { ssSet(k, d); apply(d); })
+      .catch(() => {});
+  }
+  function lsProfileGet() {
+    try {
+      const r = JSON.parse(localStorage.getItem('abhihub_user_profile_v1') || 'null');
+      return (r && r.timestamp && (Date.now() - r.timestamp) < ST_SS_TTL && r.data) ? r.data : null;
+    } catch (_) { return null; }
+  }
+  function applyProfile(d) {
+    if (!d || d.success === false) return;
+    const u = d.user || {};
+    if (u.name && (!U.name || U.name === 'Student')) U.name = u.name;
+    if (u.email && !U.email) U.email = u.email;
+    if (d.college_name) U.college = d.college_name;
+    if (d.degree || u.degree) U.degree = d.degree || u.degree;
+    const cc = d.creator_commission || u.creator_commission || {};
+    W.pct = d.creator_commission_pct ?? cc.creator_pct ?? W.pct ?? 70;
+    W.isPromo = Boolean(d.is_promo ?? cc.is_promo);
+    W.promoDays = Number(d.promo_days_remaining ?? cc.promo_days_remaining ?? 0);
+    drawMain(); drawSide();
+  }
+  let PROFILE_LOADED = false;
 
   function hydrateRoute() {
     const r = route(), secId = r.sec ? r.sec.id : 'profile';
+    if ((secId === 'profile' || secId === 'credits') && !PROFILE_LOADED) {
+      PROFILE_LOADED = true;
+      const lp = lsProfileGet();
+      if (lp) { ssSet('profile', lp); applyProfile(lp); }
+      else cachedFetch('profile', '/api/profile', d => {
+        try { localStorage.setItem('abhihub_user_profile_v1', JSON.stringify({ data: d, timestamp: Date.now() })); } catch (_) {}
+        applyProfile(d);
+      });
+    }
     if (secId === 'wallet' && !W.loaded) {
       W.loaded = true;
-      fetch('/api/profile', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
-        const cc = d.creator_commission || {};
-        W.pct = d.creator_commission_pct ?? cc.creator_pct ?? 70;
-        W.isPromo = Boolean(d.is_promo ?? cc.is_promo);
-        W.promoDays = Number(d.promo_days_remaining ?? cc.promo_days_remaining ?? 0);
-        drawMain();
-      }).catch(() => {});
-      fetch('/api/user/passbook?page=1&limit=20', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
-        const w = d.wallet || d;
+      cachedFetch('profile', '/api/profile', applyProfile);
+      cachedFetch('wallet_passbook_v2', '/api/user/passbook?page=1&limit=20', d => {
+        const w = d.balance_summary || d.wallet || d;
         const fmt = v => v !== undefined && v !== null ? `₹${Number(v).toFixed(2)}` : '—';
-        W.avail = fmt(w.available_balance ?? w.withdrawable_balance);
-        W.escrow = fmt(w.escrow_balance);
-        W.life = fmt(w.lifetime_earnings);
-        PAYOUT_LOG = (d.payouts || []).map(p => ({ t: `Payout ₹${p.amount}`, s: p.status || 'pending', a: `₹${p.amount}` }));
+        W.avail = fmt(w.withdrawable ?? w.available_balance ?? w.withdrawable_balance);
+        W.escrow = fmt(w.pending_balance ?? w.escrow_balance);
+        W.life = fmt(w.total_earned ?? w.lifetime_earnings);
+        const rawPayouts = d.payouts || (d.entries || []).filter(e => e.currency === 'INR' && (e.type === 'debit' || /payout|withdraw/i.test(e.description || '')));
+        PAYOUT_LOG = rawPayouts.map(p => ({
+          t: p.description || `Payout ₹${Math.abs(Number(p.amount || 0))}`,
+          s: p.status || (p.date || '').slice(0, 10) || 'pending',
+          a: `₹${Math.abs(Number(p.amount || 0)).toFixed(2)}`
+        }));
+        if (!PAYOUT_LOG.length && w.pending_payout) {
+          const pp = w.pending_payout;
+          PAYOUT_LOG = [{ t: `Payout ₹${pp.amount}`, s: pp.status || 'pending', a: `₹${Number(pp.amount || 0).toFixed(2)}` }];
+        }
         drawMain();
-      }).catch(() => {});
-      fetch('/api/user/kyc/status', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+      });
+      cachedFetch('wallet_kyc', '/api/user/kyc/status', d => {
         const k = d.kyc || {};
-        V.kyc = (k.is_verified || d.verified) ? 'ok' : ((k.upi_id || d.status === 'pending') && !k.rejection_reason ? 'pending' : 'none');
+        V.kyc = (k.is_verified || d.verified) ? 'ok' : ((k.upi_id || k.account_number || d.status === 'pending') && !k.rejection_reason ? 'pending' : 'none');
+        V.kycReason = k.rejection_reason || '';
+        if (k.full_name && !V.kycName) V.kycName = k.full_name;
+        if (k.pan_number && !V.pan) V.pan = k.pan_number;
+        if (k.preferred_method && !V.kycMethod) V.kycMethod = k.preferred_method === 'bank' ? 'Bank transfer' : 'UPI';
         if (k.upi_id && !V.upi) V.upi = k.upi_id;
+        if (k.bank_name && !V.bank) V.bank = k.bank_name;
+        if (k.account_number && !V.acct) V.acct = k.account_number;
+        if (k.ifsc_code && !V.ifsc) V.ifsc = k.ifsc_code;
         drawMain(); drawSide();
-      }).catch(() => {});
-      fetch('/api/user/transactions', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
+      });
+      cachedFetch('wallet_orders', '/api/user/transactions', d => {
         ORDER_LOG = (d.transactions || d.orders || []).map(t => ({ t: t.description || t.item_name || 'Payment', s: (t.created_at || '').slice(0, 10), a: `₹${t.amount || 0}` }));
-        if (r.leaf && r.leaf.id === 'wallet-orders') drawMain();
-      }).catch(() => {});
+        if (route().leaf?.id === 'wallet-orders') drawMain();
+      });
     } else if (r.leaf && r.leaf.id === 'credits-log' && !CREDIT_LOADED) {
       CREDIT_LOADED = true;
-      fetch('/api/user/credits/history', { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(res => res.json()).then(d => {
+      cachedFetch('credits_log', '/api/user/credits/history', d => {
+        if (typeof d.remaining === 'number' || typeof d.credits === 'number') U.credits = d.remaining ?? d.credits;
         const items = d.history || d.transactions || [];
         CREDIT_LOG = items.slice(0, 20).map(x => {
           const amt = Number(x.amount ?? x.delta ?? 0);
           return { t: x.reason || x.type || 'Credit activity', s: (x.created_at || '').slice(0, 10) || 'Recent', a: (amt >= 0 ? '+' : '−') + Math.abs(amt) };
         });
-        drawMain();
-      }).catch(() => {});
+        drawMain(); drawSide();
+      });
     } else if (secId === 'alerts' && !NOTIF_LOADED) {
       NOTIF_LOADED = true;
-      const applyPrefs = d => {
+      cachedFetch('alerts', '/api/user/notification-preferences', d => {
         const prefs = d.preferences || d;
         ['push', 'uploads', 'crush', 'email'].forEach(k => { if (typeof prefs[k] === 'boolean') V[k] = prefs[k]; });
         drawMain();
-      };
-      const cached = ssGet('alerts');
-      if (cached) { applyPrefs(cached); return; }
-      fetch('/api/user/notification-preferences', { credentials: 'same-origin' }).then(res => res.json()).then(d => {
-        ssSet('alerts', d); applyPrefs(d);
-      }).catch(() => {});
+      });
     } else if (secId === 'tarika' && !AI.loaded) {
       AI.loaded = true;
-      const applyUsage = d => {
+      cachedFetch('ai_usage', '/api/ai/usage', d => {
         if (d && d.success) {
           AI.spend = '$' + Number(d.total_cost_usd || 0).toFixed(4);
           AI.queries = (d.rows || []).length;
           drawMain();
         }
-      };
-      const applyKeys = d => {
+      });
+      cachedFetch('ai_keys', '/api/ai/keys', d => {
         const listKeys = d.keys || d.providers || [];
         if (Array.isArray(listKeys)) {
           AI.savedProviders = listKeys.map(x => typeof x === 'string' ? x : (x.provider || '')).filter(Boolean);
           drawMain();
         }
-      };
-      const cUsage = ssGet('ai_usage'), cKeys = ssGet('ai_keys');
-      if (cUsage) applyUsage(cUsage);
-      else fetch('/api/ai/usage', { credentials: 'same-origin' }).then(res => res.json()).then(d => { ssSet('ai_usage', d); applyUsage(d); }).catch(() => {});
-      if (cKeys) applyKeys(cKeys);
-      else fetch('/api/ai/keys', { credentials: 'same-origin' }).then(res => res.json()).then(d => { ssSet('ai_keys', d); applyKeys(d); }).catch(() => {});
+      });
     } else if (secId === 'app' && navigator.storage && navigator.storage.estimate) {
       navigator.storage.estimate().then(e => {
         const next = ((e.usage || 0) / 1048576).toFixed(1) + ' MB of ' + ((e.quota || 0) / 1048576).toFixed(0) + ' MB used';
@@ -551,20 +623,51 @@
       const k = s.dataset.sw, on = s.getAttribute('aria-checked') !== 'true';
       V[k] = on; s.setAttribute('aria-checked', on);
       if (['push', 'uploads', 'crush', 'email'].includes(k)) { ssDel('alerts'); postJson('/api/user/notification-preferences', { [k]: on }).catch(() => {}); }
-      else if (['pn', 'pb', 'se'].includes(k)) { try { localStorage.removeItem('abhihub_user_profile_v1'); } catch (_) {} postJson('/api/profile/update', { show_identity: V.pn ?? U.showName, show_badges: V.pb ?? U.showBadges, is_private: !(V.se ?? U.searchVisible) }).catch(() => {}); }
+      else if (['pn', 'pb', 'se'].includes(k)) { ssDel('profile'); try { localStorage.removeItem('abhihub_user_profile_v1'); } catch (_) {} postJson('/api/profile/update', { show_identity: V.pn ?? U.showName, show_badges: V.pb ?? U.showBadges, is_private: !(V.se ?? U.searchVisible) }).catch(() => {}); }
       else if (k === 'ol') postJson('/api/ai/local/status', { enabled: on }).catch(() => {});
       return;
     }
     const h = e.target.closest('[data-hero]');
-    if (h && !h.disabled) { window.location.href = '/wallet'; return; }
+    if (h && !h.disabled) { window.location.href = '/creator-hub#payouts'; return; }
     const b = e.target.closest('[data-ri]'); if (!b) return;
     const r = ROWS[+b.dataset.ri];
     if (r.verify) {
-      const u = V.upi || '';
-      if (!u || !RULES.upi[0].test(u)) { toast('Enter a valid UPI ID first'); $('[data-key="upi"]')?.focus(); return; }
-      V.kyc = 'pending';
-      postJson('/api/user/kyc/submit', { upi_id: u }).catch(() => {});
-      toast('Verification started'); drawMain(); drawSide(); return;
+      const fullName = (V.kycName ?? U.name ?? '').trim();
+      const pan = (V.pan || '').trim().toUpperCase();
+      const isBank = (V.kycMethod || 'UPI') === 'Bank transfer';
+      if (!RULES.kycName[0].test(fullName)) { toast(RULES.kycName[1]); $('[data-key="kycName"]')?.focus(); return; }
+      if (!RULES.pan[0].test(pan)) { toast(RULES.pan[1]); $('[data-key="pan"]')?.focus(); return; }
+      const payload = {
+        full_name: fullName,
+        pan_number: pan,
+        preferred_method: isBank ? 'bank' : 'upi'
+      };
+      if (isBank) {
+        const bankName = (V.bank || '').trim();
+        const acct = (V.acct || '').trim();
+        const ifsc = (V.ifsc || '').trim().toUpperCase();
+        if (!RULES.acct[0].test(acct)) { toast(RULES.acct[1]); $('[data-key="acct"]')?.focus(); return; }
+        if (!RULES.ifsc[0].test(ifsc)) { toast(RULES.ifsc[1]); $('[data-key="ifsc"]')?.focus(); return; }
+        payload.bank_name = bankName;
+        payload.account_number = acct;
+        payload.ifsc_code = ifsc;
+      } else {
+        const u = (V.upi || '').trim();
+        if (!u || !RULES.upi[0].test(u)) { toast(RULES.upi[1]); $('[data-key="upi"]')?.focus(); return; }
+        payload.upi_id = u;
+      }
+      postJson('/api/user/kyc/submit', payload).then(res => {
+        if (res && res.success) {
+          V.kyc = 'pending';
+          V.kycReason = '';
+          ssDel('wallet_kyc');
+          toast(res.message || 'KYC submitted for verification');
+          drawMain(); drawSide();
+        } else {
+          toast((res && (res.error || res.message)) || 'Failed to submit KYC');
+        }
+      }).catch(() => toast('Network error submitting KYC'));
+      return;
     }
     const run = () => {
       if (r.action === 'clearCache') {
@@ -616,6 +719,7 @@
       if (v === 'Automatic') { r.removeAttribute('data-theme'); localStorage.removeItem('abhihub_theme'); }
       else { r.setAttribute('data-theme', v.toLowerCase()); localStorage.setItem('abhihub_theme', v.toLowerCase()); }
     } else if (k === 'name' || k === 'mobile') {
+      ssDel('profile');
       try { localStorage.removeItem('abhihub_user_profile_v1'); } catch (_) {}
       postJson('/api/profile/update', { full_name: V.name ?? U.name, mobile: V.mobile ?? U.mobile }).catch(() => {});
       drawSide();
@@ -628,10 +732,17 @@
       postJson('/api/ai/key', { provider: k.slice(3).toLowerCase(), api_key: v }).catch(() => {});
     }
     if (k === 'model' || k.startsWith('key')) drawSide();
-    if (k !== 'upi') toast(e.target.tagName === 'SELECT' ? 'Updated' : 'Saved');
+    if (k === 'kycMethod') { drawMain(); return; }
+    if (!['upi', 'kycName', 'pan', 'bank', 'acct', 'ifsc'].includes(k)) toast(e.target.tagName === 'SELECT' ? 'Updated' : 'Saved');
   });
 
-  ROOT.addEventListener('input', e => { if (e.target.id === 'stQ') drawSide(); });
+  ROOT.addEventListener('input', e => {
+    if (e.target.id === 'stQ') { drawSide(); return; }
+    const k = e.target.dataset.key;
+    if (k && ['upi', 'kycName', 'pan', 'bank', 'acct', 'ifsc'].includes(k)) {
+      V[k] = k === 'pan' || k === 'ifsc' ? e.target.value.toUpperCase() : e.target.value;
+    }
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if ($('#stLayer').innerHTML) $('#stLayer').innerHTML = '';

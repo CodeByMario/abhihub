@@ -30,6 +30,8 @@ REFERRAL_UNLOCK_SECONDS = {
     3: 30 * 86400,  # 1 month max
 }
 MAX_REFERRAL_UNLOCK_SECONDS = 30 * 86400
+FREE_RESOURCE_TRIAL_VIEWS = 3
+FREE_RESOURCE_TRIAL_DEDUCT_INTERVAL_SECONDS = 180  # 3 minutes minimum between deductions
 
 
 def _max_ladder_index(referral_count: int) -> int:
@@ -150,6 +152,33 @@ def record_resource_view_and_start_cooling(
 
     if _sync_referral_unlock(r, user_key, referral_count, now_ts) > now_ts:
         return {'cooling_started': False, 'reason': 'referral_unlock'}
+
+    trial_key = f"refgate:free_views:{user_key}"
+    trial_last_key = f"refgate:free_views_last:{user_key}"
+    trial_used = int(r.get(trial_key) or 0)
+    trial_last_ts = int(r.get(trial_last_key) or 0)
+
+    if trial_used > 0 and trial_last_ts > 0 and (now_ts - trial_last_ts) < FREE_RESOURCE_TRIAL_DEDUCT_INTERVAL_SECONDS:
+        return {
+            'cooling_started': False,
+            'reason': 'free_trial',
+            'trial_views_used': trial_used,
+            'trial_views_remaining': max(0, FREE_RESOURCE_TRIAL_VIEWS - trial_used),
+            'deducted': False,
+        }
+
+    if trial_used < FREE_RESOURCE_TRIAL_VIEWS:
+        new_used = r.incr(trial_key)
+        if new_used == 1:
+            r.expire(trial_key, MAX_REFERRAL_UNLOCK_SECONDS)
+        r.set(trial_last_key, str(now_ts), ex=FREE_RESOURCE_TRIAL_DEDUCT_INTERVAL_SECONDS)
+        return {
+            'cooling_started': False,
+            'reason': 'free_trial',
+            'trial_views_used': new_used,
+            'trial_views_remaining': max(0, FREE_RESOURCE_TRIAL_VIEWS - new_used),
+            'deducted': True,
+        }
 
     step_key = f"refgate:step:{user_key}"
     cooldown_key = f"refgate:cooldown_until:{user_key}"

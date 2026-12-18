@@ -77,26 +77,56 @@ def create_wall(user_id: str, title: str, college: str = None,
 
 
 def get_wall_by_slug(slug: str) -> Dict:
+    cache = None
+    c_key = f"wall:slug:{slug}" if slug else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase()
     if not client:
         return {"success": False, "data": None}
     try:
         res = client.table("memory_wall").select("*").eq("slug", slug).execute()
         if res.data:
-            return {"success": True, "data": res.data[0]}
+            out = {"success": True, "data": res.data[0]}
+            if cache and c_key:
+                cache.l1.set(c_key, out, ttl=120)
+            return out
         return {"success": False, "data": None, "message": "not_found"}
     except Exception as e:
         return {"success": False, "data": None, "message": str(e)}
 
 
 def get_wall_by_user(user_id: str) -> Dict:
+    cache = None
+    c_key = f"wall:user:{user_id}" if user_id else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase()
     if not client:
         return {"success": False, "data": None}
     try:
         res = client.table("memory_wall").select("*").eq("user_id", user_id).execute()
         if res.data:
-            return {"success": True, "data": res.data[0]}
+            out = {"success": True, "data": res.data[0]}
+            if cache and c_key:
+                cache.l1.set(c_key, out, ttl=120)
+            return out
         return {"success": False, "data": None, "message": "not_found"}
     except Exception as e:
         return {"success": False, "data": None, "message": str(e)}
@@ -181,6 +211,11 @@ def submit_response(wall_id: str, friend_name: str, word_1: str, word_2: str,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }).eq("id", wall_id).execute()
 
+        try:
+            from cache_manager import get_cache
+            get_cache().invalidate_pattern("wall:*", level="all")
+        except Exception:
+            pass
         logging.info(f"[MemoryWall] Response submitted for wall {wall_id}")
         return {"success": True, "response_id": response_id}
     except Exception as e:

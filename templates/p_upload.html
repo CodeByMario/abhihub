@@ -1,4 +1,5 @@
 {% extends 'p_struct.html' %}
+{% block body_class %}upload-focus-mode{% endblock %}
 {% block head_css %}
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/abhihub-select.css') }}">
@@ -6,6 +7,7 @@
 {% block page_styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-card.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload.css', v='20261130_apple3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload_apple.css', v='20261218_apple8') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/p_upload_status_modal.css') }}">
   <style>
     .s3-progress-wrap { margin-bottom: 1.1rem; }
@@ -38,59 +40,6 @@
       #uploadEarningsCalc { padding: 12px !important; }
       #calcTotalPayout { font-size: 24px !important; }
     }
-    .ci-app { display: grid; grid-template-columns: minmax(340px, 410px) 1fr; min-height: 76vh; background: var(--sk-fill-tertiary, #f2f2f7); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 22px; overflow: hidden; }
-    .ci-side { overflow-y: auto; max-height: 82vh; border-right: 1px solid var(--sk-fill-gray-tertiary-alpha); padding: 16px; background: var(--sk-fill-tertiary, #f2f2f7); }
-    .ci-navrow { display: flex; justify-content: flex-end; gap: 10px; align-items: center; margin-bottom: 6px; }
-    .ci-link { color: #007aff; font-size: 14px; font-weight: 600; text-decoration: none; background: none; border: 0; cursor: pointer; padding: 4px 8px; }
-    .ci-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-    .ci-stat { background: var(--sk-fill, #fff); border-radius: 14px; padding: 12px 14px; border: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-stat small { display: block; color: var(--sk-glyph-gray-secondary); font-size: 12px; }
-    .ci-stat b { display: block; font-size: 24px; line-height: 1.15; font-weight: 700; color: var(--sk-headline-text-color); font-variant-numeric: tabular-nums; }
-    .ci-search { display: flex; align-items: center; gap: 8px; background: var(--sk-fill, #fff); border: 1px solid var(--sk-fill-gray-tertiary-alpha); border-radius: 12px; padding: 0 12px; min-height: 40px; }
-    .ci-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 14px; color: var(--sk-headline-text-color); }
-    .ci-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sk-fill-gray-tertiary-alpha); border-radius: 10px; padding: 2px; margin: 10px 0 4px; }
-    .ci-seg button { min-height: 34px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 0; background: transparent; color: var(--sk-glyph-gray-secondary); cursor: pointer; }
-    .ci-seg button[aria-pressed="true"] { background: var(--sk-fill, #fff); color: var(--sk-headline-text-color); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-    .ci-hd { margin: 12px 4px 6px; color: var(--sk-glyph-gray-secondary); font-size: 12.5px; font-weight: 600; }
-    .ci-group { background: var(--sk-fill, #fff); border-radius: 14px; overflow: hidden; border: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 14px; min-height: 60px; border: 0; background: transparent; cursor: pointer; position: relative; color: var(--sk-headline-text-color); }
-    .ci-item + .ci-item { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-item[aria-current="true"] { background: #007aff; color: #fff; }
-    .ci-item[aria-current="true"] .ci-t2, .ci-item[aria-current="true"] .ci-rt { color: rgba(255,255,255,.85); }
-    .ci-ico { flex: none; width: 38px; height: 38px; border-radius: 10px; background: rgba(0,122,255,.12); color: #007aff; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
-    .ci-item[aria-current="true"] .ci-ico { background: rgba(255,255,255,.22); color: #fff; }
-    .ci-mid { flex: 1; min-width: 0; }
-    .ci-t1 { font-weight: 600; font-size: 14px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .ci-t2 { display: block; color: var(--sk-glyph-gray-secondary); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ci-rt { flex: none; color: var(--sk-glyph-gray-secondary); font-size: 13px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
-    .ci-detail { overflow-y: auto; max-height: 82vh; background: var(--sk-fill-tertiary, #f2f2f7); display: flex; flex-direction: column; }
-    .ci-dnav { position: sticky; top: 0; z-index: 6; display: none; align-items: center; min-height: 44px; padding: 6px 12px; background: var(--sk-fill, #fff); border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-dbody { width: 100%; max-width: 640px; margin: 0 auto; padding: 24px 20px 16px; flex: 1; }
-    .ci-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 4px; background: var(--sk-fill, #fff); border-radius: 14px; border: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-facts div { padding: 12px 8px; text-align: center; }
-    .ci-facts div + div { border-left: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-facts b { display: block; font-size: 20px; color: var(--sk-headline-text-color); }
-    .ci-facts small { color: var(--sk-glyph-gray-secondary); font-size: 12px; }
-    .ci-gt { margin: 20px 12px 6px; color: var(--sk-glyph-gray-secondary); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    .ci-fr { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; }
-    .ci-fr + .ci-fr { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-fr > span:first-child { flex: none; width: 96px; font-size: 14px; font-weight: 500; }
-    .ci-fr input, .ci-fr select { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; outline: 0; text-align: right; font-size: 14px; color: var(--sk-headline-text-color); }
-    .ci-btnrow { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 0 14px; text-align: left; color: #007aff; text-decoration: none; border: 0; background: transparent; cursor: pointer; font-size: 14.5px; font-weight: 500; }
-    .ci-btnrow + .ci-btnrow { border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); }
-    .ci-btnrow.danger { color: #dc2626; justify-content: center; font-weight: 600; }
-    .ci-savebar { position: sticky; bottom: 0; z-index: 6; background: var(--sk-fill, #fff); border-top: 1px solid var(--sk-fill-gray-tertiary-alpha); padding: 10px 20px; }
-    .ci-savebar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
-    .ci-sb { min-height: 44px; border-radius: 12px; font-weight: 600; border: 0; cursor: pointer; background: rgba(0,122,255,.12); color: #007aff; font-size: 14px; }
-    .ci-sb.main { background: #007aff; color: #fff; }
-    .ci-sb:disabled { opacity: .35; cursor: default; }
-    @media (max-width: 899px) {
-      .ci-app { display: block; border-radius: 16px; }
-      .ci-side { max-height: none; border-right: 0; }
-      .ci-detail { position: fixed; inset: 0; max-height: none; z-index: 99990; display: none; }
-      body.ci-pushed .ci-detail { display: flex; animation: s3SlideInRight .25s ease both; }
-      .ci-dnav { display: flex; }
-    }
   </style>
 {% endblock %}
 {% block content %}
@@ -104,158 +53,119 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <span>Upload</span>
       </button>
-      <button type="button" class="apple-segment-btn" id="tabHistoryBtn" data-tab-target="uploadHistorySection" role="tab" aria-selected="false">
+      <a href="{{ url_for('channels.creator_hub') }}#insights" class="apple-segment-btn" id="tabHistoryBtn" style="text-decoration:none;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         <span>My Uploads</span>
-        <span class="apple-tab-badge" id="historyTabBadge">0</span>
-      </button>
+      </a>
     </div>
   </div>
 
   <!-- Upload Workspace (2-Step Apple Wizard) -->
   <div class="upload-centered-workspace" id="uploadWorkspaceTab">
 
-  <!-- Stepper Navigation (3 Interactive Steps) -->
-  <div class="apple-stepper">
-    <div class="apple-step active" id="stepIndicator1">
-      <span class="step-num">1</span>
-      <span class="step-label">Price &amp; Coupon</span>
+  <!-- Thin 3-Segment Progress Bar + Step Label -->
+  <div class="ah-progress-header">
+    <div class="ah-progress-segments" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" id="ahProgressBar">
+      <button type="button" class="ah-progress-seg active" id="stepIndicator1" aria-label="Step 1: Price"></button>
+      <button type="button" class="ah-progress-seg" id="stepIndicator2" aria-label="Step 2: File"></button>
+      <button type="button" class="ah-progress-seg" id="stepIndicator3" aria-label="Step 3: Details"></button>
     </div>
-    <div class="step-divider" id="stepDivider1"></div>
-    <div class="apple-step" id="stepIndicator2">
-      <span class="step-num">2</span>
-      <span class="step-label">Select File</span>
-    </div>
-    <div class="step-divider" id="stepDivider2"></div>
-    <div class="apple-step" id="stepIndicator3">
-      <span class="step-num">3</span>
-      <span class="step-label">Document Details</span>
-    </div>
+    <div class="ah-step-kicker" id="stepKicker">Step 1 of 3 · Price</div>
   </div>
 
   <form id="uploadForm" class="upload-wizard-form" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
-    <!-- ── STEP 1: PRICE & COUPON (Payment First) ── -->
+    <!-- ── STEP 1: PRICE ── -->
     <div id="stepPane1" class="wizard-step-pane">
-      <div class="step-card">
-        <!-- Section: Access & Monetization -->
-        <div class="apple-form-section">
-          <div class="apple-section-title">Pricing</div>
+      <h1 class="ah-hero-title">Set your price</h1>
+      <p class="ah-hero-subtitle">Free helps your campus. Paid earns you 90%.</p>
 
-          <div id="paidSettingsPanel" class="apple-paid-panel">
-            <div class="apple-paid-row">
-              <label class="apple-label" for="inputPrice" style="margin:0;">Set Price (₹) <span style="font-weight:400; color:var(--sk-glyph-gray-secondary);">· ₹0 = Free</span></label>
-              <span id="earningsBadge" class="apple-earnings-badge">Free · Shared with everyone</span>
-            </div>
-            <div class="apple-currency-input-wrap">
-              <span class="apple-currency-symbol">₹</span>
-              <input type="number" id="inputPrice" name="price" min="0" max="5000" step="1" value="0" class="apple-input apple-currency-input">
-            </div>
-            <div class="apple-chip-group">
-              <button type="button" class="apple-chip-btn price-chip-btn active" data-price="0">Free (₹0)</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="19">₹19</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="29">₹29</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="49">₹49</button>
-              <button type="button" class="apple-chip-btn price-chip-btn" data-price="99">₹99</button>
-            </div>
-
-            <!-- Smooth Collapsible Earning Estimator (only visible when Price > 0) -->
-            <div id="uploadEarningsCalc">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <span style="font-size:12.5px; font-weight:700; color:var(--sk-headline-text-color);">Estimated Earnings</span>
-                <span id="calcRoyaltyTag" style="font-size:11px; font-weight:700; color:#0066cc; background:#e8f1fc; padding:2px 8px; border-radius:999px;">Keep 70%</span>
-              </div>
-              <div style="margin-bottom:10px;">
-                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                  <span style="color:var(--sk-glyph-gray-secondary);">If unlocked by</span>
-                  <strong id="calcStudentsVal" style="color:#0066cc;">50 students</strong>
-                </div>
-                <input type="range" id="calcStudentsSlider" min="1" max="200" step="1" value="50" style="width:100%; accent-color:#0071e3; cursor:pointer;">
-              </div>
-              <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:var(--sk-fill); border:1px solid var(--sk-fill-gray-tertiary-alpha); border-radius:12px; padding:10px 14px;">
-                <div>
-                  <div style="font-size:11px; color:var(--sk-glyph-gray-secondary); font-weight:600;" id="calcPayoutLabel">You earn (70%)</div>
-                  <div style="font-size:11.5px; color:var(--sk-glyph-gray-secondary);" id="calcBreakdownText">₹0.00/sale · T+9 UPI payout</div>
-                </div>
-                <div style="font-size:26px; font-weight:800; letter-spacing:-0.03em; color:var(--sk-headline-text-color);" id="calcTotalPayout">₹0</div>
-              </div>
-            </div>
-          </div>
+      <div class="ah-price-hero-card">
+        <div class="ah-price-display" id="priceHeroDisplay">Free</div>
+        <div class="ah-price-custom-row">
+          <span>Custom ₹</span>
+          <input type="number" id="inputPrice" name="price" min="0" max="5000" step="1" value="0" aria-label="Custom price in rupees">
         </div>
+        <div class="ah-chip-row" role="group" aria-label="Preset price options">
+          <button type="button" class="apple-chip-btn price-chip-btn active" data-price="0">Free</button>
+          <button type="button" class="apple-chip-btn price-chip-btn" data-price="19">₹19</button>
+          <button type="button" class="apple-chip-btn price-chip-btn" data-price="29">₹29</button>
+          <button type="button" class="apple-chip-btn price-chip-btn" data-price="49">₹49</button>
+          <button type="button" class="apple-chip-btn price-chip-btn" data-price="99">₹99</button>
+        </div>
+      </div>
 
-        <!-- Section: Classmate Coupon Code Builder (Only visible when Paid) -->
-        <div id="couponSection" class="apple-form-section" style="display: none;">
-          <div class="apple-hairline-divider" style="margin-bottom: 1.25rem;"></div>
-          <div class="apple-section-title">Classmate Coupon</div>
-          <p class="coupon-subnote">Share a discount code with classmates.</p>
+      <div class="ah-group-label">Estimated earnings</div>
+      <div class="ah-inset-group" id="uploadEarningsCalc">
+        <div class="ah-inset-row">
+          <span class="ah-row-label">If unlocked by</span>
+          <span class="ah-row-value-accent" id="calcStudentsVal">50 students</span>
+        </div>
+        <div class="ah-inset-row-block">
+          <input type="range" id="calcStudentsSlider" min="1" max="500" step="1" value="50" aria-label="Number of student unlocks" style="width:100%; accent-color:#0071e3; cursor:pointer;">
+        </div>
+        <div class="ah-inset-row">
+          <span class="ah-row-label">You'd earn</span>
+          <span class="ah-row-value-bold" id="calcTotalPayout">₹0</span>
+        </div>
+      </div>
 
+      <!-- Optional Classmate Coupon (Only visible when Paid) -->
+      <div id="couponSection" class="ah-inset-group" style="display: none;">
+        <div class="ah-inset-row-block">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="ah-row-label" style="font-weight:600; font-size:15px;">Classmate Coupon (Optional)</span>
+            <button type="button" id="generateCouponBtn" class="coupon-gen-btn" title="Generate random coupon">Auto</button>
+          </div>
           <div class="coupon-builder-grid">
-            <div class="apple-field">
-              <label class="apple-label" for="couponCode">Coupon Code</label>
-              <div class="coupon-input-wrap">
-                <input type="text" id="couponCode" name="coupon_code" class="apple-input uppercase-input" placeholder="e.g. BATCH2025" maxlength="12">
-                <button type="button" id="generateCouponBtn" class="coupon-gen-btn" title="Generate random coupon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 2px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></svg><span>Auto</span></button>
-              </div>
-            </div>
-            <div class="apple-field">
-              <label class="apple-label" for="couponDiscount">Discount (% Off)</label>
-              <select id="couponDiscount" name="coupon_discount" class="apple-select">
-                <option value="10">10% Off</option>
-                <option value="25">25% Off</option>
-                <option value="50" selected>50% Off (Recommended)</option>
-                <option value="90">90% Off</option>
-              </select>
-            </div>
+            <input type="text" id="couponCode" name="coupon_code" class="apple-input uppercase-input" placeholder="e.g. BATCH2025" maxlength="12" aria-label="Coupon code">
+            <select id="couponDiscount" name="coupon_discount" class="apple-select" aria-label="Coupon discount percentage">
+              <option value="10">10% Off</option>
+              <option value="25">25% Off</option>
+              <option value="50" selected>50% Off (Recommended)</option>
+              <option value="90">90% Off</option>
+            </select>
           </div>
         </div>
+      </div>
 
-        <div class="apple-actions-row" style="margin-top: 1.5rem;">
-          <button type="button" class="apple-btn-primary" id="goToSelectFileBtn">
-            <span>Continue</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </button>
-        </div>
+      <p class="ah-caption">Simulated projection, not guaranteed. 90% royalty for the first 90 days, then 70%. Payouts via UPI or bank transfer on a T+9 schedule.</p>
+
+      <div class="ah-actions-full">
+        <button type="button" class="ah-btn-primary" id="goToSelectFileBtn">Continue</button>
       </div>
     </div>
 
-    <!-- ── STEP 2: SELECT & COMPRESS FILE ── -->
+    <!-- ── STEP 2: FILE ── -->
     <div id="stepPane2" class="wizard-step-pane" style="display: none;">
-      <div class="step-card">
-        <div class="apple-card-header">
-          <h1 class="apple-card-title">Select File</h1>
-          <p class="apple-card-subtitle">Upload a PDF or image. Large scans are compressed automatically.</p>
-        </div>
+      <h1 class="ah-hero-title">Add your file</h1>
+      <p class="ah-hero-subtitle">PDF or image, up to 50 MB. Large scans are compressed for you.</p>
 
-        <!-- Drop Zone State: Empty/Staging -->
-        <div class="drop-zone" id="dropArea" tabindex="0" role="button" aria-label="Drop file here or browse">
-          <div class="drop-reward-pill">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-            <span>+25 XP Reward</span>
-          </div>
-          <div class="apple-drop-icon-wrap">
-            <svg class="apple-drop-svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
-              <path d="M12 12v9"/>
-              <path d="m16 16-4-4-4 4"/>
-            </svg>
-          </div>
-          <div class="drop-label">Drop file here, or <span class="drop-browse-text">Browse</span></div>
-          <div class="drop-hint">PDF, PNG, JPG, WEBP &bull; Max 50 MB</div>
-          <input type="file" id="fileInput" name="upload_document" hidden accept="application/pdf,image/*">
-          <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      <!-- Drop Zone State: Empty/Staging -->
+      <div class="drop-zone" id="dropArea" tabindex="0" role="button" aria-label="Drop a file here or browse">
+        <div class="drop-reward-pill">+25 XP</div>
+        <div class="apple-drop-icon-wrap">
+          <svg class="apple-drop-svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+            <path d="M12 12v9"/>
+            <path d="m16 16-4-4-4 4"/>
+          </svg>
         </div>
+        <div class="drop-label">Drop a file here</div>
+        <div class="drop-hint">PDF, PNG, JPG or WEBP</div>
+        <input type="file" id="fileInput" name="upload_document" hidden accept="application/pdf,image/*">
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      </div>
 
-        <div class="scan-row" id="scanActionRow">
-          <button type="button" class="scan-btn" id="browseFilesBtn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            <span>Browse Files</span>
-          </button>
-          <button type="button" class="scan-btn" id="cameraBtn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span>Scan / Camera</span>
-          </button>
-        </div>
+      <div class="scan-row" id="scanActionRow">
+        <button type="button" class="scan-btn" id="browseFilesBtn">
+          <span>Choose File</span>
+        </button>
+        <button type="button" class="scan-btn" id="cameraBtn">
+          <span>Scan with Camera</span>
+        </button>
+      </div>
 
         <!-- Compression Progress Pill -->
         <div id="compressionStatusRow" class="compression-status-pill" style="display: none;">
@@ -359,496 +269,257 @@
         </div>
 
         <!-- Step 2 Actions -->
-        <div class="apple-actions-row" style="margin-top: 1.5rem;">
-          <button type="button" class="apple-btn-secondary" id="backToPricingBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>Back</span>
-          </button>
-          <button type="button" class="apple-btn-primary" id="goToStep2Btn" disabled>
-            <span>Continue</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </button>
+        <div class="ah-inline-error" id="step2InlineError" role="alert"></div>
+        <div class="ah-actions-full" style="margin-top: 1.5rem;">
+          <button type="button" class="ah-btn-secondary" id="backToPricingBtn">Back</button>
+          <button type="button" class="ah-btn-primary" id="goToStep2Btn" disabled>Continue</button>
+        </div>
+    </div>
+
+    <!-- ── STEP 3: DESCRIBE YOUR DOCUMENT (Single Screen, Two Columns) ── -->
+    <div id="stepPane3" class="wizard-step-pane" style="display: none;">
+      <h1 class="ah-hero-title">Describe your document</h1>
+
+      <div class="ah-s3-grid">
+        <!-- LEFT COLUMN (300px, sticky): Live Card Preview + Title & File grouped list -->
+        <aside class="ah-s3-left" aria-label="Document preview">
+          <div id="s3LiveCardPreview" class="ah-preview-card note-card type-notes">
+            <div class="ah-preview-top">
+              <span class="ah-preview-badge" id="prevCardBadge">Notes · Unit 1–2</span>
+              <span class="ah-preview-college" id="prevCardCode">College</span>
+            </div>
+            <h3 class="ah-preview-title" id="prevCardTitle">Untitled document</h3>
+            <p class="ah-preview-meta" id="prevCardDesc">B.Tech · Sem 1 · 2026 · Handwritten</p>
+            <div class="ah-preview-footer">
+              <span id="prevCardMeta" style="color:var(--ah-text-secondary);">PDF · Ready</span>
+              <span class="ah-preview-price" id="prevCardPrice">Free</span>
+            </div>
+          </div>
+
+          <!-- Hidden legacy media hooks kept for Step 2->3 transition JS -->
+          <div style="display:none !important;" aria-hidden="true">
+            <img id="step2DocImg" src="" alt="" style="display:none !important;">
+            <div id="step2PdfFallback" style="display:none !important;"></div>
+          </div>
+
+          <div class="ah-inset-group" style="margin-bottom:0;">
+            <div class="ah-inset-row-block">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label class="ah-field-label" for="docTitle" style="margin:0;">Title · Auto-generated</label>
+                <button type="button" id="refreshTitleBtn" class="ah-link-btn" style="font-size:12px; padding:2px 4px; display:none;">Reset</button>
+              </div>
+              <textarea id="docTitle" name="title" rows="2" class="apple-input" style="width:100%; border:none; padding:4px 0; font-size:14.5px; font-weight:600; background:transparent; box-shadow:none; resize:none; line-height:1.35;" placeholder="College – Subject – Type (Units), Handwritten" required minlength="3"></textarea>
+            </div>
+            <div class="ah-inset-row">
+              <div style="min-width:0; flex:1;">
+                <div id="ribbonFileName" style="font-size:13.5px; font-weight:600; color:var(--ah-text); word-break:break-word;">document.pdf</div>
+                <div id="ribbonFileSize" style="font-size:12px; color:var(--ah-text-secondary);">0 KB · PDF</div>
+              </div>
+              <button type="button" class="ah-link-btn" id="ribbonChangeBtn">Replace</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT COLUMN (Flexible): Type -> Covers -> Subject -> Course -> Description -> Footer -->
+        <div class="ah-s3-right">
+          <!-- 1. TYPE (Segmented Control) -->
+          <div>
+            <div class="ah-segmented ah-segmented-type" id="categoryChipGroup" role="radiogroup" aria-label="Document type">
+              <button type="button" class="ah-seg-btn cat-chip-btn active" data-val="notes" role="radio" aria-checked="true" aria-label="Notes" title="Notes">Notes</button>
+              <button type="button" class="ah-seg-btn cat-chip-btn" data-val="papers" role="radio" aria-checked="false" aria-label="PYQ Papers" title="PYQ Papers">PYQ</button>
+              <button type="button" class="ah-seg-btn cat-chip-btn" data-val="practical" role="radio" aria-checked="false" aria-label="Lab / Practical" title="Lab / Practical">Lab</button>
+              <button type="button" class="ah-seg-btn cat-chip-btn" data-val="syllabus" role="radio" aria-checked="false" aria-label="Syllabus" title="Syllabus">Syllabus</button>
+              <button type="button" class="ah-seg-btn cat-chip-btn" data-val="assisment" role="radio" aria-checked="false" aria-label="Assignment" title="Assignment">Assignment</button>
+              <button type="button" class="ah-seg-btn cat-chip-btn" data-val="question_bank" role="radio" aria-checked="false" aria-label="Question Bank" title="Question Bank">Q. Bank</button>
+            </div>
+            <input type="hidden" id="docCategory" name="type" value="notes">
+          </div>
+
+          <!-- 2. COVERS (Single Row: Unit 1-5 + All + Handwritten/Typed) -->
+          <div id="categorySpecificSection">
+            <div id="catPaneNotes" class="cat-pane-detail ah-covers-row">
+              <div class="ah-unit-pills" id="unitCheckboxGroup" role="group" aria-label="Covered units">
+                <button type="button" class="ah-pill-chip unit-pill-chip active" data-unit="Unit 1" aria-pressed="true">Unit 1</button>
+                <button type="button" class="ah-pill-chip unit-pill-chip active" data-unit="Unit 2" aria-pressed="true">Unit 2</button>
+                <button type="button" class="ah-pill-chip unit-pill-chip" data-unit="Unit 3" aria-pressed="false">Unit 3</button>
+                <button type="button" class="ah-pill-chip unit-pill-chip" data-unit="Unit 4" aria-pressed="false">Unit 4</button>
+                <button type="button" class="ah-pill-chip unit-pill-chip" data-unit="Unit 5" aria-pressed="false">Unit 5</button>
+                <button type="button" class="ah-pill-chip unit-pill-chip" id="allUnitsBtn" data-unit="All Units" aria-pressed="false">All</button>
+              </div>
+              <div class="ah-segmented" id="notesFormatGroup" role="radiogroup" aria-label="Document format" style="flex-shrink:0;">
+                <button type="button" class="ah-seg-btn sub-chip-btn active" data-type="notes_format" data-val="Handwritten" role="radio" aria-checked="true">Handwritten</button>
+                <button type="button" class="ah-seg-btn sub-chip-btn" data-type="notes_format" data-val="Digital Typed" role="radio" aria-checked="false">Typed</button>
+              </div>
+            </div>
+
+            <!-- Exam Session (PYQ Papers) -->
+            <div id="catPanePapers" class="cat-pane-detail" style="display: none;">
+              <div class="ah-covers-row">
+                <div class="ah-unit-pills" id="examTypeGroup">
+                  <button type="button" class="ah-pill-chip sub-chip-btn active" data-type="exam_type" data-val="End-Sem (ESE)" aria-pressed="true">End-Sem</button>
+                  <button type="button" class="ah-pill-chip sub-chip-btn" data-type="exam_type" data-val="Mid-Sem (CAE 1)" aria-pressed="false">Mid-Sem</button>
+                  <button type="button" class="ah-pill-chip sub-chip-btn" data-type="exam_type" data-val="CAE 2" aria-pressed="false">CAE 2</button>
+                  <button type="button" class="ah-pill-chip sub-chip-btn" data-type="exam_type" data-val="Backlog / Re-Exam" aria-pressed="false">Re-Exam</button>
+                </div>
+                <div class="ah-segmented" id="solutionsGroup" role="radiogroup" aria-label="Solutions">
+                  <button type="button" class="ah-seg-btn sub-chip-btn active" data-type="solutions" data-val="With Solutions" role="radio" aria-checked="true">With Solutions</button>
+                  <button type="button" class="ah-seg-btn sub-chip-btn" data-type="solutions" data-val="Question Paper Only" role="radio" aria-checked="false">Questions Only</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Practical / Lab -->
+            <div id="catPanePractical" class="cat-pane-detail" style="display: none;">
+              <div class="ah-unit-pills" id="practicalTypeGroup">
+                <button type="button" class="ah-pill-chip sub-chip-btn active" data-type="practical_type" data-val="Full Lab Manual">Full Lab Manual</button>
+                <button type="button" class="ah-pill-chip sub-chip-btn" data-type="practical_type" data-val="Code & Output">Code &amp; Output</button>
+                <button type="button" class="ah-pill-chip sub-chip-btn" data-type="practical_type" data-val="Viva Q&A">Viva Q&amp;A</button>
+              </div>
+            </div>
+
+            <!-- Assignment / Question Bank / Syllabus legacy hooks -->
+            <div id="catPaneAssignment" class="cat-pane-detail" style="display:none;"></div>
+            <div id="catPaneQuestionBank" class="cat-pane-detail" style="display:none;"></div>
+            <div id="catPaneSyllabus" class="cat-pane-detail" style="display:none;"></div>
+
+            <input type="hidden" id="unitHiddenInput" name="unit" value="Unit 1, Unit 2">
+            <input type="hidden" id="examTypeHiddenInput" name="exam_type" value="End-Sem (ESE)">
+          </div>
+
+          <!-- 3. SUBJECT (Only Required Field) -->
+          <div class="ah-subject-card">
+            <div class="ah-subject-head">
+              <label class="ah-field-label" for="subjectSelect">Subject *</label>
+              <button type="button" id="triggerAddSubjectBtn" class="ah-link-btn">+ New</button>
+            </div>
+            <select id="subjectSelect" name="subject_id" class="abhihub-select subject-select" data-entity="subject" data-parent-class="semester-select" required aria-label="Search 481 subjects">
+              <option value="">Search 481 subjects…</option>
+            </select>
+            <div id="subjectSuggestionsRow" class="ah-suggest-chips" aria-label="Suggested subjects"></div>
+            <div class="ah-inline-error" id="subjectInlineError" role="alert">Choose a subject to continue</div>
+
+            <!-- Inline Add New Subject Sheet -->
+            <div id="inlineAddSubjectBox" class="inline-add-subject-box" style="display: none; margin-top: 10px;">
+              <div class="inline-subj-header">
+                <div class="inline-subj-title"><span>Add New Subject</span></div>
+                <button type="button" id="closeInlineSubjBtn" class="inline-subj-close-btn" aria-label="Close">&times;</button>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <input type="text" id="newSubjectNameInput" class="apple-input" placeholder="Subject Name (e.g. Distributed Systems) *">
+                <input type="text" id="newSubjectCodeInput" class="apple-input uppercase-input" placeholder="Code (e.g. CS702)">
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" id="cancelInlineSubjBtn" class="ah-btn-secondary" style="height:40px !important; min-height:40px !important; flex:1;">Cancel</button>
+                  <button type="button" id="saveInlineSubjBtn" class="ah-btn-primary" style="height:40px !important; min-height:40px !important; flex:1;">Save &amp; Select</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. COURSE (Collapsed Inset Grouped List) -->
+          <div>
+            <div class="ah-course-header">
+              <span class="ah-field-label">Course · from your profile</span>
+              <span class="ah-autofill-pill" id="courseAutofillBadge">Auto-filled</span>
+            </div>
+            <div class="ah-inset-group" style="margin-bottom:0;">
+              <button type="button" class="ah-picker-row-btn" id="openCollegePickerBtn" aria-haspopup="dialog">
+                <span class="ah-row-label" style="font-size:15px;">College</span>
+                <span class="ah-picker-val">
+                  <span id="courseCollegeVal">Select college</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+              <button type="button" class="ah-picker-row-btn" id="openBranchPickerBtn" aria-haspopup="dialog" style="border-top: 1px solid var(--ah-hairline);">
+                <span class="ah-row-label" style="font-size:15px;">Department</span>
+                <span class="ah-picker-val">
+                  <span id="courseBranchVal">Select department</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+              <div class="ah-course-3col">
+                <button type="button" class="ah-picker-row-btn" id="openYearPickerBtn" aria-haspopup="dialog">
+                  <span style="font-size:12px; color:var(--ah-text-secondary);">Year</span>
+                  <span class="ah-picker-val"><span id="courseYearVal">2026</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></span>
+                </button>
+                <button type="button" class="ah-picker-row-btn" id="openDegreePickerBtn" aria-haspopup="dialog">
+                  <span style="font-size:12px; color:var(--ah-text-secondary);">Degree</span>
+                  <span class="ah-picker-val"><span id="courseDegreeVal">B.Tech</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></span>
+                </button>
+                <button type="button" class="ah-picker-row-btn" id="openSemPickerBtn" aria-haspopup="dialog">
+                  <span style="font-size:12px; color:var(--ah-text-secondary);">Semester</span>
+                  <span class="ah-picker-val"><span id="courseSemVal">Sem 1</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg></span>
+                </button>
+              </div>
+            </div>
+            <input type="hidden" id="docYear" name="year" value="2026">
+            <input type="hidden" id="programSelect" name="program" value="b.tech">
+            <input type="hidden" id="semesterSelect" name="semester" value="1" data-entity="semester">
+          </div>
+
+          <!-- 5. DESCRIPTION (Expandable Link -> 280 char textarea) -->
+          <div>
+            <button type="button" id="toggleDescBtn" class="ah-link-btn" style="padding:2px 0;">+ Add a description (optional)</button>
+            <div id="descExpandWrap" style="display:none;">
+              <textarea id="docDescription" name="description" rows="2" maxlength="280" class="apple-input" style="width:100%; border-radius:12px; padding:10px 12px; font-size:14px;" placeholder="Brief summary of topics covered…"></textarea>
+              <div style="text-align:right; font-size:11.5px; color:var(--ah-text-secondary); margin-top:2px;"><span id="descCharCount">0</span>/280</div>
+            </div>
+          </div>
+
+          <!-- Inline Upload Progress Bar -->
+          <div id="uploadProgressContainer" class="apple-progress-container" style="display: none; background: var(--ah-card); border: 1px solid var(--ah-accent); border-radius: 14px; padding: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span id="uploadStageBadge" style="font-size: 11px; font-weight: 600; background: var(--ah-accent); color: #fff; padding: 2px 7px; border-radius: 10px;">Step 1/4</span>
+              <span id="uploadStatusText" style="font-weight: 600; font-size: 13px;">Preparing document…</span>
+              <span id="uploadPercentText" style="font-size: 13px; font-weight: 600; color: var(--ah-accent);">0%</span>
+            </div>
+            <div style="height: 6px; border-radius: 6px; background: var(--ah-secondary-bg); overflow: hidden;">
+              <div id="uploadProgressBar" style="width: 0%; height: 100%; background: var(--ah-accent); transition: width 0.2s ease;"></div>
+            </div>
+            <div id="uploadSubStatusText" style="font-size: 11.5px; color: var(--ah-text-secondary); margin-top: 4px;">Optimizing…</div>
+          </div>
+
+          <!-- 6. FOOTER: Back + DMCA + Publish -->
+          <div class="ah-s3-footer">
+            <button type="button" class="ah-btn-secondary" id="backToStep1Btn" style="height:46px !important; min-height:46px !important;">Back</button>
+            <label class="ah-dmca-inline">
+              <input type="checkbox" required name="copyright_ack" id="copyrightAck">
+              <span>I confirm this complies with the <a href="{{ url_for('site.dmca') }}" target="_blank">DMCA Policy</a>.</span>
+            </label>
+            <button type="submit" class="ah-btn-primary" id="submitBtn" style="height:46px !important; min-height:46px !important;" disabled>
+              <span class="btn-spinner" id="btnSpinner" style="display:none;"></span>
+              <span id="submitBtnText">Publish · +25 XP</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- ── STEP 3: FILL DOCUMENT DETAILS & PUBLISH ── -->
-    <div id="stepPane3" class="wizard-step-pane" style="display: none;">
-      <div class="step2-split-grid">
-        
-        <!-- LEFT: Live Document Reference Canvas (Always Visible While Filling) -->
-        <div class="step2-doc-ref-pane">
-          <div class="ref-pane-header">
-            <div class="ref-pane-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span>
-            </div>
-            <button type="button" class="ribbon-change-btn" id="ribbonChangeBtn">Replace</button>
-          </div>
-          
-          <div class="ref-doc-img-container">
-            <img id="step2DocImg" class="ref-doc-img" src="" alt="Staged document notes" style="display: none;">
-            <div id="step2PdfFallback" class="ref-pdf-fallback" style="display: none;">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span class="ref-pdf-name" id="ribbonFileName">document.pdf</span>
-              <span class="ref-pdf-size" id="ribbonFileSize">0 KB &bull; PDF</span>
-            </div>
-          </div>
-          <p class="ref-doc-hint">Verify subject, exam code, and semester from your file.</p>
-
-          <!-- Generated Title Directly Under Staged File -->
-          <div class="ref-title-card">
-            <div class="ref-title-header">
-              <label class="ref-title-label" for="docTitle">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Title</span>
-              </label>
-              <button type="button" id="refreshTitleBtn" class="title-sync-btn" title="Auto-regenerate title from details">↻ Refresh</button>
-            </div>
-            <input type="text" id="docTitle" name="title" class="apple-input ref-title-input" placeholder="e.g. Data Structures - Notes (Unit 1, 2) - Sem 3 (2025)" required minlength="3">
-            <p class="ref-doc-hint" style="margin-top: 5px; text-align: left; font-size: 11px;">Title auto-updates as you change options. You can also edit it directly.</p>
-          </div>
+    <!-- Course Picker Popover / Bottom Sheet (Searchable iOS List + hidden native selects) -->
+    <div id="ahCoursePickerModal" class="ah-picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="ahPickerTitle">
+      <div class="ah-picker-sheet">
+        <div class="ah-picker-sheet-head">
+          <span id="ahPickerTitle">Select</span>
+          <button type="button" id="ahPickerCloseBtn" class="ah-link-btn" aria-label="Done">Done</button>
         </div>
-
-        <!-- RIGHT: Interactive One-Section-At-A-Time Cards -->
-        <div class="step-card">
-          <div class="s3-progress-wrap">
-            <div class="s3-progress-meta">
-              <span id="s3StepLabel">Section 1 of 4 · Classification</span>
-              <div class="s3-dots" aria-label="Section progress">
-                <button type="button" class="s3-dot active" data-s3="1" title="Classification"></button>
-                <button type="button" class="s3-dot" data-s3="2" title="Subject &amp; Year"></button>
-                <button type="button" class="s3-dot" data-s3="3" title="Program &amp; Institution"></button>
-                <button type="button" class="s3-dot" data-s3="4" title="Preview &amp; Publish"></button>
-              </div>
-            </div>
-            <div class="s3-progress-track"><div class="s3-progress-fill" id="s3ProgressFill"></div></div>
-          </div>
-
-          <!-- S3 Card 1: Material Classification -->
-          <div id="s3Card1" class="s3-card-pane active">
-          <div class="apple-form-section">
-            <div class="apple-section-title">1. Material Classification</div>
-
-            <!-- Category Icon Cards (Replacing dropdown) -->
-            <div class="apple-field">
-              <span class="apple-label">Category</span>
-              <div class="category-chips-grid" id="categoryChipGroup">
-                <button type="button" class="cat-chip-btn active" data-val="notes">
-                  <span class="cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
-                  <span class="cat-name">Notes</span>
-                </button>
-                <button type="button" class="cat-chip-btn" data-val="papers">
-                  <span class="cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-                  <span class="cat-name">PYQ Papers</span>
-                </button>
-                <button type="button" class="cat-chip-btn" data-val="practical">
-                  <span class="cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.69 18.5A2 2 0 0 0 6.42 21h11.16a2 2 0 0 0 1.73-2.5L14 9.31V2"/></svg></span>
-                  <span class="cat-name">Lab / Practical</span>
-                </button>
-                <button type="button" class="cat-chip-btn" data-val="syllabus">
-                  <span class="cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
-                  <span class="cat-name">Syllabus</span>
-                </button>
-                <button type="button" class="cat-chip-btn" data-val="assisment">
-                  <span class="cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
-                  <span class="cat-name">Assignment</span>
-                </button>
-                <button type="button" class="cat-chip-btn" data-val="question_bank">
-                  <span class="cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-                  <span class="cat-name">Question Bank</span>
-                </button>
-              </div>
-              <input type="hidden" id="docCategory" name="type" value="notes">
-            </div>
-
-            <!-- Dynamic Category-Specific Information Section -->
-            <div id="categorySpecificSection" class="category-specific-box">
-              <!-- NOTES: Units Covered Checkboxes -->
-              <div id="catPaneNotes" class="cat-pane-detail">
-                <div class="cat-sec-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Covered Units (Select all included)</span>
-                </div>
-                <div class="unit-checkbox-group" id="unitCheckboxGroup">
-                  <label class="unit-pill-label active"><input type="checkbox" value="Unit 1" class="unit-check-input" checked><span>Unit 1</span></label>
-                  <label class="unit-pill-label active"><input type="checkbox" value="Unit 2" class="unit-check-input" checked><span>Unit 2</span></label>
-                  <label class="unit-pill-label"><input type="checkbox" value="Unit 3" class="unit-check-input"><span>Unit 3</span></label>
-                  <label class="unit-pill-label"><input type="checkbox" value="Unit 4" class="unit-check-input"><span>Unit 4</span></label>
-                  <label class="unit-pill-label"><input type="checkbox" value="Unit 5" class="unit-check-input"><span>Unit 5</span></label>
-                  <label class="unit-pill-label" id="allUnitsPill"><input type="checkbox" value="All Units" class="unit-check-input" id="allUnitsCheck"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>All Units</span></label>
-                </div>
-                <div class="sub-chips-wrap" id="notesFormatGroup" style="margin-top: 8px;">
-                  <button type="button" class="sub-chip-btn active" data-type="notes_format" data-val="Handwritten"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Handwritten</span></button>
-                  <button type="button" class="sub-chip-btn" data-type="notes_format" data-val="Digital Typed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Digital / Typed</span></button>
-                </div>
-              </div>
-
-              <!-- PAPERS / PYQ: Exam Type -->
-              <div id="catPanePapers" class="cat-pane-detail" style="display: none;">
-                <div class="cat-sec-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Exam Type</span>
-                </div>
-                <div class="sub-chips-wrap" id="examTypeGroup">
-                  <button type="button" class="sub-chip-btn active" data-type="exam_type" data-val="End-Sem (ESE)">End-Sem (ESE)</button>
-                  <button type="button" class="sub-chip-btn" data-type="exam_type" data-val="Mid-Sem (CAE 1)">Mid-Sem (CAE 1)</button>
-                  <button type="button" class="sub-chip-btn" data-type="exam_type" data-val="CAE 2">CAE 2</button>
-                  <button type="button" class="sub-chip-btn" data-type="exam_type" data-val="Backlog / Re-Exam">Backlog / Re-Exam</button>
-                  <button type="button" class="sub-chip-btn" data-type="exam_type" data-val="Class Test">Class Test</button>
-                </div>
-                <div class="sub-chips-wrap" id="solutionsGroup" style="margin-top: 8px;">
-                  <button type="button" class="sub-chip-btn active" data-type="solutions" data-val="With Solutions"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>With Solutions</span></button>
-                  <button type="button" class="sub-chip-btn" data-type="solutions" data-val="Question Paper Only"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Questions Only</span></button>
-                </div>
-              </div>
-
-              <!-- PRACTICAL / LAB -->
-              <div id="catPanePractical" class="cat-pane-detail" style="display: none;">
-                <div class="cat-sec-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.69 18.5A2 2 0 0 0 6.42 21h11.16a2 2 0 0 0 1.73-2.5L14 9.31V2"/></svg><span>Practical / Lab Content</span>
-                </div>
-                <div class="sub-chips-wrap" id="practicalTypeGroup">
-                  <button type="button" class="sub-chip-btn active" data-type="practical_type" data-val="Full Lab Manual">Full Lab Manual</button>
-                  <button type="button" class="sub-chip-btn" data-type="practical_type" data-val="Code & Output">Code &amp; Output Only</button>
-                  <button type="button" class="sub-chip-btn" data-type="practical_type" data-val="Viva Q&A">Viva Q&amp;A</button>
-                </div>
-              </div>
-
-              <!-- ASSIGNMENT -->
-              <div id="catPaneAssignment" class="cat-pane-detail" style="display: none;">
-                <div class="cat-sec-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Assignment Number</span>
-                </div>
-                <div class="sub-chips-wrap" id="assignmentTypeGroup">
-                  <button type="button" class="sub-chip-btn active" data-type="assignment_num" data-val="Assignment 1">Assignment 1</button>
-                  <button type="button" class="sub-chip-btn" data-type="assignment_num" data-val="Assignment 2">Assignment 2</button>
-                  <button type="button" class="sub-chip-btn" data-type="assignment_num" data-val="Assignment 3">Assignment 3</button>
-                  <button type="button" class="sub-chip-btn" data-type="assignment_num" data-val="Complete Assignment">Complete Assignment</button>
-                </div>
-              </div>
-
-              <!-- QUESTION BANK -->
-              <div id="catPaneQuestionBank" class="cat-pane-detail" style="display: none;">
-                <div class="cat-sec-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Question Bank Scope</span>
-                </div>
-                <div class="sub-chips-wrap" id="qbTypeGroup">
-                  <button type="button" class="sub-chip-btn active" data-type="qb_type" data-val="Unit-Wise Important Questions">Unit-Wise Important Qs</button>
-                  <button type="button" class="sub-chip-btn" data-type="qb_type" data-val="Previous 5 Years Compilation">Prev 5 Years Compilation</button>
-                  <button type="button" class="sub-chip-btn" data-type="qb_type" data-val="2-Marks Short Answers">2-Marks Q&amp;A</button>
-                </div>
-              </div>
-
-              <!-- SYLLABUS -->
-              <div id="catPaneSyllabus" class="cat-pane-detail" style="display: none;">
-                <div class="cat-sec-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg><span>Syllabus Detail</span>
-                </div>
-                <div class="sub-chips-wrap" id="syllabusTypeGroup">
-                  <button type="button" class="sub-chip-btn active" data-type="syllabus_type" data-val="Complete Official Syllabus">Complete Official Syllabus</button>
-                  <button type="button" class="sub-chip-btn" data-type="syllabus_type" data-val="Unit-Wise Outline">Unit Outline</button>
-                </div>
-              </div>
-
-              <input type="hidden" id="unitHiddenInput" name="unit" value="Unit 1, Unit 2">
-              <input type="hidden" id="examTypeHiddenInput" name="exam_type" value="End-Sem (ESE)">
-            </div>
-          </div>
-
-            <div class="apple-actions-row" style="margin-top: 1.25rem;">
-              <button type="button" class="apple-btn-secondary" id="backToStep1Btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-                <span>Back to File</span>
-              </button>
-              <button type="button" class="apple-btn-primary" id="s3Next1">
-                <span>Next: Subject</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- S3 Card 2: Subject & Academic Curriculum -->
-          <div id="s3Card2" class="s3-card-pane">
-          <div class="apple-form-section">
-            <div class="apple-section-title">2. Subject &amp; Curriculum</div>
-
-            <div class="apple-field">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
-                <label class="apple-label" for="subjectSelect" style="margin: 0; font-weight: 600;">Subject *</label>
-                <button type="button" id="triggerAddSubjectBtn" class="add-subject-pill-btn" title="Create a new subject if not in list">
-                  <span style="font-size: 13px; font-weight: 600;">＋</span>
-                  <span>Add New Subject</span>
-                </button>
-              </div>
-              <select id="subjectSelect" name="subject_id" class="abhihub-select subject-select" data-entity="subject" data-parent-class="semester-select" required>
-                <option value="">Search or select subject...</option>
-              </select>
-              
-              <div class="subject-quick-hint" style="display: none;">
-                <span>Can't find your subject? Click <strong id="linkAddSubject" style="color: #0071e3; cursor: pointer; text-decoration: underline;">+ Add New Subject</strong> to create it.</span>
-              </div>
-
-              <!-- Inline Quick-Add Subject Card (Collapsible) -->
-              <div id="inlineAddSubjectBox" class="inline-add-subject-box" style="display: none;">
-                <div class="inline-subj-header">
-                  <div class="inline-subj-title">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Add New Subject</span>
-                  </div>
-                  <button type="button" id="closeInlineSubjBtn" class="inline-subj-close-btn" title="Close">&times;</button>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                  <div>
-                    <input type="text" id="newSubjectNameInput" class="apple-input" placeholder="Subject Name (e.g. Distributed Systems) *" style="font-size: 13.5px; padding: 9px 12px; width: 100%; box-sizing: border-box;">
-                  </div>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <input type="text" id="newSubjectCodeInput" class="apple-input uppercase-input" placeholder="Code(s) (e.g. CS702, UITL702)" style="font-size: 12.5px; padding: 8px 10px; width: 100%; box-sizing: border-box;">
-                    <span id="newSubjectBranchBadge" style="font-size: 11.5px; color: #64748b; display: flex; align-items: center; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Linked to your branch</span>
-                  </div>
-                  <div style="display: flex; gap: 8px; margin-top: 4px;">
-                    <button type="button" id="cancelInlineSubjBtn" class="apple-btn-secondary" style="padding: 7px 16px; font-size: 13px;">Cancel</button>
-                    <button type="button" id="saveInlineSubjBtn" class="apple-btn-primary" style="padding: 7px 18px; font-size: 13px;">
-                      <span>Save &amp; Select</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Academic Year Chips -->
-            <div class="apple-field" style="margin-top: 0.25rem;">
-              <span class="apple-label">Academic Year</span>
-              <div class="year-chips-wrap" id="yearChipGroup">
-                <button type="button" class="year-chip-btn" data-val="2026">2026</button>
-                <button type="button" class="year-chip-btn active" data-val="2025">2025</button>
-                <button type="button" class="year-chip-btn" data-val="2024">2024</button>
-                <button type="button" class="year-chip-btn" data-val="2023">2023</button>
-                <button type="button" class="year-chip-btn" data-val="2022">2022</button>
-              </div>
-              <input type="hidden" id="docYear" name="year" value="2025">
-            </div>
-
-            <div class="apple-field" style="margin-top: 0.25rem;">
-              <label class="apple-label" for="docDescription">Description <span class="apple-opt">Optional</span></label>
-              <textarea id="docDescription" name="description" rows="2" class="apple-input apple-textarea" placeholder="Brief summary of topics covered in this document..."></textarea>
-            </div>
-          </div>
-
-            <div class="apple-actions-row" style="margin-top: 1.25rem;">
-              <button type="button" class="apple-btn-secondary" id="s3Prev2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-                <span>Back</span>
-              </button>
-              <button type="button" class="apple-btn-primary" id="s3Next2">
-                <span>Next: Institution</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- S3 Card 3: Program & Institution -->
-          <div id="s3Card3" class="s3-card-pane">
-          <div class="apple-form-section program-inst-wrapper">
-            <button type="button" id="toggleInstSectionBtn" class="apple-disclosure-card-btn" aria-expanded="false">
-              <div class="inst-btn-left">
-                <div class="inst-btn-title-row">
-                  <span class="inst-btn-title">3. Program &amp; Institution</span>
-                  <span class="inst-autofill-badge">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                    <span>Auto-filled</span>
-                  </span>
-                </div>
-                <div id="instSummaryPill" class="inst-summary-preview">Auto-filled from your student profile</div>
-              </div>
-              <div class="inst-btn-right">
-                <span id="instToggleActionText">More details</span>
-                <svg id="instToggleChevron" class="disclosure-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </div>
-            </button>
-
-            <div id="instSectionCollapse" class="inst-section-collapse" style="display: none;">
-              <div class="apple-grid-2">
-                <div class="apple-field">
-                  <label class="apple-label" for="collegeSelect">College</label>
-                  <select id="collegeSelect" name="college_id" class="abhihub-select college-select" data-entity="college" required>
-                    <option value="">Select College...</option>
-                  </select>
-                </div>
-                <div class="apple-field">
-                  <label class="apple-label" for="branchSelect">Department / Branch</label>
-                  <select id="branchSelect" name="branch_id" class="abhihub-select branch-select" data-entity="branch" data-parent-class="college-select" required>
-                    <option value="">Select Department...</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Program Chips -->
-              <div class="apple-field" style="margin-top: 0.75rem;">
-                <span class="apple-label" style="font-size: 11.5px; color: #64748b; margin-bottom: 5px;">Program / Degree</span>
-                <div class="chip-options-wrap" id="programChipGroup">
-                  <button type="button" class="chip-option-btn active" data-val="b.tech">B.Tech</button>
-                  <button type="button" class="chip-option-btn" data-val="m.tech">M.Tech</button>
-                  <button type="button" class="chip-option-btn" data-val="b.sc">B.Sc</button>
-                  <button type="button" class="chip-option-btn" data-val="m.sc">M.Sc</button>
-                  <button type="button" class="chip-option-btn" data-val="bca">BCA</button>
-                  <button type="button" class="chip-option-btn" data-val="mca">MCA</button>
-                  <button type="button" class="chip-option-btn" data-val="bba">BBA</button>
-                  <button type="button" class="chip-option-btn" data-val="mba">MBA</button>
-                  <button type="button" class="chip-option-btn" data-val="diploma">Diploma</button>
-                  <button type="button" class="chip-option-btn" data-val="ph.d">Ph.D</button>
-                  <button type="button" class="chip-option-btn" data-val="other">Other</button>
-                </div>
-                <input type="hidden" id="programSelect" name="program" value="b.tech">
-              </div>
-
-              <!-- Semester Badge Selector -->
-              <div class="apple-field" style="margin-top: 0.75rem;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span class="apple-label" style="margin: 0;">Semester</span>
-                  <span id="semProgramHint" style="font-size: 11px; color: #64748b;">8 Semesters (B.Tech)</span>
-                </div>
-                <div class="sem-badges-wrap" id="semesterBadgeGroup" style="margin-top: 5px;">
-                  <button type="button" class="sem-badge-btn active" data-val="1">Sem 1</button>
-                  <button type="button" class="sem-badge-btn" data-val="2">Sem 2</button>
-                  <button type="button" class="sem-badge-btn" data-val="3">Sem 3</button>
-                  <button type="button" class="sem-badge-btn" data-val="4">Sem 4</button>
-                  <button type="button" class="sem-badge-btn" data-val="5">Sem 5</button>
-                  <button type="button" class="sem-badge-btn" data-val="6">Sem 6</button>
-                  <button type="button" class="sem-badge-btn" data-val="7">Sem 7</button>
-                  <button type="button" class="sem-badge-btn" data-val="8">Sem 8</button>
-                </div>
-                <input type="hidden" id="semesterSelect" name="semester" value="1" data-entity="semester">
-              </div>
-            </div>
-          </div>
-
-            <div class="apple-actions-row" style="margin-top: 1.25rem;">
-              <button type="button" class="apple-btn-secondary" id="s3Prev3">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-                <span>Back</span>
-              </button>
-              <button type="button" class="apple-btn-primary" id="s3Next3">
-                <span>Preview Card</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- S3 Card 4: Live Card Preview & Publish -->
-          <div id="s3Card4" class="s3-card-pane">
-            <div class="apple-section-title" style="margin-bottom: 0.65rem;">4. Card Preview &amp; Publish</div>
-
-            <div class="s3-preview-showcase">
-              <div style="font-size: 11px; font-weight: 600; color: var(--sk-glyph-gray-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em;">How your card will appear in Library</div>
-              <div id="s3LiveCardPreview" class="arch-apple-card note-card type-notes">
-                <div>
-                  <div class="arch-card-top">
-                    <span class="arch-type-badge" id="prevCardBadge">Notes</span>
-                    <span class="arch-card-code" id="prevCardCode">SVPCET</span>
-                  </div>
-                  <h3 class="arch-card-title" id="prevCardTitle" style="margin-top: 8px;">Subject Title</h3>
-                  <p class="arch-card-desc" id="prevCardDesc">Document details will appear here.</p>
-                </div>
-                <div class="arch-card-footer" style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-                  <span id="prevCardMeta" style="color: var(--sk-glyph-gray-secondary);">PDF · Ready</span>
-                  <span id="prevCardPrice" style="font-weight: 700; color: var(--sk-body-link-color);">Free</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="s3-summary-grid" id="s3SummaryGrid">
-              <div class="s3-summary-item"><div class="s3-summary-label">Subject</div><div class="s3-summary-val" id="sumSubject">-</div></div>
-              <div class="s3-summary-item"><div class="s3-summary-label">Program &amp; Sem</div><div class="s3-summary-val" id="sumProgSem">-</div></div>
-              <div class="s3-summary-item"><div class="s3-summary-label">Institution</div><div class="s3-summary-val" id="sumInst">-</div></div>
-              <div class="s3-summary-item"><div class="s3-summary-label">Pricing &amp; File</div><div class="s3-summary-val" id="sumPriceFile">-</div></div>
-            </div>
-
-          <!-- Copyright Acknowledgment -->
-          <div class="apple-ack-card">
-            <label class="apple-ack-label">
-              <input type="checkbox" required name="copyright_ack" id="copyrightAck" class="apple-ack-checkbox" checked>
-              <span class="apple-ack-text">I confirm this material complies with the <a href="{{ url_for('site.dmca') }}" target="_blank">DMCA Policy</a>.</span>
-            </label>
-          </div>
-
-          <!-- Inline Upload Progress Bar & Step Pipeline -->
-          <div id="uploadProgressContainer" class="apple-progress-container" style="display: none; background: var(--sk-fill-tertiary); border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 1.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span id="uploadStageBadge" style="font-size: 11px; font-weight: 600; background: var(--sk-body-link-color); color: #fff; padding: 2px 7px; border-radius: 10px;">Step 1/4</span>
-                <span id="uploadStatusText" style="font-weight: 600; font-size: 13px; color: var(--sk-headline-text-color);">Preparing document…</span>
-              </div>
-              <span id="uploadPercentText" style="font-size: 13px; font-weight: 600; color: var(--sk-body-link-color); font-family: monospace;">0%</span>
-            </div>
-            <div class="apple-progress-bar-track" style="height: 8px; border-radius: 6px; background: #e2e8f0; overflow: hidden; margin-bottom: 6px;">
-              <div id="uploadProgressBar" class="apple-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--sk-body-link-color), #3b82f6); transition: width 0.2s ease;"></div>
-            </div>
-            <div id="uploadSubStatusText" style="font-size: 11.5px; color: #64748b; line-height: 1.35;">
-              Analyzing file structure and optimizing…
-            </div>
-          </div>
-
-          <!-- Step 3 Actions -->
-          <div class="apple-actions-row">
-            <button type="button" class="apple-btn-secondary" id="s3Prev4">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-              <span>Edit Details</span>
-            </button>
-            <button type="submit" class="apple-btn-primary" id="submitBtn">
-              <span class="btn-spinner" id="btnSpinner" style="display:none;"></span>
-              <span id="submitBtnText">Publish</span>
-              <span class="apple-btn-xp">+25 XP</span>
-            </button>
-          </div>
-          </div>
+        <div id="ahPickerSearchWrap" style="display:none; padding:10px 16px 0;">
+          <input type="search" id="ahPickerSearchInput" class="apple-input" placeholder="Search…" autocomplete="off" style="height:40px !important; font-size:15px !important;">
         </div>
-
+        <div class="ah-picker-sheet-body" id="ahPickerBody">
+          <div style="display:none;" aria-hidden="true">
+            <select id="collegeSelect" name="college_id" class="abhihub-select college-select" data-entity="college" required>
+              <option value="">Select College...</option>
+            </select>
+            <select id="branchSelect" name="branch_id" class="abhihub-select branch-select" data-entity="branch" data-parent-class="college-select" required>
+              <option value="">Select Department...</option>
+            </select>
+          </div>
+          <div id="ahPickerOptionsPane" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
       </div>
     </div>
 
   </form>
   </div>
-
-  <!-- ── Creator Insights (Apple Split View + Mobile Push) ── -->
-  <section class="upload-history-section apple-tab-pane" id="uploadHistorySection" style="display:none; max-width:1120px; margin:0 auto;">
-    <div class="ci-app">
-      <div class="ci-side">
-        <div class="ci-navrow">
-          <a href="/creator-tips" class="ci-link">Growth Tips</a>
-          <button type="button" id="refreshHistoryBtn" class="ci-link">Refresh</button>
-        </div>
-        <h2 style="margin:0 0 2px; font-size:28px; font-weight:700; color:var(--sk-headline-text-color);">Creator Insights</h2>
-        <p style="margin:0 0 12px; color:var(--sk-glyph-gray-secondary); font-size:14px;">Views, upvotes and review status for your uploads.</p>
-
-        <div class="ci-stats">
-          <div class="ci-stat"><small>Student views</small><b id="statTotalViews">0</b></div>
-          <div class="ci-stat"><small>Helpful upvotes</small><b id="statTotalLikes">0</b></div>
-        </div>
-
-        <label class="ci-search">
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--sk-glyph-gray-secondary); flex:none;"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
-          <input type="search" id="historySearchInput" name="ci_filter_query" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search uploads" />
-        </label>
-
-        <div class="ci-seg" id="historyFilterPills" role="group" aria-label="Filter uploads">
-          <button type="button" class="ci-flt-btn" data-filter="all" aria-pressed="true">All (<span id="uploadHistoryCount">0</span>)</button>
-          <button type="button" class="ci-flt-btn" data-filter="most_viewed" aria-pressed="false">Popular</button>
-          <button type="button" class="ci-flt-btn" data-filter="approved" aria-pressed="false">Approved</button>
-          <button type="button" class="ci-flt-btn" data-filter="pending" aria-pressed="false">In Review</button>
-        </div>
-
-        <div class="ci-hd" id="ciListCountHead">Loading…</div>
-        <div id="historyLoading" style="text-align:center; padding:2rem 1rem; color:var(--sk-glyph-gray-secondary); font-size:14px;">Loading your uploads…</div>
-        <div id="historyEmpty" style="display:none; text-align:center; padding:2.5rem 1rem; color:var(--sk-glyph-gray-secondary); font-size:14px;">No uploads found.</div>
-        <div class="ci-group" id="historyList" style="display:none;"><div id="historyTableBody"></div></div>
-
-        <div id="historyPagination" style="display:none; justify-content:space-between; align-items:center; margin-top:12px; font-size:13px;">
-          <button type="button" id="histPrevBtn" class="ci-link">‹ Prev</button>
-          <span id="histPageInfo" style="color:var(--sk-glyph-gray-secondary); font-weight:600;">Page 1</span>
-          <button type="button" id="histNextBtn" class="ci-link">Next ›</button>
-        </div>
-      </div>
-
-      <!-- Right Detail / Editor Pane -->
-      <section class="ci-detail" id="ciDetailPane" aria-label="Edit upload"></section>
-    </div>
-  </section>
 
 </div>
 
@@ -983,61 +654,55 @@
     opacity: 1 !important;
   }
 </style>
-<div id="popupModal" class="popup-overlay" style="display:none;" role="dialog" aria-modal="true">
-  <div class="popup-card">
-    <div id="popupXp">
-      <div class="xp-card-header">
-        <div class="xp-emoji"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--sk-fill-blue, #0071e3)" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-        <div id="uploadStatusBadgeWrap" style="margin-bottom: 6px;"></div>
-        <h2 class="xp-title">Upload Complete</h2>
-        <div id="successDocTitle" style="font-weight: 600; font-size: 14.5px; line-height: 1.38; letter-spacing: -0.015em; color: var(--sk-headline-text-color); margin: 4px 0 4px 0; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"></div>
-        <div id="successDocMeta" style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: none;"></div>
-        <p class="xp-copy" id="successDocCopy">Your document is verified and live in the repository.</p>
+<div class="ah-ul-scrim" id="popupModal" aria-hidden="true">
+  <div class="ah-ul-sheet" id="ahUploadSheet" role="dialog" aria-modal="true" aria-labelledby="ahUlTitle" aria-describedby="ahUlSub" tabindex="-1">
+    <div class="ah-ul-status">
+      <div class="ah-ul-glyph" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle class="track" cx="32" cy="32" r="26" stroke-width="5"/>
+          <g class="ah-ul-spin"><circle class="arc" cx="32" cy="32" r="26" stroke-width="5" stroke-dasharray="40 124"/></g>
+        </svg>
+        <svg class="check" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M19 33l9 9 18-20"/></svg>
+        <svg class="x" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M22 22l20 20M42 22L22 42"/></svg>
       </div>
-
-      <div class="xp-stats-row">
-        <div class="xp-value-card">
-          <div id="xpGainedVal" class="xp-value-number">+25</div>
-          <div class="xp-value-label">XP EARNED</div>
-        </div>
-        <div class="xp-value-card xp-card-soft">
-          <div id="xpScoreVal" class="xp-value-number">0</div>
-          <div class="xp-value-label">TOTAL SCORE</div>
-        </div>
-      </div>
-
-      <!-- Action 1: Open Material -->
-      <a href="#" id="viewResourceBtn" target="_blank" class="xp-action-btn primary-btn">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Open Material</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
-      </a>
-
-      <!-- Action 2: Share with Classmates -->
-      <div class="xp-share-card" id="xpShareCard">
-        <div class="share-card-title">Share with Classmates</div>
-        <p class="share-card-sub" id="shareCouponSub">Direct access link for your classmates:</p>
-        
-        <div class="share-url-row">
-          <input type="text" id="shareCouponUrl" class="share-url-input" readonly>
-          <button type="button" id="copyShareUrlBtn" class="share-copy-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
-        </div>
-
-        <div style="display: flex; gap: 8px; margin-top: 8px;">
-          <a href="#" id="shareWhatsappBtn" target="_blank" class="share-whatsapp-btn" style="flex: 1;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            <span>WhatsApp</span>
-          </a>
-          <button type="button" id="nativeShareBtn" class="share-whatsapp-btn" style="flex: 1; background: var(--sk-fill-blue, #0071e3); color: #fff;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            <span>Share</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="xp-actions" style="margin-top: 1rem;">
-        <button type="button" class="xp-action-btn secondary-btn" id="uploadAnotherBtn">Upload Another</button>
-      </div>
+      <h2 id="ahUlTitle">Creating your card</h2>
+      <p class="ah-ul-sub" id="ahUlSub">Uploading file…</p>
     </div>
+
+    <div class="ah-ul-progress">
+      <div class="ah-ul-bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ahUlPbar"><i id="ahUlFill"></i></div>
+      <div class="ah-ul-bar-meta"><span id="ahUlStepName">Uploading</span><span id="ahUlPct">0%</span></div>
+    </div>
+
+    <div class="ah-ul-group">
+      <div class="ah-ul-row">
+        <div class="ah-ul-thumb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+        <div class="ah-ul-grow">
+          <span class="ah-ul-pill" id="ahUlPill">Notes</span>
+          <div class="ah-ul-t1" id="ahUlDocTitle">Document Title</div>
+          <div class="ah-ul-t2" id="ahUlCollege">College</div>
+          <div class="ah-ul-t2" id="ahUlMeta">B.Tech · Sem 1 · 2026</div>
+        </div>
+        <span class="ah-ul-price" id="ahUlPrice">Free</span>
+      </div>
+      <div class="ah-ul-row"><div class="ah-ul-grow"><div class="ah-ul-t2" id="ahUlFname">document.pdf</div></div></div>
+    </div>
+
+    <div class="ah-ul-group" id="ahUlSteps" aria-hidden="true"></div>
+
+    <section class="ah-ul-tips" aria-roledescription="carousel" aria-label="While you wait">
+      <div class="ah-ul-tips-label">While you wait</div>
+      <div class="ah-ul-viewport" id="ahUlViewport"></div>
+      <div class="ah-ul-pager" id="ahUlPager" role="group" aria-label="Choose tip"></div>
+    </section>
+
+    <div class="ah-ul-actions">
+      <button type="button" class="ah-ul-btn plain" id="uploadAnotherBtn" style="display:none;">Upload Another</button>
+      <button type="button" class="ah-ul-btn plain" id="ahUlAction">Cancel</button>
+    </div>
+    <p class="ah-ul-note" id="ahUlNote">Keep this window open until the upload finishes.</p>
+
+    <div class="ah-ul-sr" aria-live="polite" id="ahUlLive"></div>
   </div>
 </div>
 
@@ -1131,6 +796,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const stepIndicator1 = document.getElementById('stepIndicator1');
   const stepIndicator2 = document.getElementById('stepIndicator2');
   const stepIndicator3 = document.getElementById('stepIndicator3');
+  const uploadWorkspace = document.getElementById('uploadWorkspaceTab');
 
   const goToSelectFileBtn = document.getElementById('goToSelectFileBtn');
   const backToPricingBtn = document.getElementById('backToPricingBtn');
@@ -1199,17 +865,45 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
 
-    stepIndicator1.className = 'apple-step ' + (step === 1 ? 'active' : 'done');
-    stepIndicator2.className = 'apple-step ' + (step === 2 ? 'active' : (step > 2 ? 'done' : ''));
-    stepIndicator3.className = 'apple-step ' + (step === 3 ? 'active' : '');
+    if (stepIndicator1) stepIndicator1.className = 'ah-progress-seg ' + (step === 1 ? 'active' : 'done');
+    if (stepIndicator2) stepIndicator2.className = 'ah-progress-seg ' + (step === 2 ? 'active' : (step > 2 ? 'done' : ''));
+    if (stepIndicator3) stepIndicator3.className = 'ah-progress-seg ' + (step === 3 ? 'active' : '');
+
+    const ahProgressBar = document.getElementById('ahProgressBar');
+    if (ahProgressBar) ahProgressBar.setAttribute('aria-valuenow', String(step));
+    const stepKicker = document.getElementById('stepKicker');
+    if (stepKicker) {
+      const names = { 1: 'Price', 2: 'File', 3: 'Details' };
+      stepKicker.textContent = `Step ${step} of 3 · ${names[step] || ''}`;
+    }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    try {
+      const stepSlug = step === 1 ? 'step_1_price' : (step === 2 ? 'step_2_file' : 'step_3_details');
+      const draftTitle = (document.getElementById('docTitle')?.value || '').trim();
+      fetch('/api/followup/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event_type: 'task.progress',
+          task_type: 'UPLOAD',
+          reference_id: 'active_upload',
+          step_reached: stepSlug,
+          metadata: draftTitle ? { title: draftTitle } : {}
+        })
+      }).catch(() => {});
+    } catch (_e) {}
 
     if (step === 3 && window.AbhiHubSelect && typeof window.AbhiHubSelect.init === 'function') {
       window.AbhiHubSelect.init();
     }
-    if (step === 3 && typeof window.setS3Card === 'function') {
-      window.setS3Card(1, 'next');
+    if (step === 3) {
+      if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      if (typeof updateFinalCardPreview === 'function') updateFinalCardPreview();
+      if (typeof window.refreshSubjectSuggestions === 'function') {
+        setTimeout(window.refreshSubjectSuggestions, 250);
+      }
     }
   }
 
@@ -1226,10 +920,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const el = document.getElementById(selectId);
     if (!el) return '';
     const ts = el.tomselect || (window.AbhiHubSelect && window.AbhiHubSelect.instances && window.AbhiHubSelect.instances[selectId]);
-    if (ts && ts.getValue()) {
-      const opt = ts.options[ts.getValue()];
+    if (ts) {
+      const val = ts.getValue();
+      if (!val) return '';
+      const opt = ts.options[val];
       if (opt && opt.text) return opt.text;
     }
+    if (!el.value) return '';
     return (el.options && el.selectedIndex >= 0) ? el.options[el.selectedIndex].text : '';
   }
 
@@ -1243,43 +940,387 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const card = document.getElementById('s3LiveCardPreview');
     if (card) {
-      card.className = 'arch-apple-card note-card ' + (catClasses[cat] || 'type-notes');
+      card.className = 'ah-preview-card note-card ' + (catClasses[cat] || 'type-notes');
     }
     const badgeEl = document.getElementById('prevCardBadge');
     if (badgeEl) badgeEl.textContent = (catLabels[cat] || 'Notes') + (subType ? ' · ' + subType : '');
 
-    const subjText = getSelectedLabel('subjectSelect') || document.getElementById('docTitle')?.value || 'Subject Title';
-    const colText = getSelectedLabel('collegeSelect') || 'College';
-    const branchText = getSelectedLabel('branchSelect') || 'Branch';
-    const prog = (document.getElementById('programSelect')?.value || 'B.Tech').toUpperCase();
+    const subjText = getSelectedLabel('subjectSelect') || '';
+    const colText = getSelectedLabel('collegeSelect') || '';
+    const branchText = getSelectedLabel('branchSelect') || '';
+    const progMap = { 'b.tech': 'B.Tech', 'm.tech': 'M.Tech', 'b.sc': 'B.Sc', 'm.sc': 'M.Sc', 'bca': 'BCA', 'mca': 'MCA', 'bba': 'BBA', 'mba': 'MBA', 'diploma': 'Diploma', 'ph.d': 'Ph.D', 'other': 'Other' };
+    const rawProg = (document.getElementById('programSelect')?.value || 'b.tech').toLowerCase();
+    const prog = progMap[rawProg] || rawProg.toUpperCase();
     const sem = document.getElementById('semesterSelect')?.value || '1';
-    const year = document.getElementById('docYear')?.value || '2026';
-    const desc = (document.getElementById('docDescription')?.value || '').trim();
+    const year = document.getElementById('docYear')?.value || String(new Date().getFullYear());
+    const fmtBtn = document.querySelector('#notesFormatGroup .sub-chip-btn.active');
+    const fmtLabel = fmtBtn ? (fmtBtn.textContent || '').trim() : 'Handwritten';
     const price = parseFloat(document.getElementById('inputPrice')?.value || '0') || 0;
     const coupon = (document.getElementById('couponCode')?.value || '').trim().toUpperCase();
     const fileName = document.getElementById('ribbonFileName')?.textContent || 'Document';
     const fileSize = document.getElementById('ribbonFileSize')?.textContent || '';
 
     const codeEl = document.getElementById('prevCardCode');
-    if (codeEl) codeEl.textContent = colText.split('(')[0].trim();
+    if (codeEl) codeEl.textContent = colText ? colText.split('(')[0].trim() : 'College';
     const titleEl = document.getElementById('prevCardTitle');
-    if (titleEl) titleEl.textContent = document.getElementById('docTitle')?.value || subjText;
+    const rawTitle = (document.getElementById('docTitle')?.value || '').trim();
+    if (titleEl) {
+      const displayTitle = subjText || rawTitle;
+      titleEl.textContent = displayTitle || 'Untitled document';
+      titleEl.classList.toggle('is-muted', !displayTitle);
+    }
     const descEl = document.getElementById('prevCardDesc');
-    if (descEl) descEl.textContent = desc || `${prog} · Sem ${sem} · ${branchText} (${year})`;
+    if (descEl) {
+      const showFmt = ['notes', 'assisment', 'question_bank'].includes(cat);
+      descEl.textContent = `${prog} · Sem ${sem} · ${year}${showFmt ? ' · ' + fmtLabel : ''}`;
+    }
     const metaEl = document.getElementById('prevCardMeta');
-    if (metaEl) metaEl.textContent = `${fileName}${fileSize ? ' · ' + fileSize : ''}`;
+    if (metaEl) metaEl.textContent = fileSize || fileName;
     const priceEl = document.getElementById('prevCardPrice');
     if (priceEl) priceEl.textContent = price > 0 ? `₹${price}${coupon ? ' (Coupon: ' + coupon + ')' : ''}` : 'Free';
 
-    const sumSubj = document.getElementById('sumSubject');
-    if (sumSubj) sumSubj.textContent = `${subjText} (${year})`;
-    const sumPS = document.getElementById('sumProgSem');
-    if (sumPS) sumPS.textContent = `${prog} · Sem ${sem}`;
-    const sumInst = document.getElementById('sumInst');
-    if (sumInst) sumInst.textContent = `${colText} · ${branchText}`;
-    const sumPF = document.getElementById('sumPriceFile');
-    if (sumPF) sumPF.textContent = `${price > 0 ? '₹' + price : 'Free'} · ${fileName}`;
+    // Sync Course grouped list display values
+    const cVal = document.getElementById('courseCollegeVal');
+    if (cVal) cVal.textContent = colText || 'Select college';
+    const bVal = document.getElementById('courseBranchVal');
+    if (bVal) bVal.textContent = branchText || 'Select department';
+    const yVal = document.getElementById('courseYearVal');
+    if (yVal) yVal.textContent = year;
+    const dVal = document.getElementById('courseDegreeVal');
+    if (dVal) dVal.textContent = prog;
+    const sVal = document.getElementById('courseSemVal');
+    if (sVal) sVal.textContent = `Sem ${sem}`;
   }
+
+  // --- Step 3 Single-Screen Apple HIG Interactions ---
+  (function initStep3AppleInteractions() {
+    const DEGREE_SEMS = {
+      'b.tech': 8, 'm.tech': 4, 'b.sc': 6, 'm.sc': 4,
+      'bca': 6, 'mca': 4, 'bba': 6, 'mba': 4,
+      'diploma': 6, 'ph.d': 8, 'other': 8
+    };
+    const DEGREE_LABELS = {
+      'b.tech': 'B.Tech', 'm.tech': 'M.Tech', 'b.sc': 'B.Sc', 'm.sc': 'M.Sc',
+      'bca': 'BCA', 'mca': 'MCA', 'bba': 'BBA', 'mba': 'MBA',
+      'diploma': 'Diploma', 'ph.d': 'Ph.D', 'other': 'Other'
+    };
+
+    // 1. DMCA Pre-check & Publish disable/enable
+    const dmcaCheck = document.getElementById('copyrightAck');
+    const pubBtn = document.getElementById('submitBtn');
+    const DMCA_KEY = 'abhihub_dmca_accepted';
+    if (dmcaCheck && pubBtn) {
+      const acceptedBefore = localStorage.getItem(DMCA_KEY) === '1';
+      dmcaCheck.checked = acceptedBefore;
+      pubBtn.disabled = !dmcaCheck.checked;
+      dmcaCheck.addEventListener('change', () => {
+        pubBtn.disabled = !dmcaCheck.checked;
+        if (dmcaCheck.checked) localStorage.setItem(DMCA_KEY, '1');
+      });
+    }
+
+    // 2. Description expandable link + 280 char counter
+    const toggleDescBtn = document.getElementById('toggleDescBtn');
+    const descWrap = document.getElementById('descExpandWrap');
+    const descInput = document.getElementById('docDescription');
+    const descCount = document.getElementById('descCharCount');
+    if (toggleDescBtn && descWrap) {
+      toggleDescBtn.addEventListener('click', () => {
+        toggleDescBtn.style.display = 'none';
+        descWrap.style.display = 'block';
+        if (descInput) descInput.focus();
+      });
+    }
+    if (descInput && descCount) {
+      descInput.addEventListener('input', () => {
+        descCount.textContent = String(descInput.value.length);
+        updateFinalCardPreview();
+      });
+    }
+
+    // 3. Unit pills (multi-select + All)
+    const unitGroup = document.getElementById('unitCheckboxGroup');
+    const unitHidden = document.getElementById('unitHiddenInput');
+    const allBtn = document.getElementById('allUnitsBtn');
+    function syncUnitHidden() {
+      if (!unitGroup || !unitHidden) return;
+      const selected = [];
+      unitGroup.querySelectorAll('.unit-pill-chip:not(#allUnitsBtn)').forEach(btn => {
+        if (btn.classList.contains('active')) selected.push(btn.getAttribute('data-unit'));
+      });
+      unitHidden.value = selected.length === 5 ? 'All Units' : selected.join(', ');
+      if (allBtn) {
+        const isAll = selected.length === 5;
+        allBtn.classList.toggle('active', isAll);
+        allBtn.setAttribute('aria-pressed', String(isAll));
+      }
+      if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      updateFinalCardPreview();
+    }
+    if (unitGroup) {
+      unitGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.unit-pill-chip');
+        if (!btn) return;
+        if (btn === allBtn) {
+          const selectAll = !allBtn.classList.contains('active');
+          unitGroup.querySelectorAll('.unit-pill-chip:not(#allUnitsBtn)').forEach(b => {
+            b.classList.toggle('active', selectAll);
+            b.setAttribute('aria-pressed', String(selectAll));
+          });
+        } else {
+          const next = !btn.classList.contains('active');
+          btn.classList.toggle('active', next);
+          btn.setAttribute('aria-pressed', String(next));
+        }
+        syncUnitHidden();
+      });
+    }
+
+    // 4. Category visibility for Covers (Notes, Assignment, Question Bank share Unit+Format row)
+    const catGroup = document.getElementById('categoryChipGroup');
+    const docCat = document.getElementById('docCategory');
+    function syncCategoryPanes(val) {
+      const notesPane = document.getElementById('catPaneNotes');
+      const papersPane = document.getElementById('catPanePapers');
+      const pracPane = document.getElementById('catPanePractical');
+      if (notesPane) notesPane.style.display = ['notes', 'assisment', 'question_bank'].includes(val) ? 'flex' : 'none';
+      if (papersPane) papersPane.style.display = val === 'papers' ? 'block' : 'none';
+      if (pracPane) pracPane.style.display = val === 'practical' ? 'block' : 'none';
+    }
+    if (catGroup && docCat) {
+      catGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.cat-chip-btn');
+        if (!btn) return;
+        const val = btn.getAttribute('data-val') || 'notes';
+        docCat.value = val;
+        catGroup.querySelectorAll('.cat-chip-btn').forEach(b => {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-checked', String(on));
+        });
+        syncCategoryPanes(val);
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+        updateFinalCardPreview();
+      });
+    }
+
+    // Arrow-key navigation for all role="radiogroup" segmented controls
+    document.querySelectorAll('#stepPane3 [role="radiogroup"]').forEach(rg => {
+      rg.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const btns = Array.from(rg.querySelectorAll('[role="radio"]'));
+        const idx = btns.indexOf(document.activeElement);
+        if (idx === -1) return;
+        e.preventDefault();
+        const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % btns.length : (idx - 1 + btns.length) % btns.length;
+        btns[nextIdx].focus();
+        btns[nextIdx].click();
+      });
+    });
+
+    // 4b. Sub-chips (Handwritten/Typed, Exam Type, Solutions, Practical Type)
+    const catSec = document.getElementById('categorySpecificSection');
+    if (catSec) {
+      catSec.addEventListener('click', (e) => {
+        const btn = e.target.closest('.sub-chip-btn');
+        if (!btn) return;
+        const group = btn.parentElement;
+        if (group) {
+          group.querySelectorAll('.sub-chip-btn').forEach(b => {
+            const on = b === btn;
+            b.classList.toggle('active', on);
+            if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', String(on));
+            if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on));
+          });
+        }
+        const dtype = btn.getAttribute('data-type');
+        const dval = btn.getAttribute('data-val');
+        if (dtype === 'exam_type') {
+          const exIn = document.getElementById('examTypeHiddenInput');
+          if (exIn) exIn.value = dval || '';
+        }
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+        updateFinalCardPreview();
+      });
+    }
+
+    // 5. Subject inline validation on failed Publish + 3 suggested subject chips
+    const subjSelect = document.getElementById('subjectSelect');
+    const subjErr = document.getElementById('subjectInlineError');
+    const suggestRow = document.getElementById('subjectSuggestionsRow');
+    const formEl = document.getElementById('uploadForm');
+    if (formEl && subjSelect && subjErr) {
+      formEl.addEventListener('submit', (e) => {
+        const ts = subjSelect.tomselect;
+        const val = ts ? ts.getValue() : subjSelect.value;
+        if (!val) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          subjErr.classList.add('visible');
+          const ctrl = subjSelect.parentElement?.querySelector('.ts-control input');
+          if (ctrl) ctrl.focus();
+        } else {
+          subjErr.classList.remove('visible');
+        }
+      }, true);
+      subjSelect.addEventListener('change', () => {
+        subjErr.classList.remove('visible');
+        updateFinalCardPreview();
+      });
+    }
+    window.refreshSubjectSuggestions = function() {
+      if (!subjSelect || !suggestRow) return;
+      const opts = Array.from(subjSelect.options || []).filter(o => o.value).slice(0, 3);
+      suggestRow.innerHTML = '';
+      opts.forEach(opt => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'ah-suggest-chip';
+        chip.textContent = opt.text;
+        chip.addEventListener('click', () => {
+          subjSelect.value = opt.value;
+          if (subjSelect.tomselect) subjSelect.tomselect.setValue(opt.value);
+          subjSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        suggestRow.appendChild(chip);
+      });
+    };
+
+    // 6. Course Picker Popover / Bottom Sheet (Searchable iOS List)
+    const modal = document.getElementById('ahCoursePickerModal');
+    const titleEl = document.getElementById('ahPickerTitle');
+    const closeBtn = document.getElementById('ahPickerCloseBtn');
+    const searchWrap = document.getElementById('ahPickerSearchWrap');
+    const searchInput = document.getElementById('ahPickerSearchInput');
+    const optsPane = document.getElementById('ahPickerOptionsPane');
+    const autofillBadge = document.getElementById('courseAutofillBadge');
+
+    function hideAutofillBadge() {
+      if (autofillBadge) autofillBadge.style.display = 'none';
+    }
+    function closePicker() {
+      if (modal) modal.classList.remove('open');
+      if (searchInput) searchInput.value = '';
+      updateFinalCardPreview();
+    }
+    function renderPickerList(options, currentVal, onSelect, filterText) {
+      if (!optsPane) return;
+      const q = (filterText || '').trim().toLowerCase();
+      const filtered = q ? options.filter(o => (o.label || '').toLowerCase().includes(q)) : options;
+      optsPane.innerHTML = '';
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:16px; text-align:center; font-size:14px; color:var(--ah-text-secondary);';
+        empty.textContent = 'No matches found';
+        optsPane.appendChild(empty);
+        return;
+      }
+      filtered.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ah-picker-opt' + (String(opt.value) === String(currentVal) ? ' selected' : '');
+        btn.textContent = opt.label;
+        btn.addEventListener('click', () => {
+          onSelect(opt.value);
+          hideAutofillBadge();
+          closePicker();
+        });
+        optsPane.appendChild(btn);
+      });
+    }
+    function openOptionsPicker(title, options, currentVal, onSelect, searchable) {
+      if (!modal || !optsPane) return;
+      titleEl.textContent = title;
+      if (searchWrap) searchWrap.style.display = searchable ? 'block' : 'none';
+      if (searchInput) {
+        searchInput.value = '';
+        searchInput.oninput = () => renderPickerList(options, currentVal, onSelect, searchInput.value);
+      }
+      renderPickerList(options, currentVal, onSelect, '');
+      modal.classList.add('open');
+      if (searchable && searchInput) setTimeout(() => searchInput.focus(), 60);
+    }
+    function getSelectOptions(selectEl) {
+      if (!selectEl) return [];
+      const ts = selectEl.tomselect;
+      if (ts && ts.options && Object.keys(ts.options).length) {
+        return Object.values(ts.options)
+          .filter(o => o && o.value)
+          .map(o => ({ value: String(o.value), label: String(o.text || o.label || o.value) }));
+      }
+      return Array.from(selectEl.options || [])
+        .filter(o => o.value)
+        .map(o => ({ value: String(o.value), label: String(o.text) }));
+    }
+
+    document.getElementById('openCollegePickerBtn')?.addEventListener('click', () => {
+      const colSel = document.getElementById('collegeSelect');
+      const opts = getSelectOptions(colSel);
+      const cur = colSel?.tomselect ? String(colSel.tomselect.getValue() || '') : String(colSel?.value || '');
+      openOptionsPicker('Select College', opts, cur, (v) => {
+        if (colSel) {
+          colSel.value = v;
+          if (colSel.tomselect) colSel.tomselect.setValue(v);
+          colSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      }, true);
+    });
+    document.getElementById('openBranchPickerBtn')?.addEventListener('click', () => {
+      const brSel = document.getElementById('branchSelect');
+      const opts = getSelectOptions(brSel);
+      const cur = brSel?.tomselect ? String(brSel.tomselect.getValue() || '') : String(brSel?.value || '');
+      openOptionsPicker('Select Department', opts, cur, (v) => {
+        if (brSel) {
+          brSel.value = v;
+          if (brSel.tomselect) brSel.tomselect.setValue(v);
+          brSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      }, true);
+    });
+    document.getElementById('collegeSelect')?.addEventListener('change', () => { updateFinalCardPreview(); });
+    document.getElementById('branchSelect')?.addEventListener('change', () => { updateFinalCardPreview(); });
+
+    document.getElementById('openYearPickerBtn')?.addEventListener('click', () => {
+      const curYear = new Date().getFullYear();
+      const years = Array.from({ length: 5 }, (_, i) => ({ value: String(curYear - i), label: String(curYear - i) }));
+      const docYearEl = document.getElementById('docYear');
+      openOptionsPicker('Academic Year', years, docYearEl?.value || String(curYear), (v) => {
+        if (docYearEl) docYearEl.value = v;
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      });
+    });
+
+    document.getElementById('openDegreePickerBtn')?.addEventListener('click', () => {
+      const progEl = document.getElementById('programSelect');
+      const semEl = document.getElementById('semesterSelect');
+      const degOpts = Object.keys(DEGREE_LABELS).map(k => ({ value: k, label: DEGREE_LABELS[k] }));
+      openOptionsPicker('Degree', degOpts, progEl?.value || 'b.tech', (v) => {
+        if (progEl) progEl.value = v;
+        const maxSem = DEGREE_SEMS[v] || 8;
+        if (semEl && Number(semEl.value) > maxSem) semEl.value = '1';
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      });
+    });
+
+    document.getElementById('openSemPickerBtn')?.addEventListener('click', () => {
+      const progEl = document.getElementById('programSelect');
+      const semEl = document.getElementById('semesterSelect');
+      const maxSem = DEGREE_SEMS[(progEl?.value || 'b.tech').toLowerCase()] || 8;
+      const semOpts = Array.from({ length: maxSem }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }));
+      openOptionsPicker('Semester', semOpts, semEl?.value || '1', (v) => {
+        if (semEl) {
+          semEl.value = v;
+          semEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (typeof syncRealTimeTitle === 'function') syncRealTimeTitle();
+      });
+    });
+
+    closeBtn?.addEventListener('click', closePicker);
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closePicker(); });
+  })();
 
   function validateS3Card(cardIdx) {
     const pane = document.getElementById('s3Card' + cardIdx);
@@ -1395,12 +1436,13 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function getCategoryDetail(cat) {
-    if (cat === 'notes') {
-      const allCheck = document.getElementById('allUnitsCheck');
-      if (allCheck && allCheck.checked) return 'All Units';
+    if (cat === 'notes' || cat === 'assisment' || cat === 'question_bank') {
+      const allBtnEl = document.getElementById('allUnitsBtn');
+      if (allBtnEl && allBtnEl.classList.contains('active')) return 'All Units';
       const checked = [];
-      document.querySelectorAll('#unitCheckboxGroup .unit-check-input:checked').forEach(c => {
-        if (c.value !== 'All Units') checked.push(c.value.replace('Unit ', 'U'));
+      document.querySelectorAll('#unitCheckboxGroup .unit-pill-chip:not(#allUnitsBtn).active').forEach(b => {
+        const u = b.getAttribute('data-unit') || '';
+        if (u) checked.push(u.replace('Unit ', 'U'));
       });
       return checked.length > 0 ? ('Unit ' + checked.join(',')) : '';
     } else if (cat === 'papers') {
@@ -1409,12 +1451,6 @@ document.addEventListener('DOMContentLoaded', function () {
     } else if (cat === 'practical') {
       const activePrac = document.querySelector('#practicalTypeGroup .sub-chip-btn.active');
       return activePrac ? activePrac.getAttribute('data-val') : 'Lab Manual';
-    } else if (cat === 'assisment') {
-      const activeAss = document.querySelector('#assignmentTypeGroup .sub-chip-btn.active');
-      return activeAss ? activeAss.getAttribute('data-val') : 'Assignment';
-    } else if (cat === 'question_bank') {
-      const activeQb = document.querySelector('#qbTypeGroup .sub-chip-btn.active');
-      return activeQb ? activeQb.getAttribute('data-val') : 'Important Qs';
     } else if (cat === 'syllabus') {
       return 'Official Syllabus';
     }
@@ -2044,6 +2080,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function saveUploadDraft() {
     try {
       const draft = {
+        price: document.getElementById('inputPrice')?.value || '0',
         title: document.getElementById('docTitle')?.value || '',
         subject: document.getElementById('subjectSelect')?.value || '',
         unit: document.getElementById('unitHiddenInput')?.value || '',
@@ -2059,6 +2096,9 @@ document.addEventListener('DOMContentLoaded', function () {
       const saved = localStorage.getItem(DRAFT_KEY);
       if (!saved) return;
       const draft = JSON.parse(saved);
+      if (draft.price !== undefined && document.getElementById('inputPrice')) {
+        document.getElementById('inputPrice').value = draft.price;
+      }
       if (draft.title && document.getElementById('docTitle')) document.getElementById('docTitle').value = draft.title;
       if (draft.subject && document.getElementById('subjectSelect')) {
         const sEl = document.getElementById('subjectSelect');
@@ -2191,6 +2231,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const calcEl = document.getElementById('uploadEarningsCalc');
     if (calcEl) calcEl.classList.toggle('open', !isFree);
 
+    const priceHeroDisplay = document.getElementById('priceHeroDisplay');
+    if (priceHeroDisplay) {
+      priceHeroDisplay.textContent = isFree ? 'Free' : '₹' + Math.round(price);
+    }
+
     if (earningsBadge) {
       if (isFree) {
         earningsBadge.textContent = 'Free · Shared with everyone';
@@ -2212,7 +2257,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const brkEl = document.getElementById('calcBreakdownText');
     if (tagEl) tagEl.textContent = 'Keep ' + creatorPct + '%';
     if (sValEl) sValEl.textContent = students + (students === 1 ? ' student' : ' students');
-    if (lblEl) lblEl.textContent = 'You earn (' + creatorPct + '%)';
+    if (lblEl) lblEl.textContent = 'Hypothetical share (' + creatorPct + '%)';
     if (totEl) totEl.textContent = '₹' + totalPayout.toLocaleString('en-IN');
     if (brkEl) brkEl.textContent = '₹' + net.toFixed(2) + '/sale · Platform fee ' + feePct + '% · T+9 UPI payout';
   }
@@ -2538,6 +2583,164 @@ document.addEventListener('DOMContentLoaded', function () {
   if (uploadForm) {
     let notifPromptShown = false;
 
+    const UploadLoader = (() => {
+      const $ = id => document.getElementById(id);
+      const STEPS = [['Uploading file', 0], ['Scanning pages', 35], ['Saving & indexing', 65], ['Publishing card', 90]];
+      const TIPS = [
+        { e: '📚', bg: 'rgba(0,122,255,.14)', t: 'Help classmates learn', p: 'Your upload is shared with students from your college.' },
+        { e: '🔎', bg: 'rgba(52,199,89,.16)', t: 'Easy to find', p: 'We auto-tag subject, semester and college for search.' },
+        { e: '💸', bg: 'rgba(255,149,0,.16)', t: 'Earn from your notes', p: 'Switch a card to Premium anytime from your dashboard.' },
+        { e: '✨', bg: 'rgba(175,82,222,.16)', t: 'AI study tools', p: 'Summaries and quizzes from your material are coming soon.' }
+      ];
+      const SLIDE_MS = 4500;
+      let shown = 0, real = 0, target = 0, raf = 0, timer = 0, cur = 0, done = false, failed = false, opts = {}, lastFocus = null, paused = false, lastAnnounce = -1;
+
+      const stepsEl = $('ahUlSteps');
+      if (stepsEl) {
+        stepsEl.innerHTML = STEPS.map(s => `<div class="ah-ul-row ah-ul-step"><span class="s-ico"><span class="dot"></span><svg class="ck" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.3l3 3 6-6.6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${s[0]}</div>`).join('');
+      }
+      if ($('ahUlViewport')) {
+        $('ahUlViewport').innerHTML = TIPS.map(x => `<div class="ah-ul-slide" role="group" aria-roledescription="slide"><div class="ah-ul-s-badge" style="background:${x.bg}" aria-hidden="true">${x.e}</div><div><h3>${x.t}</h3><p>${x.p}</p></div></div>`).join('');
+      }
+      if ($('ahUlPager')) {
+        $('ahUlPager').innerHTML = TIPS.map((_, i) => `<button type="button" aria-label="Tip ${i + 1} of ${TIPS.length}"></button>`).join('');
+      }
+      const slides = [...document.querySelectorAll('#ahUlViewport .ah-ul-slide')];
+      const dots = [...document.querySelectorAll('#ahUlPager button')];
+      const stepRows = stepsEl ? [...stepsEl.children] : [];
+      dots.forEach((d, i) => d.onclick = () => { go(i); restart(); });
+
+      function go(n) {
+        slides.forEach((s, i) => {
+          s.classList.toggle('cur', i === n);
+          s.classList.toggle('prev', i < n);
+          s.setAttribute('aria-hidden', i !== n);
+        });
+        dots.forEach((d, i) => d.setAttribute('aria-current', i === n));
+        cur = n;
+      }
+      function restart() {
+        clearInterval(timer);
+        if (!paused && !done) timer = setInterval(() => go((cur + 1) % TIPS.length), SLIDE_MS);
+      }
+      $('ahUlViewport')?.addEventListener('pointerenter', () => { paused = true; clearInterval(timer); });
+      $('ahUlViewport')?.addEventListener('pointerleave', () => { paused = false; restart(); });
+
+      function render(v) {
+        const idx = STEPS.reduce((a, s, i) => v >= s[1] ? i : a, 0);
+        if ($('ahUlFill')) $('ahUlFill').style.width = v + '%';
+        if ($('ahUlPct')) $('ahUlPct').textContent = Math.round(v) + '%';
+        if ($('ahUlPbar')) $('ahUlPbar').setAttribute('aria-valuenow', Math.round(v));
+        stepRows.forEach((r, i) => {
+          r.classList.toggle('done', done || i < idx);
+          r.classList.toggle('active', !done && i === idx);
+        });
+        if (!done && !failed) {
+          if ($('ahUlStepName')) $('ahUlStepName').textContent = STEPS[idx][0];
+          if ($('ahUlSub')) $('ahUlSub').textContent = STEPS[idx][0] + '…';
+          const bucket = Math.floor(v / 25);
+          if (bucket !== lastAnnounce) {
+            lastAnnounce = bucket;
+            if ($('ahUlLive')) $('ahUlLive').textContent = STEPS[idx][0] + ', ' + Math.round(v) + ' percent';
+          }
+        }
+      }
+      function tick() {
+        if (!done) {
+          const ceiling = real < 90 ? Math.max(real, Math.min(real + 8, 92)) : 99;
+          target = Math.max(real, target + (ceiling - target) * 0.004);
+        }
+        shown += (target - shown) * 0.1;
+        if (Math.abs(target - shown) < 0.1) shown = target;
+        render(shown);
+        if (done && shown >= 99.9) { render(100); return finish(); }
+        raf = requestAnimationFrame(tick);
+      }
+      function finish() {
+        $('ahUploadSheet')?.classList.add('is-done');
+        if ($('ahUlTitle')) $('ahUlTitle').textContent = 'Card is live';
+        if ($('ahUlSub')) $('ahUlSub').textContent = 'Your material is saved and searchable.';
+        if ($('ahUlStepName')) $('ahUlStepName').textContent = 'Complete';
+        if ($('ahUlNote')) $('ahUlNote').textContent = '';
+        if ($('uploadAnotherBtn')) $('uploadAnotherBtn').style.display = 'inline-flex';
+        if ($('ahUlAction')) {
+          $('ahUlAction').textContent = 'Done';
+          $('ahUlAction').className = 'ah-ul-btn primary';
+          $('ahUlAction').focus();
+        }
+        if ($('ahUlLive')) $('ahUlLive').textContent = 'Upload complete. Your card is live.';
+        if (navigator.vibrate) navigator.vibrate(12);
+        clearInterval(timer);
+      }
+      function close() {
+        cancelAnimationFrame(raf);
+        clearInterval(timer);
+        $('popupModal')?.classList.remove('on');
+        $('popupModal')?.setAttribute('aria-hidden', 'true');
+        document.removeEventListener('keydown', onKey);
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') $('ahUlAction')?.click();
+        if (e.key === 'Tab') {
+          const f = [...($('ahUploadSheet')?.querySelectorAll('button:not([style*="display:none"])') || [])];
+          if (!f.length) return;
+          const a = document.activeElement;
+          if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+        }
+      }
+      $('ahUlAction')?.addEventListener('click', () => {
+        if (!done && !failed && opts && opts.onCancel) opts.onCancel();
+        close();
+      });
+
+      return {
+        open(o = {}) {
+          opts = o; done = false; failed = false; paused = false; shown = 0; real = 0; target = 0; lastAnnounce = -1;
+          lastFocus = document.activeElement;
+          $('ahUploadSheet')?.classList.remove('is-done', 'is-fail');
+          if ($('ahUlTitle')) $('ahUlTitle').textContent = 'Creating your card';
+          if ($('uploadAnotherBtn')) $('uploadAnotherBtn').style.display = 'none';
+          if ($('ahUlAction')) { $('ahUlAction').textContent = 'Cancel'; $('ahUlAction').className = 'ah-ul-btn plain'; }
+          if ($('ahUlNote')) $('ahUlNote').textContent = 'Keep this window open until the upload finishes.';
+          if ($('ahUlPill')) $('ahUlPill').textContent = o.pill || 'Notes';
+          if ($('ahUlDocTitle')) $('ahUlDocTitle').textContent = o.title || 'Document';
+          if ($('ahUlCollege')) $('ahUlCollege').textContent = o.college || '';
+          if ($('ahUlMeta')) $('ahUlMeta').textContent = o.meta || '';
+          if ($('ahUlPrice')) {
+            $('ahUlPrice').textContent = o.price || 'Free';
+            $('ahUlPrice').style.color = (o.price && o.price !== 'Free') ? 'var(--ul-blue)' : 'var(--ul-green)';
+          }
+          if (o.fileName && $('ahUlFname')) $('ahUlFname').textContent = o.fileName;
+          $('popupModal')?.classList.add('on');
+          $('popupModal')?.setAttribute('aria-hidden', 'false');
+          go(0); restart(); render(0);
+          cancelAnimationFrame(raf);
+          tick();
+          setTimeout(() => $('ahUploadSheet')?.focus(), 50);
+          document.addEventListener('keydown', onKey);
+        },
+        progress(p) { real = Math.max(real, Math.min(p, 95)); },
+        complete() { real = 100; done = true; target = 100; },
+        fail(msg) {
+          failed = true;
+          cancelAnimationFrame(raf);
+          clearInterval(timer);
+          $('ahUploadSheet')?.classList.add('is-fail');
+          if ($('ahUlTitle')) $('ahUlTitle').textContent = 'Upload failed';
+          if ($('ahUlSub')) $('ahUlSub').textContent = msg || 'Check your connection and try again.';
+          if ($('ahUlAction')) { $('ahUlAction').textContent = 'Close'; $('ahUlAction').className = 'ah-ul-btn primary'; }
+          if ($('ahUlNote')) $('ahUlNote').textContent = '';
+          if ($('ahUlLive')) $('ahUlLive').textContent = 'Upload failed.';
+        },
+        close
+      };
+    })();
+    window.UploadLoader = UploadLoader;
+
+    let activeUploadXhr = null;
+
     function updatePipelineStatus(badge, mainText, subText, percent) {
       const badgeEl = document.getElementById('uploadStageBadge');
       const statusEl = document.getElementById('uploadStatusText');
@@ -2551,6 +2754,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (percent !== undefined && percent !== null) {
         if (pctEl) pctEl.textContent = percent + '%';
         if (barEl) barEl.style.width = percent + '%';
+        UploadLoader.progress(percent);
       }
     }
 
@@ -2558,6 +2762,26 @@ document.addEventListener('DOMContentLoaded', function () {
       submitBtn.disabled = true;
       btnSpinner.style.display = 'inline-block';
       if (progressContainer) progressContainer.style.display = 'block';
+
+      const uploadFilePreview = window._combinedFile || compressedFile || stagedFile;
+      UploadLoader.open({
+        pill: document.getElementById('prevCardBadge')?.textContent || 'Notes',
+        title: document.getElementById('prevCardTitle')?.textContent || 'Document',
+        college: document.getElementById('prevCardCode')?.textContent || '',
+        meta: document.getElementById('prevCardDesc')?.textContent || '',
+        price: document.getElementById('prevCardPrice')?.textContent || 'Free',
+        fileName: uploadFilePreview ? `${uploadFilePreview.name} · ${formatSize(uploadFilePreview.size)}` : 'document.pdf',
+        onCancel: () => {
+          if (activeUploadXhr) {
+            try { activeUploadXhr.abort(); } catch (e) {}
+            activeUploadXhr = null;
+          }
+          if (progressContainer) progressContainer.style.display = 'none';
+          submitBtn.disabled = false;
+          btnSpinner.style.display = 'none';
+          submitBtnText.textContent = 'Publish · +25 XP';
+        }
+      });
 
       if (document.getElementById('hasBackSideCheck')?.checked && (window._editedBackFile || window._backSideFile) && !window._combinedFile) {
         if (typeof window.updateCombinedOutput === 'function') {
@@ -2638,6 +2862,7 @@ document.addEventListener('DOMContentLoaded', function () {
       sendBrowserNotification('Uploading Document...', uploadFile.name + ' (' + formatSize(uploadFile.size) + ') is uploading.', '/favicon.ico', 'upload-progress');
 
       const xhr = new XMLHttpRequest();
+      activeUploadXhr = xhr;
       xhr.open('POST', '/upload', true);
 
       xhr.upload.onprogress = function (event) {
@@ -2655,13 +2880,14 @@ document.addEventListener('DOMContentLoaded', function () {
       xhr.onload = function () {
         submitBtn.disabled = false;
         btnSpinner.style.display = 'none';
-        submitBtnText.textContent = 'Publish Material';
+        submitBtnText.textContent = 'Publish · +25 XP';
 
         try {
           const json = JSON.parse(xhr.responseText);
 
           if (xhr.status === 409 || json.is_duplicate) {
             if (progressContainer) progressContainer.style.display = 'none';
+            UploadLoader.close();
             const dupUrl = json.duplicate_url || '';
             const msg = json.message || 'This document has already been uploaded.';
             sendBrowserNotification('Duplicate Document ⚠️', msg, '/favicon.ico', 'upload-status');
@@ -2670,17 +2896,16 @@ document.addEventListener('DOMContentLoaded', function () {
           }
 
           if (xhr.status === 200 && (json.success || !json.error)) {
-            updatePipelineStatus('4/4', 'Upload Completed! 🎉', 'File published! Preparing rewards and share links…', 100);
-            setTimeout(() => {
-              if (progressContainer) progressContainer.style.display = 'none';
-              sendBrowserNotification('Upload Successful! 🎉', (docTitle?.value || uploadFile.name) + ' is now published and available.', '/favicon.ico', 'upload-status');
-              showSuccessModal(json);
-            }, 350);
+            updatePipelineStatus('4/4', 'Uploaded', 'Your document is live.', 100);
+            if (progressContainer) progressContainer.style.display = 'none';
+            sendBrowserNotification('Upload Successful! 🎉', (docTitle?.value || uploadFile.name) + ' is now published and available.', '/favicon.ico', 'upload-status');
+            UploadLoader.complete();
+            showSuccessModal(json);
           } else {
             if (progressContainer) progressContainer.style.display = 'none';
             const errReason = json.message || json.error || 'Server rejected the file. Please verify required fields.';
             sendBrowserNotification('Upload Failed ⚠️', errReason, '/favicon.ico', 'upload-status');
-            showUploadErrorModal(uploadFile.name, errReason, xhr.status);
+            UploadLoader.fail(errReason);
           }
         } catch (err) {
           if (xhr.status === 200) {
@@ -2698,7 +2923,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   ? 'Internal server error occurred during storage upload. Administrators have been alerted.'
                   : 'Server responded with status ' + xhr.status + '.');
             sendBrowserNotification('Upload Failed ⚠️', errReason, '/favicon.ico', 'upload-status');
-            showUploadErrorModal(uploadFile.name, errReason, xhr.status);
+            UploadLoader.fail(errReason);
           }
         }
       };
@@ -2707,10 +2932,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (progressContainer) progressContainer.style.display = 'none';
         submitBtn.disabled = false;
         btnSpinner.style.display = 'none';
-        submitBtnText.textContent = 'Publish Material';
+        submitBtnText.textContent = 'Publish · +25 XP';
         const netErr = 'Network connection failed while uploading. Please check your internet.';
         sendBrowserNotification('Upload Failed ⚠️', netErr, '/favicon.ico', 'upload-status');
-        showUploadErrorModal(uploadFile.name, netErr, 0);
+        UploadLoader.fail(netErr);
       };
 
       xhr.send(formData);
@@ -2754,9 +2979,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Step 4: Success Modal with Open File & Coupon Sharing
+  // Step 4: Upload Completion Modal (handled by UploadLoader.complete())
   function showSuccessModal(data) {
-    const modal = document.getElementById('popupModal');
+    try { localStorage.removeItem('abhihub_upload_draft_v1'); } catch (_e) {}
+    if (window.UploadLoader) window.UploadLoader.complete();
     const xpVal = document.getElementById('xpGainedVal');
     const scoreVal = document.getElementById('xpScoreVal');
     const viewBtn = document.getElementById('viewResourceBtn');
@@ -2892,434 +3118,17 @@ document.addEventListener('DOMContentLoaded', function () {
   const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
   if (uploadAnotherBtn) {
     uploadAnotherBtn.addEventListener('click', () => {
-      const pm = document.getElementById('popupModal');
-      if (pm) {
-        pm.classList.remove('show');
-        pm.style.setProperty('display', 'none', 'important');
-      }
+      if (window.UploadLoader) window.UploadLoader.close();
       document.body.classList.remove('image-editor-open');
       uploadForm.reset();
       resetDropzone();
     });
   }
 
-  // Segmented Tabs (Upload vs My Uploads)
-  const tabUploadBtn = document.getElementById('tabUploadBtn');
-  const tabHistoryBtn = document.getElementById('tabHistoryBtn');
-  const uploadWorkspace = document.getElementById('uploadWorkspaceTab');
-  const historySection = document.getElementById('uploadHistorySection');
-
-  function switchTab(target) {
-    if (target === 'upload') {
-      tabUploadBtn.classList.add('active');
-      tabUploadBtn.setAttribute('aria-selected', 'true');
-      tabHistoryBtn.classList.remove('active');
-      tabHistoryBtn.setAttribute('aria-selected', 'false');
-      uploadWorkspace.style.display = 'block';
-      historySection.style.display = 'none';
-    } else {
-      tabHistoryBtn.classList.add('active');
-      tabHistoryBtn.setAttribute('aria-selected', 'true');
-      tabUploadBtn.classList.remove('active');
-      tabUploadBtn.setAttribute('aria-selected', 'false');
-      uploadWorkspace.style.display = 'none';
-      historySection.style.display = 'block';
-      loadUploadHistory();
-    }
-  }
-
-  if (tabUploadBtn) tabUploadBtn.addEventListener('click', () => switchTab('upload'));
-  if (tabHistoryBtn) tabHistoryBtn.addEventListener('click', () => switchTab('history'));
-});
-
-// Upload History Loader with Pagination, Performance, Edit & Unlist
-window._allUploadsData = [];
-window._histFilter = 'all';
-window._histPage = 1;
-const HIST_PER_PAGE = 10;
-
-window.changeHistoryPage = function (delta) {
-  window._histPage = Math.max(1, window._histPage + delta);
-  renderHistoryList();
-};
-
-window.renderHistoryList = function () {
-  const list = document.getElementById('historyList');
-  const empty = document.getElementById('historyEmpty');
-  const pag = document.getElementById('historyPagination');
-  const prevBtn = document.getElementById('histPrevBtn');
-  const nextBtn = document.getElementById('histNextBtn');
-  const pageInfo = document.getElementById('histPageInfo');
-  const headEl = document.getElementById('ciListCountHead');
-  if (!list) return;
-
-  const q = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
-  let filtered = [...(window._allUploadsData || [])];
-  if (window._histFilter === 'approved') filtered = filtered.filter(i => i.status === 'approved');
-  else if (window._histFilter === 'pending') filtered = filtered.filter(i => i.status !== 'approved');
-  else if (window._histFilter === 'most_viewed') filtered = filtered.filter(i => (i.views || 0) >= 100).sort((a, b) => (b.views || 0) - (a.views || 0));
-
-  if (q) {
-    filtered = filtered.filter(i => (i.title || '').toLowerCase().includes(q) || (i.subject || '').toLowerCase().includes(q));
-  }
-
-  if (headEl) headEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'upload' : 'uploads'}`;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / HIST_PER_PAGE));
-  if (window._histPage > totalPages) window._histPage = totalPages;
-  const start = (window._histPage - 1) * HIST_PER_PAGE;
-  const pageItems = filtered.slice(start, start + HIST_PER_PAGE);
-
-  const tbody = document.getElementById('historyTableBody');
-  if (pageItems.length === 0) {
-    list.style.display = 'none';
-    if (pag) pag.style.display = 'none';
-    if (empty) empty.style.display = 'block';
-    renderCiDetail();
-    return;
-  }
-  if (empty) empty.style.display = 'none';
-  if (!window._ciSelectedId || !filtered.some(i => i.id === window._ciSelectedId)) {
-    window._ciSelectedId = pageItems[0].id;
-  }
-
-  const isWide = window.matchMedia('(min-width: 900px)').matches;
-  if (tbody) {
-    tbody.innerHTML = pageItems.map(item => `
-      <button type="button" class="ci-item" data-ci-id="${item.id}" aria-current="${isWide && item.id === window._ciSelectedId ? 'true' : 'false'}">
-        <span class="ico ci-ico">${(item.file_type || 'PDF').slice(0, 3)}</span>
-        <span class="ci-mid">
-          <span class="ci-t1">${item.title}</span>
-          <span class="ci-t2">${item.subject || 'Subject'} · ${item.views || 0} views · ${item.status === 'approved' ? 'Published' : 'In Review'}</span>
-        </span>
-        <span class="ci-rt">${item.price > 0 ? '₹' + item.price : 'Free'} ›</span>
-      </button>
-    `).join('');
-  }
-  list.style.display = 'block';
-
-  if (pag) {
-    pag.style.display = totalPages > 1 ? 'flex' : 'none';
-    if (pageInfo) pageInfo.textContent = `Page ${window._histPage} of ${totalPages}`;
-    if (prevBtn) prevBtn.disabled = window._histPage <= 1;
-    if (nextBtn) nextBtn.disabled = window._histPage >= totalPages;
-  }
-  renderCiDetail();
-};
-
-function renderCiDetail() {
-  const pane = document.getElementById('ciDetailPane');
-  if (!pane) return;
-  const item = (window._allUploadsData || []).find(i => i.id === window._ciSelectedId);
-  if (!item) {
-    pane.innerHTML = `<div class="ci-dnav"><button type="button" class="ci-link" data-ci-action="back">‹ Insights</button></div><div style="margin:auto; padding:32px; color:var(--sk-glyph-gray-secondary); text-align:center;">Select an upload to view performance &amp; edit.</div>`;
-    return;
-  }
-  if (!window._ciDraft || window._ciDraft.id !== item.id) {
-    const sampleOpts = [19, 29, 49];
-    const randSample = sampleOpts[Math.floor(Math.random() * sampleOpts.length)];
-    window._ciDraft = {
-      id: item.id,
-      title: item.title || '',
-      price: String(item.price || 0),
-      coupon_code: item.coupon_code || '',
-      coupon_discount: String(item.coupon_discount || 50),
-      _samplePrice: randSample
-    };
-  }
-  const d = window._ciDraft;
-  const views = item.views || 0;
-  const priceNum = Math.max(0, parseFloat(d.price || '0') || 0);
-  const shareRate = (typeof creatorPct !== 'undefined' ? creatorPct : 90) / 100.0;
-  const isFree = priceNum <= 0;
-  const sampleP = d._samplePrice || 29;
-  const estEarn = Math.round(views * (isFree ? sampleP : priceNum) * shareRate);
-  const perSale = (priceNum * shareRate).toFixed(2);
-  const rate = views ? Math.round(((item.likes || 0) / views) * 100) + '%' : '–';
-  const isDirty = d.title.trim() !== (item.title || '').trim()
-    || Number(d.price || 0) !== Number(item.price || 0)
-    || d.coupon_code.trim().toUpperCase() !== (item.coupon_code || '').trim().toUpperCase()
-    || Number(d.coupon_discount || 50) !== Number(item.coupon_discount || 50);
-
-  pane.innerHTML = `
-    <div class="ci-dnav"><button type="button" class="ci-link" data-ci-action="back">‹ Insights</button></div>
-    <div class="ci-dbody">
-      <h2 style="margin:0; font-size:22px; line-height:1.2; font-weight:700; color:var(--sk-headline-text-color);">${item.title}</h2>
-      <p style="margin:4px 0 0; font-size:13.5px; color:var(--sk-glyph-gray-secondary);">${item.subject || 'General'} · ${item.category || 'Notes'} · ${item.file_type || 'PDF'}</p>
-
-      <div class="ci-facts">
-        <div><b>${views.toLocaleString()}</b><small>Views</small></div>
-        <div><b>${item.likes || 0}</b><small>Likes</small></div>
-        <div><b>${rate}</b><small>Like rate</small></div>
-      </div>
-
-      <div class="ci-gt">${isFree ? 'Estimated Earning Potential' : 'Earnings (' + Math.round(shareRate * 100) + '% Share)'}</div>
-      <div class="ci-group" style="padding:14px 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;">
-          <div>
-            <div style="font-size:24px; font-weight:800; color:var(--sk-headline-text-color);">₹${estEarn.toLocaleString('en-IN')}</div>
-            <div style="font-size:12.5px; color:var(--sk-glyph-gray-secondary); margin-top:2px;">
-              ${isFree
-                ? `If priced at ₹${sampleP}, ${views.toLocaleString()} views ≈ ₹${estEarn.toLocaleString('en-IN')} (${Math.round(shareRate * 100)}% share)`
-                : `₹${perSale}/sale · Based on ${views.toLocaleString()} views at ₹${priceNum}`}
-            </div>
-          </div>
-          ${isFree ? `<button type="button" class="ci-sb" style="min-height:34px; padding:0 12px; font-size:12.5px;" data-ci-action="apply_sample" data-sample-price="${sampleP}">Set ₹${sampleP}</button>` : ''}
-        </div>
-      </div>
-
-      <div class="ci-gt">Price (₹0 = Free)</div>
-      <div class="ci-group">
-        <label class="ci-fr"><span>Price (₹)</span><input type="number" min="0" max="5000" step="1" data-ci-field="price" value="${d.price}"></label>
-      </div>
-
-      <div class="ci-gt">Classmate Coupon ${item.coupon_code ? '· Active: ' + item.coupon_code : ''}</div>
-      <div class="ci-group">
-        <label class="ci-fr"><span>Coupon Code</span><input type="text" maxlength="12" placeholder="e.g. EXAM50" style="text-transform:uppercase;" data-ci-field="coupon_code" value="${d.coupon_code}"><button type="button" class="ci-link" style="font-size:12.5px; padding:0 0 0 8px;" data-ci-action="gen_coupon">Auto</button></label>
-        <label class="ci-fr"><span>Discount</span>
-          <select data-ci-field="coupon_discount" style="direction:rtl; color:#007aff;">
-            <option value="10" ${Number(d.coupon_discount) === 10 ? 'selected' : ''}>10% Off</option>
-            <option value="25" ${Number(d.coupon_discount) === 25 ? 'selected' : ''}>25% Off</option>
-            <option value="50" ${Number(d.coupon_discount) === 50 ? 'selected' : ''}>50% Off</option>
-            <option value="90" ${Number(d.coupon_discount) === 90 ? 'selected' : ''}>90% Off</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="ci-gt">Details</div>
-      <div class="ci-group">
-        <label class="ci-fr"><span>Title</span><input type="text" data-ci-field="title" value="${d.title.replace(/"/g, '&quot;')}"></label>
-        <div class="ci-fr"><span>Status</span><span style="margin-left:auto; font-size:13px; font-weight:600; color:${item.status === 'approved' ? '#059669' : '#d97706'};">${item.status === 'approved' ? 'Published' : 'In Review'}</span></div>
-      </div>
-
-      <div class="ci-gt">Boost Reach &amp; Sales</div>
-      <div class="ci-group">
-        <button type="button" class="ci-btnrow" data-ci-action="share_wa"><span>Share in WhatsApp Group</span><span>›</span></button>
-        <button type="button" class="ci-btnrow" data-ci-action="share_ig"><span>Copy Instagram Story (@_abhihub_)</span><span>›</span></button>
-      </div>
-
-      <div class="ci-gt">File</div>
-      <div class="ci-group">
-        <a class="ci-btnrow" href="/resources/${item.id}" target="_blank" rel="noopener"><span>Open File</span><span>›</span></a>
-        <button type="button" class="ci-btnrow" data-ci-action="copy"><span>Copy Link</span><span>›</span></button>
-      </div>
-
-      <div class="ci-group" style="margin-top:18px;">
-        <button type="button" class="ci-btnrow danger" data-ci-action="unlist">Unlist Upload</button>
-      </div>
-    </div>
-    <div class="ci-savebar">
-      <div class="ci-savebar-inner">
-        <button type="button" class="ci-sb" data-ci-action="revert" ${isDirty ? '' : 'disabled'}>Revert</button>
-        <button type="button" class="ci-sb main" data-ci-action="save" ${isDirty && d.title.trim() ? '' : 'disabled'}>Save Changes</button>
-      </div>
-    </div>
-  `;
-}
-
-async function saveCiDetail() {
-  const d = window._ciDraft;
-  if (!d || !d.title.trim()) return;
-  const price = Math.max(0, parseFloat(d.price || '0') || 0);
-  const coupon_code = (d.coupon_code || '').trim().toUpperCase();
-  const coupon_discount = parseInt(d.coupon_discount || '50', 10) || 50;
-  try {
-    const res = await fetch(`/api/documents/${d.id}/edit`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: d.title.trim(), price, coupon_code, coupon_discount })
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast('Changes saved', 'success');
-      window._ciDraft = null;
-      loadUploadHistory();
-    } else {
-      showToast(data.message || 'Failed updating file', 'error');
-    }
-  } catch (e) {
-    showToast('Network error updating file', 'error');
-  }
-}
-
-window.unlistUploadedDoc = async function (docId) {
-  if (!confirm('Unlist this file from public search and library?')) return;
-  try {
-    const res = await fetch(`/api/documents/${docId}/edit`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'hidden' })
-    });
-    const data = await res.json();
-    if (data.success) {
-      document.body.classList.remove('ci-pushed');
-      window._ciSelectedId = null;
-      window._ciDraft = null;
-      showToast('Upload unlisted', 'success');
-      loadUploadHistory();
-    } else {
-      showToast(data.message || 'Failed unlisting file', 'error');
-    }
-  } catch (e) {
-    showToast('Network error unlisting file', 'error');
-  }
-};
-
-window.loadUploadHistory = async function () {
-  const loading = document.getElementById('historyLoading');
-  const empty = document.getElementById('historyEmpty');
-  const list = document.getElementById('historyList');
-  const countEl = document.getElementById('uploadHistoryCount');
-  const tabBadge = document.getElementById('historyTabBadge');
-
-  if (loading) loading.style.display = 'block';
-  if (empty) empty.style.display = 'none';
-  if (list) list.style.display = 'none';
-
-  try {
-    const res = await fetch('/api/user/uploads');
-    const data = await res.json();
-    if (loading) loading.style.display = 'none';
-
-    if (data.success && Array.isArray(data.data) && data.data.length > 0) {
-      const hSearchEl = document.getElementById('historySearchInput');
-      if (hSearchEl && hSearchEl.hasAttribute('readonly')) hSearchEl.value = '';
-      window._allUploadsData = data.data;
-      window._histPage = 1;
-      if (countEl) countEl.textContent = data.data.length;
-      if (tabBadge) tabBadge.textContent = data.data.length;
-
-      const totalViews = data.data.reduce((acc, it) => acc + (it.views || 0), 0);
-      const totalLikes = data.data.reduce((acc, it) => acc + (it.likes || 0), 0);
-      const statViews = document.getElementById('statTotalViews');
-      const statLikes = document.getElementById('statTotalLikes');
-
-      if (statViews) statViews.textContent = totalViews.toLocaleString();
-      if (statLikes) statLikes.textContent = totalLikes.toLocaleString();
-
-      renderHistoryList();
-    } else {
-      window._allUploadsData = [];
-      if (countEl) countEl.textContent = '0';
-      if (tabBadge) tabBadge.textContent = '0';
-      if (empty) empty.style.display = 'block';
-      renderCiDetail();
-    }
-  } catch (err) {
-    if (loading) loading.style.display = 'none';
-    if (empty) empty.style.display = 'block';
-  }
-};
-
-function initCreatorInsightsBindings() {
-  if (window._ciBound) return;
-  window._ciBound = true;
-
-  const syncCiDirtyBtns = () => {
-    const item = (window._allUploadsData || []).find(i => i.id === window._ciDraft?.id);
-    if (!item || !window._ciDraft) return;
-    const isDirty = window._ciDraft.title.trim() !== (item.title || '').trim()
-      || Number(window._ciDraft.price || 0) !== Number(item.price || 0)
-      || (window._ciDraft.coupon_code || '').trim().toUpperCase() !== (item.coupon_code || '').trim().toUpperCase()
-      || Number(window._ciDraft.coupon_discount || 50) !== Number(item.coupon_discount || 50);
-    const rv = document.querySelector('[data-ci-action="revert"]');
-    const sv = document.querySelector('[data-ci-action="save"]');
-    if (rv) rv.disabled = !isDirty;
-    if (sv) sv.disabled = !isDirty || !window._ciDraft.title.trim();
-  };
-
-  document.addEventListener('input', (e) => {
-    const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
-    if (!fld || !window._ciDraft) return;
-    window._ciDraft[fld] = fld === 'coupon_code' ? e.target.value.toUpperCase() : e.target.value;
-    syncCiDirtyBtns();
-  });
-
-  document.addEventListener('change', (e) => {
-    const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
-    if (!fld || !window._ciDraft) return;
-    window._ciDraft[fld] = e.target.value;
-    syncCiDirtyBtns();
-  });
-
-  document.addEventListener('click', (e) => {
-    const itemBtn = e.target.closest('.ci-item');
-    if (itemBtn) {
-      window._ciSelectedId = itemBtn.getAttribute('data-ci-id');
-      window._ciDraft = null;
-      renderHistoryList();
-      if (!window.matchMedia('(min-width: 900px)').matches) document.body.classList.add('ci-pushed');
-      return;
-    }
-    const actBtn = e.target.closest('[data-ci-action]');
-    if (actBtn) {
-      const act = actBtn.getAttribute('data-ci-action');
-      const d = window._ciDraft;
-      if (act === 'back') document.body.classList.remove('ci-pushed');
-      else if (act === 'save') saveCiDetail();
-      else if (act === 'revert') { window._ciDraft = null; renderCiDetail(); showToast('Changes reverted', 'info'); }
-      else if (act === 'unlist' && window._ciSelectedId) unlistUploadedDoc(window._ciSelectedId);
-      else if (act === 'apply_sample' && d) {
-        d.price = actBtn.getAttribute('data-sample-price') || '29';
-        renderCiDetail();
-      }
-      else if (act === 'gen_coupon' && d) {
-        d.coupon_code = 'BATCH' + Math.floor(100 + Math.random() * 900);
-        renderCiDetail();
-      }
-      else if (act === 'share_wa' && d) {
-        const url = location.origin + '/resources/' + d.id;
-        const cTxt = d.coupon_code ? ` Use code ${d.coupon_code} for ${d.coupon_discount}% off!` : '';
-        window.open('https://wa.me/?text=' + encodeURIComponent(`Check out "${d.title}" on AbhiHub:${cTxt} ${url}`), '_blank', 'noopener');
-      }
-      else if (act === 'share_ig' && d) {
-        const url = location.origin + '/resources/' + d.id;
-        const cTxt = d.coupon_code ? ` (Code: ${d.coupon_code} for ${d.coupon_discount}% off)` : '';
-        navigator.clipboard?.writeText(`Grab "${d.title}" on AbhiHub${cTxt} — @_abhihub_ ${url}`);
-        showToast('Instagram Story caption copied! Tag @_abhihub_', 'success');
-      }
-      else if (act === 'copy' && window._ciSelectedId) {
-        const url = location.origin + '/resources/' + window._ciSelectedId;
-        navigator.clipboard?.writeText(url);
-        showToast('Link copied', 'success');
-      }
-      return;
-    }
-  });
-
-  const refBtn = document.getElementById('refreshHistoryBtn');
-  if (refBtn) refBtn.addEventListener('click', loadUploadHistory);
-  const prevBtn = document.getElementById('histPrevBtn');
-  const nextBtn = document.getElementById('histNextBtn');
-  if (prevBtn) prevBtn.addEventListener('click', () => changeHistoryPage(-1));
-  if (nextBtn) nextBtn.addEventListener('click', () => changeHistoryPage(1));
-
-  document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(pill => {
-    pill.addEventListener('click', () => {
-      document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(p => p.setAttribute('aria-pressed', 'false'));
-      pill.setAttribute('aria-pressed', 'true');
-      window._histFilter = pill.getAttribute('data-filter') || 'all';
-      window._histPage = 1;
-      renderHistoryList();
-    });
-  });
-  const hSearch = document.getElementById('historySearchInput');
-  if (hSearch) {
-    hSearch.addEventListener('input', () => {
-      window._histPage = 1;
-      renderHistoryList();
-    });
-  }
   if (window.location.hash === '#my-uploads') {
-    const tabBtn = document.getElementById('tabHistoryBtn');
-    if (tabBtn) tabBtn.click();
+    window.location.replace("{{ url_for('channels.creator_hub') }}#insights");
   }
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initCreatorInsightsBindings);
-} else {
-  initCreatorInsightsBindings();
-}
+});
   // ── On-Device Image Editor & Side-by-Side Combiner Suite ──
   window._editorTargetSide = 'front';
   window._editorRotation = 0;

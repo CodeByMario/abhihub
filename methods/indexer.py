@@ -101,31 +101,3 @@ def index_single_document(doc: dict, client=None) -> bool:
         except Exception:
             pass
         return False
-
-
-def process_pending_documents():
-    """
-    Reconcile any 'pending' documents in search_documents (batch fallback).
-    """
-    client = init_supabase()
-    if not client: return False
-    
-    try:
-        res = client.table('search_documents').select('*').eq('status', 'pending').limit(50).execute()
-        docs = res.data or []
-        
-        if not docs: return True
-        
-        for doc in docs:
-            index_single_document(doc, client=client)
-                
-        return True
-    except Exception as e:
-        if "10035" in str(e) or "WinError" in str(e):
-            try:
-                from methods.supabase_helper import reset_thread_client
-                reset_thread_client()
-            except Exception:
-                pass
-        logging.error(f"Indexer error: {e}")
-        return False

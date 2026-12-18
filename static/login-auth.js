@@ -441,6 +441,12 @@ function authSignInWithEmail() {
         return;
     }
 
+    const { required: tsReq, token: tsToken } = getAuthTurnstileToken();
+    if (tsReq && !tsToken) {
+        if (errorMsgPassword) errorMsgPassword.textContent = 'Please complete the security check';
+        return;
+    }
+
     if (signInButtonEl) {
         signInButtonEl.disabled = true;
         signInButtonEl.dataset.originalText = signInButtonEl.textContent;
@@ -451,7 +457,8 @@ function authSignInWithEmail() {
 
     supabase.auth.signInWithPassword({
         email: email,
-        password: password
+        password: password,
+        ...(tsToken ? { options: { captchaToken: tsToken } } : {})
     })
         .then(({ data, error }) => {
             if (error) {
@@ -467,6 +474,7 @@ function authSignInWithEmail() {
             loginUser(data.user, data.session.access_token);
         })
         .catch((error) => {
+            window.turnstile?.reset();
             if (signInButtonEl) {
                 signInButtonEl.disabled = false;
                 signInButtonEl.textContent = signInButtonEl.dataset.originalText || 'Sign In';
@@ -541,6 +549,12 @@ function authCreateAccountWithEmail() {
         return;
     }
 
+    const { required: tsReq, token: tsToken } = getAuthTurnstileToken();
+    if (tsReq && !tsToken) {
+        if (errorMsgPassword) errorMsgPassword.textContent = 'Please complete the security check';
+        return;
+    }
+
     if (createAccountButtonEl) {
         createAccountButtonEl.disabled = true;
         createAccountButtonEl.dataset.originalText = createAccountButtonEl.textContent;
@@ -554,6 +568,7 @@ function authCreateAccountWithEmail() {
         password: password,
         options: {
             emailRedirectTo: `${window.location.origin}/login`,
+            ...(tsToken ? { captchaToken: tsToken } : {}),
             data: {
                 name: email.split('@')[0] // Default name from email
             }
@@ -642,6 +657,7 @@ function authCreateAccountWithEmail() {
             }
         })
         .catch((error) => {
+            window.turnstile?.reset();
             if (createAccountButtonEl) {
                 createAccountButtonEl.disabled = false;
                 createAccountButtonEl.textContent = createAccountButtonEl.dataset.originalText || 'Create Account';
@@ -667,6 +683,13 @@ function authCreateAccountWithEmail() {
 
 
 
+function getAuthTurnstileToken() {
+    const hasWidget = !!document.querySelector('.cf-turnstile');
+    if (!hasWidget) return { required: false, token: '' };
+    const token = (document.querySelector('[name="cf-turnstile-response"]')?.value || '').trim();
+    return { required: true, token };
+}
+
 function resetPassword() {
     const emailToReset = emailForgotPasswordEl?.value?.trim();
     const errorEl = document.getElementById("email-error-message") || errorMsgEmail;
@@ -686,6 +709,12 @@ function resetPassword() {
         return;
     }
 
+    const { required: tsReq, token: tsToken } = getAuthTurnstileToken();
+    if (tsReq && !tsToken) {
+        if (errorEl) errorEl.textContent = 'Please complete the security check';
+        return;
+    }
+
     if (forgotPasswordButtonEl) {
         forgotPasswordButtonEl.disabled = true;
     }
@@ -696,7 +725,8 @@ function resetPassword() {
     console.log('Requesting password reset for:', emailToReset);
 
     supabase.auth.resetPasswordForEmail(emailToReset, {
-        redirectTo: window.location.origin + '/reset-password-confirm'
+        redirectTo: window.location.origin + '/reset-password-confirm',
+        ...(tsToken ? { captchaToken: tsToken } : {})
     })
         .then(({ data, error }) => {
             if (loadingEl) loadingEl.classList.remove('show');
@@ -723,6 +753,7 @@ function resetPassword() {
             }
         })
         .catch((error) => {
+            window.turnstile?.reset();
             if (loadingEl) loadingEl.classList.remove('show');
             if (forgotPasswordButtonEl) forgotPasswordButtonEl.disabled = false;
 

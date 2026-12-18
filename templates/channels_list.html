@@ -124,6 +124,9 @@
         <a href="/channel/studio" class="button">Create Channel</a>
       </div>
     {% else %}
+      {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+        {% include 'ads/compact_banner.html' %}
+      {% endif %}
       <div class="sk-grid-3" id="chlGrid">
         {% for ch in channels %}
         <a href="{{ url_for('channels.public_channel_view', handle=ch.handle) }}"

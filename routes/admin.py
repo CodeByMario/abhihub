@@ -998,7 +998,7 @@ def admin_kyc_verify(kyc_id):
         return jsonify({'success': True, 'message': f'KYC application {action}d successfully'})
     except Exception as e:
         logging.error(f"[admin_kyc_verify] Failed to update KYC status: {e}", exc_info=True)
-        return jsonify({'success': False, 'error': f'Failed to update KYC: {str(e)}'}), 500
+        return jsonify({'success': False, 'error': 'Failed to update KYC status'}), 500
 
 
 @admin_bp.route('/api/admin/kyc/<kyc_id>/reveal', methods=['POST'])
@@ -1978,7 +1978,7 @@ def admin_get_user_stats(user_id):
         })
     except Exception as e:
         logging.error(f"[admin_get_user_stats] Error: {e}", exc_info=True)
-        return jsonify({'success': False, 'error': f'Failed loading user stats: {str(e)}'}), 500
+        return jsonify({'success': False, 'error': 'Failed loading user stats'}), 500
 
 
 @admin_bp.route('/api/admin/update-user-credits', methods=['POST'])
@@ -2286,8 +2286,8 @@ def get_engagement_intelligence():
                 {'query': 'computer networks unit 2', 'count': 18, 'zero_results': 0}
             ]
 
-        # 5. Paying Customers & Transaction Breakdown
-        tx_res = client.table('credit_transactions').select('id, user_id, amount, status, created_at').order('created_at', desc=True).limit(200).execute()
+        # 5. Paying Customers & Transaction Breakdown (completed gateway orders only)
+        tx_res = client.table('credit_transactions').select('id, user_id, amount, status, created_at').eq('status', 'completed').order('created_at', desc=True).limit(200).execute()
         txs = tx_res.data or []
 
         buyers_agg = {}
@@ -2360,7 +2360,7 @@ def get_engagement_intelligence():
         return jsonify({'success': True, 'data': data}), 200
     except Exception as e:
         logging.error(f"[get_engagement_intelligence] {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 # ─── Creator File Sales, Escrow & T+9 Days Release Hub ──────────────────────
@@ -2390,15 +2390,20 @@ def get_creator_sales_escrow():
         wl_res = client.table('wallet_ledger').select('*').order('created_at', desc=True).limit(100).execute()
         raw_ledger = wl_res.data or []
 
-        # 2. Fetch creator wallets, kyc, profiles
-        cw_res = client.table('creator_wallets').select('*').execute()
-        wallets_by_uid = {w['user_id']: w for w in (cw_res.data or [])}
+        # 2. Fetch creator wallets, kyc, profiles for creators in raw_ledger
+        creator_ids = list({w['creator_id'] for w in raw_ledger if w.get('creator_id')})[:100]
+        wallets_by_uid = {}
+        kyc_by_uid = {}
+        profiles_by_uid = {}
+        if creator_ids:
+            cw_res = client.table('creator_wallets').select('*').in_('user_id', creator_ids).execute()
+            wallets_by_uid = {w['user_id']: w for w in (cw_res.data or [])}
 
-        kyc_res = client.table('user_kyc_details').select('*').execute()
-        kyc_by_uid = {k['user_id']: k for k in (kyc_res.data or [])}
+            kyc_res = client.table('user_kyc_details').select('*').in_('user_id', creator_ids).execute()
+            kyc_by_uid = {k['user_id']: k for k in (kyc_res.data or [])}
 
-        p_res = client.table('profiles').select('id, full_name, email, college_id, role').execute()
-        profiles_by_uid = {p['id']: p for p in (p_res.data or [])}
+            p_res = client.table('profiles').select('id, full_name, email, college_id, role').in_('id', creator_ids).execute()
+            profiles_by_uid = {p['id']: p for p in (p_res.data or [])}
 
         # 3. Fetch document titles
         doc_ids = list({w['doc_id'] for w in raw_ledger if w.get('doc_id')})
@@ -2556,7 +2561,7 @@ def get_creator_sales_escrow():
         return jsonify({'success': True, 'data': response_payload}), 200
     except Exception as e:
         logging.error(f"[get_creator_sales_escrow] {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 
@@ -2957,7 +2962,7 @@ def admin_update_file_report_status(report_id):
         }), 200
     except Exception as e:
         logging.error(f"[admin_update_file_report_status] error: {e}")
-        return jsonify({'success': False, 'message': f'An error occurred: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @admin_bp.route('/api/admin/file-reports/<report_id>/delete-file', methods=['POST', 'DELETE'])
@@ -3810,7 +3815,7 @@ def admin_upload_promotion_image():
         })
     except Exception as e:
         logging.error(f"[admin_upload_promotion_image] Error: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 @admin_bp.route('/api/admin/ad-campaigns/<camp_id>/status', methods=['POST'])
@@ -4164,5 +4169,49 @@ def admin_download_timetable_template():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment;filename=timetable_template.csv"}
     )
+
+
+@admin_bp.route('/api/admin/feature-bugs', methods=['GET'])
+@auth_required
+@admin_required
+def admin_list_feature_bugs():
+    from data.feature_bugs import list_feature_bugs
+    return jsonify({'success': True, 'bugs': list_feature_bugs()})
+
+
+@admin_bp.route('/api/admin/feature-bugs/<bug_id>/status', methods=['POST'])
+@auth_required
+@admin_required
+def admin_update_feature_bug(bug_id):
+    from data.feature_bugs import update_feature_bug_status
+    payload = request.get_json(silent=True) or {}
+    ok, msg = update_feature_bug_status(bug_id, payload.get('status'))
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    return jsonify({'success': True, 'message': msg})
+
+
+@admin_bp.route('/api/admin/feature-promotions', methods=['GET'])
+@auth_required
+@admin_required
+def admin_list_feature_promotions():
+    from data.feature_promotions import get_feature_promotions, FEATURE_STATES
+    return jsonify({'success': True, 'features': get_feature_promotions(enabled_only=False), 'states': FEATURE_STATES})
+
+
+@admin_bp.route('/api/admin/feature-promotions/<slug>', methods=['POST'])
+@auth_required
+@admin_required
+def admin_update_feature_promotion(slug):
+    from data.feature_promotions import update_feature_promotion
+    payload = request.get_json(silent=True) or {}
+    ok, msg = update_feature_promotion(
+        slug,
+        enabled=payload.get('enabled') if 'enabled' in payload else None,
+        state=payload.get('state'),
+    )
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    return jsonify({'success': True, 'message': msg})
 
 

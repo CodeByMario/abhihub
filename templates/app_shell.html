@@ -1,13 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "yfrzyxgek1");
-    </script>
+    {% include 'includes/clarity.html' %}
     <!-- Frame-bust guard: never allow App Shell to render inside an iframe -->
     <script>
         (function() {
@@ -60,10 +54,14 @@
     <!-- Extension Shield: Detects extensions/adblockers and covers the app -->
     <script src="{{ url_for('static', filename='js/extension-shield.js') }}?v=20261110_ext_v2"></script>
     <style>
-        /* Critical responsive layout guards for Shell */
+        /* Critical responsive layout guards for Shell (aligned with apple-ds.css & navbar.css) */
         .shell-desktop-nav { display: none !important; }
-        @media (min-width: 860px) {
+        .globalnav-burger { display: inline-flex !important; }
+        @media (min-width: 834px) {
             .shell-desktop-nav { display: flex !important; }
+            .globalnav-burger { display: none !important; }
+        }
+        @media (min-width: 1024px) {
             #shellBottomNav { display: none !important; }
         }
     </style>
@@ -72,78 +70,117 @@
 
     <div class="app-shell-viewport">
 
-        <!-- Shell Header / Top Bar -->
+        <!-- Shell Header / Top Bar (aligned with p_struct.html & apple-ds.css) -->
         <header id="shellHeader" class="shell-header">
-            <div class="shell-header-left">
-                <!-- Back Button for Inner Pages -->
-                <button type="button" id="shellBackBtn" class="shell-back-btn" aria-label="Go Back">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="19" y1="12" x2="5" y2="12"></line>
-                        <polyline points="12 19 5 12 12 5"></polyline>
-                    </svg>
-                </button>
-
-                <!-- Brand Logo (visible on main tabs) -->
-                {% set premium_brand = is_current_user_premium() %}
-                <a href="/home" id="shellBrandLink" class="shell-brand-link{% if premium_brand %} premium-brand{% endif %}"{% if premium_brand %} data-premium-brand aria-label="AbhiHub Premium Home"{% else %} aria-label="AbhiHub Home"{% endif %}>
-                    <span class="shell-logo-text kanit-bold">AbhiHub</span>
-                    {% if premium_brand %}<span class="premium-brand-suffix">Premium</span>{% endif %}
-                </a>
-
-                <!-- Dynamic Page Title (visible on sub-pages) -->
-                <span id="shellPageTitle" class="shell-page-title kanit-medium">AbhiHub</span>
-            </div>
-
-            <!-- Desktop Nav Items (visible on >= 860px) -->
-            <nav id="shellDesktopNav" class="shell-desktop-nav" aria-label="Primary Desktop Navigation">
-                <a href="/home" class="shell-nav-link shell-nav-link--active" data-page="home">Home</a>
-                <a href="/upload" class="shell-nav-link" data-page="upload">Upload</a>
-                <a href="/leaderboard" class="shell-nav-link" data-page="ranking">Ranking</a>
-                <a href="/settings" class="shell-nav-link" data-page="settings">Settings</a>
-                <a href="/creator/hub" class="shell-nav-link" data-page="creator-hub">Creator Hub</a>
-            </nav>
-
-            <div class="shell-header-right">
-                <!-- Theme Switcher Button -->
-                <button type="button" id="shellThemeToggle" class="shell-theme-btn" aria-label="Toggle theme" title="Switch dark/light mode">
-                    <svg class="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="5"></circle>
-                        <line x1="12" y1="1" x2="12" y2="3"></line>
-                        <line x1="12" y1="21" x2="12" y2="23"></line>
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                        <line x1="1" y1="12" x2="3" y2="12"></line>
-                        <line x1="21" y1="12" x2="23" y2="12"></line>
-                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                    </svg>
-                    <svg class="theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                </button>
-
-                <!-- Shell Search Icon -->
-                <button type="button" id="shellSearchBtn" class="shell-search-btn" aria-label="Search library" title="Search library & papers" style="background:none; border:none; padding:0; cursor:pointer;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </button>
-
-                <!-- Shell Account & Notification Button -->
-                <div id="shellNotifWrap" class="shell-notif-wrap">
-                    <button type="button" id="shellNotifBell" class="shell-notif-btn" aria-label="Account & Notifications" aria-expanded="false" title="Account & Notifications">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
+            <div class="shell-header-inner">
+                <div class="shell-header-left">
+                    <!-- Back Button for Inner Pages -->
+                    <button type="button" id="shellBackBtn" class="shell-back-btn" aria-label="Go Back">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
                         </svg>
-                        <span id="shellNotifBadge" class="shell-notif-badge"></span>
                     </button>
 
+                    <!-- Brand Logo (visible on main tabs) -->
+                    {% set premium_brand = is_current_user_premium() %}
+                    <a href="/home" id="shellBrandLink" class="shell-brand-link{% if premium_brand %} premium-brand{% endif %}"{% if premium_brand %} data-premium-brand aria-label="AbhiHub Premium Home"{% else %} aria-label="AbhiHub Home"{% endif %}>
+                        <span class="shell-logo-text">AbhiHub</span>
+                        {% if premium_brand %}<span class="premium-brand-suffix">Premium</span>{% endif %}
+                    </a>
+                    <span class="abhi-offline-pill" role="status" aria-live="polite" style="display:none;align-items:center;padding:2px 9px;border-radius:999px;background:rgba(255,149,0,.16);color:#b25000;font-size:12px;font-weight:600;margin-left:8px;">Offline</span>
 
+                    <!-- Dynamic Page Title (visible on sub-pages) -->
+                    <span id="shellPageTitle" class="shell-page-title">AbhiHub</span>
+                </div>
+
+                <!-- Desktop Nav Items (visible on >= 834px, matches p_struct.html) -->
+                <nav id="shellDesktopNav" class="shell-desktop-nav" aria-label="Primary Desktop Navigation">
+                    <a href="/home" class="shell-nav-link shell-nav-link--active" data-page="home">Home</a>
+                    <a href="/pyq" class="shell-nav-link" data-page="library">Library</a>
+                    <a href="/upload" class="shell-nav-link" data-page="upload">Upload</a>
+                    <a href="/trend" class="shell-nav-link" data-page="trend">Trend</a>
+                    <a href="/creator-hub" class="shell-nav-link" data-page="creator-hub">Creator Hub</a>
+                    <a href="/settings" class="shell-nav-link" data-page="settings">Settings</a>
+                    {% if session.get('user', {}).get('email', '').lower() in ['codebymario@gmail.com', 'info@abhihub.edu.eu.org', 'admin@abhihub.edu.eu.org'] %}
+                    <a href="/admin" class="shell-nav-link" data-page="admin">Admin</a>
+                    {% endif %}
+                </nav>
+
+                <div class="shell-header-right">
+                    <!-- Shell Search Icon -->
+                    <button type="button" id="shellSearchBtn" class="shell-search-btn ap-nav-icon-btn" aria-label="Search library" title="Search library &amp; papers">
+                        <svg width="15" height="16" viewBox="0 14 15 16" fill="currentColor" aria-hidden="true">
+                            <path d="M14.298,27.202l-3.87-3.87c0.701-0.929,1.122-2.081,1.122-3.332c0-3.06-2.489-5.55-5.55-5.55c-3.06,0-5.55,2.49-5.55,5.55 c0,3.061,2.49,5.55,5.55,5.55c1.251,0,2.403-0.421,3.332-1.122l3.87,3.87c0.151,0.151,0.35,0.228,0.548,0.228 s0.396-0.076,0.548-0.228C14.601,27.995,14.601,27.505,14.298,27.202z M1.55,20c0-2.454,1.997-4.45,4.45-4.45 c2.454,0,4.45,1.997,4.45,4.45S8.454,24.45,6,24.45C3.546,24.45,1.55,22.454,1.55,20z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Theme Switcher Button (hidden to match p_struct.html) -->
+                    <button type="button" id="shellThemeToggle" class="shell-theme-btn ap-nav-icon-btn" aria-label="Toggle theme" title="Switch dark/light mode" style="display:none;">
+                        <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Shell Account & Notification Button -->
+                    <div id="shellNotifWrap" class="shell-notif-wrap">
+                        <button type="button" id="shellNotifBell" class="shell-notif-btn ap-nav-icon-btn ap-account-nav-btn" aria-label="Account &amp; Notifications" aria-expanded="false" title="Account &amp; Notifications">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span id="shellNotifBadge" class="shell-notif-badge"></span>
+                        </button>
+                    </div>
+
+                    <!-- Apple 18x18 2-Line Burger Menu (<= 833px, matches p_struct.html) -->
+                    <button type="button" id="globalnavBurger" class="globalnav-burger" aria-label="Menu" aria-expanded="false">
+                        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                            <polyline fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" points="2 5, 16 5"></polyline>
+                            <polyline fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" points="2 12, 16 12"></polyline>
+                        </svg>
+                    </button>
                 </div>
             </div>
         </header>
+
+        <nav id="globalnavDrawer" class="globalnav-drawer" aria-label="Mobile Navigation">
+            <button type="button" class="ap-nav-icon-btn globalnav-drawer-close" aria-label="Close Menu">
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                    <polyline fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" points="3.5 14.5, 14.5 3.5"></polyline>
+                    <polyline fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" points="3.5 3.5, 14.5 14.5"></polyline>
+                </svg>
+            </button>
+            <a href="{{ url_for('app_pages.home') }}">Home</a>
+            <a href="{{ url_for('library.pyq_landing') }}">Library (PYQs)</a>
+            <a href="{{ url_for('library.study_kit_page') }}">Study Kits</a>
+            <a href="{{ url_for('app_pages.student_timetables_page') }}">Timetables</a>
+            <a href="{{ url_for('app_pages.notes_in_demand_page') }}">Notes in Demand</a>
+            <a href="{{ url_for('app_pages.upload') }}">Upload</a>
+            <a href="{{ url_for('app_pages.store_room') }}">Store Room</a>
+            <a href="{{ url_for('library.trend') }}">Trend</a>
+            <a href="{{ url_for('app_pages.campus_network') }}">Campus Network</a>
+            <a href="{{ url_for('app_pages.chat_page') }}">Peer Chat</a>
+            <a href="{{ url_for('app_pages.memorywall_dashboard') }}">Memory Wall</a>
+            <a href="{{ url_for('channels.creator_hub') }}">Creator Hub</a>
+            <a href="{{ url_for('app_pages.earnings') }}">Wallet &amp; Earnings</a>
+            <a href="{{ url_for('app_pages.notifications_page') }}">Notifications</a>
+            <a href="{{ url_for('site.feature_promotions') }}">Promotions &amp; Roadmap</a>
+            <a href="{{ url_for('site.payment_page') }}">Study Pass</a>
+            <a href="{{ url_for('extensions.lnt_automation_landing') }}">L&amp;T Automation</a>
+            <a href="{{ url_for('app_pages.settings') }}">Settings</a>
+        </nav>
 
         <!-- Main Content Area: Iframes & Fullscreen Loader -->
         <main id="shellMainArea" class="shell-main-area">
@@ -185,25 +222,26 @@
                 <span class="navbar__label">Upload</span>
             </a>
 
-            <a href="/leaderboard" class="navbar__item -orange" data-page="ranking">
+            <a href="/trend" class="navbar__item -orange" data-page="trend">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon"><use xlink:href="#icon-cup"></use></svg>
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
                 </span>
-                <span class="navbar__label">Ranking</span>
+                <span class="navbar__label">Trend</span>
             </a>
 
             <a href="/settings" class="navbar__item -purple" data-page="settings">
                 <span class="navbar__icon" aria-hidden="true">
                     <svg class="icon"><use xlink:href="#icon-settings"></use></svg>
+                    <span id="accountRedDot" class="notification-dot"></span>
                 </span>
                 <span class="navbar__label">Settings</span>
             </a>
 
-            <a href="/creator/hub" class="navbar__item -green" data-page="creator-hub">
+            <a href="/creator-hub" class="navbar__item -green" data-page="creator-hub">
                 <span class="navbar__icon" aria-hidden="true">
                     <svg class="icon"><use xlink:href="#icon-user"></use></svg>
                 </span>
-                <span class="navbar__label">Creator</span>
+                <span class="navbar__label"><span class="label-full">Creator Hub</span><span class="label-short">Creator</span></span>
             </a>
 
             {% set shell_u = session.get('user', {}) %}
@@ -370,57 +408,87 @@
         </defs>
     </svg>
 
-    <!-- Persistent Global Notification & Account Top-to-Bottom Drawer (Lives outside header for true fullscreen blur) -->
-    <div id="shellNotifBackdrop" class="shell-notif-backdrop" onclick="window.closeNotifPanel && window.closeNotifPanel()"></div>
-    <div id="shellNotifPanel" class="shell-notif-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--border-light, #f1f5f9); background:var(--bg-secondary, rgba(0,0,0,0.02)); flex-shrink:0;">
-            <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg, #0071E3, #38bdf8); color:#fff; font-weight: 600; display:flex; align-items:center; justify-content:center;">
+    <!-- Persistent Global Notification & Account Side Drawer (matches p_struct.html .notif-side-drawer) -->
+    <div id="shellNotifBackdrop" class="notif-backdrop" onclick="window.closeNotifPanel && window.closeNotifPanel()"></div>
+    <div id="shellNotifPanel" class="notif-side-drawer" role="dialog" aria-modal="true" aria-label="Account Overview and Notifications">
+        <div class="notif-drawer-header">
+            <div class="notif-user-brief">
+                <div class="notif-user-avatar">
                     {{ (session.get('user', {}).get('name') or session.get('user', {}).get('email') or 'U')[:1] | upper }}
                 </div>
-                <div style="line-height:1.2;">
-                    <div style="font-weight: 600; font-size:0.9rem;">{{ session.get('user', {}).get('name') or 'Student' }}</div>
-                    <div style="font-size:0.72rem; color:#64748b;">{{ session.get('user', {}).get('email') or '' }}</div>
+                <div class="notif-user-info">
+                    <span class="notif-user-name">{{ session.get('user', {}).get('name') or 'Student Account' }}</span>
+                    <span class="notif-user-email">{{ session.get('user', {}).get('email') or '' }}</span>
+                    <div class="notif-user-tags">
+                        <span class="notif-tag notif-tag-role" id="drawerAccountType">{{ (session.get('user', {}).get('role') or 'Student') | capitalize }}</span>
+                        <span class="notif-tag notif-tag-tier" id="drawerSubTier">{{ (session.get('user', {}).get('subscription_tier') or 'Free') | capitalize }}</span>
+                        <span class="premium-identity-badge premium-identity-badge--compact" id="drawerPremiumBadge"{% if not is_current_user_premium() %} hidden{% endif %}>
+                            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.25 9.9 5.1l4.25.62-3.08 3 .73 4.23L8 10.95l-3.8 2 .73-4.23-3.08-3 4.25-.62L8 1.25Z" fill="currentColor"/></svg>
+                            <span>Premium</span>
+                        </span>
+                    </div>
                 </div>
             </div>
-            <button type="button" onclick="window.closeNotifPanel && window.closeNotifPanel()" style="background:none; border:none; cursor:pointer; color:#64748b; padding:4px;" aria-label="Close">
+            <button type="button" class="notif-close-btn" onclick="window.closeNotifPanel && window.closeNotifPanel()" aria-label="Close notification drawer">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 18px; flex-shrink:0;">
-            <div style="text-align:center; padding:8px 4px; border-radius:10px; background:var(--bg-secondary, #f8fafc); border:1px solid var(--border-light, #f1f5f9);">
-                <div style="font-size:0.65rem; color:#64748b; text-transform:uppercase; font-weight:600;">Paper Views</div>
-                <div id="shellPaperViews" style="font-size:1.1rem; font-weight: 600; color:#0071E3; margin:2px 0;">{{ session.get('paper_quota', {}).get('credits', 0) }}</div>
-                <div style="font-size:0.65rem; color:#64748b;">Remaining</div>
+
+        <div class="notif-stats-container">
+            <a class="notif-stat-card notif-stat-link" href="/settings#section-study-credits" aria-label="Open study credits and paper views">
+                <div class="notif-stat-label">Paper Views</div>
+                <div id="shellPaperViews" class="notif-stat-val">{{ session.get('paper_quota', {}).get('credits', 15) }}</div>
+                <div class="notif-stat-sub">Remaining</div>
+            </a>
+            <a class="notif-stat-card notif-stat-link" href="/earnings" aria-label="Open wallet balance and creator earnings">
+                <div class="notif-stat-label">Wallet</div>
+                <div id="shellUserWallet" class="notif-stat-val">₹{{ '%.2f' | format(wallet_balance or 0.0) }}</div>
+                <div class="notif-stat-sub">Balance</div>
+            </a>
+            <a class="notif-stat-card notif-stat-link" href="/creator-hub#overview" aria-label="Open Creator Hub and royalty details">
+                <div class="notif-stat-label">Creator Share</div>
+                <div id="shellCreatorPct" class="notif-stat-val">{{ royalties_pct or 90 }}%</div>
+                <div id="shellRoyaltySub" class="notif-stat-sub">Launch Deal</div>
+            </a>
+        </div>
+
+        <div id="shellOfferBox" class="notif-offer-box">
+            <a href="/earnings" class="notif-offer-details-link" aria-label="View launch deal and creator earnings">
+                <div class="notif-offer-badge">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <span id="shellOfferLabel">LAUNCH DEAL EXCLUSIVE</span>
+                </div>
+                <div id="shellOfferText" class="notif-offer-text">
+                    <strong>90% Creator Royalties &amp; Free Paper View Packs</strong>
+                </div>
+            </a>
+            <div class="notif-offer-footer">
+                <div class="notif-offer-deadline">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span>Offer status:</span> <span id="shellOfferStatus">90 Days Available</span>
+                </div>
+                <div id="shellClaimWrap">
+                    <button type="button" id="btnClaimPromo" class="notif-claim-btn" onclick="window.claimCreatorPromo && window.claimCreatorPromo()">Claim 90%</button>
+                </div>
             </div>
-            <div style="text-align:center; padding:8px 4px; border-radius:10px; background:var(--bg-secondary, #f8fafc); border:1px solid var(--border-light, #f1f5f9);">
-                <div style="font-size:0.65rem; color:#64748b; text-transform:uppercase; font-weight:600;">Wallet</div>
-                <div id="shellUserWallet" style="font-size:1.1rem; font-weight: 600; color:#0071E3; margin:2px 0;">₹{{ '%.2f' | format(wallet_balance or 0.0) }}</div>
-                <div style="font-size:0.65rem; color:#64748b;">Balance</div>
+        </div>
+
+        <div class="notif-panel-header">
+            <span class="notif-panel-title">Notifications</span>
+            <button type="button" data-action="markAllRead" class="notif-mark-read-btn">Mark all read</button>
+        </div>
+
+        <div id="shellNotifList">
+            <div class="notif-loading">Loading…</div>
+        </div>
+
+        <div class="notif-drawer-footer">
+            <div class="notif-footer-actions">
+                <a href="/notifications" class="notif-footer-link">All Notifications</a>
+                <a href="{{ url_for('channels.creator_hub') }}" class="notif-footer-link">Creator Hub</a>
             </div>
-            <div style="text-align:center; padding:8px 4px; border-radius:10px; background:var(--bg-secondary, #f8fafc); border:1px solid var(--border-light, #f1f5f9);">
-                <div style="font-size:0.65rem; color:#64748b; text-transform:uppercase; font-weight:600;">Royalties</div>
-                <div id="shellCreatorPct" style="font-size:1.1rem; font-weight: 600; color:#0071E3; margin:2px 0;">{{ royalties_pct or 90 }}%</div>
-                <div id="shellRoyaltySub" style="font-size:0.65rem; color:#64748b;">Launch Deal</div>
-            </div>
-        </div>
-        <div id="shellOfferBox" style="margin:0 18px 10px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg, rgba(0,113,227,0.08), rgba(56,189,248,0.12)); border:1px solid rgba(0,113,227,0.2); flex-shrink:0;">
-            <div id="shellOfferLabel" style="font-size:0.65rem; font-weight: 600; color:#0071E3; margin-bottom:2px;">LOADING</div>
-            <div id="shellOfferText" style="font-size:0.78rem; font-weight:600;">&nbsp;</div>
-            <div style="font-size:0.7rem; color:#d97706; margin-top:3px; font-weight:600; display:flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span id="shellOfferStatus">&nbsp;</span></div>
-            <div id="shellClaimWrap" style="margin-top:6px;"></div>
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; border-bottom:1px solid var(--border-light, #f1f5f9); flex-shrink:0;">
-            <span style="font-weight: 600; font-size:0.85rem;">Notifications</span>
-            <button type="button" data-action="markAllRead" style="background:none; border:none; color:#2563eb; font-size:0.78rem; font-weight:600; cursor:pointer;">Mark all read</button>
-        </div>
-        <div id="shellNotifList" style="flex:1; min-height:0; overflow-y:auto;">
-            <div class="notif-loading" style="padding:16px; text-align:center; color:#64748b;">Loading…</div>
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-top:1px solid var(--border-light, #f1f5f9); flex-shrink:0;">
-            <a href="/notifications" style="font-size:0.8rem; color:#0071E3; font-weight:600; text-decoration:none;">View All</a>
-            <a href="{{ url_for('auth.logout') }}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:980px; font-size:0.78rem; font-weight:600; color:#dc2626; background:rgba(220,38,38,0.08); border:1px solid rgba(220,38,38,0.2); text-decoration:none;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <a href="{{ url_for('auth.logout') }}" class="notif-signout-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                 <span>Sign Out</span>
             </a>
         </div>

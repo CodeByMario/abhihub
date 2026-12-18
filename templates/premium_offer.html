@@ -179,33 +179,47 @@
 {% endblock %}
 
 {% block content %}
-{% set pct = ((claim_count / offer.max_claims) * 100)|round(1) if offer.max_claims else 0 %}
+{% set days_count = offer_days or 6 %}
+{% set max_6mo = six_month_max or offer.max_claims or 20 %}
+{% set pct = ((claim_count / max_6mo) * 100)|round(1) if max_6mo else 0 %}
 {% set ring_c = 552.9 %}
-{% set ring_fill = ((qualified_referrals / 2) * ring_c)|round(1) %}
+{% set ring_fill = (((qualified_referrals or 0) / 1) * ring_c)|round(1) %}
 
 <div class="po-page">
   <main>
     <!-- 1. Hero -->
     <section class="po-hero">
       <p style="margin:0;font-size:17px;font-weight:600;color:var(--po-link);">A thank-you to our community</p>
-      <h1>Six months of Premium.<br><span style="color:var(--po-muted);">On us.</span></h1>
+      <h1>{{ days_count }} days of Premium.<br><span style="color:var(--po-muted);">Free, once per user.</span></h1>
       <p style="margin:0;max-width:640px;font-size:21px;line-height:1.45;color:var(--po-muted);">
-        {{ offer.description or 'A one-time gift for every AbhiHub member, while the gifts last.' }}
+        Unlock {{ days_count }} days of full AbhiHub Premium at no cost — one claim per account with at least 1 referral.
       </p>
 
       {% if feedback %}
       <div class="po-alert is-{{ feedback[0] }}" role="status" aria-live="polite">{{ feedback[1] }}</div>
       {% endif %}
 
-      <div style="margin-top:12px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;justify-content:space-between;font-size:14px;">
-          <span style="color:var(--po-muted);">Limited community gift</span>
-          <strong>{{ claims_remaining }} of {{ offer.max_claims }} left</strong>
+      <div style="margin-top:12px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--po-surface);">
+          <div style="display:flex;justify-content:space-between;font-size:13px;">
+            <span style="color:var(--po-muted);">6-month Premium plan</span>
+            <strong>Full ({{ max_6mo }}/{{ max_6mo }} claimed · 0 spots left)</strong>
+          </div>
+          <div role="img" aria-label="{{ max_6mo }} of {{ max_6mo }} six-month gifts claimed" style="height:5px;border-radius:3px;background:var(--po-fill);overflow:hidden;">
+            <div style="width:100%;height:100%;background:var(--po-dis-text);"></div>
+          </div>
         </div>
-        <div role="img" aria-label="{{ claim_count }} of {{ offer.max_claims }} gifts claimed" style="height:6px;border-radius:3px;background:var(--po-fill);overflow:hidden;">
-          <div style="width:{{ pct }}%;height:100%;background:var(--po-btn);transition:width .4s ease;"></div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:14px;">
+            <span style="color:var(--po-muted);">{{ days_count }}-day free Premium spots</span>
+            <strong>{{ claims_remaining }} of {{ max_6mo }} left</strong>
+          </div>
+          <div role="img" aria-label="{{ claim_count }} of {{ max_6mo }} gifts claimed" style="height:6px;border-radius:3px;background:var(--po-fill);overflow:hidden;">
+            <div style="width:{{ pct }}%;height:100%;background:var(--po-btn);transition:width .4s ease;"></div>
+          </div>
+          <p style="margin:0;font-size:13px;color:var(--po-muted);">6-month plan is full. {{ claims_remaining }} spots left for {{ days_count }} days free (min 1 referral).</p>
         </div>
-        <p style="margin:0;font-size:13px;color:var(--po-muted);">Only the first {{ offer.max_claims }} members can claim the free version.</p>
       </div>
 
       <a href="#unlock" style="margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 32px;border-radius:999px;background:var(--po-btn);color:#FFFFFF;font-size:17px;font-weight:500;text-decoration:none;">
@@ -218,10 +232,10 @@
       <div class="po-tile-dark">
         <p style="margin:0;font-size:15px;font-weight:600;color:#A1A1A6;">Your gift</p>
         <div style="display:flex;align-items:flex-end;gap:20px;">
-          <span style="font-size:clamp(120px,15vw,200px);line-height:0.8;font-weight:700;letter-spacing:-0.05em;color:#FFD60A;">{{ offer.duration_months or 6 }}</span>
-          <span style="font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-0.01em;padding-bottom:6px;">months of<br>Premium</span>
+          <span style="font-size:clamp(120px,15vw,200px);line-height:0.8;font-weight:700;letter-spacing:-0.05em;color:#FFD60A;">{{ days_count }}</span>
+          <span style="font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-0.01em;padding-bottom:6px;">days of<br>Premium</span>
         </div>
-        <p style="margin:0;font-size:17px;line-height:1.5;color:#D2D2D7;">Uninterrupted access, starting the moment you claim.</p>
+        <p style="margin:0;font-size:17px;line-height:1.5;color:#D2D2D7;">Uninterrupted access, free once per user starting the moment you claim.</p>
       </div>
 
       <div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px;">
@@ -231,7 +245,7 @@
           </span>
           <div>
             <h2 style="margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.01em;">One claim per account</h2>
-            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">Your six months begin when you claim.</p>
+            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">Your {{ days_count }} days begin immediately when you claim.</p>
           </div>
         </div>
 
@@ -241,7 +255,7 @@
           </span>
           <div>
             <h2 style="margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.01em;">Stacks with your plan</h2>
-            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">Already have timed Premium? The six months are added after your current expiry.</p>
+            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--po-muted);">Already have timed Premium? The {{ days_count }} days are added after your current expiry.</p>
           </div>
         </div>
 
@@ -262,9 +276,9 @@
       <div class="po-unlock-card">
         <div style="display:flex;flex-wrap:wrap;gap:48px;align-items:center;">
           <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;">
-            <h2 id="unlock-title" style="margin:0;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-0.025em;">Invite two friends to unlock it.</h2>
+            <h2 id="unlock-title" style="margin:0;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-0.025em;">Invite at least 1 friend to unlock it.</h2>
             <p style="margin:0;font-size:17px;line-height:1.5;color:var(--po-muted);">
-              Each friend creates a new account through your link, verifies their email and completes their AbhiHub profile.
+              The 6-month Premium plan is full ({{ max_6mo }}/{{ max_6mo }} claimed). Invite 1 friend who creates an account through your link, verifies their email, and completes their profile to claim {{ days_count }} days of Premium free.
             </p>
 
             {% if user_signed_in %}
@@ -293,32 +307,15 @@
                 <circle cx="100" cy="100" r="88" fill="none" stroke-width="16" style="stroke:var(--po-fill);"></circle>
                 <circle cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-linecap="round"
                   stroke-dasharray="{{ ring_fill }} {{ ring_c }}"
-                  stroke-opacity="{{ 1 if qualified_referrals > 0 else 0 }}"
+                  stroke-opacity="{{ 1 if (qualified_referrals or 0) > 0 else 0 }}"
                   transform="rotate(-90 100 100)"
                   style="stroke:var(--po-btn);transition:stroke-dasharray .6s ease;"></circle>
               </svg>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-                <span style="font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.03em;">{{ qualified_referrals }}<span style="color:var(--po-muted);">/2</span></span>
-                <span style="margin-top:6px;font-size:14px;color:var(--po-muted);">friends joined</span>
+                <span style="font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.03em;">{{ qualified_referrals or 0 }}<span style="color:var(--po-muted);">/1</span></span>
+                <span style="margin-top:6px;font-size:14px;color:var(--po-muted);">friend joined</span>
               </div>
             </div>
-
-            <ul style="list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:12px;">
-              {% for idx in range(2) %}
-              {% set joined = qualified_referrals > idx %}
-              <li style="display:flex;align-items:center;gap:12px;font-size:15px;">
-                <span style="flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:{{ 'var(--po-ok)' if joined else 'var(--po-fill)' }};color:{{ 'var(--po-on-ok)' if joined else 'var(--po-muted)' }};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;">
-                  {% if joined %}
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
-                  {% else %}
-                  {{ idx + 1 }}
-                  {% endif %}
-                </span>
-                <span style="flex:1;">Friend {{ idx + 1 }}</span>
-                <span style="font-size:14px;font-weight:500;color:{{ 'var(--po-ok)' if joined else 'var(--po-muted)' }};">{{ 'Joined' if joined else 'Waiting' }}</span>
-              </li>
-              {% endfor %}
-            </ul>
           </div>
         </div>
 
@@ -326,37 +323,35 @@
           {% if is_claimed %}
             <button type="button" disabled class="po-claim-btn is-locked">Premium activated</button>
             <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
-              <p style="margin:0;font-size:15px;font-weight:500;">Done. Your six months of Premium are active.</p>
+              <p style="margin:0;font-size:15px;font-weight:500;">Done. Your {{ days_count }} days of free Premium are active.</p>
               <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">This account has already used its one-time claim.</p>
             </div>
           {% elif claims_remaining == 0 %}
-            <button type="button" disabled class="po-claim-btn is-locked">All {{ offer.max_claims }} passes claimed</button>
+            <button type="button" disabled class="po-claim-btn is-locked">All {{ max_6mo }} spots claimed</button>
             <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
-              <p style="margin:0;font-size:15px;font-weight:500;">All {{ offer.max_claims }} free Premium passes have been claimed.</p>
+              <p style="margin:0;font-size:15px;font-weight:500;">All {{ max_6mo }} free Premium spots have been claimed.</p>
               <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Thank you for being part of AbhiHub.</p>
             </div>
-          {% elif offer_available and user_signed_in and qualified_referrals >= 2 %}
+          {% elif offer_available and user_signed_in and (qualified_referrals or 0) >= 1 %}
             <form method="post" action="{{ url_for('site.claim_premium_offer') }}" style="margin:0;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="po-claim-btn is-active">Claim 6 months of Premium</button>
+              <button type="submit" class="po-claim-btn is-active">Claim {{ days_count }} days of Premium</button>
             </form>
             <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
-              <p style="margin:0;font-size:15px;font-weight:500;">You’re all set. Claim it before the {{ offer.max_claims }} gifts run out.</p>
-              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">{{ claims_remaining }} of {{ offer.max_claims }} passes left.</p>
+              <p style="margin:0;font-size:15px;font-weight:500;">You’re all set. Claim before the {{ claims_remaining }} spots run out.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">{{ claims_remaining }} of {{ max_6mo }} spots left · once per account.</p>
             </div>
           {% elif offer_available and user_signed_in %}
-            <button type="button" disabled class="po-claim-btn is-locked">Claim 6 months of Premium</button>
+            <button type="button" disabled class="po-claim-btn is-locked">Claim {{ days_count }} days of Premium</button>
             <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
-              <p style="margin:0;font-size:15px;font-weight:500;">
-                {% if qualified_referrals == 1 %}1 more friend to go.{% else %}Invite 2 friends to unlock your gift.{% endif %}
-              </p>
-              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Progress updates after both friends verify their email and complete their profiles.</p>
+              <p style="margin:0;font-size:15px;font-weight:500;">Invite at least 1 friend to unlock your gift.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Progress updates after your friend verifies their email and completes their profile.</p>
             </div>
           {% elif offer_available %}
             <a href="{{ url_for('auth.login', next='/premium-offer') }}" class="po-claim-btn is-active">Sign in to claim</a>
             <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px;">
-              <p style="margin:0;font-size:15px;font-weight:500;">Sign in to track your referrals and claim.</p>
-              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">Only the first {{ offer.max_claims }} members can claim the free version.</p>
+              <p style="margin:0;font-size:15px;font-weight:500;">Sign in to track your referral and claim.</p>
+              <p style="margin:0;font-size:13px;line-height:1.4;color:var(--po-muted);">{{ claims_remaining }} of {{ max_6mo }} spots left.</p>
             </div>
           {% else %}
             <button type="button" disabled class="po-claim-btn is-locked">Claims are currently closed</button>
@@ -382,8 +377,8 @@
           <svg class="po-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
         </summary>
         <div style="padding:0 28px 28px;font-size:15px;line-height:1.55;color:var(--po-muted);display:flex;flex-direction:column;gap:10px;">
-          <p style="margin:0;">Every AbhiHub member can claim, whenever they joined. It’s one claim per account, and only the first {{ offer.max_claims }} members to qualify receive the gift.</p>
-          <p style="margin:0;">Each friend must create a distinct new account through your link, verify their email and complete their profile.</p>
+          <p style="margin:0;">Every AbhiHub member with at least 1 qualified referral can claim {{ days_count }} days of Premium free once per account.</p>
+          <p style="margin:0;">The previous {{ max_6mo }} six-month Premium passes are full (0 spots left).</p>
         </div>
       </details>
       <p style="margin:0;font-size:15px;color:var(--po-muted);">Need a hand? <a href="mailto:info@abhihub.edu.eu.org">Contact AbhiHub support</a></p>
@@ -410,7 +405,7 @@
           waLink.href = 'https://wa.me/?text=' + encodeURIComponent('Join me on AbhiHub: ' + data.share_url);
           waLink.style.display = 'inline-flex';
         }
-        status.textContent = 'Share this link with friends you know.';
+        status.textContent = 'Share this link with a friend you know.';
       })
       .catch(function (err) {
         status.textContent = err.message || 'Could not load your invite link. Refresh the page to try again.';

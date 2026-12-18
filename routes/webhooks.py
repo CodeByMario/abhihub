@@ -6,7 +6,6 @@ Handles third-party provider server callbacks and webhooks:
 """
 import os
 import logging
-import threading
 from urllib.parse import urlparse
 
 from flask import (
@@ -14,7 +13,6 @@ from flask import (
     request,
     jsonify,
     redirect,
-    url_for,
     session,
 )
 
@@ -88,12 +86,15 @@ def _async_compress_and_update(public_id, secure_url, resource_type, filename):
 def webhook_cloudinary_upload():
     """Webhook triggered on storage upload completion to run async background compression."""
     webhook_secret = os.getenv('CLOUDINARY_WEBHOOK_SECRET')
-    if webhook_secret:
-        import hmac
-        auth_hdr = request.headers.get('X-Webhook-Secret') or request.headers.get('Authorization', '')
-        token_sent = auth_hdr.replace('Bearer ', '').strip()
-        if not hmac.compare_digest(token_sent, webhook_secret.strip()):
-            return jsonify({'success': False, 'message': 'Unauthorized webhook call'}), 401
+    if not webhook_secret:
+        logging.error("[SECURITY] CLOUDINARY_WEBHOOK_SECRET is not configured")
+        return jsonify({'success': False, 'message': 'Webhook authentication not configured'}), 503
+
+    import hmac
+    auth_hdr = request.headers.get('X-Webhook-Secret') or request.headers.get('Authorization', '')
+    token_sent = auth_hdr.replace('Bearer ', '').strip()
+    if not hmac.compare_digest(token_sent, webhook_secret.strip()):
+        return jsonify({'success': False, 'message': 'Unauthorized webhook call'}), 401
 
     data = request.get_json(silent=True) or request.form.to_dict()
     public_id = data.get('public_id')

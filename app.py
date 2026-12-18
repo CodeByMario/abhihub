@@ -9,14 +9,12 @@ except ImportError:
 import sys
 sys.modules.setdefault('app', sys.modules[__name__])
 
-from flask import Flask, redirect, render_template, request, make_response, session, abort, jsonify, url_for, send_file, send_from_directory, flash, Response, g
-from flask_socketio import SocketIO, emit, join_room, leave_room
+from flask import Flask, redirect, render_template, request, make_response, session, abort, jsonify, url_for, send_from_directory, g
+from flask_socketio import SocketIO, emit, join_room
 import secrets
-from functools import wraps
 from push_api import init_push_api
 
 import os
-import io
 import time
 import re
 import hashlib
@@ -434,29 +432,36 @@ def enhance_resource_page_security(response):
 @app.before_request
 def validate_api_domain():
     """Ensure API requests come from valid domains in production."""
-    if not request.path.startswith('/api/'):
+    if not (request.path.startswith(('/api/', '/admin/api/', '/store-room/api/')) or request.path == '/auth'):
         return None
-    
+
     # Skip validation in development
     env_name = os.getenv('FLASK_ENV', 'production').lower()
     if env_name in ('development', 'dev', 'testing'):
         return None
-    
-    # Allow requests without Origin/Referer (e.g., server-to-server)
-    origin = request.headers.get('Origin', '')
-    referer = request.headers.get('Referer', '')
-    
-    if origin:
-        # Validate origin
+
+    if request.method not in ('POST', 'PUT', 'DELETE', 'PATCH'):
+        return None
+    if request.path.startswith(('/api/webhooks/', '/api/og/')):
+        return None
+
+    origin = request.headers.get('Origin', '').strip()
+    referer = request.headers.get('Referer', '').strip()
+    source = origin or referer
+
+    if source:
         try:
             from urllib.parse import urlparse
-            origin_domain = urlparse(origin).netloc.lower().removesuffix(':443')
-            if origin_domain not in VALID_DOMAINS and not origin_domain.startswith(('localhost', '127.0.0.1')):
-                logging.warning(f"[SECURITY] API request from invalid origin: {origin}")
-                if request.method in ('POST', 'PUT', 'DELETE', 'PATCH') and not request.path.startswith(('/api/webhooks/', '/api/og/')):
-                    return jsonify({'success': False, 'message': 'Forbidden: Invalid origin'}), 403
+            source_host = (urlparse(source).hostname or '').lower()
+            if source_host not in VALID_DOMAINS and source_host not in ('localhost', '127.0.0.1'):
+                logging.warning(f"[SECURITY] API request from invalid origin: {source}")
+                return jsonify({'success': False, 'message': 'Forbidden: Invalid origin'}), 403
         except Exception as e:
             logging.debug(f"[SECURITY] Origin parse error: {e}")
+            return jsonify({'success': False, 'message': 'Forbidden: Invalid origin'}), 403
+    elif request.cookies and not request.headers.get('Authorization'):
+        logging.warning(f"[SECURITY] Cookie-authenticated state-changing request missing Origin/Referer: {request.path}")
+        return jsonify({'success': False, 'message': 'Forbidden: Missing origin'}), 403
 
 
 @app.before_request
@@ -530,7 +535,14 @@ def apply_security_and_cache_headers(response):
     # Allow iframe embedding for /ai/embed across all AbhiHub subdomains
     if request.path.startswith('/ai/embed'):
         response.headers['Content-Security-Policy'] = (
-            "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; "
+            "default-src 'self'; "
+            "script-src 'self' https: 'unsafe-inline'; "
+            "style-src 'self' https: 'unsafe-inline'; "
+            "img-src 'self' https: data: blob:; "
+            "font-src 'self' https: data:; "
+            "connect-src 'self' https: wss:; "
+            "frame-src 'self' https: blob:; "
+            "worker-src 'self' blob:; "
             "object-src 'none'; "
             "base-uri 'self'; "
             "form-action 'self' https:; "
@@ -543,7 +555,7 @@ def apply_security_and_cache_headers(response):
         response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
         response.headers.setdefault(
             'Content-Security-Policy',
-            "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'"
+            "default-src 'self'; script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'"
         )
 
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -595,6 +607,17 @@ def handle_canonical_and_subdomain_routing():
     if host.startswith('ai.'):
         return redirect(f"https://{BASE_DOMAIN}/dashboard", code=301)
         
+    # 1.5. Trailing-slash normalization for public GET/HEAD routes (301 to non-trailing-slash)
+    if (
+        request.method in ('GET', 'HEAD')
+        and request.path != '/'
+        and request.path.endswith('/')
+        and not request.path.startswith(('/api/', '/admin/', '/static/', '/dashboard/', '/study-kit/'))
+    ):
+        clean_path = request.path.rstrip('/')
+        full_query = f"?{request.query_string.decode('utf-8')}" if request.query_string else ""
+        return redirect(f"{clean_path}{full_query}", code=301)
+
     # 2. Skip redirect for local development & internal health checks
     if host in ('localhost', '127.0.0.1', '0.0.0.0', 'beta.abhihub.edu.eu.org') or host.endswith('.vercel.app') or host.startswith('192.168.') or host.startswith('10.'):
         return None
@@ -636,6 +659,7 @@ def inject_seo_globals():
         'IS_DEVELOPER': is_developer,
         'APP_ENV': env_name,
         'APP_VERSION': APP_VERSION,
+        'TURNSTILE_SITEKEY': os.getenv('TURNSTILE_SITEKEY', ''),
         'JS_BUNDLE_MANIFEST': _load_js_bundle_manifest(),
         'SITE_INFO': {
             'name': 'AbhiHub',
@@ -661,10 +685,8 @@ except ImportError:
     pass
 
 
-from routes.seo import sitemap_page, _SITEMAP_REGISTRY, slugify
-
 # Initialize the Level-wise Cache Management System
-from cache_manager import init_cache, get_cache
+from cache_manager import init_cache
 cache = init_cache(app)
 
 _socket_cors_origins = os.getenv('SOCKETIO_CORS_ORIGINS', 'https://www.abhihub.edu.eu.org').split(',')
@@ -695,7 +717,6 @@ AI_VISION_MODELS = {
 
 # Backward-compatibility re-exports for blueprints/legacy callers
 from data.pricing import has_document_access, extract_document_pricing
-from routes.store_room import get_cached_unlabeled_files
 
 # Stateless helpers — no in-process cooldown (breaks under multi-worker gunicorn).
 # OpenRouter's own provider routing handles rate limits and fallback.
@@ -708,104 +729,9 @@ logging.info(f"[AI] NVIDIA_API_KEY present: {bool(os.getenv('NVIDIA_API_KEY'))}"
 _chat_history = {}
 
 def extract_pdf_info(pdf_bytes, max_pages=3):
-    """Extract text from PDF (pages 1 to 3) or convert page 1 / extract embedded image to bytes (Task 4.11)."""
-    extracted_text = ""
-    img_bytes, mime_type = None, None
-    total_pages = 0
-    pages_read = 0
-
-    if not pdf_bytes or len(pdf_bytes) < 10:
-        return "This PDF document is empty or corrupt.", None, None
-
-    try:
-        import pypdf
-        reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
-        if reader.is_encrypted:
-            return "This PDF is password-protected and cannot be analyzed automatically.", None, None
-
-        total_pages = len(reader.pages)
-        pages_to_process = reader.pages[:max_pages]
-        pages_read = len(pages_to_process)
-
-        for page in pages_to_process:
-            t = page.extract_text()
-            if t:
-                extracted_text += t + "\n"
-            if not img_bytes and hasattr(page, 'images'):
-                try:
-                    for img in page.images:
-                        if len(img.data) <= 2 * 1024 * 1024:  # Cap at 2MB per image
-                            img_bytes = img.data
-                            name = (getattr(img, 'name', '') or '').lower()
-                            if name.endswith('.png'): mime_type = 'image/png'
-                            elif name.endswith('.webp'): mime_type = 'image/webp'
-                            else: mime_type = 'image/jpeg'
-                            break
-                except Exception:
-                    pass
-    except Exception as e:
-        logging.warning(f"[extract_pdf_info] pypdf error: {e}")
-
-    if not img_bytes:
-        try:
-            import fitz
-            doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-            if not extracted_text:
-                total_pages = len(doc)
-                pages_to_process = [doc[i] for i in range(min(len(doc), max_pages))]
-                pages_read = len(pages_to_process)
-                for page in pages_to_process:
-                    extracted_text += page.get_text() + "\n"
-            if len(doc) > 0:
-                pix = doc[0].get_pixmap(dpi=150)
-                img_bytes = pix.tobytes("png")
-                mime_type = "image/png"
-        except Exception as e:
-            logging.warning(f"[extract_pdf_info] fitz error: {e}")
-
-    if extracted_text and total_pages > 0:
-        extracted_text = f"[Read pages 1 to {pages_read} of {total_pages}]\n" + extracted_text
-
-    # Fallback: pure-python regex + zlib stream decompression for zero-dependency extraction
-    if not extracted_text:
-        try:
-            import zlib
-            text_chunks = []
-            for match in re.finditer(rb'stream[\r\n]+([\s\S]*?)[\r\n]+endstream', pdf_bytes):
-                raw_stream = match.group(1)
-                try:
-                    decomp = zlib.decompress(raw_stream)
-                except Exception:
-                    decomp = raw_stream
-                for tj in re.finditer(rb'\((.*?)\)\s*Tj', decomp):
-                    text_chunks.append(tj.group(1).decode('latin1', errors='ignore'))
-                for tj_arr in re.finditer(rb'\[(.*?)\]\s*TJ', decomp):
-                    for sub in re.finditer(rb'\((.*?)\)', tj_arr.group(1)):
-                        text_chunks.append(sub.group(1).decode('latin1', errors='ignore'))
-            extracted_text = re.sub(r'\s+', ' ', ' '.join(text_chunks)).strip()
-        except Exception as e:
-            logging.warning(f"[extract_pdf_info] raw stream extraction error: {e}")
-
-    return extracted_text.strip(), img_bytes, mime_type
-
-
-def _resolve_signed_url(file_url, log_tag="AI"):
-    """Return an http(s) URL, signing a raw Firebase storage path if needed."""
-    if not file_url or file_url.startswith('http'):
-        return file_url
-    bucket = storage.bucket()
-    blob = bucket.blob(file_url)
-    signed = blob.generate_signed_url(version="v4", expiration=timedelta(hours=1), method="GET")
-    return signed[0] if isinstance(signed, (list, tuple)) else signed
-
-
-def _looks_like_pdf(content_type, file_url, content_bytes):
-    """Identify PDFs from response metadata, URL, or file signature."""
-    return (
-        'pdf' in (content_type or '').lower()
-        or str(file_url or '').lower().endswith('.pdf')
-        or (content_bytes or b'').startswith(b'%PDF')
-    )
+    """Delegate to routes.ai.extract_pdf_info."""
+    from routes.ai import extract_pdf_info as _extract_pdf_info
+    return _extract_pdf_info(pdf_bytes, max_pages)
 
 def _load_contact_messages():
     """Load contact messages from JSON file, swallowing exceptions."""
@@ -819,8 +745,11 @@ def _load_contact_messages():
 
 
 # Security Configuration - Load from environment variables
-_configured_secret = os.getenv('SECRET_KEY')
+_configured_secret = os.getenv('SECRET_KEY', '').strip()
+_flask_env = os.getenv('FLASK_ENV', 'production').lower()
 if not _configured_secret:
+    if _flask_env not in ('development', 'dev', 'testing'):
+        raise RuntimeError("[SECURITY] SECRET_KEY environment variable must be set in production.")
     _key_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.secret_key')
     if os.path.exists(_key_file):
         try:
@@ -836,9 +765,9 @@ if not _configured_secret:
         except Exception:
             pass
         app.secret_key = new_key
-    if os.getenv('FLASK_ENV', 'production').lower() != 'development':
-        logging.warning("[SECURITY] SECRET_KEY missing in environment; using persistent fallback file.")
 else:
+    if len(_configured_secret) < 32 and _flask_env not in ('development', 'dev', 'testing'):
+        logging.warning("[SECURITY] SECRET_KEY is shorter than 32 characters; rotate to a stronger random key.")
     app.secret_key = _configured_secret
 
 # Configure session cookie settings
@@ -868,7 +797,7 @@ def check_csrf():
     if not app.config.get('WTF_CSRF_ENABLED', True):
         return
     if request.method not in ['GET', 'HEAD', 'OPTIONS', 'TRACE']:
-        if request.path.startswith('/api/') or request.path.startswith('/admin/api/') or request.path.startswith('/auth') or request.path.startswith('/store-room/api/'):
+        if request.path.startswith('/api/') or request.path.startswith('/auth') or request.path.startswith('/store-room/api/'):
             return
         csrf.protect()
 
@@ -942,7 +871,8 @@ def inject_view_as_banner(response):
             expires_at = datetime.fromisoformat(view_as.get('expires_at'))
             rem = max(0, int((expires_at - now).total_seconds()))
             mins, secs = divmod(rem, 60)
-            u_name = view_as.get('user_name', 'User')
+            import html as _html
+            u_name = _html.escape(str(view_as.get('user_name', 'User')))
             u_id = view_as.get('user_id', '')
             banner_html = (
                 f'<div id="view-as-banner" style="position:fixed;top:0;left:0;right:0;height:42px;'
@@ -1226,7 +1156,6 @@ def log_document_view(file_name, file_url, record_id=None,
 
 ########################
 #-------function-------#
-from methods.storage import upload_file, list_files, download_file, delete_file
 from methods.analytics_tracker import register_analytics_routes, get_full_profile_json
 from methods.analytics_reporter_routes import register_reporter_routes
 
@@ -1339,7 +1268,7 @@ def inject_ad_decision():
 ########################################
 """ Authentication and Authorization """
 
-from routes.auth import auth_required, admin_required, log_admin_action, ADMIN_EMAILS, is_safe_redirect_url
+from routes.auth import auth_required, ADMIN_EMAILS
 
 # ─── PDF Access Token Security (prevents download managers from catching raw URLs) ──
 
@@ -1518,14 +1447,10 @@ def _consume_credit(doc_name="Document", amount: int = 1):
 
 # ─────────────────────────────────────────────────────────────────────────────
 
-from PIL import Image
-
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
-
-import traceback
 
 
 @app.route('/static/<path:filename>')
@@ -1713,76 +1638,14 @@ def _getSuggestedPeers(client, uid):
 # Store Room Routes - Cloudinary & Supabase Integration
 # ================================================
 
-from methods.cloudinary_helper import (
-    fetch_all_files, search_files, sort_files, filter_files,
-    get_unique_formats, get_unique_folders
-)
 from methods.supabase_helper import (
-    DEFAULT_POINTS,
-    POINTS_MAP,
-    _doc_to_json,
-    add_comment,
-    add_new_entity,
-    add_paper_verification,
-    award_contribution_xp,
     calculate_user_ranks,
-    check_profile_completed,
-    create_or_update_student_profile,
-    create_subject_request,
-    ensure_referral_code,
-    get_all_branches,
-    get_all_colleges,
-    get_all_file_records_formatted,
     get_all_files_merged,
-    get_college_by_slug,
-    get_college_stats,
-    get_colleges_by_brand,
-    get_comments,
-    get_contribution_timeline,
-    get_department_by_slug,
-    get_department_stats,
-    get_departments_by_college,
     get_document_by_id_rich,
-    get_leaderboard_data,
-    get_notification_history,
-    get_onboarding_status,
-    get_papo_meter_data,
-    get_pending_storage_assets,
-    get_pending_verification_papers,
-    get_recent_college_files,
-    get_recent_department_files,
-    get_recent_subject_files,
-    get_reputation_stats,
-    get_sitemap_urls,
-    get_student_profile,
-    get_subject_stats,
-    get_subjects_by_department,
-    get_subjects_by_slug,
-    get_user_file_history,
-    get_user_notifications,
-    get_user_peer_materials_db,
-    get_user_uploaded_files,
-    get_waitlist_count,
     init_supabase,
     init_supabase_admin,
-    join_college_waitlist,
-    log_label_audit,
-    log_notification,
-    log_security_audit_event,
-    mark_notifications_read,
-    mark_storage_asset_labeled,
-    mark_welcome_seen,
-    recalculate_and_persist_user_rank,
-    register_referral,
     save_file_access,
-    save_file_record,
-    search_users_db,
-    toggle_bookmark,
-    toggle_like,
-    track_user_event,
-    update_document_metadata,
     validate_uuid,
-    verify_hierarchy,
 )
 
 # Flask CLI command for Heroku Scheduler (alternative to APScheduler)
@@ -1880,6 +1743,12 @@ def handle_any_error(e):
 @socketio.on('join_admin_room')
 def join_admin_room(data):
     """Admin joins the admin-room namespace to receive real-time updates."""
+    from routes.auth import is_admin_user
+    user = session.get('user')
+    if not is_admin_user(user):
+        emit('admin_error', {'error': 'Unauthorized: Admin privileges required'})
+        return False
+
     join_room('admin-room')
     # Send immediate snapshot
     try:
@@ -1948,4 +1817,5 @@ except Exception as e:
 
 if __name__ == '__main__':
     port = int(os.getenv('PORT', 5000))
-    socketio.run(app, host='0.0.0.0', port=port, debug=True)
+    debug_mode = os.getenv('FLASK_DEBUG', '').lower() in ('1', 'true')
+    socketio.run(app, host='0.0.0.0', port=port, debug=debug_mode)

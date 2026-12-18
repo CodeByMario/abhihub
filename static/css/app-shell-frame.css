@@ -5,7 +5,7 @@
  */
 
 :root {
-    --shell-header-height: 58px;
+    --shell-header-height: var(--globalnav-height, 44px);
     --shell-bottom-height: 70px;
     --shell-safe-top: env(safe-area-inset-top, 0px);
     --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -39,36 +39,47 @@ html, body.app-shell-body {
     overflow: hidden;
 }
 
-/* ── Top App Bar ── */
+/* ── Top App Bar (aligned with p_struct.html & apple-ds.css) ── */
 .shell-header {
     flex-shrink: 0;
     width: 100%;
     height: calc(var(--shell-header-height) + var(--shell-safe-top));
     padding-top: var(--shell-safe-top);
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--border-light, #e2e8f0);
-    z-index: 1000;
+    background: var(--globalnav-background, rgba(255, 255, 255, 0.82));
+    backdrop-filter: var(--globalnav-backdrop-filter, saturate(180%) blur(20px));
+    -webkit-backdrop-filter: var(--globalnav-backdrop-filter, saturate(180%) blur(20px));
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.08));
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    transition: background-color 0.25s ease;
+}
+
+.shell-header-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-left: var(--space-4, 1rem);
-    padding-right: var(--space-4, 1rem);
+    width: 100%;
+    max-width: 1024px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 22px;
+    gap: 8px;
     box-sizing: border-box;
-    transition: background-color var(--transition-normal, 0.25s);
 }
 
-@media (prefers-color-scheme: dark) {
+@media (max-width: 833px) {
     .shell-header {
-        background: rgba(15, 15, 35, 0.92);
-        border-bottom-color: var(--border-light, #334155);
+        --shell-header-height: 48px;
+    }
+    .shell-header-inner {
+        padding: 0 16px;
     }
 }
 
-[data-theme="dark"] .shell-header {
-    background: rgba(15, 15, 35, 0.92);
-    border-bottom-color: var(--border-light, #334155);
+html.is-offline .abhi-offline-pill {
+    display: inline-flex !important;
 }
 
 .shell-header-left {
@@ -115,21 +126,20 @@ html, body.app-shell-body {
 }
 
 .shell-logo-text {
-    font-size: 1.35rem;
-    font-weight: 700;
-    background: var(--gradient-primary, linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover)));
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: -0.025em;
+    font-family: var(--sk-font-display, "Plus Jakarta Sans", -apple-system, sans-serif);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sk-glyph, #1D1D1F);
+    letter-spacing: -0.02em;
     user-select: none;
 }
 
 .shell-page-title {
     display: none;
-    font-size: 1.05rem;
+    font-family: var(--sk-font-display, "Plus Jakarta Sans", -apple-system, sans-serif);
+    font-size: 15px;
     font-weight: 600;
-    color: var(--text-primary, #1e293b);
+    color: var(--sk-glyph, #1D1D1F);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -144,56 +154,51 @@ html, body.app-shell-body {
     display: none;
 }
 
-/* Desktop Header Navigation */
+/* Desktop Header Navigation (aligned with apple-ds.css .nav-desktop-cluster) */
 .shell-desktop-nav {
     display: none;
     align-items: center;
-    gap: 0.35rem;
-    background: rgba(0, 0, 0, 0.04);
-    padding: 4px 6px;
-    border-radius: 999px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
+    justify-content: center;
+    gap: 20px;
+    margin: 0 auto;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 834px) {
     .shell-desktop-nav {
         display: flex;
     }
 }
 
-[data-theme="dark"] .shell-desktop-nav {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.08);
-}
-
 .shell-nav-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--text-secondary, #64748b);
+    padding: 6px 4px;
+    min-height: 28px;
+    font-family: var(--sk-font-text, -apple-system, BlinkMacSystemFont, sans-serif);
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--sk-glyph-gray-secondary-alt-alpha, rgba(0, 0, 0, 0.72));
+    background: transparent;
     text-decoration: none;
-    transition: all 0.2s ease;
+    transition: color 120ms linear;
 }
 
-.shell-nav-link:hover {
-    color: var(--primary-600, var(--brand-primary));
-    background: rgba(37, 99, 235, 0.08);
+.shell-nav-link:hover,
+.shell-nav-link--active {
+    color: var(--sk-glyph, #1D1D1F);
+    background: transparent;
 }
 
 .shell-nav-link--active {
-    background: var(--primary-600, var(--brand-primary)) !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    font-weight: 600;
 }
 
 .shell-header-right {
     display: flex;
     align-items: center;
-    gap: var(--space-2, 0.5rem);
+    gap: 8px;
 }
 
 /* Theme Toggle Button in Header */
@@ -201,54 +206,66 @@ html, body.app-shell-body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 28px;
+    height: 28px;
     border: none;
     background: transparent;
     border-radius: 50%;
     cursor: pointer;
-    color: var(--text-primary, #334155);
-    transition: background-color var(--transition-fast, 0.15s), transform 0.2s ease;
+    color: var(--sk-glyph-gray-secondary-alt-alpha, rgba(0, 0, 0, 0.72));
+    transition: color 120ms linear;
 }
 
 .shell-theme-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
-    transform: rotate(15deg);
+    color: var(--sk-glyph, #1D1D1F);
 }
 
-[data-theme="dark"] .shell-theme-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
-/* Notification Bell */
+/* Notification Bell & Search Button (aligned with .ap-nav-icon-btn) */
 .shell-notif-wrap {
     position: relative;
 }
 
 .shell-notif-btn,
 .shell-search-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     border: none;
-    background: transparent;
-    border-radius: 50%;
+    background: none;
     cursor: pointer;
-    color: var(--text-primary, #334155);
+    color: var(--sk-glyph-gray-secondary-alt-alpha, rgba(0, 0, 0, 0.72));
     position: relative;
-    transition: background-color var(--transition-fast, 0.15s);
+    transition: color 120ms linear;
 }
 
 .shell-notif-btn:hover,
 .shell-search-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
+    color: var(--sk-glyph, #1D1D1F);
 }
 
-[data-theme="dark"] .shell-notif-btn:hover,
-[data-theme="dark"] .shell-search-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
+.shell-header .globalnav-burger {
+    color: var(--sk-glyph-gray-secondary-alt-alpha, rgba(0, 0, 0, 0.72));
+    background: none;
+    border: 0;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.shell-header .globalnav-burger:hover {
+    color: var(--sk-glyph, #1D1D1F);
+}
+
+#shellNotifList {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .shell-notif-badge {
@@ -461,7 +478,7 @@ body.notif-open .shell-iframe {
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 1024px) {
     #shellBottomNav {
         display: none !important;
     }

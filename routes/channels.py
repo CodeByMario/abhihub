@@ -5,8 +5,9 @@ Allows educators to showcase and monetize their notes, link from YouTube/Telegra
 and track notes analytics with "Powered by AbhiHub" branding.
 """
 import logging
-from flask import Blueprint, request, render_template, redirect, url_for, jsonify, session, abort, make_response
+from flask import Blueprint, request, render_template, url_for, jsonify, session, make_response
 from routes.auth import auth_required
+from routes.seo import sitemap_page
 from methods.channel_service import (
     auto_index_channel,
     generate_channel_og_image,
@@ -33,6 +34,7 @@ def educator_preview(slug=None):
 
 
 @channels_bp.route('/channels')
+@sitemap_page()
 def channels_directory():
     """Directory of all available creator channels."""
     user_college_id = (session.get('profile') or {}).get('college_id')
@@ -240,10 +242,7 @@ def api_save_channel():
 # ---------------------------------------------------------------------
 # Creator Hub & Customer CRM
 # ---------------------------------------------------------------------
-@channels_bp.route('/creator/hub')
 @channels_bp.route('/creator-hub')
-@channels_bp.route('/creater-hub')
-@channels_bp.route('/creater/hub')
 @auth_required
 def creator_hub():
     """

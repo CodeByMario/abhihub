@@ -1,0 +1,72 @@
+{% extends 'p_struct.html' %}
+{% block title %}Open Source Bug List • AbhiHub{% endblock %}
+
+{% block content %}
+<style>
+  .bg-wrap { max-width: 1040px; margin: 0 auto; padding: 36px 20px 72px; color: var(--sk-body-text-color, #1d1d1f); }
+  .bg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  .bg-head h1 { margin: 0 0 6px; font-size: clamp(26px, 3vw, 34px); font-weight: 700; letter-spacing: -0.025em; }
+  .bg-head p { margin: 0; font-size: 15px; color: var(--sk-glyph-gray-secondary, #6e6e73); max-width: 620px; }
+  .bg-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .bg-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; text-decoration: none; border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,.15)); color: inherit; background: var(--sk-fill-secondary, #fff); }
+  .bg-btn.primary { background: #0071e3; border-color: #0071e3; color: #fff; }
+  .bg-list { display: flex; flex-direction: column; gap: 14px; }
+  .bg-card { background: var(--sk-fill-secondary, #fff); border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,.1)); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .bg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .bg-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bg-badge { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .bg-badge.pub { background: #fef3c7; color: #b45309; }
+  .bg-badge.fix { background: #dcfce7; color: #15803d; }
+  .bg-feat { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--sk-body-background-color, #f5f5f7); text-decoration: none; color: inherit; }
+  .bg-card h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .bg-card p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  .bg-err { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sk-body-background-color, #f5f5f7); font-family: ui-monospace, monospace; font-size: 12.5px; overflow-x: auto; }
+  .bg-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--sk-glyph-gray-secondary, #6e6e73); padding-top: 8px; border-top: 1px solid var(--sk-fill-gray-quaternary-alpha, rgba(0,0,0,.07)); }
+  .bg-empty { text-align: center; padding: 48px 20px; background: var(--sk-fill-secondary, #fff); border: 1px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,.1)); border-radius: 18px; }
+</style>
+
+<div class="bg-wrap">
+  <div class="bg-head">
+    <div>
+      <h1>Open Source Bug List</h1>
+      <p>Admin-verified bugs and errors reported across AbhiHub features. Pick an issue and submit a PR in our open-source repository.</p>
+    </div>
+    <div class="bg-actions">
+      <a href="{{ url_for('site.feature_promotions') }}" class="bg-btn">Feature Roadmap</a>
+      <a href="{{ repo_url }}" target="_blank" rel="noopener" class="bg-btn primary">Fix in Open Source Repo &rarr;</a>
+    </div>
+  </div>
+
+  {% if bugs %}
+  <div class="bg-list">
+    {% for b in bugs %}
+    <article class="bg-card">
+      <div class="bg-top">
+        <div class="bg-badges">
+          <span class="bg-badge {{ 'fix' if b.status == 'fixed' else 'pub' }}">{{ 'Fixed' if b.status == 'fixed' else 'Open Bug' }}</span>
+          <a href="{{ url_for('site.feature_promotion_detail', slug=b.feature_slug) }}" class="bg-feat">{{ b.feature_title }}</a>
+          <span style="font-size:12px;color:var(--sk-glyph-gray-secondary,#6e6e73);">{{ b.id }}</span>
+        </div>
+        <span style="font-size:12px;color:var(--sk-glyph-gray-secondary,#6e6e73);">{{ b.created_at }}</span>
+      </div>
+      <h2>{{ b.title }}</h2>
+      <p>{{ b.description }}</p>
+      {% if b.error_details %}
+      <pre class="bg-err">{{ b.error_details }}</pre>
+      {% endif %}
+      <div class="bg-foot">
+        <span>Reported by {{ b.reporter }}</span>
+        <a href="{{ repo_url }}/issues/new?title={{ b.title|urlencode }}&body={{ (b.id ~ ' (' ~ b.feature_title ~ '): ' ~ b.description)|urlencode }}" target="_blank" rel="noopener" style="color:#0071e3;font-weight:600;text-decoration:none;">Open Issue / Fix in Repo &rarr;</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bg-empty">
+    <h2 style="margin:0 0 6px;font-size:18px;">No published bugs right now</h2>
+    <p style="margin:0 0 16px;color:var(--sk-glyph-gray-secondary,#6e6e73);">Found an issue in a feature? Report it from the Promotions &amp; Roadmap page.</p>
+    <a href="{{ url_for('site.feature_promotions') }}" class="bg-btn primary">Browse Features</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

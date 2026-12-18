@@ -1517,8 +1517,12 @@ body.has-active-modal #abhiAiLauncher {
 
     const ctx = getActiveDocContext();
 
+    const selectedModel = (document.getElementById('tarikaModelSelector')?.value) || localStorage.getItem('tarika_preferred_model') || 'mercury-3';
+    const userKeys = getSavedAiKeys();
+    const hasByok = Object.values(userKeys || {}).some(v => String(v || '').trim().length > 0);
+
     let queueTicket = null;
-    if (window.AbhiHubQueue && window.AbhiHubQueue.joinAndAcquireTicket) {
+    if (!hasByok && window.AbhiHubQueue && window.AbhiHubQueue.joinAndAcquireTicket) {
       try {
         queueTicket = await window.AbhiHubQueue.joinAndAcquireTicket('ai');
       } catch(qErr) {
@@ -1529,9 +1533,6 @@ body.has-active-modal #abhiAiLauncher {
         return;
       }
     }
-
-    const selectedModel = (document.getElementById('tarikaModelSelector')?.value) || localStorage.getItem('tarika_preferred_model') || 'mercury-3';
-    const userKeys = getSavedAiKeys();
 
     try {
       const res = await fetch('/api/ai/assistant', {

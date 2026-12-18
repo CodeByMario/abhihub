@@ -192,9 +192,3 @@ def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_met
         log.warning(f"[ai_ocr] Text extraction failed for doc {doc_id}: {e}")
 
     return extracted_text, fallback_image_url
-
-
-def get_or_create_image_alt(doc_id: str | None, file_url: str, doc_meta: dict | None = None) -> str:
-    """Backwards-compatible wrapper around get_or_extract_document_text."""
-    text, _ = get_or_extract_document_text(doc_id, file_url, doc_meta)
-    return text

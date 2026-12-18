@@ -439,7 +439,7 @@ def store_room_api_history():
         }), 200
     except Exception as e:
         logging.error(f"[STORE_ROOM_HISTORY] Error: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @store_room_bp.route('/store-room/api/edit-label', methods=['POST'])
@@ -585,7 +585,7 @@ def edit_store_room_label():
 
     except Exception as e:
         logging.error(f"[STORE_ROOM_EDIT_LABEL] Exception: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
 
 @store_room_bp.route('/store-room/api/unlabeled', methods=['GET'])
@@ -643,7 +643,7 @@ def store_room_api_unlabeled():
         })
     except Exception as e:
         logging.error(f"Error fetching files: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 @store_room_bp.route('/store-room/api/rename-file', methods=['POST'])
@@ -678,7 +678,7 @@ def store_room_api_rename_file():
         })
     except Exception as e:
         logging.error(f"Error renaming file: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 @store_room_bp.route('/store-room/api/verify', methods=['POST'])
@@ -699,7 +699,7 @@ def store_room_api_verify():
         return jsonify(result)
     except Exception as e:
         logging.error(f"Error verifying paper: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 
 @store_room_bp.route('/store-room/api/verification-queue', methods=['GET'])
@@ -711,4 +711,4 @@ def store_room_api_verification_queue():
         return jsonify(result), 200 if result.get('success') else 400
     except Exception as e:
         logging.error(f"Error adding verification: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500

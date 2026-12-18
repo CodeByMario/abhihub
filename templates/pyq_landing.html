@@ -395,6 +395,10 @@
       </button>
     </nav>
 
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
+
     <!-- FAQ Accordion -->
     <div class="faq-wrap">
       <div class="faq-header">

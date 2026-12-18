@@ -1,7 +1,7 @@
 import os
 import logging
 from functools import wraps
-from datetime import datetime, timezone
+from datetime import datetime
 from flask import (
     Blueprint, session, request, redirect, url_for, jsonify, abort,
     render_template, make_response, current_app

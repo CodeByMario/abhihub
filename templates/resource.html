@@ -385,6 +385,10 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
         {% if document.display_description %}<div class="res-fr"><span class="l">Notes</span><span class="v">{{ document.display_description }}</span></div>{% endif %}
       </div>
 
+      {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+        {% include 'ads/rect_300x250.html' %}
+      {% endif %}
+
       <div class="res-help" id="missingMetaCard">
         <div class="r"><span id="missingMetaStep">Help improve AbhiHub</span><button type="button" id="missingMetaSkipBtn">Skip</button></div>
         <h3 id="missingMetaPrompt"></h3>
@@ -435,7 +439,7 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     </summary>
     <div class="res-group" style="border:0;border-top:.5px solid var(--sep);border-radius:0;">
       <div class="res-fr"><span class="l">Verified views</span><span class="v">{{ recorded_views or 0 }}</span></div>
-      <div class="res-fr"><span class="l">Estimated earnings</span><span class="v">₹{{ view_earnings or 0 }}</span></div>
+      <div class="res-fr"><span class="l">Simulated view value <small style="color:var(--txt3);">(not real ₹)</small></span><span class="v" style="color:var(--txt2);font-weight:500;">~₹{{ view_earnings or 0 }}</span></div>
     </div>
   </details>
   {% endif %}
@@ -839,4 +843,5 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
   }
 })();
 </script>
+{% include 'includes/premium_trial_popup.html' %}
 {% endblock %}

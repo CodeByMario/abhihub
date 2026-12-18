@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Our Team - AbhiHub</title>
+    {% set seo_title = "Our Team - AbhiHub" %}
+    {% set seo_description = "Meet the team behind AbhiHub — building open academic resources, engineering PYQs, and student-powered study tools." %}
+    {% include 'includes/seo_head.html' %}
 {% set user_profile_json = get_full_profile_json() | tojson %}
 
     {% include 'google_tag.html' %}

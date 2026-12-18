@@ -139,6 +139,40 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Outbox Reconciler (every 15 minutes)")
 
+    def _run_due_followups():
+        try:
+            from services.followup_service import process_due_followups
+            stats = process_due_followups(limit=50)
+            if stats.get('sent', 0) > 0 or stats.get('completed', 0) > 0:
+                logging.info(f"[FOLLOWUP] Processed due follow-ups: {stats}")
+        except Exception as e:
+            logging.error(f"[FOLLOWUP] Dispatcher error: {e}")
+
+    def _run_followup_reconciliation():
+        try:
+            from services.followup_service import reconcile_pending_tasks
+            stats = reconcile_pending_tasks(limit=200)
+            if stats.get('completed', 0) > 0 or stats.get('expired', 0) > 0:
+                logging.info(f"[FOLLOWUP] Reconciled pending tasks: {stats}")
+        except Exception as e:
+            logging.error(f"[FOLLOWUP] Reconciliation error: {e}")
+
+    scheduler.add_job(
+        func=_run_due_followups,
+        trigger=IntervalTrigger(minutes=5),
+        id='followup_dispatcher',
+        name='Process due pending-work follow-ups',
+        replace_existing=True
+    )
+    scheduler.add_job(
+        func=_run_followup_reconciliation,
+        trigger=IntervalTrigger(hours=12),
+        id='followup_reconciler',
+        name='Reconcile completed or expired pending tasks',
+        replace_existing=True
+    )
+    logging.info("📅 Scheduled jobs: Follow-Up Dispatcher (5m) & Reconciler (12h)")
+
     # Job 2: Analytics Analyzer every 24 hours
     scheduler.add_job(
         func=analyze_search_metrics,

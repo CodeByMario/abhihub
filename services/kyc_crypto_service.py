@@ -28,7 +28,9 @@ def get_fernet() -> Optional[Fernet]:
 
     key = os.environ.get('KYC_ENCRYPTION_KEY')
     if not key:
-        secret = os.environ.get('SECRET_KEY', 'abhihub-dev-secret-kyc-key-2026')
+        secret = os.environ.get('SECRET_KEY')
+        if not secret:
+            raise RuntimeError("KYC_ENCRYPTION_KEY or SECRET_KEY environment variable is required")
         derived = base64.urlsafe_b64encode(hashlib.sha256(secret.encode('utf-8')).digest())
         _fernet_instance = Fernet(derived)
         return _fernet_instance

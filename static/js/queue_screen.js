@@ -6,9 +6,20 @@
 (function() {
   const TELEMETRY_URL = '/api/telemetry/wait-event';
   let activeQid = null;
+  let activeOp = 'ai';
   let pollTimer = null;
   let isWaiting = false;
   let adsRendered = false;
+
+  function notifyLeave(qid, op) {
+    if (!qid) return;
+    const url = `/api/queue/leave/${encodeURIComponent(qid)}?op=${encodeURIComponent(op || 'ai')}`;
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([JSON.stringify({ op: op || 'ai' })], { type: 'application/json' }));
+    } else {
+      fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+    }
+  }
 
   window.renderQueueAd = function(adsConfig) {
     if (adsRendered || !adsConfig || !adsConfig.slots || !adsConfig.slots.length) return;
@@ -194,13 +205,15 @@
 
     document.getElementById('queue-btn-cancel').addEventListener('click', () => {
       sendTelemetry('abandoned');
+      notifyLeave(activeQid, activeOp);
       hideQueueModal();
     });
   }
 
-  function showQueueModal(qid, position, etaS) {
+  function showQueueModal(qid, position, etaS, op = 'ai') {
     createQueueModal();
     activeQid = qid;
+    activeOp = op;
     isWaiting = true;
 
     const modal = document.getElementById('queue-waiting-modal');
@@ -232,6 +245,7 @@
   function hideQueueModal() {
     isWaiting = false;
     adsRendered = false;
+    activeQid = null;
     clearTimeout(pollTimer);
     window.removeEventListener('beforeunload', handleUnload);
 
@@ -247,6 +261,7 @@
   function handleUnload() {
     if (isWaiting && activeQid) {
       sendTelemetry('abandoned');
+      notifyLeave(activeQid, activeOp);
     }
   }
 
@@ -254,8 +269,8 @@
    * Main Queue Wait Coordinator
    * Polls /api/queue/status until ticket is ready.
    */
-  async function waitForQueueTicket(qid, initialPos, initialEta) {
-    showQueueModal(qid, initialPos, initialEta);
+  async function waitForQueueTicket(qid, initialPos, initialEta, op = 'ai') {
+    showQueueModal(qid, initialPos, initialEta, op);
 
     return new Promise((resolve, reject) => {
       async function poll() {
@@ -265,7 +280,7 @@
         }
 
         try {
-          const resp = await fetch(`/api/queue/status/${qid}`);
+          const resp = await fetch(`/api/queue/status/${encodeURIComponent(qid)}?op=${encodeURIComponent(op)}`);
           if (!resp.ok) {
             hideQueueModal();
             reject(new Error(`Queue poll failed (${resp.status})`));
@@ -304,6 +319,10 @@
   // Expose global queue helper
   window.AbhiHubQueue = {
     joinAndAcquireTicket: async function(op = 'ai') {
+      if (isWaiting) {
+        notifyLeave(activeQid, activeOp);
+        hideQueueModal();
+      }
       const resp = await fetch('/api/queue/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -318,7 +337,7 @@
       if (data.status === 'ready') {
         return data.ticket;
       } else if (data.status === 'waiting') {
-        return await waitForQueueTicket(data.qid, data.position, data.eta_s);
+        return await waitForQueueTicket(data.qid, data.position, data.eta_s, op);
       } else if (data.status === 'exhausted') {
         throw new Error('Daily free AI capacity is fully exhausted. Please upgrade to Premium or use On-Device WebLLM.');
       } else {

@@ -566,50 +566,6 @@
     white-space: nowrap;
 }
 
-/* Fullscreen Doc Card */
-.preview-card.fullscreen-doc-card {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 999999 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    max-width: none !important;
-    max-height: none !important;
-    border-radius: 0 !important;
-    background: #090d16 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-}
-
-.preview-card.fullscreen-doc-card .preview-header {
-    background: rgba(15, 23, 42, 0.95) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
-    color: #ffffff !important;
-    padding: 0.75rem 1.25rem !important;
-    z-index: 1000000 !important;
-}
-
-.preview-card.fullscreen-doc-card .preview-header * {
-    color: #ffffff !important;
-}
-
-.preview-card.fullscreen-doc-card .preview-iframe-wrap,
-.preview-card.fullscreen-doc-card .image-viewer-wrap {
-    flex: 1 !important;
-    height: 100% !important;
-    max-height: none !important;
-    min-height: 0 !important;
-}
-
-.preview-card.fullscreen-doc-card .preview-iframe {
-    height: 100% !important;
-    max-height: none !important;
-    min-height: 0 !important;
-}
-
 /* Keyframes */
 @keyframes spin {
     from {

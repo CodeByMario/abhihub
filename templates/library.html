@@ -1,0 +1,411 @@
+{% set seo_title = 'Study Library | Browse PYQs, Notes, Practicals & Syllabus | AbhiHub' %}
+{% set seo_description = 'Browse verified previous year question papers, lecture notes, practicals, and syllabus across colleges on AbhiHub.' %}
+{% set seo_keywords = 'AbhiHub library, PYQ papers, engineering notes, practicals, syllabus, college study materials' %}
+{% set og_title = seo_title %}
+{% set og_description = seo_description %}
+{% set og_type = 'website' %}
+
+{% extends 'p_struct.html' %}
+
+{% block page_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apple-card.css') }}?v=20261128_card">
+<style>
+  .lib-page {
+    background: var(--sk-fill-tertiary);
+    min-height: 100vh;
+    padding-bottom: 5rem;
+    color: var(--sk-body-text-color);
+  }
+  .lib-hero {
+    background: var(--sk-fill);
+    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    padding: 36px 24px 28px;
+  }
+  .lib-hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .lib-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .lib-breadcrumb a {
+    color: var(--sk-glyph-gray-secondary);
+    text-decoration: none;
+  }
+  .lib-breadcrumb a:hover {
+    color: var(--sk-body-link-color);
+  }
+  .lib-hero-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .lib-title {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .lib-sub {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .lib-search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 280px;
+    max-width: 420px;
+  }
+  .lib-search-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 980px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill-secondary);
+    color: var(--sk-body-text-color);
+    font-size: 14px;
+    outline: none;
+  }
+  .lib-search-input:focus {
+    border-color: var(--sk-fill-blue);
+    box-shadow: 0 0 0 3px var(--sk-blue-subtle);
+  }
+  .lib-search-btn {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 980px;
+    border: 0;
+    background: var(--sk-fill-blue);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lib-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .lib-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .lib-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--sk-fill-secondary);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+  }
+  .lib-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sk-glyph-gray-secondary);
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .lib-pill:hover {
+    color: var(--sk-body-text-color);
+  }
+  .lib-pill.active {
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+  .lib-selects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .lib-select {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    font-size: 13px;
+    font-weight: 500;
+    max-width: 220px;
+  }
+  .lib-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .lib-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+  @media (max-width: 1080px) {
+    .lib-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 780px) {
+    .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .lib-grid { grid-template-columns: 1fr; }
+    .lib-container { padding: 16px; }
+  }
+  .lib-empty {
+    grid-column: 1 / -1;
+    background: var(--sk-fill);
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    border-radius: 18px;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  .lib-empty h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+  }
+  .lib-empty p {
+    margin: 0 0 18px;
+    color: var(--sk-glyph-gray-secondary);
+    font-size: 14px;
+  }
+  .lib-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+  .lib-btn-sec {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 16px;
+    border-radius: 980px;
+    background: var(--sk-fill-secondary);
+    color: var(--sk-body-text-color);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lib-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+  }
+  .lib-page-btn,
+  .lib-page-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
+    background: var(--sk-fill);
+    color: var(--sk-body-text-color);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lib-page-num.active {
+    background: var(--sk-fill-blue);
+    border-color: var(--sk-fill-blue);
+    color: #fff;
+  }
+  .lib-page-btn[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lib-page">
+  <section class="lib-hero">
+    <div class="lib-hero-inner">
+      <nav class="lib-breadcrumb" aria-label="Breadcrumb">
+        <a href="/home">Home</a>
+        <span aria-hidden="true">/</span>
+        <span>Library</span>
+      </nav>
+      <div class="lib-hero-row">
+        <div>
+          <h1 class="lib-title">
+            {% if filters.tier == 'premium' %}
+              Premium Study Library
+            {% elif filters.category == 'papers' %}
+              Previous Year Papers
+            {% elif filters.category == 'notes' %}
+              Lecture Notes
+            {% elif filters.category == 'practical' %}
+              Practicals &amp; Labs
+            {% elif filters.category == 'syllabus' %}
+              Syllabus &amp; Guides
+            {% else %}
+              Study Library
+            {% endif %}
+          </h1>
+          <p class="lib-sub">
+            {% if selected_college %}
+              Showing verified materials for {{ selected_college.name }} ({{ selected_college.abbreviation or selected_college.name }}).
+            {% else %}
+              Browse verified PYQs, notes, practicals, and syllabus across all campuses.
+            {% endif %}
+          </p>
+        </div>
+
+        <form class="lib-search-form" action="{{ url_for('library.library_catalog') }}" method="get">
+          {% if filters.category %}<input type="hidden" name="category" value="{{ filters.category }}">{% endif %}
+          {% if filters.tier %}<input type="hidden" name="tier" value="{{ filters.tier }}">{% endif %}
+          {% if filters.college %}<input type="hidden" name="college" value="{{ filters.college }}">{% endif %}
+          {% if filters.sort != 'popular' %}<input type="hidden" name="sort" value="{{ filters.sort }}">{% endif %}
+          <input class="lib-search-input" type="search" name="search" value="{{ filters.search }}" placeholder="Search subject, title, or code…" aria-label="Search library">
+          <button class="lib-search-btn" type="submit">Search</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="lib-container" id="library-results">
+    <div class="lib-filter-bar">
+      <div class="lib-pills" role="tablist" aria-label="Library Categories">
+        {% set qs_tail = ('&college=' ~ (filters.college|urlencode) if filters.college else '') ~ ('&search=' ~ (filters.search|urlencode) if filters.search else '') ~ ('&sort=' ~ filters.sort if filters.sort != 'popular' else '') %}
+        <a class="lib-pill {{ 'active' if not filters.category and not filters.tier }}" href="{{ url_for('library.library_catalog') }}?page=1{{ qs_tail }}">All</a>
+        <a class="lib-pill {{ 'active' if filters.category == 'papers' }}" href="{{ url_for('library.library_catalog') }}?category=papers&page=1{{ qs_tail }}">PYQs</a>
+        <a class="lib-pill {{ 'active' if filters.category == 'notes' }}" href="{{ url_for('library.library_catalog') }}?category=notes&page=1{{ qs_tail }}">Notes</a>
+        <a class="lib-pill {{ 'active' if filters.category == 'practical' }}" href="{{ url_for('library.library_catalog') }}?category=practical&page=1{{ qs_tail }}">Practicals</a>
+        <a class="lib-pill {{ 'active' if filters.category == 'syllabus' }}" href="{{ url_for('library.library_catalog') }}?category=syllabus&page=1{{ qs_tail }}">Syllabus</a>
+        <a class="lib-pill {{ 'active' if filters.tier == 'premium' }}" href="{{ url_for('library.library_catalog') }}?tier=premium&page=1{{ qs_tail }}">Premium</a>
+      </div>
+
+      <form class="lib-selects" action="{{ url_for('library.library_catalog') }}" method="get">
+        {% if filters.category %}<input type="hidden" name="category" value="{{ filters.category }}">{% endif %}
+        {% if filters.tier %}<input type="hidden" name="tier" value="{{ filters.tier }}">{% endif %}
+        {% if filters.search %}<input type="hidden" name="search" value="{{ filters.search }}">{% endif %}
+        <input type="hidden" name="page" value="1">
+
+        <select class="lib-select" name="college" onchange="this.form.submit()" aria-label="Filter by college">
+          <option value="">All Colleges</option>
+          {% for col in colleges %}
+            {% set col_slug = (col.abbreviation or col.name or '')|lower|replace(' ', '-') %}
+            <option value="{{ col_slug }}" {{ 'selected' if filters.college == col_slug else '' }}>{{ col.abbreviation or col.name }}</option>
+          {% endfor %}
+        </select>
+
+        <select class="lib-select" name="sort" onchange="this.form.submit()" aria-label="Sort materials">
+          <option value="popular" {{ 'selected' if filters.sort == 'popular' else '' }}>Most Viewed</option>
+          <option value="latest" {{ 'selected' if filters.sort == 'latest' else '' }}>Newest First</option>
+        </select>
+      </form>
+    </div>
+
+    {% if filters.total > 0 %}
+    {% set total_pages = (filters.total // filters.page_size) + (1 if filters.total % filters.page_size else 0) %}
+    <div class="lib-meta">
+      <div>Showing <strong>{{ ((filters.page - 1) * filters.page_size) + 1 }}–{{ [filters.page * filters.page_size, filters.total]|min }}</strong> of <strong>{{ filters.total }}</strong> materials</div>
+      <div>Page {{ filters.page }} of {{ total_pages }}</div>
+    </div>
+    {% endif %}
+
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
+
+    <div class="lib-grid">
+      {% if filters.query_error %}
+        <div class="lib-empty" role="status">
+          <h2>Couldn’t load the library</h2>
+          <p>Please try again in a moment.</p>
+          <div class="lib-empty-actions">
+            <a class="lib-btn-sec" href="{{ url_for('library.library_catalog') }}">Reload Library</a>
+          </div>
+        </div>
+      {% elif not files %}
+        <div class="lib-empty" role="status">
+          <h2>No matching materials found</h2>
+          <p>Try clearing a filter or upload notes to help your campus.</p>
+          <div class="lib-empty-actions">
+            <a class="lib-btn-sec" href="{{ url_for('library.library_catalog') }}">Reset Filters</a>
+            <a class="lib-btn-sec" href="/upload">Upload Material</a>
+          </div>
+        </div>
+      {% else %}
+        {% from 'components/media_card.html' import render_apple_card %}
+        {% for file in files %}
+          {% set col_info = file.get('colleges') or {} %}
+          {{ render_apple_card(file, col_info.get('abbreviation') or col_info.get('name') or 'Campus', true) }}
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {% if filters.total > filters.page_size %}
+    {% set total_pages = (filters.total // filters.page_size) + (1 if filters.total % filters.page_size else 0) %}
+    {% set cur = filters.page %}
+    {% set base_qs = 'category=' ~ (filters.category|urlencode) ~ '&tier=' ~ (filters.tier|urlencode) ~ '&college=' ~ (filters.college|urlencode) ~ '&sort=' ~ (filters.sort|urlencode) ~ '&search=' ~ (filters.search|urlencode) %}
+    <nav class="lib-pagination" aria-label="Library pagination">
+      {% if cur > 1 %}
+        <a class="lib-page-btn" href="{{ url_for('library.library_catalog') }}?{{ base_qs }}&page={{ cur - 1 }}#library-results">Previous</a>
+      {% else %}
+        <button class="lib-page-btn" disabled>Previous</button>
+      {% endif %}
+
+      {% set start_p = cur - 2 if (cur - 2) > 1 else 1 %}
+      {% set end_p = cur + 2 if (cur + 2) < total_pages else total_pages %}
+      {% if start_p > 1 %}
+        <a class="lib-page-num" href="{{ url_for('library.library_catalog') }}?{{ base_qs }}&page=1#library-results">1</a>
+        {% if start_p > 2 %}<span aria-hidden="true">…</span>{% endif %}
+      {% endif %}
+
+      {% for p in range(start_p, end_p + 1) %}
+        {% if p == cur %}
+          <span class="lib-page-num active" aria-current="page">{{ p }}</span>
+        {% else %}
+          <a class="lib-page-num" href="{{ url_for('library.library_catalog') }}?{{ base_qs }}&page={{ p }}#library-results">{{ p }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if end_p < total_pages %}
+        {% if end_p < total_pages - 1 %}<span aria-hidden="true">…</span>{% endif %}
+        <a class="lib-page-num" href="{{ url_for('library.library_catalog') }}?{{ base_qs }}&page={{ total_pages }}#library-results">{{ total_pages }}</a>
+      {% endif %}
+
+      {% if cur < total_pages %}
+        <a class="lib-page-btn" href="{{ url_for('library.library_catalog') }}?{{ base_qs }}&page={{ cur + 1 }}#library-results">Next</a>
+      {% else %}
+        <button class="lib-page-btn" disabled>Next</button>
+      {% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

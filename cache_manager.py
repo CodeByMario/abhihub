@@ -654,6 +654,17 @@ def invalidate_file_cache():
     get_cache().invalidate_files()
 
 
+def invalidate_home_cache(user_id=None, section=None):
+    """Invalidate per-user or global home page cache entries."""
+    c = get_cache()
+    if user_id:
+        sections = [section] if section else ("uploads", "purchased", "bookmarks", "user_rank", "rep_stats", "premium", "study_kits", "exam_recs")
+        for s in sections:
+            c.invalidate(f"home:{s}:{user_id}", level="all")
+    elif section:
+        c.invalidate_pattern(f"home:{section}:*", level="all")
+
+
 def cache_health():
     """Return cache stats for health-check endpoints."""
     return get_cache().stats()

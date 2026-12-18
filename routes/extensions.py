@@ -16,6 +16,7 @@ from methods.extension_licenses import (
     validate_extension_license,
 )
 from routes.auth import admin_required, auth_required
+from routes.seo import sitemap_page
 from methods.supabase_helper import init_supabase_admin
 
 extensions_bp = Blueprint('extensions', __name__)
@@ -39,6 +40,7 @@ def _request_identity():
 
 
 @extensions_bp.route('/lnt-automation')
+@sitemap_page()
 def lnt_automation_landing():
     user_id = _session_user_id()
     lifetime_active = False

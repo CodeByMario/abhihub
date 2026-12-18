@@ -704,6 +704,10 @@
       </div>
     </section>
 
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
+
     <!-- Latest Approved Resources Section -->
     <section class="college-section">
       <div class="college-shelf-header">

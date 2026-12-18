@@ -112,12 +112,6 @@ def add_tea_supporter(order_id: str, name: str, amount: float, message: str = ''
     return supporter_record
 
 
-def get_recent_tea_supporters(limit: int = 6) -> List[Dict[str, Any]]:
-    """Returns the most recent tea supporters."""
-    supporters = [s for s in _load_all_supporters() if s.get('cups') or s.get('amount') or s.get('type') == 'tea']
-    return supporters[:limit]
-
-
 DEFAULT_FEEDBACKS = [
     {
         "id": "FB01",

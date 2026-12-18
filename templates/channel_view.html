@@ -293,6 +293,9 @@
         </div>
 
         <div id="notes-display-area">
+          {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+            {% include 'ads/compact_banner.html' %}
+          {% endif %}
           <div class="apple-cards-grid" id="default-notes-grid">
             {% from 'components/media_card.html' import render_apple_card %}
             {% for note in notes %}

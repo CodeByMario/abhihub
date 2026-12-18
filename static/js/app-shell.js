@@ -14,14 +14,16 @@
     const TABS = {
         '/home': { id: 'home', label: 'Home', selector: '[data-page="home"]', keepAlive: false },
         '/dashboard': { id: 'home', label: 'Home', selector: '[data-page="home"]', keepAlive: false },
+        '/pyq': { id: 'library', label: 'Library', selector: '[data-page="library"]', keepAlive: false },
         '/upload': { id: 'upload', label: 'Upload', selector: '[data-page="upload"]', keepAlive: true },
-        '/leaderboard': { id: 'ranking', label: 'Ranking', selector: '[data-page="ranking"]', keepAlive: false },
-        '/rank': { id: 'ranking', label: 'Ranking', selector: '[data-page="ranking"]', keepAlive: false },
+        '/trend': { id: 'trend', label: 'Trend', selector: '[data-page="trend"]', keepAlive: false },
+        '/leaderboard': { id: 'trend', label: 'Trend', selector: '[data-page="trend"]', keepAlive: false },
+        '/rank': { id: 'trend', label: 'Trend', selector: '[data-page="trend"]', keepAlive: false },
         '/settings': { id: 'settings', label: 'Settings', selector: '[data-page="settings"]', keepAlive: false },
         '/setting': { id: 'settings', label: 'Settings', selector: '[data-page="settings"]', keepAlive: false },
         '/profile': { id: 'settings', label: 'Settings', selector: '[data-page="settings"]', keepAlive: false },
         '/store-room': { id: 'creator-hub', label: 'Creator Hub', selector: '[data-page="creator-hub"]', keepAlive: false },
-        '/creator/hub': { id: 'creator-hub', label: 'Creator Hub', selector: '[data-page="creator-hub"]', keepAlive: false },
+        '/creator-hub': { id: 'creator-hub', label: 'Creator Hub', selector: '[data-page="creator-hub"]', keepAlive: false },
         '/creator/customers': { id: 'creator-hub', label: 'Creator Hub', selector: '[data-page="creator-hub"]', keepAlive: false },
         '/admin': { id: 'admin', label: 'Admin', selector: '[data-page="admin"]', keepAlive: false }
     };
@@ -385,6 +387,43 @@
         });
     }
 
+    // ── Mobile Burger Drawer (matches p_struct.html #globalnavDrawer) ──
+    const navBurger = document.getElementById('globalnavBurger');
+    const navDrawer = document.getElementById('globalnavDrawer');
+    function toggleShellNavDrawer(forceClose) {
+        if (!navDrawer) return;
+        const willOpen = forceClose === true ? false : !navDrawer.classList.contains('is-open');
+        navDrawer.classList.toggle('is-open', willOpen);
+        if (navBurger) navBurger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+    if (navBurger) {
+        navBurger.addEventListener('click', function () {
+            if (notifOpen && typeof window.closeNotifPanel === 'function') window.closeNotifPanel();
+            toggleShellNavDrawer();
+        });
+    }
+    if (navDrawer) {
+        const closeDrawerBtn = navDrawer.querySelector('.globalnav-drawer-close');
+        if (closeDrawerBtn) {
+            closeDrawerBtn.addEventListener('click', function () { toggleShellNavDrawer(true); });
+        }
+        navDrawer.addEventListener('click', function (e) {
+            const anchor = e.target.closest('a');
+            if (!anchor) return;
+            const href = anchor.getAttribute('href');
+            if (!href || href.startsWith('javascript:') || href.startsWith('#')) return;
+            e.preventDefault();
+            toggleShellNavDrawer(true);
+            navigateTo(href, false);
+        });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            if (navDrawer && navDrawer.classList.contains('is-open')) toggleShellNavDrawer(true);
+            if (notifOpen && typeof window.closeNotifPanel === 'function') window.closeNotifPanel();
+        }
+    });
+
     // ── Header Theme Toggle Button Handler ──
     const themeToggleBtn = document.getElementById('shellThemeToggle');
     if (themeToggleBtn) {
@@ -621,6 +660,10 @@
         if (meta.credits !== undefined) setText('shellPaperViews', meta.credits);
         if (meta.wallet_balance !== undefined) setText('shellUserWallet', '₹' + Number(meta.wallet_balance).toFixed(2));
         setText('shellCreatorPct', pct + '%');
+        const premBadge = document.getElementById('drawerPremiumBadge');
+        if (premBadge) premBadge.hidden = !isPremium;
+        const subTier = document.getElementById('drawerSubTier');
+        if (subTier && isPremium) subTier.textContent = 'Premium';
 
         const label = document.getElementById('shellOfferLabel');
         const text = document.getElementById('shellOfferText');
@@ -663,6 +706,34 @@
         }
         if (box) box.dataset.state = isPremium ? 'premium' : (isClaimed ? 'claimed' : 'unclaimed');
     }
+
+    window.claimCreatorPromo = async function () {
+        const btn = document.getElementById('btnClaimPromo');
+        if (!btn || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = 'Activating…';
+        try {
+            const r = await fetch('/api/claim-promo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const d = await r.json();
+            if (d && d.success) {
+                renderShellAccount({
+                    is_premium: false,
+                    is_claimed: true,
+                    promo_days_remaining: d.promo_days_remaining || 90,
+                    creator_pct: d.creator_pct || 90
+                });
+            } else {
+                btn.disabled = false;
+                btn.textContent = 'Claim 90%';
+            }
+        } catch (e) {
+            btn.disabled = false;
+            btn.textContent = 'Claim 90%';
+        }
+    };
 
     async function fetchNotifications(silent = true) {
         if (document.hidden) return;
@@ -771,9 +842,8 @@
     if (shellSearchBtn) {
         shellSearchBtn.addEventListener('click', function (e) {
             e.preventDefault();
-            if (notifOpen) {
-                notifOpen = false;
-                if (notifPanel) notifPanel.style.display = 'none';
+            if (notifOpen && typeof window.closeNotifPanel === 'function') {
+                window.closeNotifPanel();
             }
             if (typeof window.toggleSearchDrawer === 'function') {
                 window.toggleSearchDrawer();

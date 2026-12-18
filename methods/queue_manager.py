@@ -11,7 +11,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
 from methods.redis_client import get_redis_client
-from methods.load_governor import get_user_tier
+from methods.load_governor import get_user_tier, get_load_state
 
 logger = logging.getLogger("queue.manager")
 
@@ -51,6 +51,16 @@ def get_minute_reqs_used() -> int:
         return 0
 
 
+def _effective_per_min_limit(load_state: Optional[str] = None) -> int:
+    """Scale free-tier per-minute admission rate by CPU load state."""
+    state = load_state or get_load_state()
+    if state == "red":
+        return max(1, MAX_REQS_PER_MIN // 7)   # 2/min at default 15
+    if state == "yellow":
+        return max(1, MAX_REQS_PER_MIN // 3)   # 5/min at default 15
+    return MAX_REQS_PER_MIN
+
+
 def _try_admit_capacity() -> bool:
     """
     Atomically attempts to consume 1 slot from both minute bucket and daily pool.
@@ -59,6 +69,7 @@ def _try_admit_capacity() -> bool:
     r = get_redis_client()
     min_key = f"rate:free_ai:{_get_minute_key()}"
     pool_key = f"pool:free_ai:{_get_utc_date()}"
+    per_min_cap = _effective_per_min_limit()
 
     # Check daily pool first
     curr_pool = int(r.get(pool_key) or 0)
@@ -67,13 +78,13 @@ def _try_admit_capacity() -> bool:
 
     # Check minute bucket
     curr_min = int(r.get(min_key) or 0)
-    if curr_min >= MAX_REQS_PER_MIN:
+    if curr_min >= per_min_cap:
         return False
 
     # Atomically increment minute counter
     new_min = r.incr(min_key)
     r.expire(min_key, 120)  # expire after 2 minutes
-    if new_min > MAX_REQS_PER_MIN:
+    if new_min > per_min_cap:
         # Exceeded: roll back
         r.incrby(min_key, -1)
         return False
@@ -90,45 +101,79 @@ def _try_admit_capacity() -> bool:
     return True
 
 
-def create_single_use_ticket(uid: Optional[str] = None, qid: Optional[str] = None) -> str:
-    """Generate a single-use ticket with 90s TTL."""
+def create_single_use_ticket(uid: Optional[str] = None, qid: Optional[str] = None, op: str = "ai") -> str:
+    """Generate a single-use ticket bound to uid and op with 90s TTL."""
     r = get_redis_client()
     ticket_id = f"tkt_{uuid.uuid4().hex}"
-    payload = f"{uid or 'anon'}:{qid or 'direct'}:{time.time()}"
+    payload = f"{uid or 'anon'}:{op}:{qid or 'direct'}:{time.time()}"
     r.setex(f"ticket:ai:{ticket_id}", TICKET_TTL_SECONDS, payload)
     return ticket_id
 
 
-def consume_ticket(ticket_id: str) -> bool:
+def consume_ticket(ticket_id: str, uid: Optional[str] = None, op: str = "ai") -> bool:
     """
     Atomically consumes a single-use ticket using GETDEL.
-    Returns True if valid and consumed; False if invalid or expired.
+    Verifies uid and op binding when uid is provided.
     """
     if not ticket_id:
         return False
     try:
         r = get_redis_client()
         val = r.getdel(f"ticket:ai:{ticket_id}")
-        return val is not None
+        if val is None:
+            return False
+        parts = str(val).split(":", 3)
+        if len(parts) >= 2:
+            ticket_uid, ticket_op = parts[0], parts[1]
+            if ticket_op != op:
+                return False
+            if uid is not None and ticket_uid != "anon" and ticket_uid != str(uid):
+                return False
+        return True
     except Exception as e:
         logger.warning("[QUEUE] Ticket consumption error: %s", e)
         return False
 
 
-def prune_ghost_users(queue_key: str = "queue:ai"):
+def prune_ghost_users(queue_key: str = "queue:ai", limit: int = 100):
     """Prune queue entries whose heartbeat has expired (>30s inactive)."""
     try:
         r = get_redis_client()
-        # Look at the top 20 candidates in queue
-        top_candidates = r.zrange(queue_key, 0, 19)
+        top_candidates = r.zrange(queue_key, 0, limit - 1)
         for cand in top_candidates:
-            hb = r.get(f"queue:hb:{cand}")
-            if not hb:
-                # Heartbeat expired -> tab abandoned
+            if not r.get(f"queue:hb:{cand}"):
                 r.zrem(queue_key, cand)
+                r.delete(f"queue:meta:{cand}")
                 logger.info("[QUEUE] Dropped abandoned queue entry: %s", cand)
     except Exception as e:
         logger.debug("[QUEUE] Ghost pruning skipped: %s", e)
+
+
+def _extract_uid(user: Any) -> Optional[str]:
+    if isinstance(user, dict):
+        return user.get('uid') or user.get('id') or user.get('email')
+    if hasattr(user, 'uid'):
+        return getattr(user, 'uid')
+    return None
+
+
+def _waiting_payload(rank: int, qid: Optional[str] = None) -> Dict[str, Any]:
+    position = rank + 1
+    load_state = get_load_state()
+    per_min_cap = _effective_per_min_limit(load_state)
+    sec_per_slot = max(4, 60 // per_min_cap)
+    eta_s = position * sec_per_slot
+    poll_in = 2 if (position <= 2 and load_state == "green") else min(15, max(3, position * 2))
+    res: Dict[str, Any] = {
+        "status": "waiting",
+        "position": position,
+        "eta_s": eta_s,
+        "poll_in": poll_in,
+        "load_state": load_state
+    }
+    if qid is not None:
+        res["qid"] = qid
+    return res
 
 
 def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
@@ -140,13 +185,11 @@ def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
       {"status": "exhausted", "options": ["webllm", "byok", "premium"]}
     """
     tier = get_user_tier(user)
-    uid = None
-    if isinstance(user, dict):
-        uid = user.get('uid') or user.get('id') or user.get('email')
+    uid = _extract_uid(user)
 
     # Premium users skip queue entirely
     if tier == 'premium':
-        ticket = create_single_use_ticket(uid=uid, qid='vip')
+        ticket = create_single_use_ticket(uid=uid, qid='vip', op=op)
         return {
             "status": "ready",
             "ticket": ticket,
@@ -165,15 +208,27 @@ def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
     r = get_redis_client()
     queue_key = f"queue:{op}"
 
+    # Prune expired ghosts before checking fast-path or reusing session
+    prune_ghost_users(queue_key)
+
+    # Reuse existing active queue entry for this user to prevent duplicate-qid flooding
+    if uid:
+        existing_qid = r.get(f"queue:user:{op}:{uid}")
+        if existing_qid:
+            existing_rank = r.zrank(queue_key, existing_qid)
+            if existing_rank is not None and r.get(f"queue:hb:{existing_qid}"):
+                r.setex(f"queue:hb:{existing_qid}", HEARTBEAT_TTL_SECONDS, str(time.time()))
+                return _waiting_payload(existing_rank, qid=existing_qid)
+            r.delete(f"queue:user:{op}:{uid}")
+
     # If queue is empty and rate capacity is immediately available -> admit immediately
-    if r.zcard(queue_key) == 0:
-        if _try_admit_capacity():
-            ticket = create_single_use_ticket(uid=uid, qid='direct')
-            return {
-                "status": "ready",
-                "ticket": ticket,
-                "expires_in": TICKET_TTL_SECONDS
-            }
+    if r.zcard(queue_key) == 0 and _try_admit_capacity():
+        ticket = create_single_use_ticket(uid=uid, qid='direct', op=op)
+        return {
+            "status": "ready",
+            "ticket": ticket,
+            "expires_in": TICKET_TTL_SECONDS
+        }
 
     # Otherwise, join the queue
     qid = f"q_{uuid.uuid4().hex[:12]}"
@@ -183,23 +238,15 @@ def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
 
     r.zadd(queue_key, {qid: score})
     r.setex(f"queue:hb:{qid}", HEARTBEAT_TTL_SECONDS, str(time.time()))
+    r.setex(f"queue:meta:{qid}", 3600, str(uid or 'anon'))
+    if uid:
+        r.setex(f"queue:user:{op}:{uid}", 3600, qid)
 
-    # Calculate position
     rank = r.zrank(queue_key, qid) or 0
-    position = rank + 1
-    eta_s = position * 4  # 15/min = 1 every 4s
-    poll_in = 2 if position <= 2 else min(10, position * 2)
-
-    return {
-        "status": "waiting",
-        "qid": qid,
-        "position": position,
-        "eta_s": eta_s,
-        "poll_in": poll_in
-    }
+    return _waiting_payload(rank, qid=qid)
 
 
-def check_queue_status(qid: str, op: str = "ai") -> Dict[str, Any]:
+def check_queue_status(qid: str, op: str = "ai", uid: Optional[str] = None) -> Dict[str, Any]:
     """
     Check status of a queued request.
     Refreshes heartbeat and admits when at the front of queue.
@@ -207,52 +254,54 @@ def check_queue_status(qid: str, op: str = "ai") -> Dict[str, Any]:
     r = get_redis_client()
     queue_key = f"queue:{op}"
 
-    # Check if already promoted to a ticket
-    ticket_key = f"queue:ready:{qid}"
-    ready_ticket = r.get(ticket_key)
-    if ready_ticket:
-        r.delete(ticket_key)
-        return {
-            "status": "ready",
-            "ticket": ready_ticket,
-            "expires_in": TICKET_TTL_SECONDS
-        }
+    owner_uid = r.get(f"queue:meta:{qid}")
+    if uid is not None and owner_uid and owner_uid != "anon" and owner_uid != str(uid):
+        return {"status": "expired", "message": "Queue session does not match user."}
 
     rank = r.zrank(queue_key, qid)
     if rank is None:
-        # Not in queue and no ticket -> expired or abandoned
         return {"status": "expired", "message": "Queue session expired or was dropped."}
 
     # Refresh heartbeat
     r.setex(f"queue:hb:{qid}", HEARTBEAT_TTL_SECONDS, str(time.time()))
 
-    # Prune any ghost entries ahead of this qid
+    # Prune ghost entries ahead of this qid and re-evaluate rank
     prune_ghost_users(queue_key)
-
-    # Re-evaluate rank after potential ghost removals
     rank = r.zrank(queue_key, qid)
     if rank is None:
         return {"status": "expired", "message": "Queue session expired."}
 
-    # If at front of the queue (rank == 0), try to admit capacity
-    if rank == 0:
-        if _try_admit_capacity():
-            r.zrem(queue_key, qid)
-            r.delete(f"queue:hb:{qid}")
-            ticket = create_single_use_ticket(qid=qid)
-            return {
-                "status": "ready",
-                "ticket": ticket,
-                "expires_in": TICKET_TTL_SECONDS
-            }
+    if rank == 0 and _try_admit_capacity():
+        r.zrem(queue_key, qid)
+        r.delete(f"queue:hb:{qid}", f"queue:meta:{qid}")
+        if owner_uid and owner_uid != "anon":
+            r.delete(f"queue:user:{op}:{owner_uid}")
+        ticket_uid = owner_uid if (owner_uid and owner_uid != "anon") else uid
+        ticket = create_single_use_ticket(uid=ticket_uid, qid=qid, op=op)
+        return {
+            "status": "ready",
+            "ticket": ticket,
+            "expires_in": TICKET_TTL_SECONDS
+        }
 
-    position = rank + 1
-    eta_s = position * 4
-    poll_in = 2 if position <= 2 else min(10, position * 2)
+    return _waiting_payload(rank)
 
-    return {
-        "status": "waiting",
-        "position": position,
-        "eta_s": eta_s,
-        "poll_in": poll_in
-    }
+
+def leave_queue(qid: str, op: str = "ai", uid: Optional[str] = None) -> bool:
+    """Explicitly remove a user's queue entry on cancel or tab unload."""
+    if not qid:
+        return False
+    try:
+        r = get_redis_client()
+        owner_uid = r.get(f"queue:meta:{qid}")
+        if uid is not None and owner_uid and owner_uid != "anon" and owner_uid != str(uid):
+            return False
+        r.zrem(f"queue:{op}", qid)
+        r.delete(f"queue:hb:{qid}", f"queue:meta:{qid}")
+        target_uid = owner_uid if (owner_uid and owner_uid != "anon") else uid
+        if target_uid:
+            r.delete(f"queue:user:{op}:{target_uid}")
+        return True
+    except Exception as e:
+        logger.debug("[QUEUE] leave_queue error: %s", e)
+        return False

@@ -1,0 +1,1530 @@
+{% extends 'p_struct.html' %}
+{% from 'includes/_promo_mini_preview.html' import render_mini_preview %}
+{% block title %}What’s New • AbhiHub{% endblock %}
+
+{% block content %}
+{% include 'includes/_promo_card_styles.html' %}
+<style>
+  .promo-page {
+    background: var(--promo-ground);
+    color: var(--promo-text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    min-height: calc(100vh - 64px);
+    padding: 48px 48px 88px;
+    box-sizing: border-box;
+  }
+
+  .promo-container {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .promo-header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .promo-eyebrow {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--promo-tertiary);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  .promo-header h1 {
+    margin: 6px 0 8px;
+    font-size: clamp(34px, 5vw, 48px);
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -1.4px;
+    color: var(--promo-text);
+  }
+
+  .promo-subtitle {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.4;
+    color: var(--promo-tertiary);
+    max-width: 620px;
+  }
+
+  .promo-bug-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 980px;
+    background: var(--promo-soft-btn-bg);
+    color: var(--promo-soft-btn-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .promo-bug-link:hover {
+    background: var(--promo-soft-btn-hover);
+  }
+
+  .promo-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .promo-filter-pill {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 980px;
+    border: 0;
+    background: var(--promo-card);
+    color: var(--promo-secondary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    cursor: pointer;
+    transition: background 120ms ease-out, color 120ms ease-out, opacity 120ms ease-out;
+  }
+
+  .promo-filter-pill.active {
+    background: var(--promo-accent);
+    color: #ffffff;
+  }
+
+  .promo-filter-pill:active {
+    opacity: 0.8;
+  }
+
+  .promo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .promo-swipe-wrap {
+    position: relative;
+    border-radius: 28px;
+    overflow: hidden;
+    display: flex;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: promoEnter 350ms ease-out forwards;
+    animation-delay: calc(var(--promo-idx, 0) * 60ms);
+  }
+
+  .promo-swipe-wrap.is-dismissed {
+    display: none;
+  }
+
+  @keyframes promoEnter {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .promo-swipe-bg {
+    position: absolute;
+    inset: 0;
+    background: #ff3b30;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 28px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 28px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .promo-swipe-wrap.is-swiping .promo-swipe-bg {
+    opacity: 1;
+  }
+
+  .promo-card {
+    position: relative;
+    width: 100%;
+    background: var(--promo-card);
+    border-radius: 28px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--promo-shadow);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms ease-out, box-shadow 180ms ease-out;
+    will-change: transform;
+    touch-action: pan-y;
+  }
+
+  .promo-card.is-pressed {
+    transform: scale(0.97);
+  }
+
+  .promo-card:focus-visible,
+  .promo-btn:focus-visible,
+  .promo-learn:focus-visible,
+  .promo-report:focus-visible,
+  .promo-more:focus-visible,
+  .promo-filter-pill:focus-visible,
+  .promo-bug-link:focus-visible {
+    outline: 2px solid var(--promo-accent);
+    outline-offset: 2px;
+  }
+
+  /* Visual preview block */
+  .promo-vis {
+    height: 204px;
+    padding: 24px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .promo-vis.is-compact {
+    height: 164px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .promo-sheet {
+    position: relative;
+    background: var(--promo-sheet-bg);
+    border-radius: 16px;
+    box-shadow: var(--promo-sheet-shadow);
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+  }
+
+  .promo-vis.is-preview-state .promo-sheet {
+    filter: saturate(0.72);
+  }
+
+  .promo-sheet-beta {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    padding: 2px 7px;
+    border-radius: 980px;
+    background: #fef3c7;
+    color: #92400e;
+    z-index: 2;
+  }
+
+  .promo-sheet-split {
+    display: flex;
+    gap: 14px;
+    padding: 12px;
+    align-items: stretch;
+  }
+
+  .promo-side {
+    width: 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .promo-side-item {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--promo-bar);
+  }
+
+  .promo-side-item.cs-s2 { width: 72%; }
+  .promo-side-item.cs-s3 { width: 86%; background: #0071e3; }
+
+  .promo-kpi-tile {
+    flex: 1;
+    background: #0071e3;
+    border-radius: 12px;
+    color: #ffffff;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .promo-kpi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .promo-kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.9;
+  }
+
+  .promo-kpi-tick {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 980px;
+    background: #1a7f37;
+    color: #ffffff;
+  }
+
+  .promo-kpi-val {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+
+  .promo-kpi-sub {
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0.9;
+  }
+
+  .promo-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .promo-chip {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 980px;
+    background: var(--promo-surface-muted);
+    color: var(--promo-chip-text);
+  }
+
+  .promo-chip.on,
+  .promo-chip.sk-c1 {
+    background: #0071e3;
+    color: #ffffff;
+  }
+
+  .promo-chip.g {
+    background: #1a7f37;
+    color: #ffffff;
+  }
+
+  .promo-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--promo-bar);
+    margin-top: 8px;
+    transform-origin: left center;
+  }
+
+  .promo-bar.sk-bar1 { width: 100%; }
+  .promo-bar.sk-bar2 { width: 68%; }
+
+  .promo-sheet-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .promo-cell {
+    border-radius: 10px;
+    background: var(--promo-surface-muted);
+    color: var(--promo-chip-text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 0;
+    text-align: center;
+  }
+
+  .promo-cell.on,
+  .promo-cell.tt-1,
+  .promo-cell.tt-2 {
+    background: #0071e3;
+    color: #ffffff;
+  }
+
+  .promo-cell.g {
+    background: #1a7f37;
+    color: #ffffff;
+  }
+
+  .promo-vote {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .promo-vote b {
+    position: relative;
+    font-size: 13px;
+    color: #5b3bb5;
+    background: #ece6fb;
+    border-radius: 10px;
+    padding: 6px 10px;
+    min-width: 48px;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dm-num-a {
+    position: absolute;
+    opacity: 0;
+  }
+
+  .dm-num-b {
+    opacity: 1;
+  }
+
+  .promo-vote-lines {
+    flex: 1;
+  }
+
+  .promo-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--promo-surface-muted);
+    margin-top: 7px;
+    overflow: hidden;
+  }
+
+  .dm-fill {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: #1a7f37;
+    transform-origin: left center;
+    transform: scaleX(1);
+  }
+
+  .promo-sheet-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+  }
+
+  .promo-bubble {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: var(--promo-surface-muted);
+    color: var(--promo-chip-text);
+    align-self: flex-start;
+  }
+
+  .promo-bubble.is-blue {
+    background: #0071e3;
+    color: #ffffff;
+    align-self: flex-end;
+  }
+
+  .promo-bubble.is-green {
+    background: #1a7f37;
+    color: #ffffff;
+    align-self: flex-end;
+  }
+
+  .promo-typing {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    display: inline-flex;
+    gap: 4px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: var(--promo-surface-muted);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .promo-typing span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--promo-tertiary);
+  }
+
+  /* Miniature 5.2s choreography (transform & opacity only, active when >=60% visible) */
+  .promo-vis.is-animating .sk-c1 { animation: skChip1 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .sk-c2 { animation: skChip2 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .sk-payoff { animation: skPayoff 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+  .promo-vis.is-animating .sk-bar1 { animation: skBar1 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .sk-bar2 { animation: skBar2 5.2s ease-in-out infinite both; }
+
+  .promo-vis.is-animating .cs-s1 { animation: csSide1 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .cs-s3 { animation: csSide3 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .cs-tile { animation: csTile 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+  .promo-vis.is-animating .cs-tick { animation: csTick 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+
+  .promo-vis.is-animating .tt-1 { animation: ttSlot1 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .tt-2 { animation: ttSlot2 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .tt-payoff { animation: ttPayoff 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+
+  .promo-vis.is-animating .dm-top { animation: dmLift 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+  .promo-vis.is-animating .dm-badge { animation: dmPop 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+  .promo-vis.is-animating .dm-num-a { animation: dmNumA 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .dm-num-b { animation: dmNumB 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .dm-fill { animation: dmFill 5.2s ease-in-out infinite both; }
+
+  .promo-vis.is-animating .ch-q { animation: chQuestion 5.2s ease-out infinite both; }
+  .promo-vis.is-animating .ch-typing { animation: chTyping 5.2s ease-in-out infinite both; }
+  .promo-vis.is-animating .ch-a { animation: chAnswer 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+
+  .promo-vis.is-preview-state.is-animating * {
+    animation-iteration-count: 1 !important;
+  }
+
+  .promo-card.is-pressed .promo-vis *,
+  body.promo-sheet-open .promo-grid .promo-vis * {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes skChip1 {
+    0%, 100% { opacity: 0.72; transform: scale(1); }
+    10%, 28% { opacity: 1; transform: scale(1.04); }
+    40%, 88% { opacity: 0.85; transform: scale(1); }
+  }
+  @keyframes skChip2 {
+    0%, 24% { opacity: 0.65; transform: scale(1); }
+    32%, 52% { opacity: 1; transform: scale(1.05); }
+    64%, 100% { opacity: 0.78; transform: scale(1); }
+  }
+  @keyframes skPayoff {
+    0%, 45% { opacity: 0.55; transform: scale(0.95); }
+    56%, 85% { opacity: 1; transform: scale(1.04); }
+    92%, 100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes skBar1 {
+    0%, 18% { transform: scaleX(0.74); opacity: 0.7; }
+    34%, 52% { transform: scaleX(0.92); opacity: 0.9; }
+    62%, 100% { transform: scaleX(1); opacity: 1; }
+  }
+  @keyframes skBar2 {
+    0%, 18% { transform: scaleX(1); opacity: 0.75; }
+    34%, 52% { transform: scaleX(0.65); opacity: 0.9; }
+    62%, 100% { transform: scaleX(0.88); opacity: 1; }
+  }
+
+  @keyframes csSide1 {
+    0%, 25% { opacity: 1; transform: scaleX(1); }
+    45%, 100% { opacity: 0.55; transform: scaleX(0.92); }
+  }
+  @keyframes csSide3 {
+    0%, 28% { opacity: 0.45; transform: translateY(-2px); }
+    42%, 90% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes csTile {
+    0%, 18% { transform: scale(0.96); opacity: 0.88; }
+    35%, 86% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes csTick {
+    0%, 44% { opacity: 0; transform: scale(0.75); }
+    56%, 88% { opacity: 1; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes ttSlot1 {
+    0%, 10% { opacity: 0.65; transform: scale(0.97); }
+    20%, 88% { opacity: 1; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes ttSlot2 {
+    0%, 28% { opacity: 0.65; transform: scale(0.97); }
+    40%, 88% { opacity: 1; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes ttPayoff {
+    0%, 42% { opacity: 0; transform: translateY(8px) scale(0.95); }
+    56%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes dmLift {
+    0%, 34% { transform: translateY(4px); }
+    52%, 90% { transform: translateY(0); }
+    100% { transform: translateY(0); }
+  }
+  @keyframes dmPop {
+    0%, 24% { transform: scale(1); }
+    34% { transform: scale(1.1); }
+    46%, 100% { transform: scale(1); }
+  }
+  @keyframes dmNumA {
+    0%, 30% { opacity: 1; }
+    38%, 100% { opacity: 0; }
+  }
+  @keyframes dmNumB {
+    0%, 30% { opacity: 0; }
+    38%, 100% { opacity: 1; }
+  }
+  @keyframes dmFill {
+    0%, 28% { transform: scaleX(0.24); }
+    58%, 92% { transform: scaleX(1); }
+    100% { transform: scaleX(1); }
+  }
+
+  @keyframes chQuestion {
+    0%, 8% { opacity: 0; transform: translateY(6px); }
+    20%, 92% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes chTyping {
+    0%, 20% { opacity: 0; transform: translateY(4px); }
+    28%, 48% { opacity: 1; transform: translateY(0); }
+    54%, 100% { opacity: 0; transform: translateY(-2px); }
+  }
+  @keyframes chAnswer {
+    0%, 48% { opacity: 0; transform: translateY(8px) scale(0.97); }
+    62%, 92% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Card body */
+  .promo-body {
+    padding: 22px 26px 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .promo-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .promo-status-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 980px;
+    letter-spacing: 0.1px;
+  }
+
+  .promo-status-pill.is-final_rollout { background: #e3f6e8; color: #14692e; }
+  .promo-status-pill.is-beta_testing { background: #ffeccc; color: #8a3f00; }
+  .promo-status-pill.is-coming_soon { background: #e2eeff; color: #0050a8; }
+  .promo-status-pill.is-under_development { background: #f3e8ff; color: #6b21a8; }
+  .promo-status-pill.is-maintenance { background: #fee2e2; color: #991b1b; }
+
+  .promo-ver {
+    font-size: 12px;
+    color: var(--promo-tertiary);
+    font-weight: 500;
+  }
+
+  .promo-body h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    color: var(--promo-text);
+  }
+
+  .promo-desc {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--promo-secondary);
+  }
+
+  .promo-foot {
+    margin-top: auto;
+    padding-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .promo-learn {
+    font-size: 15px;
+    color: var(--promo-link);
+    text-decoration: none;
+    font-weight: 500;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .promo-learn:hover {
+    text-decoration: underline;
+  }
+
+  .promo-act {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .promo-report {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--promo-tertiary);
+    background: transparent;
+    border: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 980px;
+    cursor: pointer;
+  }
+
+  .promo-report:hover {
+    background: var(--promo-surface-muted);
+  }
+
+  .promo-more {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--promo-tertiary);
+    background: transparent;
+    border: 0;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 980px;
+    cursor: pointer;
+  }
+
+  .promo-more:hover {
+    background: var(--promo-surface-muted);
+  }
+
+  .promo-btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--promo-accent);
+    border: 0;
+    border-radius: 980px;
+    min-height: 44px;
+    padding: 0 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 120ms ease-out, opacity 120ms ease-out;
+    white-space: nowrap;
+  }
+
+  .promo-btn:hover {
+    background: var(--promo-accent-hover);
+  }
+
+  .promo-btn:active {
+    opacity: 0.8;
+  }
+
+  .promo-btn.soft {
+    background: var(--promo-soft-btn-bg);
+    color: var(--promo-soft-btn-text);
+  }
+
+  .promo-btn.soft:hover {
+    background: var(--promo-soft-btn-hover);
+  }
+
+  .promo-btn.is-notified {
+    background: var(--promo-surface-muted);
+    color: var(--promo-chip-text);
+  }
+
+  /* Context menu */
+  .promo-menu {
+    position: fixed;
+    z-index: 9990;
+    min-width: 210px;
+    background: var(--promo-menu-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+    padding: 6px 0;
+    display: none;
+    flex-direction: column;
+  }
+
+  .promo-menu.is-open {
+    display: flex;
+  }
+
+  .promo-menu-item {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--promo-text);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--promo-menu-sep);
+    min-height: 44px;
+    padding: 0 16px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .promo-menu-item:last-child {
+    border-bottom: 0;
+  }
+
+  .promo-menu-item:hover {
+    background: var(--promo-surface-muted);
+  }
+
+  .promo-menu-item.is-danger {
+    color: #ff3b30;
+  }
+
+  /* Detail Bottom Sheet */
+  .promo-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9980;
+    background: rgba(0, 0, 0, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms ease-out;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .promo-sheet-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .promo-detail-sheet {
+    background: var(--promo-card);
+    color: var(--promo-text);
+    width: 100%;
+    max-width: 640px;
+    max-height: 74vh;
+    border-radius: 28px 28px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), max-height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+
+  .promo-sheet-backdrop.is-open .promo-detail-sheet {
+    transform: translateY(0);
+  }
+
+  .promo-detail-sheet.is-expanded {
+    max-height: 92vh;
+  }
+
+  .promo-sheet-head {
+    padding: 10px 20px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    flex-shrink: 0;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .promo-grabber {
+    width: 38px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--promo-bar);
+    margin-bottom: 6px;
+  }
+
+  .promo-sheet-close {
+    position: absolute;
+    right: 14px;
+    top: 10px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 980px;
+    border: 0;
+    background: var(--promo-surface-muted);
+    color: var(--promo-text);
+    font-size: 20px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .promo-sheet-scroll {
+    padding: 8px 24px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .promo-sheet-section h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--promo-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .promo-sheet-section p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--promo-secondary);
+  }
+
+  .promo-sheet-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .promo-sheet-tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 980px;
+    background: var(--promo-surface-muted);
+    color: var(--promo-chip-text);
+  }
+
+  .promo-sheet-foot {
+    padding: 14px 24px 20px;
+    border-top: 1px solid var(--promo-menu-sep);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--promo-card);
+    flex-shrink: 0;
+  }
+
+  /* Undo Toast */
+  .promo-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    z-index: 9995;
+    background: #1d1d1f;
+    color: #ffffff;
+    border-radius: 980px;
+    padding: 8px 18px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-out, transform 200ms ease-out;
+  }
+
+  .promo-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+
+  .promo-toast-undo {
+    font: inherit;
+    font-weight: 700;
+    color: #409cff;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+
+  @media (max-width: 760px) {
+    .promo-page {
+      padding: 28px 16px 72px;
+    }
+    .promo-grid {
+      grid-template-columns: 1fr;
+    }
+    .promo-vis {
+      height: 188px;
+    }
+    .promo-report {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .promo-swipe-wrap {
+      transform: none;
+      animation: promoFadeOnly 200ms ease-out forwards;
+      animation-delay: 0ms;
+    }
+    @keyframes promoFadeOnly {
+      to { opacity: 1; }
+    }
+    .promo-card,
+    .promo-detail-sheet,
+    .promo-sheet-backdrop,
+    .promo-toast {
+      transition: opacity 150ms linear;
+    }
+    .promo-card.is-pressed {
+      transform: none;
+      opacity: 0.85;
+    }
+    .promo-vis.is-animating * {
+      animation: none !important;
+    }
+  }
+</style>
+
+{% set status_order = ['final_rollout', 'beta_testing', 'coming_soon', 'under_development', 'maintenance'] %}
+
+<div class="promo-page">
+  <div class="promo-container">
+    <header class="promo-header">
+      <div class="promo-header-top">
+        <div>
+          <div class="promo-eyebrow">18 December 2026</div>
+          <h1>What’s New</h1>
+          <p class="promo-subtitle">New ways to study, create and earn on AbhiHub. Tap a card to learn more, or Open to try it now.</p>
+        </div>
+        <a href="{{ url_for('site.public_bug_list') }}" class="promo-bug-link">Open Source Bug List &rsaquo;</a>
+      </div>
+    </header>
+
+    <div class="promo-filters" role="group" aria-label="Filter features by status">
+      <button type="button" class="promo-filter-pill active" onclick="filterPromos('all', this)">All ({{ features|length }})</button>
+      {% for key in status_order %}
+        {% if key in states %}
+        <button type="button" class="promo-filter-pill" onclick="filterPromos('{{ key }}', this)">{{ states[key].label }}</button>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="promo-grid" id="promoGrid">
+      {% set ns = namespace(idx=0) %}
+      {% for target_state in status_order %}
+        {% for f in features if f.state == target_state %}
+        {% set st = states[f.state] %}
+        {% set can_open = f.launch_url and f.state in ('final_rollout', 'beta_testing') %}
+        <div class="promo-swipe-wrap" style="--promo-idx: {{ ns.idx }};" data-state="{{ f.state }}" data-slug="{{ f.slug }}">
+          <div class="promo-swipe-bg" aria-hidden="true">Hide</div>
+          <article
+            class="promo-card"
+            tabindex="0"
+            role="article"
+            aria-label="{{ f.title }}, {{ st.label }}, {{ f.version }}"
+            data-slug="{{ f.slug }}"
+            data-title="{{ f.title }}"
+            data-state="{{ f.state }}"
+            data-state-label="{{ st.label }}"
+            data-version="{{ f.version }}"
+            data-date="{{ f.date }}"
+            data-desc="{{ f.short_desc }}"
+            data-story="{{ f.story }}"
+            data-intent="{{ f.intent }}"
+            data-tech="{{ f.tech_used|join('||') }}"
+            data-launch="{{ f.launch_url }}"
+            data-detail-url="{{ url_for('site.feature_promotion_detail', slug=f.slug) }}"
+          >
+            {{ render_mini_preview(f.preview_kind, state=f.state) }}
+            <div class="promo-body">
+              <div class="promo-meta">
+                <span class="promo-status-pill is-{{ f.state }}">{{ st.label }}</span>
+                <span class="promo-ver">{{ f.version }} &middot; {{ f.date }}</span>
+              </div>
+              <h2>{{ f.title }}</h2>
+              <p class="promo-desc">{{ f.short_desc }}</p>
+              <div class="promo-foot">
+                <a class="promo-learn" href="{{ url_for('site.feature_promotion_detail', slug=f.slug) }}" onclick="handleLearnMoreClick(event, this)">Learn more &rsaquo;</a>
+                <div class="promo-act">
+                  <button type="button" class="promo-report" onclick="event.stopPropagation(); openFeatureBugModal('{{ f.slug }}', '{{ f.title }}')">Report</button>
+                  <button type="button" class="promo-more" aria-label="More actions for {{ f.title }}" onclick="event.stopPropagation(); openPromoContextMenu(event, this.closest('.promo-card'))">&middot;&middot;&middot;</button>
+                  {% if can_open %}
+                  <a class="promo-btn" href="{{ f.launch_url }}?guide={{ f.slug }}" onclick="event.stopPropagation(); triggerHaptic();">Open</a>
+                  {% else %}
+                  <button type="button" class="promo-btn soft" data-notify-slug="{{ f.slug }}" onclick="event.stopPropagation(); toggleNotify(this)">Notify me</button>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+        {% set ns.idx = ns.idx + 1 %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div id="promoContextMenu" class="promo-menu" role="menu" aria-label="Announcement actions">
+  <button type="button" class="promo-menu-item" role="menuitem" id="pmMenuLearn">Learn more</button>
+  <button type="button" class="promo-menu-item" role="menuitem" id="pmMenuShare">Share</button>
+  <button type="button" class="promo-menu-item" role="menuitem" id="pmMenuReport">Report</button>
+  <button type="button" class="promo-menu-item is-danger" role="menuitem" id="pmMenuHide">Hide this announcement</button>
+</div>
+
+<!-- Detail Bottom Sheet -->
+<div id="promoSheetBackdrop" class="promo-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="promoSheetTitle">
+  <div id="promoDetailSheet" class="promo-detail-sheet">
+    <div id="promoSheetHead" class="promo-sheet-head">
+      <div class="promo-grabber" aria-hidden="true"></div>
+      <button type="button" class="promo-sheet-close" aria-label="Close detail sheet" onclick="closePromoSheet()">&times;</button>
+    </div>
+    <div class="promo-sheet-scroll">
+      <div id="promoSheetVisual"></div>
+      <div class="promo-meta" style="margin-bottom:0;">
+        <span id="promoSheetPill" class="promo-status-pill"></span>
+        <span id="promoSheetVer" class="promo-ver"></span>
+      </div>
+      <h2 id="promoSheetTitle" style="margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-0.6px;"></h2>
+      <p id="promoSheetDesc" class="promo-desc" style="font-size:16px;"></p>
+      <div class="promo-sheet-section">
+        <h3>Why we built it</h3>
+        <p id="promoSheetStory"></p>
+      </div>
+      <div class="promo-sheet-section">
+        <h3>Goal</h3>
+        <p id="promoSheetIntent"></p>
+      </div>
+      <div class="promo-sheet-section">
+        <h3>Built with</h3>
+        <div id="promoSheetTech" class="promo-sheet-tags"></div>
+      </div>
+    </div>
+    <div class="promo-sheet-foot">
+      <button type="button" id="promoSheetReportBtn" class="promo-report" style="display:inline-flex;">Report</button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a id="promoSheetPageLink" class="promo-learn" href="#">Full page &rsaquo;</a>
+        <span id="promoSheetPrimaryWrap"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Undo Toast -->
+<div id="promoToast" class="promo-toast" role="status" aria-live="polite">
+  <span id="promoToastMsg">Announcement hidden</span>
+  <button type="button" id="promoToastUndo" class="promo-toast-undo" style="display:none;" onclick="undoDismiss()">Undo</button>
+</div>
+
+<script>
+(function () {
+  const NOTIFY_KEY = 'abhihub_promo_notified';
+  const HIDDEN_KEY = 'abhihub_promo_hidden';
+  let activeMenuCard = null;
+  let lastDismissed = null;
+  let toastTimer = null;
+
+  function triggerHaptic() {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(10); } catch (_) {}
+    }
+  }
+  window.triggerHaptic = triggerHaptic;
+
+  function getStoredSet(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch (_) { return new Set(); }
+  }
+
+  function saveStoredSet(key, set) {
+    try { localStorage.setItem(key, JSON.stringify([...set])); } catch (_) {}
+  }
+
+  function syncNotifyButtons() {
+    const notified = getStoredSet(NOTIFY_KEY);
+    document.querySelectorAll('[data-notify-slug]').forEach(btn => {
+      const slug = btn.dataset.notifySlug;
+      const isOn = notified.has(slug);
+      btn.classList.toggle('is-notified', isOn);
+      btn.textContent = isOn ? 'Notified \u2713' : 'Notify me';
+      btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    });
+  }
+
+  window.toggleNotify = function (btn) {
+    const slug = btn.dataset.notifySlug;
+    const notified = getStoredSet(NOTIFY_KEY);
+    if (notified.has(slug)) {
+      notified.delete(slug);
+    } else {
+      notified.add(slug);
+      triggerHaptic();
+    }
+    saveStoredSet(NOTIFY_KEY, notified);
+    syncNotifyButtons();
+  };
+
+  function applyHiddenCards() {
+    const hidden = getStoredSet(HIDDEN_KEY);
+    document.querySelectorAll('.promo-swipe-wrap').forEach(wrap => {
+      wrap.classList.toggle('is-dismissed', hidden.has(wrap.dataset.slug));
+    });
+  }
+
+  window.filterPromos = function (state, btn) {
+    document.querySelectorAll('.promo-filter-pill').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const hidden = getStoredSet(HIDDEN_KEY);
+    document.querySelectorAll('.promo-swipe-wrap').forEach(wrap => {
+      if (hidden.has(wrap.dataset.slug)) return;
+      wrap.style.display = (state === 'all' || wrap.dataset.state === state) ? 'flex' : 'none';
+    });
+  };
+
+  function showToast(msg, canUndo) {
+    const toast = document.getElementById('promoToast');
+    const msgEl = document.getElementById('promoToastMsg');
+    const undoBtn = document.getElementById('promoToastUndo');
+    msgEl.textContent = msg;
+    undoBtn.style.display = canUndo ? 'inline-block' : 'none';
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('is-visible');
+      lastDismissed = null;
+    }, 5000);
+  }
+
+  function dismissCard(card) {
+    const wrap = card.closest('.promo-swipe-wrap');
+    const slug = card.dataset.slug;
+    const hidden = getStoredSet(HIDDEN_KEY);
+    hidden.add(slug);
+    saveStoredSet(HIDDEN_KEY, hidden);
+    lastDismissed = slug;
+    wrap.classList.add('is-dismissed');
+    showToast('Hidden "' + card.dataset.title + '"', true);
+  }
+
+  window.undoDismiss = function () {
+    if (!lastDismissed) return;
+    const hidden = getStoredSet(HIDDEN_KEY);
+    hidden.delete(lastDismissed);
+    saveStoredSet(HIDDEN_KEY, hidden);
+    applyHiddenCards();
+    lastDismissed = null;
+    document.getElementById('promoToast').classList.remove('is-visible');
+  };
+
+  window.handleLearnMoreClick = function (e, linkEl) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPromoSheet(linkEl.closest('.promo-card'));
+  };
+
+  // Detail Sheet
+  const backdrop = document.getElementById('promoSheetBackdrop');
+  const sheet = document.getElementById('promoDetailSheet');
+  const sheetHead = document.getElementById('promoSheetHead');
+
+  window.openPromoSheet = function (card) {
+    if (!card) return;
+    const d = card.dataset;
+    const visClone = card.querySelector('.promo-vis').cloneNode(true);
+    visClone.classList.add('is-compact', 'is-animating');
+    const visHost = document.getElementById('promoSheetVisual');
+    visHost.innerHTML = '';
+    visHost.appendChild(visClone);
+    document.body.classList.add('promo-sheet-open');
+
+    const pill = document.getElementById('promoSheetPill');
+    pill.className = 'promo-status-pill is-' + d.state;
+    pill.textContent = d.stateLabel;
+    document.getElementById('promoSheetVer').textContent = d.version + ' \u00b7 ' + d.date;
+    document.getElementById('promoSheetTitle').textContent = d.title;
+    document.getElementById('promoSheetDesc').textContent = d.desc;
+    document.getElementById('promoSheetStory').textContent = d.story;
+    document.getElementById('promoSheetIntent').textContent = d.intent;
+
+    const techWrap = document.getElementById('promoSheetTech');
+    techWrap.innerHTML = '';
+    (d.tech || '').split('||').filter(Boolean).forEach(t => {
+      const span = document.createElement('span');
+      span.className = 'promo-sheet-tag';
+      span.textContent = t;
+      techWrap.appendChild(span);
+    });
+
+    document.getElementById('promoSheetPageLink').href = d.detailUrl;
+    document.getElementById('promoSheetReportBtn').onclick = () => {
+      closePromoSheet();
+      openFeatureBugModal(d.slug, d.title);
+    };
+
+    const primaryWrap = document.getElementById('promoSheetPrimaryWrap');
+    primaryWrap.innerHTML = '';
+    if (d.launch && (d.state === 'final_rollout' || d.state === 'beta_testing')) {
+      const a = document.createElement('a');
+      a.className = 'promo-btn';
+      a.href = d.launch + '?guide=' + encodeURIComponent(d.slug);
+      a.textContent = 'Open';
+      a.onclick = triggerHaptic;
+      primaryWrap.appendChild(a);
+    } else {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'promo-btn soft';
+      b.dataset.notifySlug = d.slug;
+      b.onclick = () => toggleNotify(b);
+      primaryWrap.appendChild(b);
+      syncNotifyButtons();
+    }
+
+    sheet.classList.remove('is-expanded');
+    sheet.style.transform = '';
+    backdrop.classList.add('is-open');
+  };
+
+  window.closePromoSheet = function () {
+    backdrop.classList.remove('is-open');
+    document.body.classList.remove('promo-sheet-open');
+    sheet.style.transform = '';
+  };
+
+  backdrop.addEventListener('click', e => {
+    if (e.target === backdrop) closePromoSheet();
+  });
+
+  // Sheet drag up/down gesture
+  let sheetDragY = 0, sheetStartY = 0, sheetStartT = 0, sheetDragging = false;
+  sheetHead.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    sheetDragging = true;
+    sheetStartY = e.clientY;
+    sheetDragY = 0;
+    sheetStartT = performance.now();
+    sheet.style.transition = 'none';
+    sheetHead.setPointerCapture(e.pointerId);
+  });
+  sheetHead.addEventListener('pointermove', e => {
+    if (!sheetDragging) return;
+    sheetDragY = e.clientY - sheetStartY;
+    if (sheetDragY > 0) {
+      sheet.style.transform = 'translateY(' + sheetDragY + 'px)';
+    }
+  });
+  sheetHead.addEventListener('pointerup', e => {
+    if (!sheetDragging) return;
+    sheetDragging = false;
+    sheet.style.transition = '';
+    const dt = Math.max(1, performance.now() - sheetStartT);
+    const vy = sheetDragY / dt;
+    if (sheetDragY < -40) {
+      sheet.classList.add('is-expanded');
+      sheet.style.transform = '';
+    } else if (sheetDragY > sheet.offsetHeight * 0.3 || vy > 0.6) {
+      closePromoSheet();
+    } else {
+      sheet.style.transform = '';
+    }
+  });
+
+  // Context Menu
+  const menu = document.getElementById('promoContextMenu');
+  window.openPromoContextMenu = function (e, card) {
+    activeMenuCard = card;
+    const x = Math.min(window.innerWidth - 224, Math.max(12, (e.clientX || card.getBoundingClientRect().right - 180)));
+    const y = Math.min(window.innerHeight - 196, Math.max(12, (e.clientY || card.getBoundingClientRect().bottom - 50)));
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    menu.classList.add('is-open');
+  };
+
+  function closeContextMenu() {
+    menu.classList.remove('is-open');
+    activeMenuCard = null;
+  }
+
+  document.addEventListener('click', e => {
+    if (menu.classList.contains('is-open') && !e.target.closest('#promoContextMenu')) {
+      closeContextMenu();
+    }
+  });
+
+  document.getElementById('pmMenuLearn').onclick = () => {
+    const c = activeMenuCard;
+    closeContextMenu();
+    if (c) openPromoSheet(c);
+  };
+  document.getElementById('pmMenuShare').onclick = async () => {
+    const c = activeMenuCard;
+    closeContextMenu();
+    if (!c) return;
+    const shareUrl = window.location.origin + c.dataset.detailUrl;
+    if (navigator.share) {
+      try { await navigator.share({ title: c.dataset.title, text: c.dataset.desc, url: shareUrl }); return; } catch (_) {}
+    }
+    try { await navigator.clipboard.writeText(shareUrl); showToast('Link copied', false); } catch (_) {}
+  };
+  document.getElementById('pmMenuReport').onclick = () => {
+    const c = activeMenuCard;
+    closeContextMenu();
+    if (c) openFeatureBugModal(c.dataset.slug, c.dataset.title);
+  };
+  document.getElementById('pmMenuHide').onclick = () => {
+    const c = activeMenuCard;
+    closeContextMenu();
+    if (c) dismissCard(c);
+  };
+
+  // Card gestures: press feedback, tap, long-press, swipe-left-to-hide, keyboard
+  document.querySelectorAll('.promo-card').forEach(card => {
+    const wrap = card.closest('.promo-swipe-wrap');
+    let startX = 0, startY = 0, dx = 0, swiping = false, longTimer = null, longFired = false;
+
+    card.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, a')) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+      swiping = false;
+      longFired = false;
+      card.classList.add('is-pressed');
+      longTimer = setTimeout(() => {
+        longFired = true;
+        card.classList.remove('is-pressed');
+        triggerHaptic();
+        openPromoContextMenu(e, card);
+      }, 450);
+    });
+
+    card.addEventListener('pointermove', e => {
+      if (!longTimer && !swiping) return;
+      const mx = e.clientX - startX;
+      const my = e.clientY - startY;
+      if (Math.abs(mx) > 10 || Math.abs(my) > 10) {
+        clearTimeout(longTimer);
+        longTimer = null;
+      }
+      if (!swiping && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) && mx < 0) {
+        swiping = true;
+        card.classList.remove('is-pressed');
+        card.style.transition = 'none';
+        wrap.classList.add('is-swiping');
+      }
+      if (swiping) {
+        dx = Math.min(0, mx);
+        card.style.transform = 'translateX(' + dx + 'px)';
+      }
+    });
+
+    function endPointer(e) {
+      clearTimeout(longTimer);
+      longTimer = null;
+      card.classList.remove('is-pressed');
+      if (swiping) {
+        swiping = false;
+        card.style.transition = '';
+        wrap.classList.remove('is-swiping');
+        if (Math.abs(dx) > card.offsetWidth * 0.4) {
+          card.style.transform = '';
+          dismissCard(card);
+        } else {
+          card.style.transform = '';
+        }
+        return;
+      }
+      if (e.type === 'pointerup' && !longFired && !e.target.closest('button, a')) {
+        if (Math.abs(e.clientX - startX) < 10 && Math.abs(e.clientY - startY) < 10) {
+          openPromoSheet(card);
+        }
+      }
+    }
+
+    card.addEventListener('pointerup', endPointer);
+    card.addEventListener('pointercancel', endPointer);
+    card.addEventListener('contextmenu', e => {
+      if (e.target.closest('button, a')) return;
+      e.preventDefault();
+      openPromoContextMenu(e, card);
+    });
+    card.addEventListener('keydown', e => {
+      if (e.target !== card) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPromoSheet(card);
+      }
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closePromoSheet();
+      closeContextMenu();
+      if (typeof closeFeatureBugModal === 'function') closeFeatureBugModal();
+    }
+  });
+
+  // Start miniature loop when card is >=60% visible, pause when off-screen
+  if ('IntersectionObserver' in window) {
+    const visObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const vis = entry.target.querySelector('.promo-vis');
+        if (!vis) return;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          vis.classList.add('is-animating');
+        } else if (!vis.classList.contains('is-preview-state')) {
+          vis.classList.remove('is-animating');
+        }
+      });
+    }, { threshold: [0, 0.6] });
+    document.querySelectorAll('.promo-card').forEach(c => visObserver.observe(c));
+  } else {
+    document.querySelectorAll('.promo-vis').forEach(v => v.classList.add('is-animating'));
+  }
+
+  syncNotifyButtons();
+  applyHiddenCards();
+})();
+</script>
+{% include 'includes/_bug_report_modal.html' %}
+{% endblock %}

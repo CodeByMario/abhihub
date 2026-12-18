@@ -997,29 +997,6 @@ def get_ai_client(provider: str | None = None, api_key: str | None = None, model
         return get_adapter("webllm", "browser_webgpu", model or "Llama-3.2-1B-Instruct-q4f16_1-MLC")
 
 
-# ── Startup validation ────────────────────────────────────────────────────────
-
-def validate_startup() -> None:
-    """Called once at app startup. Logs key presence; validates FERNET_KEY format."""
-    platform_key = os.getenv("OPENROUTER_API_KEY", "")
-    gemini_key = os.getenv("GEMINI_API", "") or os.getenv("GEMINI_API_KEY", "")
-    log.info("[ai_provider] OPENROUTER_API_KEY present: %s", bool(platform_key))
-    log.info("[ai_provider] GEMINI_API present: %s", bool(gemini_key))
-
-    fernet_key = os.getenv("FERNET_KEY", "")
-    if fernet_key:
-        try:
-            _fernet()  # will raise if malformed
-            log.info("[ai_provider] FERNET_KEY: valid")
-        except Exception as exc:
-            log.error(
-                "[ai_provider] FERNET_KEY validation failed (error_type=%s)",
-                type(exc).__name__,
-            )
-    else:
-        log.info("[ai_provider] FERNET_KEY: not set (BYOK unavailable)")
-
-
 # ── Ponytail self-check ───────────────────────────────────────────────────────
 
 if __name__ == "__main__":

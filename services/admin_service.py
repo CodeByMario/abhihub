@@ -273,30 +273,6 @@ def list_users(
         return {'success': False, 'users': [], 'total': 0, 'error': str(e)}
 
 
-def get_user_detail(user_id: str) -> Dict[str, Any]:
-    """Retrieve full detail profile, recent documents, and view history for a user."""
-    db = get_db()
-    if not db or not user_id:
-        return {'success': False, 'error': 'Invalid request'}
-    try:
-        p_res = db.table('profiles').select('*').eq('id', user_id).limit(1).execute()
-        if not p_res.data:
-            return {'success': False, 'error': 'User not found'}
-        user = p_res.data[0]
-
-        docs_res = db.table('documents').select('id, title, status, view_count, created_at').eq('uploader_id', user_id).order('created_at', desc=True).limit(20).execute()
-        views_res = db.table('document_views').select('accessed_at, document_id, documents(title)').eq('user_id', user_id).order('accessed_at', desc=True).limit(20).execute()
-
-        return {
-            'success': True,
-            'profile': user,
-            'documents': docs_res.data or [],
-            'recent_views': views_res.data or []
-        }
-    except Exception as e:
-        return {'success': False, 'error': str(e)}
-
-
 def set_user_role(actor_user: dict, target_user_id: str, new_role: str) -> Tuple[bool, str]:
     """Change a user role safely with anti-lockout and privilege validation."""
     valid_roles = {'student', 'teacher', 'moderator', 'admin', 'creator'}
@@ -1180,16 +1156,18 @@ def auto_unblock_expired_users() -> int:
     try:
         res = db.table('profiles').select('id, email, blocked_until').eq('is_blocked', True).lte('blocked_until', now_iso).execute()
         expired_users = res.data or []
-        count = 0
-        for u in expired_users:
-            uid = u.get('id')
+        expired_uids = [u.get('id') for u in expired_users if u.get('id')]
+        if expired_uids:
             db.table('profiles').update({
                 'is_blocked': False,
                 'blocked_until': None,
                 'blocked_reason': None,
                 'block_reason': None,
                 'updated_at': now_iso
-            }).eq('id', uid).execute()
+            }).in_('id', expired_uids).execute()
+        count = 0
+        for u in expired_users:
+            uid = u.get('id')
             record_audit_log(
                 admin_id=None,
                 admin_email='system_scheduler',
@@ -1294,14 +1272,14 @@ def resolve_duplicate_group(actor_user: dict, keep_doc_id: str, remove_doc_ids: 
         now_iso = datetime.now(timezone.utc).isoformat()
         db.table('documents').update({'updated_at': now_iso}).eq('id', keep_doc_id).execute()
 
-        for r_id in remove_doc_ids:
-            if r_id != keep_doc_id:
-                db.table('documents').update({
-                    'status': 'deleted',
-                    'is_deleted': True,
-                    'deleted_at': now_iso,
-                    'deleted_reason': f"Duplicate resolved: kept {keep_doc_id}. {reason}"
-                }).eq('id', r_id).execute()
+        to_remove = [r_id for r_id in remove_doc_ids if r_id != keep_doc_id]
+        if to_remove:
+            db.table('documents').update({
+                'status': 'deleted',
+                'is_deleted': True,
+                'deleted_at': now_iso,
+                'deleted_reason': f"Duplicate resolved: kept {keep_doc_id}. {reason}"
+            }).in_('id', to_remove).execute()
 
         from cache_manager import get_cache
         cache = get_cache()

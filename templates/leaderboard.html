@@ -143,6 +143,10 @@
     </section>
     {% endif %}
 
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
+
     <section class="lb-board" aria-labelledby="lbBoardTitle">
       <div class="lb-board-toolbar">
         <div class="lb-board-heading">

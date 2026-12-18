@@ -5,1483 +5,1644 @@
 
 {% block content %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/creator_hub_responsive.css') }}">
 <style>
+  body.creator-studio-layout {
+    margin: 0;
+    padding: 0 !important;
+    background: var(--sk-body-background-color, #f5f5f7);
+    color: var(--sk-body-text-color, #1d1d1f);
+  }
+
   .ch-wrapper {
-    --ch-font: 'Inter', system-ui, -apple-system, sans-serif;
-    --ch-bg: var(--sk-body-background-color, #ffffff);
-    --ch-card-bg: var(--sk-fill-secondary, #fafafc);
-    --ch-card-border: var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.16));
-    --ch-row-border: var(--sk-fill-gray-quaternary-alpha, rgba(0, 0, 0, 0.08));
-    --ch-text-main: var(--sk-body-text-color, #1d1d1f);
-    --ch-text-muted: var(--sk-glyph-gray-secondary, #6e6e73);
-    --ch-primary: var(--sk-body-link-color, #0066cc);
-    --ch-primary-hover: var(--sk-button-background-hover, #0076df);
-    --ch-ok-bg: #E3F4EB;
-    --ch-ok-text: #14633D;
-    --ch-wait-bg: #FFF1D6;
-    --ch-wait-text: #7A4B00;
-    --ch-sch-bg: #E6ECFF;
-    --ch-sch-text: #2338A0;
-    --ch-dark-card: #14181F;
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --fill: #f2f2f7;
+    --fill-hover: #ececf0;
+    --label: #1d1d1f;
+    --label2: #6e6e73;
+    --label3: #515154;
+    --sep: #e5e5ea;
+    --sep-soft: #f2f2f7;
+    --tint: #0071e3;
+    --tint-hover: #0062c4;
+    --tint-soft: #e8f1fd;
+    --tint-soft-hover: #d7e8fc;
+    --tint-active-bg: #e2eeff;
+    --tint-active-text: #0058b8;
+    --ok: #1a7f37;
+    --ok-bg: #dff5e6;
+    --ok-text: #14692e;
+    --warn-bg: #ffeccc;
+    --warn-text: #8a3f00;
+    --err-bg: rgba(220, 38, 38, 0.12);
+    --err-text: #b91c1c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+    --ch-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+
+    /* Compatibility aliases for responsive CSS & modals */
+    --ch-bg: var(--bg);
+    --ch-card-bg: var(--card);
+    --ch-card-border: var(--sep);
+    --ch-row-border: var(--sep-soft);
+    --ch-text-main: var(--label);
+    --ch-text-muted: var(--label2);
+    --ch-primary: var(--tint);
+
+    font-family: var(--ch-font);
+    color: var(--label);
+    background: var(--bg);
+    min-height: calc(100vh - 52px);
+    -webkit-font-smoothing: antialiased;
   }
 
   [data-theme="dark"] .ch-wrapper,
   .theme-dark .ch-wrapper {
-    --ch-bg: var(--sk-body-background-color, #000000);
-    --ch-card-bg: var(--sk-fill-tertiary, #1d1d1f);
-    --ch-card-border: var(--sk-fill-gray-tertiary-alpha, rgba(255, 255, 255, 0.24));
-    --ch-row-border: var(--sk-fill-gray-quaternary-alpha, rgba(255, 255, 255, 0.2));
-    --ch-text-main: var(--sk-body-text-color, #f5f5f7);
-    --ch-text-muted: var(--sk-glyph-gray-secondary, #86868b);
-    --ch-primary: var(--sk-body-link-color, #2997ff);
-    --ch-primary-hover: var(--sk-button-background-hover, #0076df);
-    --ch-ok-bg: rgba(35, 134, 54, 0.2);
-    --ch-ok-text: #3FB950;
-    --ch-wait-bg: rgba(210, 153, 34, 0.2);
-    --ch-wait-text: #E3B341;
-    --ch-sch-bg: rgba(88, 166, 255, 0.2);
-    --ch-sch-text: #58A6FF;
-    --ch-dark-card: #0D1117;
+    --bg: #000000;
+    --card: #1c1c1e;
+    --fill: #2c2c2e;
+    --fill-hover: #3a3a3c;
+    --label: #f5f5f7;
+    --label2: #98989f;
+    --label3: #d1d1d6;
+    --sep: rgba(255, 255, 255, 0.12);
+    --sep-soft: rgba(255, 255, 255, 0.08);
+    --tint: #0a84ff;
+    --tint-hover: #409cff;
+    --tint-soft: rgba(10, 132, 255, 0.16);
+    --tint-soft-hover: rgba(10, 132, 255, 0.24);
+    --tint-active-bg: rgba(10, 132, 255, 0.2);
+    --tint-active-text: #64b5ff;
+    --ok: #30d158;
+    --ok-bg: rgba(48, 209, 88, 0.18);
+    --ok-text: #30d158;
+    --warn-bg: rgba(255, 159, 10, 0.18);
+    --warn-text: #ffb340;
+    --err-bg: rgba(255, 69, 58, 0.18);
+    --err-text: #ff6961;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.28);
   }
 
-  body.creator-studio-layout {
-    margin: 0;
-    padding: 0 !important;
-    color: var(--sk-body-text-color, #1d1d1f);
-    background: var(--sk-body-background-color, #ffffff);
+  .ch-wrapper *,
+  .ch-wrapper *::before,
+  .ch-wrapper *::after {
+    box-sizing: border-box;
   }
 
-  body.creator-studio-layout {
-    background: var(--sk-body-background-color, #ffffff);
-  }
-
-  .ch-wrapper {
-    font-family: var(--ch-font);
-    color: var(--ch-text-main);
-    background: var(--ch-bg);
-    min-height: calc(100vh - 70px);
-    padding: 0 0 4rem;
-  }
-
-  /* Sub Header / Local Bar */
-  .ch-subbar {
-    background: var(--ch-card-bg);
-    border-bottom: 1px solid var(--ch-card-border);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-  }
-  .ch-subbar-inner {
+  .ch-shell {
+    display: flex;
+    min-height: calc(100vh - 52px);
     max-width: 1480px;
     margin: 0 auto;
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
+    background: var(--bg);
   }
-  .ch-studio-brand {
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.3px;
+
+  /* ── Left Sidebar (248px matching CreatorHub.dc.html) ── */
+  .ch-side {
+    width: 248px;
+    flex: none;
+    padding: 28px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-right: 1px solid var(--sep);
+    position: sticky;
+    top: 52px;
+    height: calc(100vh - 52px);
+    overflow-y: auto;
+  }
+
+  .ch-brand {
+    padding: 0 10px 22px;
     display: flex;
     align-items: center;
     gap: 8px;
-    color: var(--ch-text-main);
-    text-decoration: none;
   }
-  .ch-nav-tabs {
+  .ch-brand-name {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--label);
+  }
+  .ch-brand-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--warn-text);
+    background: var(--warn-bg);
+    border-radius: 980px;
+    padding: 3px 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .ch-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--label2);
+  }
+
+  .ch-nav-list {
     display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    flex: 1;
+    flex-direction: column;
+    gap: 4px;
   }
+
   .ch-nav-tab {
-    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--label);
+    min-height: 44px;
+    width: 100%;
     border: 0;
     background: transparent;
-    padding: 8px 14px;
-    border-radius: 8px;
-    color: var(--ch-text-muted);
-    font-size: 14px;
-    font-weight: 500;
-    font-family: inherit;
     cursor: pointer;
-    transition: all 0.15s ease;
+    text-align: left;
+    transition: background 0.14s ease, color 0.14s ease;
   }
   .ch-nav-tab:hover {
-    color: var(--ch-primary);
-    background: rgba(47, 75, 192, 0.06);
+    background: var(--fill-hover);
   }
-  .ch-nav-tab.active {
-    background: var(--ch-sch-bg);
-    color: var(--ch-sch-text);
+  .ch-nav-tab.active,
+  .ch-nav-tab[aria-selected="true"] {
+    background: var(--tint-active-bg);
+    color: var(--tint-active-text);
     font-weight: 600;
   }
-  .ch-wrapper [data-ch-panel][hidden] { display: none !important; }
-  .ch-header-actions {
+  .ch-nav-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    color: #ffffff;
+    font-size: 13px;
+  }
+  .ch-nav-tab small {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--label2);
+    font-weight: 500;
+  }
+  .ch-nav-tab.active small,
+  .ch-nav-tab[aria-selected="true"] small {
+    color: var(--tint-active-text);
+  }
+
+  .ch-user-card {
+    margin-top: auto;
     display: flex;
     align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   }
-  .ch-quick-actions { display: none; }
-  .ch-mobile-only { display: none !important; }
-
-  .ch-filter-pill-group {
-    display: inline-flex;
+  .ch-user-av {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
     align-items: center;
-    gap: 3px;
-    margin-top: 4px;
-    padding: 3px;
-    border: 1px solid var(--ch-card-border);
-    border-radius: 980px;
-    background: var(--ch-bg);
-  }
-  .ch-filter-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 32px;
-    padding: 5px 12px;
-    border: 0;
-    border-radius: 980px;
-    background: transparent;
-    color: var(--ch-text-muted);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 100ms linear, color 100ms linear;
-  }
-  .ch-filter-pill:hover { color: var(--ch-primary); }
-  .ch-filter-pill.active {
-    background: var(--ch-card-bg);
-    color: var(--ch-primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    font-weight: 600;
+    justify-content: center;
+    flex: none;
   }
 
-  /* Main Container */
+  /* ── Main Content Area ── */
   .ch-main {
-    max-width: 1480px;
-    margin: 0 auto;
-    padding: 28px 24px 56px;
+    flex: 1;
+    min-width: 0;
+    padding: 36px 40px 56px;
     display: flex;
     flex-direction: column;
     gap: 22px;
   }
 
-  /* Greeting & Header */
-  .ch-header-row {
+  .ch-panel[hidden] {
+    display: none !important;
+  }
+  .ch-panel {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* ── Header ── */
+  .ch-head {
+    display: flex;
     align-items: flex-end;
+    justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
   }
-  .ch-greeting {
-    font-size: 26px;
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    margin: 0 0 4px;
+  .ch-title {
+    margin: 4px 0 4px;
+    font-size: 36px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -1px;
+    color: var(--label);
   }
-  .ch-meta-note {
-    font-size: 13.5px;
-    color: var(--ch-text-muted);
-    margin: 0;
+  .ch-lead {
+    font-size: 16px;
+    color: var(--label2);
   }
-
-  /* Cards & Layout */
-  .ch-card {
-    background: var(--ch-card-bg);
-    border: 1px solid var(--ch-card-border);
-    border-radius: 14px;
-    padding: 22px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  }
-  .ch-card-title {
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.2px;
-    margin: 0 0 6px;
-    color: var(--ch-text-main);
-  }
-  .ch-card-sub {
-    font-size: 13px;
-    color: var(--ch-text-muted);
-    margin: 0 0 12px;
-    line-height: 1.45;
-  }
-
-  .ch-wrapper .lbl {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ch-text-muted);
-    margin: 0 0 6px;
-  }
-  .ch-wrapper .big {
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    margin: 0;
-    color: var(--ch-text-main);
-  }
-  .ch-wrapper .note {
-    font-size: 13px;
-    color: var(--ch-text-muted);
-    margin: 6px 0 0;
-    line-height: 1.45;
-  }
-
-  /* Grid Layouts */
-  .ch-grid-4 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 16px;
-  }
-  .ch-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
-    gap: 16px;
-  }
-
-  /* Pills */
-  .ch-wrapper .pill {
-    display: inline-block;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 99px;
-  }
-  .ch-wrapper .ok { background: var(--ch-ok-bg); color: var(--ch-ok-text); }
-  .ch-wrapper .wait { background: var(--ch-wait-bg); color: var(--ch-wait-text); }
-  .ch-wrapper .sch { background: var(--ch-sch-bg); color: var(--ch-sch-text); }
-
-  /* Breakdown Row */
-  .ch-wrapper .row {
+  .ch-head-actions {
     display: flex;
-    justify-content: space-between;
+    gap: 8px;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--ch-row-border);
-    font-size: 14px;
   }
 
-  /* Buttons */
-  .ch-wrapper .btn {
-    font: 600 13.5px var(--ch-font);
-    padding: 10px 18px;
-    border-radius: 10px;
-    border: 1px solid #CBD1DB;
-    background: var(--ch-card-bg);
-    color: var(--ch-text-main);
-    cursor: pointer;
-    min-height: 42px;
+  /* ── Cards & Typography ── */
+  .ch-card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .ch-h3 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--label);
+    margin: 0;
+  }
+  .ch-sub {
+    font-size: 13px;
+    color: var(--label2);
+  }
+
+  /* ── Pill Buttons ── */
+  .ch-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    border: 0;
+    border-radius: 980px;
+    min-height: 44px;
+    padding: 0 20px;
+    cursor: pointer;
+    background: var(--tint);
+    color: #ffffff !important;
     text-decoration: none;
-    transition: all 0.15s ease;
+    transition: background 0.14s ease, transform 0.1s ease;
+    white-space: nowrap;
   }
-  .ch-wrapper .btn:hover {
-    border-color: #94A3B8;
+  .ch-btn:hover {
+    background: var(--tint-hover);
   }
-  .ch-wrapper .btn-primary {
-    background: var(--ch-primary);
-    color: #FFFFFF !important;
-    border-color: var(--ch-primary);
+  .ch-btn:active {
+    transform: scale(0.98);
   }
-  .ch-wrapper .btn-primary:hover {
-    background: var(--ch-primary-hover);
-    border-color: var(--ch-primary-hover);
+  .ch-btn.soft {
+    background: var(--tint-soft);
+    color: var(--tint-active-text) !important;
   }
-  .ch-wrapper .btn-sm {
-    min-height: 32px;
-    padding: 6px 12px;
-    font-size: 12.5px;
-    border-radius: 8px;
+  .ch-btn.soft:hover {
+    background: var(--tint-soft-hover);
   }
-
-  /* Tables */
-  .ch-wrapper .table-responsive {
-    overflow-x: auto;
-  }
-  .ch-wrapper table {
-    width: 100%;
-    min-width: 0;
-    border-collapse: collapse;
+  .ch-btn.sm {
+    min-height: 36px;
+    padding: 0 16px;
     font-size: 14px;
   }
-  .ch-wrapper th {
-    text-align: left;
-    font-weight: 600;
-    color: var(--ch-text-muted);
+  .ch-btn[disabled] {
+    background: var(--fill-hover);
+    color: var(--label2) !important;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ── KPI Row ── */
+  .ch-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .ch-kpi-v {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    color: var(--label);
+    margin: 6px 0 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── 2-Col Overview Grid ── */
+  .ch-grid-main {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .ch-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .ch-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── Segmented Control ── */
+  .ch-seg {
+    display: inline-flex;
+    background: var(--fill);
+    border-radius: 10px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .ch-seg button {
+    font: inherit;
     font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--label3);
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .ch-seg button.on,
+  .ch-seg button[aria-pressed="true"] {
+    background: var(--card);
+    color: var(--label);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  /* ── Earnings Summary & Animations ── */
+  .ch-sum3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 8px;
+  }
+  .ch-sum3-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .ch-sum3-item b {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ch-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: chDraw 2.2s ease-out 0.25s both;
+  }
+  .ch-ring {
+    animation: chRing 1.4s ease-out 0.25s both;
+  }
+  @keyframes chDraw { to { stroke-dashoffset: 0; } }
+  @keyframes chRing { from { stroke-dasharray: 0 100; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ch-draw, .ch-ring { animation: none; stroke-dashoffset: 0; }
+  }
+
+  /* ── Checklist Steps ── */
+  .ch-step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .ch-step.cur {
+    background: var(--tint-soft);
+  }
+  .ch-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    border: 2px solid var(--sep);
+    color: var(--label2);
+  }
+  .ch-dot.ok {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #ffffff;
+  }
+  .ch-dot.cur {
+    border-color: var(--tint);
+    color: var(--tint);
+  }
+  .ch-step b {
+    display: block;
+    font-size: 15px;
+    color: var(--label);
+    font-weight: 600;
+  }
+  .ch-step .ch-btn {
+    margin-left: auto;
+  }
+
+  /* ── Status Pills & Tiers ── */
+  .ch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 980px;
+    padding: 4px 10px;
     white-space: nowrap;
+  }
+  .ch-pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+  .ch-pill.wait { background: var(--warn-bg); color: var(--warn-text); }
+  .ch-pill.sch { background: var(--tint-active-bg); color: var(--tint-active-text); }
+  .ch-pill.err { background: var(--err-bg); color: var(--err-text); }
+  .ch-pill.sf { background: rgba(147, 51, 234, 0.14); color: #9333ea; }
+
+  .ch-tier {
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 980px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+
+  /* ── Lines & Rows ── */
+  .ch-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: var(--label3);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--sep-soft);
+  }
+  .ch-line:last-child {
+    border-bottom: 0;
+  }
+
+  /* ── Grouped Form Controls (Channel Settings & Upload Editor) ── */
+  .ch-group-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--label2);
+    margin: 18px 0 8px 6px;
+  }
+  .ch-group {
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .ch-wrapper form label.ch-fr,
+  .ch-wrapper .ch-fr {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
+    margin: 0 !important;
+    min-height: 48px;
+    border-bottom: 1px solid var(--sep-soft);
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .ch-wrapper .ch-fr:last-child {
+    border-bottom: 0;
+  }
+  .ch-fr > span:first-child {
+    width: 120px;
+    flex: none;
+    font-weight: 500;
+    color: var(--label);
+  }
+  .ch-fr input,
+  .ch-fr textarea,
+  .ch-fr select {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--label);
+    outline: none;
+    box-shadow: none;
+    padding: 12px 0;
+  }
+  .ch-fr input:focus,
+  .ch-fr textarea:focus,
+  .ch-fr select:focus {
+    box-shadow: none;
+  }
+  .ch-fr textarea {
+    min-height: 86px;
+    resize: vertical;
+  }
+  .ch-btnrow {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    min-height: 48px;
+    border: 0;
+    border-bottom: 1px solid var(--sep-soft);
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--tint-active-text);
+    text-decoration: none;
+    cursor: pointer;
+    text-align: left;
+  }
+  .ch-btnrow:last-child {
+    border-bottom: 0;
+  }
+  .ch-btnrow:hover {
+    background: var(--fill);
+  }
+  .ch-btnrow.danger {
+    color: var(--err-text);
+    justify-content: center;
+    font-weight: 600;
+  }
+
+  /* ── Tables (Supporters & Payout History) ── */
+  .ch-wrapper table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ch-wrapper th {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--label2);
+    text-align: left;
     padding: 10px 12px;
-    border-bottom: 1px solid var(--ch-card-border);
+    border-bottom: 1px solid var(--sep);
   }
   .ch-wrapper td {
     padding: 12px;
-    border-bottom: 1px solid var(--ch-row-border);
-    vertical-align: middle;
+    font-size: 14px;
+    color: var(--label);
+    border-bottom: 1px solid var(--sep-soft);
   }
-  .ch-wrapper .r { text-align: right; }
-  .ch-wrapper .c { text-align: center; }
+  .ch-wrapper tr:last-child td {
+    border-bottom: 0;
+  }
+  .ch-wrapper th.r, .ch-wrapper td.r { text-align: right; }
+  .ch-wrapper th.c, .ch-wrapper td.c { text-align: center; }
 
-  /* Monetize & Grouping Accordions / Cards */
-  .ch-wrapper .group-header {
-    background: rgba(0, 0, 0, 0.02);
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-weight: 600;
-    font-size: 13.5px;
-    margin-top: 14px;
-    margin-bottom: 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  [data-theme="dark"] .ch-wrapper .group-header,
-  .theme-dark .ch-wrapper .group-header {
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .ch-wrapper .price-input-wrap {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--ch-card-border);
-    border-radius: 8px;
-    padding: 3px 8px;
-    background: var(--ch-card-bg);
-  }
-  .ch-wrapper .price-input {
-    width: 65px;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: var(--ch-text-main);
-    font-size: 13px;
-    font-weight: 600;
-    text-align: right;
-  }
-
-  /* Switch */
-  .ch-wrapper .switch {
-    position: relative;
-    display: inline-block;
-    width: 36px;
-    height: 20px;
-    vertical-align: middle;
-  }
-  .ch-wrapper .switch input { opacity: 0; width: 0; height: 0; }
-  .ch-wrapper .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-color: #CBD5E1;
-    transition: .2s;
-    border-radius: 20px;
-  }
-  .ch-wrapper .slider:before {
-    position: absolute;
-    content: "";
-    height: 14px;
-    width: 14px;
-    left: 3px;
-    bottom: 3px;
-    background-color: white;
-    transition: .2s;
+  .ch-supporter-avatar {
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
+    background: var(--tint-active-bg);
+    color: var(--tint-active-text);
+    font-weight: 700;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
   }
-  .ch-wrapper input:checked + .slider {
-    background-color: #2F4BC0;
-  }
-  .ch-wrapper input:checked + .slider:before {
-    transform: translateX(16px);
-  }
+  .ch-mobile-only { display: none; }
+  .ch-supporter-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .ch-supporter-info { min-width: 0; flex: 1; }
+  .ch-supporter-name-row { display: flex; align-items: center; gap: 6px; }
+  .ch-supporter-name { font-weight: 600; color: var(--label); font-size: 14px; }
+  .ch-supporter-meta { font-size: 12px; color: var(--label2); display: flex; gap: 6px; }
+  .ch-supporter-right { text-align: right; }
+  .ch-supporter-amount { display: block; font-weight: 700; font-size: 14px; color: var(--label); }
+  .ch-supporter-rank { font-size: 11px; color: var(--label2); }
 
-  /* Help Dark Card */
-  .ch-dark-banner {
-    background: var(--ch-dark-card);
-    color: #FFFFFF;
-    border: 1px solid #2D3748;
-    border-radius: 14px;
-    padding: 26px;
-  }
-  .ch-dark-banner a {
-    color: #B9C6FF;
-    text-decoration: none;
-  }
-  .ch-dark-banner a:hover {
-    text-decoration: underline;
-  }
-
-  /* Pagination */
-  .ch-wrapper .pagination-bar {
+  /* ── Pagination ── */
+  .pagination-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding: 14px 0 4px;
-    margin-top: 10px;
-    border-top: 1px solid var(--ch-row-border);
     flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--sep-soft);
     font-size: 13px;
-    color: var(--ch-text-muted);
+    color: var(--label2);
   }
-  .ch-wrapper .pagination-btns {
-    display: inline-flex;
-    align-items: center;
+  .pagination-btns {
+    display: flex;
     gap: 6px;
+    align-items: center;
   }
-  .ch-wrapper .page-btn {
-    padding: 5px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--ch-card-border);
-    background: var(--ch-card-bg);
-    color: var(--ch-text-main);
-    font-size: 13px;
-    font-weight: 500;
+  .page-btn {
+    padding: 6px 12px;
+    border-radius: 980px;
+    background: var(--fill);
+    color: var(--label);
     text-decoration: none;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .ch-wrapper .page-btn:hover:not(.disabled) {
-    border-color: var(--ch-primary);
-    color: var(--ch-primary);
-  }
-  .ch-wrapper .page-btn.active {
-    background: var(--ch-primary);
-    color: #FFFFFF !important;
-    border-color: var(--ch-primary);
     font-weight: 600;
+    font-size: 13px;
   }
-  .ch-wrapper .page-btn.disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
+  .page-btn.active {
+    background: var(--tint);
+    color: #ffffff;
+  }
+  .page-btn.disabled {
+    opacity: 0.45;
     pointer-events: none;
   }
 
-  /* Toast Notification */
-  .ch-wrapper #chToast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: #14181F;
-    color: #FFFFFF;
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-size: 13.5px;
-    font-weight: 500;
-    display: none;
-    z-index: 9999;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  }
-
-  /* ── Apple Mobile Navigation Enhancements ── */
-  .ch-brand-row {
+  /* ── Uploads & Pricing Master-Detail (Main.dc.html) ── */
+  .ch-uploads-split {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
   }
-  .ch-mobile-live-pill {
-    display: none;
+  .ch-uploads-list-card {
+    flex: 1 1 380px;
+    max-width: 440px;
+    background: var(--card);
+    border: 1px solid var(--sep);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .ch-uploads-detail-card {
+    flex: 999 1 520px;
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--sep);
+    border-radius: 20px;
+    padding: 24px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .ci-search {
+    position: relative;
+    display: block;
+  }
+  .ci-search svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--label2);
+    pointer-events: none;
+  }
+  .ci-search input {
+    width: 100%;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--sep);
+    background: var(--fill);
+    padding: 0 14px 0 42px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--label);
+    outline: none;
+  }
+  .ch-u-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+  }
+  .ch-u-table th {
+    padding: 10px 16px;
     font-size: 12px;
     font-weight: 600;
-    color: var(--ch-primary);
-    background: var(--ch-sch-bg);
-    border-radius: 980px;
-    padding: 4px 10px;
-    text-decoration: none;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--label2);
+    border-bottom: 1px solid var(--sep);
+  }
+  .ch-u-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--sep-soft);
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .ch-u-table tbody tr:hover td { background: var(--fill); }
+  .ch-u-table tbody tr[aria-selected="true"] td { background: var(--tint-active-bg); }
+  .ch-u-table tbody tr:last-child td { border-bottom: 0; }
+  .ci-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--label3);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center;
+    flex: none;
+  }
+  .ch-u-table tbody tr[aria-selected="true"] .ci-ico {
+    background: var(--tint);
+    color: #ffffff;
+  }
+  .ci-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .ci-facts > div {
+    background: var(--fill);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .ci-facts .lbl { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--label2); }
+  .ci-facts b { display: block; margin-top: 6px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--label); font-variant-numeric: tabular-nums; }
+  .ch-u-box {
+    border: 1px solid var(--sep);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .ch-u-presets { display: flex; gap: 8px; }
+  .ch-u-preset {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--sep);
+    background: var(--card);
+    color: var(--label);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ch-u-preset[aria-pressed="true"] {
+    background: var(--tint);
+    border-color: var(--tint);
+    color: #ffffff;
+  }
+  .ch-u-disc {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--sep);
+    background: var(--card);
+    color: var(--label);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ch-u-disc[aria-pressed="true"] {
+    background: var(--tint-active-bg);
+    border-color: var(--tint);
+    color: var(--tint-active-text);
+  }
+  .ch-u-input {
+    width: 100%;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--sep);
+    background: var(--card);
+    padding: 0 14px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--label);
+    outline: none;
+  }
+  .ch-u-promo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .ch-u-promo-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--sep);
+    background: var(--card);
+    color: var(--label);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ch-u-promo-btn:hover { background: var(--fill); }
+
+  /* ── Channel Preview & Layout ── */
+  .ch-channel-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .ch-channel-preview {
+    background: var(--card);
+    border: 1px solid var(--sep);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 76px;
+  }
+  .ch-ch-banner {
+    height: 112px;
+    background: linear-gradient(135deg, #0071e3 0%, #5e5ce6 100%);
+    background-size: cover;
+    background-position: center;
+  }
+  .ch-ch-av {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 4px solid var(--card);
+    background: var(--tint);
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -34px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
   }
 
-  @media (max-width: 768px) {
-    .ch-quick-actions { display: flex; }
-    .ch-wrapper {
-      padding-bottom: calc(110px + env(safe-area-inset-bottom, 24px)) !important;
-    }
-    .ch-subbar-inner {
-      padding: 8px 12px 6px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 8px !important;
-    }
-    .ch-brand-row {
-      width: 100% !important;
-    }
-    .ch-studio-brand {
-      font-size: 16px !important;
-    }
-    .ch-mobile-live-pill {
-      display: inline-flex !important;
-      font-size: 11.5px !important;
-      padding: 3px 9px !important;
-    }
-    .ch-header-actions {
-      display: none !important; /* Handled via Quick Actions pill row */
-    }
-    .ch-nav-tabs {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      overflow-x: auto !important;
-      scrollbar-width: none !important;
-      -webkit-overflow-scrolling: touch !important;
-      gap: 6px !important;
-      padding: 1px 2px 4px !important;
-      margin: 0 -12px !important;
-      padding-left: 12px !important;
-      padding-right: 12px !important;
-      width: auto !important;
-    }
-    .ch-nav-tabs::-webkit-scrollbar {
-      display: none !important;
-    }
-    .ch-nav-tab {
-      white-space: nowrap !important;
-      flex-shrink: 0 !important;
-      padding: 5px 12px !important;
-      font-size: 12px !important;
-      font-weight: 550 !important;
-      border-radius: 980px !important;
-      background: var(--ch-card-bg);
-      border: 1px solid var(--ch-card-border);
-    }
-    .ch-nav-tab.active {
-      background: var(--ch-primary) !important;
-      color: #FFFFFF !important;
-      border-color: var(--ch-primary) !important;
-    }
-    .ch-header-row {
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 4px !important;
-      margin-bottom: 2px !important;
-    }
-    .ch-greeting {
-      font-size: 17px !important;
-      line-height: 1.25 !important;
-      margin: 0 !important;
-    }
-    .ch-meta-note {
-      font-size: 11px !important;
-      line-height: 1.3 !important;
-      display: -webkit-box;
-      -webkit-line-clamp: 1;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .ch-quick-actions {
-      padding: 0 0 2px !important;
-      gap: 6px !important;
-    }
-    .ch-action-pill {
-      min-height: 34px !important;
-      padding: 4px 10px !important;
-      font-size: 12px !important;
-      border-radius: 980px !important;
-    }
-    /* Compact 2x2 KPI Grid for Mobile */
-    .ch-grid-4.ch-stats-carousel {
-      display: grid !important;
-      grid-template-columns: 1fr 1fr !important;
-      gap: 8px !important;
-      padding: 0 !important;
-      overflow: visible !important;
-    }
-    .ch-grid-4.ch-stats-carousel .ch-card {
-      flex: initial !important;
-      padding: 10px 12px !important;
-      border-radius: 12px !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
-    }
-    .ch-grid-4.ch-stats-carousel .lbl {
-      font-size: 11px !important;
-      margin-bottom: 2px !important;
-    }
-    .ch-grid-4.ch-stats-carousel .big {
-      font-size: 17px !important;
-      line-height: 1.2 !important;
-    }
-    .ch-grid-4.ch-stats-carousel .note {
-      font-size: 10.5px !important;
-      margin-top: 2px !important;
-      line-height: 1.2 !important;
-      display: -webkit-box;
-      -webkit-line-clamp: 1;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .ch-carousel-dots {
-      display: none !important;
-    }
-    /* Filter Pills */
-    .ch-filter-pill-group {
-      display: inline-flex;
-      align-items: center;
-      background: var(--ch-bg, #f5f6f9);
-      border: 1px solid var(--ch-card-border, #e3e6ec);
-      border-radius: 980px;
-      padding: 3px;
-      gap: 3px;
-      margin-top: 4px;
-    }
-    .ch-filter-pill {
-      border: none;
-      background: transparent;
-      color: var(--ch-text-muted, #566070);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 980px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .ch-filter-pill.active {
-      background: var(--ch-card-bg, #ffffff);
-      color: var(--ch-primary, #2f4bc0);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-    }
-    /* Apple Mobile Cards Redesign for Documents */
-    .ch-desktop-only {
-      display: table-cell;
-    }
-    .ch-mobile-only {
-      display: none !important;
-    }
-
-    @media (max-width: 768px) {
-      .ch-desktop-only {
-        display: none !important;
-      }
-      .ch-mobile-only {
-        display: inline-flex !important;
-      }
-      .ch-wrapper .table-responsive tbody {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 8px !important;
-      }
-      .ch-doc-card-row {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 6px !important;
-        padding: 12px 14px !important;
-        border-radius: 14px !important;
-        background: var(--ch-card-bg) !important;
-        border: 1px solid var(--ch-card-border) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
-      }
-      .ch-doc-title-cell {
-        display: block !important;
-        border-bottom: 1px solid var(--ch-row-border) !important;
-        padding: 0 0 8px 0 !important;
-        margin: 0 !important;
-        text-align: left !important;
-      }
-      .ch-doc-title-cell::before {
-        display: none !important;
-      }
-      .ch-doc-title {
-        font-size: 14px !important;
-        font-weight: 650 !important;
-        color: var(--ch-text-main) !important;
-        line-height: 1.35 !important;
-        display: block !important;
-      }
-      .ch-doc-meta {
-        display: flex !important;
-        align-items: center !important;
-        gap: 6px !important;
-        margin-top: 4px !important;
-        font-size: 11.5px !important;
-        color: var(--ch-text-muted) !important;
-        flex-wrap: wrap !important;
-      }
-      .ch-sales-badge {
-        color: var(--ch-primary) !important;
-        font-weight: 600 !important;
-        background: var(--ch-sch-bg) !important;
-        padding: 2px 7px !important;
-        border-radius: 980px !important;
-      }
-      .ch-doc-access-cell {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-        padding: 4px 0 0 0 !important;
-        border-bottom: none !important;
-      }
-      .ch-doc-access-cell::before {
-        content: "Access" !important;
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        color: var(--ch-text-muted) !important;
-      }
-      .ch-access-control-wrap {
-        display: inline-flex !important;
-        align-items: center !important;
-        gap: 8px !important;
-      }
-      .ch-status-pill {
-        font-size: 11px !important;
-        font-weight: 600 !important;
-        padding: 3px 9px !important;
-        border-radius: 980px !important;
-      }
-      .ch-status-pill.free {
-        background: var(--ch-ok-bg) !important;
-        color: var(--ch-ok-text) !important;
-      }
-      .ch-status-pill.paid {
-        background: var(--ch-wait-bg) !important;
-        color: var(--ch-wait-text) !important;
-      }
-      .ch-doc-price-cell {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-        padding: 6px 0 0 0 !important;
-        border-top: 1px dashed var(--ch-row-border) !important;
-        border-bottom: none !important;
-      }
-      .ch-doc-price-cell::before {
-        content: "Price" !important;
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        color: var(--ch-text-muted) !important;
-      }
-      .ch-price-edit-row {
-        display: inline-flex !important;
-        align-items: center !important;
-        gap: 8px !important;
-      }
-      .ch-inline-save-btn {
-        min-height: 32px !important;
-        padding: 4px 14px !important;
-        font-size: 12px !important;
-        border-radius: 980px !important;
-        background: var(--ch-primary) !important;
-        color: #FFFFFF !important;
-        border: none !important;
-        font-weight: 600 !important;
-      }
-      /* When not paid, hide price cell completely on mobile */
-      .ch-wrapper tr[data-is-paid="false"] .ch-doc-price-cell {
-        display: none !important;
-      }
-
-      /* Apple Supporter Row Simplification */
-      .ch-supporter-row {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        padding: 9px 12px !important;
-        border-radius: 12px !important;
-        background: var(--ch-card-bg) !important;
-        border: 1px solid var(--ch-card-border) !important;
-        margin-bottom: 6px !important;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
-      }
-      .ch-supporter-main {
-        display: flex !important;
-        align-items: center !important;
-        gap: 10px !important;
-        flex: 1 !important;
-        min-width: 0 !important;
-      }
-      .ch-supporter-avatar {
-        width: 34px !important;
-        height: 34px !important;
-        border-radius: 50% !important;
-        background: var(--ch-sch-bg) !important;
-        color: var(--ch-primary) !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        font-weight: 600 !important;
-        font-size: 13px !important;
-        flex-shrink: 0 !important;
-      }
-      .ch-supporter-info {
-        display: flex !important;
-        flex-direction: column !important;
-        min-width: 0 !important;
-      }
-      .ch-supporter-name-row {
-        display: flex !important;
-        align-items: center !important;
-        gap: 6px !important;
-      }
-      .ch-supporter-name {
-        font-size: 13.5px !important;
-        font-weight: 650 !important;
-        color: var(--ch-text-main) !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-      }
-      .ch-supporter-meta {
-        font-size: 11px !important;
-        color: var(--ch-text-muted) !important;
-        display: flex !important;
-        align-items: center !important;
-        gap: 4px !important;
-        margin-top: 1px !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-      }
-      .ch-supporter-right {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: flex-end !important;
-        flex-shrink: 0 !important;
-        margin-left: 8px !important;
-      }
-      .ch-supporter-amount {
-        font-size: 14px !important;
-        font-weight: 600 !important;
-        color: var(--ch-text-main) !important;
-        letter-spacing: -0.2px !important;
-      }
-      .ch-supporter-rank {
-        font-size: 10px !important;
-        font-weight: 600 !important;
-        color: var(--ch-text-muted) !important;
-      }
-      .ch-supporter-mobile-cell {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        width: 100% !important;
-        padding: 0 !important;
-        border: none !important;
-      }
-      .ch-supporter-mobile-cell::before {
-        display: none !important;
-      }
-    }
-    /* Apple Info Tooltip */
-    .ch-tooltip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--ch-bg, #f5f6f9);
-      border: 1px solid var(--ch-card-border, #e3e6ec);
-      color: var(--ch-text-muted, #566070);
-      font-size: 10px;
-      font-weight: 600;
-      cursor: help;
-      margin-left: 4px;
-      vertical-align: middle;
-      transition: all 0.15s ease;
-    }
-    .ch-tooltip:hover {
-      background: var(--ch-primary, #2f4bc0);
-      color: #ffffff;
-      border-color: var(--ch-primary, #2f4bc0);
-    }
-    .ch-grid-2 {
-      grid-template-columns: 1fr !important;
-      gap: 10px !important;
-    }
-    .ch-card {
-      padding: 12px 14px !important;
-      border-radius: 14px !important;
-    }
-    .ch-card-title {
-      font-size: 15px !important;
-      margin-bottom: 4px !important;
-    }
-    .ch-wrapper .big {
-      font-size: 20px !important;
-    }
-    .ch-wrapper .row {
-      padding: 7px 0 !important;
-      font-size: 12.5px !important;
-    }
-    .ch-wrapper .btn {
-      min-height: 38px !important;
-      font-size: 13px !important;
-      padding: 6px 14px !important;
-      border-radius: 980px !important;
-    }
+  /* ── Toast ── */
+  #chToast {
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1d1d1f;
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 980px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    z-index: 9999;
   }
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/creator_hub_responsive.css') }}">
+
+{% set paid_count = products|selectattr('is_paid')|list|length if products else 0 %}
+{% set has_materials = (all_products_count or 0) > 0 %}
+{% set has_paid = paid_count > 0 %}
+{% set has_kyc = kyc and kyc.get('is_verified') %}
+{% set has_channel = channel and channel.handle %}
+{% set done_steps = (1 if has_materials else 0) + (1 if has_paid else 0) + (1 if has_kyc else 0) + (1 if has_channel else 0) %}
+{% set first_name = (user.name or 'Creator').split()[0] %}
+{% set initials = ((user.name or 'C').split()|map('first')|join('')|upper)[:2] %}
+{% set total_views_num = (stats.get('total_views', 0) if stats else 0)|int %}
 
 <div class="ch-wrapper">
-  <!-- Sub Header Nav (Inspired by Reference Design) -->
-  <header class="ch-subbar">
-    <div class="ch-subbar-inner">
-      <div class="ch-brand-row">
-        <a href="{{ url_for('channels.creator_hub') }}" class="ch-studio-brand">
-          <i class="fa-solid fa-chart-line" style="color: var(--ch-primary);"></i>
-          <span>Creator Studio</span>
-        </a>
-        {% if channel and channel.handle %}
-        <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" class="ch-mobile-live-pill">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Live Channel
-        </a>
-        {% endif %}
-      </div>
-      <nav class="ch-nav-tabs" role="tablist" aria-label="Creator Studio sections">
-        <button type="button" id="ch-tab-overview" class="ch-nav-tab active" role="tab" aria-selected="true" aria-controls="ch-panel-overview" data-ch-tab="overview">Overview</button>
-        <button type="button" id="ch-tab-sales" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-sales" data-ch-tab="sales" tabindex="-1">Sales &amp; Monetization</button>
-        <button type="button" id="ch-tab-payouts" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-payouts" data-ch-tab="payouts" tabindex="-1">Payouts</button>
-        <button type="button" id="ch-tab-customers" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-customers" data-ch-tab="customers" tabindex="-1">Supporters</button>
-        <button type="button" id="ch-tab-help" class="ch-nav-tab" role="tab" aria-selected="false" aria-controls="ch-panel-help" data-ch-tab="help" tabindex="-1">Help</button>
-      </nav>
-      <div class="ch-header-actions">
-        {% if channel and channel.handle %}
-        <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" class="btn btn-sm">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Live Channel
-        </a>
-        {% endif %}
-        <a href="{{ url_for('channels.channel_studio') }}" class="btn btn-sm">
-          <i class="fa-solid fa-sliders"></i> Channel Settings
-        </a>
-        <a href="{{ url_for('app_pages.upload') }}" class="btn btn-primary btn-sm">
-          <i class="fa-solid fa-cloud-arrow-up"></i> Upload Material
-        </a>
-      </div>
-    </div>
-  </header>
+  <div class="ch-shell">
 
-  <!-- Main Content Space -->
-  <main class="ch-main">
-    <!-- Greeting & Period -->
-    <div class="ch-header-row" id="ch-panel-overview" data-ch-panel="overview" role="tabpanel" aria-labelledby="ch-tab-overview" tabindex="0">
-      <div>
-        <h1 class="ch-greeting">Hi {{ user.name or 'Creator' }}, here is your money</h1>
-        <p class="ch-meta-note">
-          Period: Last 30 Days &bull; All amounts in INR (₹) &bull; Sole Income Source: 100% File Sales (No ads / view incentives)
-        </p>
+    <!-- Left Sidebar (248px) -->
+    <aside class="ch-side" aria-label="Creator Studio Navigation">
+      <div class="ch-brand">
+        <span class="ch-brand-name">AbhiHub</span>
+        <span class="ch-brand-badge">PREMIUM</span>
       </div>
-      <div>
-        <span class="pill ok">
-          <i class="fa-solid fa-bolt"></i> Real-time Sync Active
-        </span>
-      </div>
-    </div>
 
-    <!-- Quick Actions (Mobile Priority Bar) -->
-    <div class="ch-quick-actions" data-ch-panel="overview" role="toolbar" aria-label="Quick Actions">
-      <a href="{{ url_for('app_pages.upload') }}" class="ch-action-pill ch-action-primary">
-        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Material
-      </a>
-      {% if channel and channel.handle %}
-      <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" class="ch-action-pill">
-        <i class="fa-solid fa-arrow-up-right-from-square"></i> Live Channel
-      </a>
-      {% endif %}
-      <a href="{{ url_for('app_pages.settings') }}#payout" class="ch-action-pill">
-        <i class="fa-solid fa-wallet"></i> Payout Setup
-      </a>
-      <a href="{{ url_for('channels.channel_studio') }}" class="ch-action-pill">
-        <i class="fa-solid fa-sliders"></i> Channel Settings
-      </a>
-    </div>
-
-    <!-- 4 Primary KPI Cards (Horizontal Snap Carousel on Mobile) -->
-    <section class="ch-grid-4 ch-stats-carousel" id="chStatsCarousel" data-ch-panel="overview" aria-label="Key numbers">
-      <div class="ch-card">
-        <p class="lbl">Gross sales</p>
-        <p class="big">₹{{ '%.2f'|format(gross_sales) }}</p>
-        <p class="note">{{ total_sales_count }} sales before platform fees &amp; taxes</p>
-      </div>
-      <div class="ch-card">
-        <p class="lbl">Net earnings</p>
-        <p class="big">₹{{ '%.2f'|format(net_earnings) }}</p>
-        <p class="note">Your 90% royalty share after platform fees</p>
-      </div>
-      <div class="ch-card">
-        <p class="lbl">Available to pay out</p>
-        <p class="big" style="color: var(--ch-ok-text);">₹{{ '%.2f'|format(withdrawable) }}</p>
-        <p class="note">Cleared and ready for transfer</p>
-      </div>
-      <div class="ch-card">
-        <p class="lbl">Pending (T+9 day hold)</p>
-        <p class="big" style="color: var(--ch-wait-text);">₹{{ '%.2f'|format(pending) }}</p>
-        <p class="note">Released as 9-day verification window clears</p>
-      </div>
-    </section>
-
-    <!-- Carousel Indicator Dots -->
-    <div class="ch-carousel-dots" id="chCarouselDots" data-ch-panel="overview" aria-hidden="true">
-      <span class="ch-carousel-dot active" onclick="scrollStatsCarousel(0)"></span>
-      <span class="ch-carousel-dot" onclick="scrollStatsCarousel(1)"></span>
-      <span class="ch-carousel-dot" onclick="scrollStatsCarousel(2)"></span>
-      <span class="ch-carousel-dot" onclick="scrollStatsCarousel(3)"></span>
-    </div>
-
-    <!-- Two Column Grid: Next Payout & Calculation Breakdown -->
-    <section class="ch-grid-2" id="ch-panel-payouts" data-ch-panel="payouts" role="tabpanel" aria-labelledby="ch-tab-payouts" tabindex="0" hidden>
-      <!-- Your Next Payout Card -->
-      <div class="ch-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <h2 class="ch-card-title" style="margin: 0;">Next Payout</h2>
-          {% if withdrawable > 0 %}
-            <span class="pill ok"><i class="fa-solid fa-circle-check"></i> Ready to Pay</span>
-          {% else %}
-            <span class="pill wait" title="Held in T+9 verification escrow. Auto-transfers on {{ next_payout_date }}"><i class="fa-solid fa-clock"></i> In Escrow</span>
-          {% endif %}
-        </div>
-        <p class="big" style="margin: 6px 0 4px;">
-          ₹{{ '%.2f'|format(withdrawable if withdrawable > 0 else pending) }}
-        </p>
-        <p class="note" style="font-size: 12.5px; margin: 0 0 12px; line-height: 1.4;">
-          Arrives <strong>{{ next_payout_date }}</strong> via <strong>{{ destination_display }}</strong>
-          <span class="ch-tooltip" title="Direct settlement via UPI/IMPS. Held in T+9 verification escrow to protect creators from fraud.">ⓘ</span>
-        </p>
-
-        {% if withdrawable >= 5 %}
-        <button class="btn btn-primary btn-sm" onclick="triggerPayoutRequest({{ withdrawable }})" style="width: 100%; justify-content: center; border-radius: 980px;">
-          <i class="fa-solid fa-bolt"></i> Withdraw Now (₹{{ '%.2f'|format(withdrawable) }})
+      <div class="ch-eyebrow" style="padding: 0 10px 6px;">Creator Studio</div>
+      <nav class="ch-nav-list" role="tablist" aria-label="Creator Studio sections">
+        <button type="button" id="ch-tab-overview" class="ch-nav-tab active" role="tab" aria-selected="true" aria-current="true" aria-controls="ch-panel-overview" data-ch-tab="overview">
+          <span class="ch-nav-ico" style="background:#0071e3;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+          <span>Overview</span>
         </button>
-        {% else %}
-        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ch-text-muted); background: var(--ch-bg); padding: 7px 12px; border-radius: 10px;">
-          <span><i class="fa-solid fa-circle-info"></i> Auto-settles on {{ next_payout_date[:6] }}</span>
-          <span>Min. ₹5.00</span>
-        </div>
-        {% endif %}
-      </div>
+        <button type="button" id="ch-tab-channel" class="ch-nav-tab" role="tab" aria-selected="false" aria-current="false" aria-controls="ch-panel-channel" data-ch-tab="channel" tabindex="-1">
+          <span class="ch-nav-ico" style="background:#5e5ce6;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>
+          <span>Channel</span>
+        </button>
+        <button type="button" id="ch-tab-payouts" class="ch-nav-tab" role="tab" aria-selected="false" aria-current="false" aria-controls="ch-panel-payouts" data-ch-tab="payouts" tabindex="-1">
+          <span class="ch-nav-ico" style="background:#30b350;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z"/><circle cx="15.5" cy="13.5" r="1"/></svg></span>
+          <span>Payouts</span>
+        </button>
+        <button type="button" id="ch-tab-customers" class="ch-nav-tab" role="tab" aria-selected="false" aria-current="false" aria-controls="ch-panel-customers" data-ch-tab="customers" tabindex="-1">
+          <span class="ch-nav-ico" style="background:#ff9f0a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+          <span>Supporters</span>
+          <small>{{ total_customers_count or 0 }}</small>
+        </button>
+        <button type="button" id="ch-tab-uploads" class="ch-nav-tab" role="tab" aria-selected="false" aria-current="false" aria-controls="ch-panel-uploads" data-ch-tab="uploads" tabindex="-1">
+          <span class="ch-nav-ico" style="background:#ff375f;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
+          <span>Uploads</span>
+          <small id="uploadHistoryCount">{{ all_products_count or 0 }}</small>
+        </button>
+        <button type="button" id="ch-tab-help" class="ch-nav-tab" role="tab" aria-selected="false" aria-current="false" aria-controls="ch-panel-help" data-ch-tab="help" tabindex="-1">
+          <span class="ch-nav-ico" style="background:#8e8e93;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><circle cx="12" cy="17" r=".5"/></svg></span>
+          <span>Help &amp; Account</span>
+        </button>
+      </nav>
 
-      <!-- How Your Earnings are Calculated Card -->
-      <div class="ch-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <h2 class="ch-card-title" style="margin: 0;">Earnings Breakdown</h2>
-          <span class="pill ok">90% Royalties</span>
-        </div>
-        <p class="big" style="color: var(--ch-primary); margin: 6px 0 4px;">
-          ₹{{ '%.2f'|format(net_earnings) }}
-        </p>
-        <p class="ch-card-sub" style="margin-bottom: 8px; font-size: 12px;">Net creator share from student file purchases</p>
-
-        <div class="row" style="padding: 5px 0; font-size: 12.5px;">
-          <span>Gross sales</span>
-          <strong>₹{{ '%.2f'|format(gross_sales) }}</strong>
-        </div>
-        <div class="row" style="padding: 5px 0; font-size: 12.5px;">
-          <span>
-            Deductions (10% fee + 1% TDS)
-            <span class="ch-tooltip" title="10% Platform fee: ₹{{ '%.2f'|format(platform_fee) }} | 1% TDS u/s 194-O: ₹{{ '%.2f'|format(tds_tax) }} | Processing &amp; Hosting: ₹0 (Covered by AbhiHub)">ⓘ</span>
-          </span>
-          <strong style="color: #b91c1c;">&minus; ₹{{ '%.2f'|format(platform_fee + tds_tax) }}</strong>
-        </div>
-        <div class="row" style="border: 0; padding-top: 8px; font-size: 13px;">
-          <strong>Net earnings to account</strong>
-          <strong style="color: var(--ch-primary);">₹{{ '%.2f'|format(net_earnings) }}</strong>
+      <div class="ch-user-card">
+        <div class="ch-user-av">{{ initials }}</div>
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ user.name or 'Creator' }}</div>
+          <div class="ch-sub" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ '@' ~ channel.handle if has_channel else 'Set channel handle' }}</div>
         </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- Monetize & Group Files (Sales by Product) -->
-    <section class="ch-card" id="ch-panel-sales" data-ch-panel="sales" role="tabpanel" aria-labelledby="ch-tab-sales" tabindex="0" hidden>
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
-        <div>
-          <h2 class="ch-card-title">Sales by Document &amp; Subject Grouping</h2>
-          <p class="ch-card-sub" style="margin-bottom: 8px;">
-            Organize your materials by subject or course, set individual prices (₹), and toggle free vs paid monetization.
-          </p>
-          <div class="ch-filter-pill-group" role="group" aria-label="Filter documents">
-            <button type="button" class="ch-filter-pill active" onclick="filterSalesMaterials('all', this)">All</button>
-            <button type="button" class="ch-filter-pill" onclick="filterSalesMaterials('paid', this)">
-              <i class="fa-solid fa-tag"></i> Paid Only
-            </button>
-            <button type="button" class="ch-filter-pill" onclick="filterSalesMaterials('free', this)">
-              <i class="fa-solid fa-gift"></i> Free Only
-            </button>
+    <!-- Main Workspace -->
+    <main class="ch-main">
+
+      <!-- Mobile Quick Actions Bar -->
+      <div class="ch-quick-actions" role="navigation" aria-label="Quick Studio Navigation">
+        <button type="button" class="ch-action-pill active" data-ch-quick="overview"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</button>
+        <button type="button" class="ch-action-pill" data-ch-quick="channel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Channel</button>
+        <button type="button" class="ch-action-pill" data-ch-quick="payouts"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z"/></svg>Payouts</button>
+        <button type="button" class="ch-action-pill" data-ch-quick="customers"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Supporters</button>
+        <button type="button" class="ch-action-pill" data-ch-quick="uploads"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>Uploads</button>
+        <button type="button" class="ch-action-pill" data-ch-quick="help"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><circle cx="12" cy="17" r=".5"/></svg>Help</button>
+        <a href="{{ url_for('app_pages.upload') }}" class="ch-action-pill ch-action-primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>Upload Material</a>
+      </div>
+
+      <!-- ════════════════════ PANEL: OVERVIEW ════════════════════ -->
+      <div class="ch-panel" id="ch-panel-overview" data-ch-panel="overview" role="tabpanel" aria-labelledby="ch-tab-overview" tabindex="0">
+        <header class="ch-head">
+          <div>
+            <div class="ch-eyebrow" id="chTodayDate">Creator Studio</div>
+            <h1 class="ch-title" id="chGreeting" data-first-name="{{ first_name }}">Good evening, {{ first_name }}</h1>
+            <div class="ch-lead">Your materials reached <span id="statTotalViews">{{ '{:,}'.format(total_views_num) }}</span> students.</div>
           </div>
+          <div class="ch-head-actions">
+            <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) if has_channel else '#channel' }}" target="{{ '_blank' if has_channel else '_self' }}" class="ch-btn soft"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>{{ 'View channel' if has_channel else 'Set up channel' }}</a>
+            <a href="{{ url_for('app_pages.upload') }}" class="ch-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>Upload material</a>
+          </div>
+        </header>
+
+        <!-- 4 KPI Cards -->
+        <section class="ch-kpis ch-stats-carousel" id="chStatsCarousel" aria-label="Key numbers">
+          <div class="ch-card">
+            <div class="ch-eyebrow">Available</div>
+            <div class="ch-kpi-v">₹{{ '%.2f'|format(withdrawable) if withdrawable > 0 else '0' }}</div>
+            <div class="ch-sub">Min ₹5 to withdraw</div>
+          </div>
+          <div class="ch-card">
+            <div class="ch-eyebrow">In escrow · T+9</div>
+            <div class="ch-kpi-v">₹{{ '%.2f'|format(pending) }}</div>
+            <div class="ch-sub">{{ 'Releases ' ~ next_payout_date[:11] if pending > 0 else 'No pending escrow' }}</div>
+          </div>
+          <div class="ch-card">
+            <div class="ch-eyebrow">Net earnings</div>
+            <div class="ch-kpi-v">₹{{ '%.2f'|format(net_earnings) }}</div>
+            <div class="ch-sub">After 10% fee and 1% TDS</div>
+          </div>
+          <div class="ch-card">
+            <div class="ch-eyebrow">Student views</div>
+            <div class="ch-kpi-v" id="kpiTotalViews">{{ '{:,}'.format(total_views_num) }}</div>
+            <div class="ch-sub">{{ all_products_count }} uploads</div>
+          </div>
+        </section>
+
+        <div class="ch-carousel-dots" id="chCarouselDots" aria-hidden="true">
+          <span class="ch-carousel-dot active" onclick="scrollStatsCarousel(0)"></span>
+          <span class="ch-carousel-dot" onclick="scrollStatsCarousel(1)"></span>
+          <span class="ch-carousel-dot" onclick="scrollStatsCarousel(2)"></span>
+          <span class="ch-carousel-dot" onclick="scrollStatsCarousel(3)"></span>
         </div>
-        <a href="{{ url_for('app_pages.upload') }}" class="btn btn-sm btn-primary">
-          <i class="fa-solid fa-plus"></i> Upload New Material
-        </a>
+
+        <!-- 2-Column Asymmetric Grid -->
+        <section class="ch-grid-main">
+          <!-- Left Column: Earnings + Checklist -->
+          <div class="ch-col">
+            <div class="ch-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <h2 class="ch-h3">Earnings</h2>
+                <div class="ch-seg" role="group" aria-label="Earnings range">
+                  <button type="button" data-ch-range="7d">7D</button>
+                  <button type="button" class="on" data-ch-range="30d">30D</button>
+                  <button type="button" data-ch-range="all">All</button>
+                </div>
+              </div>
+              <svg id="chEarningsChart" viewBox="0 0 520 110" width="100%" height="110" aria-hidden="true" style="margin-top:8px;">
+                <path id="chChartFill" d="M0 96 C60 92 90 86 130 80 S200 66 240 68 S320 46 360 42 S440 26 520 12 L520 110 L0 110 Z" fill="var(--tint)" opacity=".08"></path>
+                <path id="chChartLine" class="ch-draw" pathLength="1" d="M0 96 C60 92 90 86 130 80 S200 66 240 68 S320 46 360 42 S440 26 520 12" fill="none" stroke="var(--tint)" stroke-width="3" stroke-linecap="round"></path>
+              </svg>
+              <div class="ch-sum3">
+                <div class="ch-sum3-item"><span class="ch-sub">Gross sales</span><b>₹{{ '%.2f'|format(gross_sales) }}</b></div>
+                <div class="ch-sum3-item"><span class="ch-sub">Fee 10% + TDS 1%</span><b>−₹{{ '%.2f'|format(platform_fee + tds_tax) }}</b></div>
+                <div class="ch-sum3-item"><span class="ch-sub">Net</span><b style="color:var(--ok);">₹{{ '%.2f'|format(net_earnings) }}</b></div>
+              </div>
+            </div>
+
+            <div class="ch-card">
+              <div style="display:flex; align-items:center; gap:14px; margin-bottom:8px;">
+                <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+                  <circle cx="26" cy="26" r="21" fill="none" stroke="var(--sep)" stroke-width="6"></circle>
+                  <circle class="ch-ring" pathLength="100" stroke-dasharray="{{ done_steps * 25 }} 100" cx="26" cy="26" r="21" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 26 26)"></circle>
+                </svg>
+                <div>
+                  <h2 class="ch-h3">Get to your first payout</h2>
+                  <div class="ch-sub">{{ done_steps }} of 4 done</div>
+                </div>
+              </div>
+
+              <div class="ch-step {{ 'cur' if not has_materials else '' }}">
+                <span class="ch-dot {{ 'ok' if has_materials else 'cur' }}">{{ '✓' if has_materials else '1' }}</span>
+                <div><b>Upload materials</b>{% if not has_materials %}<span class="ch-sub">Share notes or past papers</span>{% endif %}</div>
+                {% if not has_materials %}<a href="{{ url_for('app_pages.upload') }}" class="ch-btn sm">Upload</a>{% endif %}
+              </div>
+              <div class="ch-step {{ 'cur' if has_materials and not has_paid else '' }}">
+                <span class="ch-dot {{ 'ok' if has_paid else ('cur' if has_materials else '') }}">{{ '✓' if has_paid else '2' }}</span>
+                <div><b>Price your first material</b>{% if not has_paid %}<span class="ch-sub">Set a price on any upload</span>{% endif %}</div>
+                {% if not has_paid %}<button type="button" class="ch-btn soft sm" onclick="activateCreatorHubTab('uploads', true, true)">Set price</button>{% endif %}
+              </div>
+              <div class="ch-step {{ 'cur' if has_materials and has_paid and not has_kyc else '' }}">
+                <span class="ch-dot {{ 'ok' if has_kyc else ('cur' if has_materials and has_paid else '') }}">{{ '✓' if has_kyc else '3' }}</span>
+                <div><b>Verify KYC</b><span class="ch-sub">{{ 'Verified & ready' if has_kyc else 'Takes about 2 minutes' }}</span></div>
+                {% if not has_kyc %}<a href="/settings#wallet-kyc" class="ch-btn sm">Verify now</a>{% endif %}
+              </div>
+              <div class="ch-step {{ 'cur' if has_materials and has_paid and has_kyc and not has_channel else '' }}">
+                <span class="ch-dot {{ 'ok' if has_channel else ('cur' if has_materials and has_paid and has_kyc else '') }}">{{ '✓' if has_channel else '4' }}</span>
+                <div><b>Share your channel link</b></div>
+                {% if has_channel %}
+                  <button type="button" class="ch-btn soft sm" onclick="navigator.clipboard?.writeText(location.origin + '/c/{{ channel.handle }}'); showToast('Channel link copied', false);">Copy link</button>
+                {% else %}
+                  <button type="button" class="ch-btn soft sm" onclick="activateCreatorHubTab('channel', true, true)">Set up</button>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Next Payout + Supporters + Materials -->
+          <div class="ch-col">
+            <div class="ch-card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 class="ch-h3">Next payout</h2>
+                {% if withdrawable >= 5 %}
+                  <span class="ch-pill ok">Ready</span>
+                {% else %}
+                  <span class="ch-pill wait">In escrow</span>
+                {% endif %}
+              </div>
+              <div style="font-size:34px; font-weight:700; letter-spacing:-1px; color:var(--label); margin:10px 0 2px; font-variant-numeric:tabular-nums;">
+                ₹{{ '%.2f'|format(withdrawable if withdrawable > 0 else pending) }}
+              </div>
+              <div class="ch-sub">Scheduled {{ next_payout_date }} · {{ destination_display }}</div>
+              {% if withdrawable >= 5 %}
+                <button type="button" class="ch-btn" style="width:100%; margin-top:14px;" onclick="triggerPayoutRequest({{ withdrawable }})">Withdraw now</button>
+              {% else %}
+                <button type="button" class="ch-btn" style="width:100%; margin-top:14px;" disabled>Withdraw now</button>
+                <div class="ch-sub" style="margin-top:8px; text-align:center;">Available once escrow clears (min ₹5)</div>
+              {% endif %}
+            </div>
+
+            <div class="ch-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <h2 class="ch-h3">Supporters</h2>
+                <a href="#customers" onclick="activateCreatorHubTab('customers', true, true); return false;" style="font-size:14px; color:var(--tint); text-decoration:none; font-weight:500;">See all ›</a>
+              </div>
+              {% if customers %}
+                {% for c in customers[:2] %}
+                <div style="display:flex; align-items:center; gap:12px; padding:8px 0; {{ 'border-bottom:1px solid var(--sep-soft);' if not loop.last else '' }}">
+                  <div style="width:34px; height:34px; border-radius:50%; background:{{ '#ece6fb' if loop.first else 'var(--ok-bg)' }}; color:{{ '#5b3bb5' if loop.first else 'var(--ok-text)' }}; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none;">
+                    {{ c.name[:1]|upper if c.name else 'S' }}
+                  </div>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:15px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.name }}</div>
+                    <div class="ch-sub">{{ c.total_notes }} material{{ 's' if c.total_notes != 1 else '' }} · ₹{{ '%.0f'|format(c.total_spent) }}</div>
+                  </div>
+                  {% if c.vip_tier == 'superfan' %}
+                    <span class="ch-tier ch-pill sf">Superfan</span>
+                  {% elif c.vip_tier == 'vip' %}
+                    <span class="ch-tier ch-pill wait">VIP</span>
+                  {% else %}
+                    <span class="ch-tier ch-pill sch">Supporter</span>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              {% else %}
+                <div class="ch-sub" style="padding:12px 0;">When classmates unlock your paid materials, they will appear here.</div>
+              {% endif %}
+              <div class="ch-sub" style="margin-top:4px;">Names only. Contact details stay private.</div>
+            </div>
+
+            <div class="ch-card" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div>
+                <h2 class="ch-h3">Your materials</h2>
+                <div class="ch-sub" style="margin-top:2px;">{{ all_products_count }} uploads · {{ '{:,}'.format(total_views_num) }} views</div>
+              </div>
+              <button type="button" class="ch-btn soft sm" onclick="activateCreatorHubTab('uploads', true, true)">Set prices</button>
+            </div>
+          </div>
+        </section>
       </div>
 
-      {% if grouped_products %}
-        {% for group_name, group_items in grouped_products.items() %}
-        <div class="group-block">
-        <div class="group-header">
-          <span><i class="fa-solid fa-folder-open" style="color: var(--ch-primary); margin-right: 6px;"></i> <strong>{{ group_name }}</strong> ({{ group_items|length }} file{{ 's' if group_items|length != 1 else '' }})</span>
-          <span style="font-size: 12.5px; color: var(--ch-text-muted);">
-            Group Total Sales: ₹{{ '%.2f'|format(group_items|sum(attribute='gross_revenue')) }}
-          </span>
-        </div>
+      <!-- ════════════════════ PANEL: CHANNEL ════════════════════ -->
+      <div class="ch-panel" id="ch-panel-channel" data-ch-panel="channel" role="tabpanel" aria-labelledby="ch-tab-channel" tabindex="0" hidden>
+        <header class="ch-head">
+          <div>
+            <div class="ch-eyebrow">Public Profile</div>
+            <h1 class="ch-title" style="font-size:36px;">Channel</h1>
+            <div class="ch-lead">Manage your public creator page, handle, branding, and social links.</div>
+          </div>
+          {% if has_channel %}
+          <div class="ch-head-actions">
+            <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" rel="noopener" class="ch-btn soft"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open @{{ channel.handle }}</a>
+            <button type="button" class="ch-btn" onclick="navigator.clipboard?.writeText(location.origin + '/c/{{ channel.handle }}'); showToast('Channel link copied', false);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
+          </div>
+          {% endif %}
+        </header>
 
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th style="min-width: 240px;">Material / Document</th>
-                <th>Category</th>
-                <th class="c">Access</th>
-                <th>Price (₹)</th>
-                <th class="r">Sales</th>
-                <th class="r">Gross Revenue</th>
-                <th class="r">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p in group_items %}
-              <tr id="doc-row-{{ p.id }}" class="ch-doc-card-row" data-doc-row="true" data-is-paid="{{ 'true' if p.is_paid else 'false' }}">
-                <td class="ch-doc-title-cell" data-label="Material">
-                  <strong class="ch-doc-title">{{ p.group or p.title }}</strong>
-                  <div class="ch-doc-meta">
-                    <span class="pill sch" style="font-size: 10.5px; padding: 2px 7px;">{{ p.category }}</span>
-                    <span>&bull;</span>
-                    <span>{{ p.views }} views</span>
-                    {% if p.is_paid and p.sales_count > 0 %}
-                    <span>&bull;</span>
-                    <span class="ch-sales-badge">{{ p.sales_count }} sold (₹{{ '%.0f'|format(p.gross_revenue) }})</span>
+        <div class="ch-channel-layout">
+          <!-- Live Public Channel Preview -->
+          <aside class="ch-channel-preview" aria-label="Channel preview">
+            <div id="chPreviewBanner" class="ch-ch-banner" {% if channel and channel.banner_url %}style="background-image:url('{{ channel.banner_url }}');"{% endif %}></div>
+            <div style="padding:0 20px 20px;">
+              <div id="chPreviewAvatar" class="ch-ch-av" {% if channel and channel.avatar_url %}style="background-image:url('{{ channel.avatar_url }}');"{% endif %}>
+                {% if not (channel and channel.avatar_url) %}{{ initials }}{% endif %}
+              </div>
+              <div style="margin-top:10px;">
+                <h2 id="chPreviewTitle" class="ch-h3" style="font-size:20px;">{{ channel.title if channel and channel.title else (user.name or 'Your Channel') }}</h2>
+                <div id="chPreviewHandle" class="ch-sub" style="margin-top:2px; font-weight:600; color:var(--tint);">@{{ channel.handle if has_channel else 'your_handle' }}</div>
+              </div>
+              <p id="chPreviewBio" class="ch-sub" style="margin:10px 0 14px; line-height:1.5; white-space:pre-line;">{{ channel.bio if channel and channel.bio else 'Share your notes, PYQs, and practicals with classmates.' }}</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                {% if has_channel %}
+                <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" rel="noopener" class="ch-btn soft sm" style="flex:1;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open</a>
+                <button type="button" class="ch-btn sm" style="flex:1;" onclick="navigator.clipboard?.writeText(location.origin + '/c/{{ channel.handle }}'); showToast('Channel link copied', false);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
+                {% else %}
+                <span class="ch-pill wait">Save a handle to publish</span>
+                {% endif %}
+              </div>
+            </div>
+          </aside>
+
+          <!-- Channel Settings Form -->
+          <form id="chChannelForm" onsubmit="saveCreatorChannelSettings(event)" style="min-width:0;">
+            <div class="ch-group-label" style="margin-top:0;">YouTube Auto-Fill</div>
+            <div class="ch-group">
+              <label class="ch-fr">
+                <span style="display:inline-flex; align-items:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>YouTube</span>
+                <input type="text" id="chChannelYoutube" placeholder="URL or @handle" value="{{ (channel.social_links.youtube if channel and channel.social_links else '') or (channel.youtube if channel and channel.youtube else '') }}">
+                <button type="button" class="ch-btn soft sm" id="chBtnFetchYt" onclick="fetchCreatorYouTubeMeta()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3m-3.2-6.8-2.1 2.1M8.3 15.7l-2.1 2.1m0-12.6 2.1 2.1m7.4 7.4 2.1 2.1"/></svg>Auto-Fill</button>
+              </label>
+            </div>
+
+            <div class="ch-group-label">Channel Identity</div>
+            <div class="ch-group">
+              <label class="ch-fr">
+                <span>Handle</span>
+                <div style="display:flex; align-items:center; flex:1; min-width:0;">
+                  <span class="ch-sub" style="font-weight:600; margin-right:2px;">@</span>
+                  <input type="text" id="chChannelHandle" placeholder="abhijit_notes" value="{{ channel.handle if channel and channel.handle else '' }}" required>
+                </div>
+              </label>
+              <label class="ch-fr">
+                <span>Title</span>
+                <input type="text" id="chChannelTitle" placeholder="Channel display name" value="{{ channel.title if channel and channel.title else (user.name or '') }}" required>
+              </label>
+              <label class="ch-fr" style="align-items:flex-start;">
+                <span style="padding-top:14px;">Bio</span>
+                <textarea id="chChannelBio" maxlength="240" placeholder="Tell students what notes &amp; papers you share...">{{ channel.bio if channel and channel.bio else '' }}</textarea>
+              </label>
+            </div>
+
+            <div class="ch-group-label">Branding &amp; Media</div>
+            <div class="ch-group">
+              <label class="ch-fr">
+                <span>Avatar URL</span>
+                <input type="url" id="chChannelAvatar" placeholder="https://..." value="{{ channel.avatar_url if channel and channel.avatar_url else '' }}">
+              </label>
+              <label class="ch-fr">
+                <span>Banner URL</span>
+                <input type="url" id="chChannelBanner" placeholder="https://..." value="{{ channel.banner_url if channel and channel.banner_url else '' }}">
+              </label>
+            </div>
+
+            <div class="ch-group-label">Social Links</div>
+            <div class="ch-group">
+              <label class="ch-fr">
+                <span style="display:inline-flex; align-items:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0306a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/></svg>Instagram</span>
+                <input type="text" id="chChannelInstagram" placeholder="@handle or URL" value="{{ (channel.social_links.instagram if channel and channel.social_links else '') or (channel.instagram if channel and channel.instagram else '') }}">
+              </label>
+              <label class="ch-fr">
+                <span style="display:inline-flex; align-items:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0088cc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Telegram</span>
+                <input type="text" id="chChannelTelegram" placeholder="@channel or URL" value="{{ (channel.social_links.telegram if channel and channel.social_links else '') or (channel.telegram if channel and channel.telegram else '') }}">
+              </label>
+            </div>
+
+            <div style="margin-top:20px; display:flex; justify-content:flex-end;">
+              <button type="submit" id="chChannelSaveBtn" class="ch-btn" style="width:100%;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Save Channel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ════════════════════ PANEL: PAYOUTS ════════════════════ -->
+      <div class="ch-panel" id="ch-panel-payouts" data-ch-panel="payouts" role="tabpanel" aria-labelledby="ch-tab-payouts" tabindex="0" hidden>
+        <header class="ch-head">
+          <div>
+            <div class="ch-eyebrow">Settlements &amp; Tax</div>
+            <h1 class="ch-title" style="font-size:30px;">Payouts</h1>
+            <div class="ch-lead">Track T+9 escrow releases, deductions, and bank/UPI transfers.</div>
+          </div>
+          <div class="ch-head-actions">
+            <a href="/settings#wallet-kyc" class="ch-btn soft">KYC &amp; UPI Settings</a>
+          </div>
+        </header>
+
+        <section class="ch-grid-2">
+          <div class="ch-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h2 class="ch-h3">Next payout</h2>
+              {% if withdrawable >= 5 %}
+                <span class="ch-pill ok">Ready</span>
+              {% else %}
+                <span class="ch-pill wait">In escrow</span>
+              {% endif %}
+            </div>
+            <div style="font-size:34px; font-weight:700; letter-spacing:-1px; color:var(--label); margin:10px 0 4px; font-variant-numeric:tabular-nums;">
+              ₹{{ '%.2f'|format(withdrawable if withdrawable > 0 else pending) }}
+            </div>
+            <div class="ch-sub" style="margin-bottom:16px;">Arrives <strong>{{ next_payout_date }}</strong> via <strong>{{ destination_display }}</strong></div>
+            {% if withdrawable >= 5 %}
+              <button type="button" class="ch-btn" style="width:100%;" onclick="triggerPayoutRequest({{ withdrawable }})">Withdraw Now (₹{{ '%.2f'|format(withdrawable) }})</button>
+            {% else %}
+              <button type="button" class="ch-btn" style="width:100%;" disabled>Withdraw Now</button>
+              <div class="ch-sub" style="margin-top:8px; text-align:center;">Auto-settles on {{ next_payout_date[:11] }} · Min ₹5.00</div>
+            {% endif %}
+          </div>
+
+          <div class="ch-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h2 class="ch-h3">Earnings breakdown</h2>
+              <span class="ch-pill ok">90% Royalties</span>
+            </div>
+            <div style="font-size:34px; font-weight:700; letter-spacing:-1px; color:var(--tint); margin:10px 0 4px; font-variant-numeric:tabular-nums;">
+              ₹{{ '%.2f'|format(net_earnings) }}
+            </div>
+            <div class="ch-sub" style="margin-bottom:10px;">Net creator share from student file purchases</div>
+            <div class="ch-line"><span>Gross sales</span><strong>₹{{ '%.2f'|format(gross_sales) }}</strong></div>
+            <div class="ch-line"><span>Deductions (10% fee + 1% TDS)</span><strong style="color:var(--err-text);">−₹{{ '%.2f'|format(platform_fee + tds_tax) }}</strong></div>
+            <div class="ch-line" style="font-weight:700; color:var(--label);"><span>Net earnings to account</span><strong style="color:var(--ok);">₹{{ '%.2f'|format(net_earnings) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="ch-card">
+          <h2 class="ch-h3">Payout history</h2>
+          <div class="ch-sub" style="margin:2px 0 14px;">Completed and pending transfers to your bank account or UPI ID</div>
+
+          {% if payouts %}
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Method &amp; Destination</th>
+                  <th>Status</th>
+                  <th class="r">Amount</th>
+                  <th class="r">Transaction / UTR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for po in payouts %}
+                <tr>
+                  <td data-label="Date">{{ (po.created_at or '')[:10] }}</td>
+                  <td data-label="Destination">
+                    <strong>{{ po.payout_method|upper if po.payout_method else 'BANK' }}</strong>
+                    &bull; {{ po.account_number_masked or po.upi_id or 'Account' }}
+                  </td>
+                  <td data-label="Status">
+                    {% if po.status == 'completed' %}
+                      <span class="ch-pill ok">Paid</span>
+                    {% elif po.status == 'scheduled' %}
+                      <span class="ch-pill sch">Scheduled</span>
+                    {% elif po.status == 'rejected' %}
+                      <span class="ch-pill err">Rejected</span>
+                    {% else %}
+                      <span class="ch-pill wait">Processing</span>
                     {% endif %}
-                  </div>
-                </td>
-                <td class="ch-desktop-only" data-label="Category">
-                  <span class="pill sch" style="font-size: 11px;">{{ p.category }}</span>
-                </td>
-                <td class="c ch-doc-access-cell" data-label="Access">
-                  <div class="ch-access-control-wrap">
-                    <label class="switch">
-                      <input type="checkbox" id="toggle-{{ p.id }}" {% if p.is_paid %}checked{% endif %} onchange="handlePaidToggle('{{ p.id }}')">
-                      <span class="slider"></span>
-                    </label>
-                    <span id="status-label-{{ p.id }}" class="ch-status-pill {% if p.is_paid %}paid{% else %}free{% endif %}">
-                      {{ 'Paid' if p.is_paid else 'Free' }}
-                    </span>
-                  </div>
-                </td>
-                <td data-label="Price" class="ch-doc-price-cell doc-paid-info">
-                  <div class="ch-price-edit-row">
-                    <div class="price-input-wrap">
-                      <span style="font-size: 13px; font-weight: 600; color: var(--ch-text-muted); margin-right: 2px;">₹</span>
-                      <input type="number" min="0" max="999" step="1" id="price-{{ p.id }}" class="price-input" value="{{ '%.0f'|format(p.price) if p.price else '19' }}" {% if not p.is_paid %}disabled style="opacity: 0.5;"{% endif %}>
+                  </td>
+                  <td class="r" data-label="Amount" style="font-weight:600;">₹{{ '%.2f'|format(po.amount|float) }}</td>
+                  <td class="r" data-label="UTR / Ref" style="color:var(--label2);">{{ po.transaction_ref or '–' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if total_payout_pages and total_payout_pages > 1 %}
+          <div class="pagination-bar">
+            <span>Page {{ po_page }} of {{ total_payout_pages }} ({{ total_payouts_count }} payouts)</span>
+            <div class="pagination-btns">
+              <a href="?po_page={{ po_page - 1 }}&c_page={{ c_page }}&p_page={{ p_page }}#payouts" class="page-btn {% if po_page <= 1 %}disabled{% endif %}">‹ Prev</a>
+              <a href="?po_page={{ po_page + 1 }}&c_page={{ c_page }}&p_page={{ p_page }}#payouts" class="page-btn {% if po_page >= total_payout_pages %}disabled{% endif %}">Next ›</a>
+            </div>
+          </div>
+          {% endif %}
+          {% else %}
+          <div style="text-align:center; padding:32px 16px;" class="ch-sub">
+            No payouts processed yet. Once your sales clear the T+9 hold, scheduled transfers will appear here.
+          </div>
+          {% endif %}
+        </section>
+      </div>
+
+      <!-- ════════════════════ PANEL: SUPPORTERS ════════════════════ -->
+      <div class="ch-panel" id="ch-panel-customers" data-ch-panel="customers" role="tabpanel" aria-labelledby="ch-tab-customers" tabindex="0" hidden>
+        <header class="ch-head">
+          <div>
+            <div class="ch-eyebrow">Community</div>
+            <h1 class="ch-title" style="font-size:30px;">Supporters</h1>
+            <div class="ch-lead">Classmates who unlocked your materials. Names only — zero contact PII shared.</div>
+          </div>
+          <div class="ch-head-actions">
+            <span class="ch-pill ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg> Zero Contact PII Shared</span>
+          </div>
+        </header>
+
+        <section class="ch-card">
+          {% if customers %}
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:48px;" class="c">#</th>
+                  <th>Student Name</th>
+                  <th>Tier</th>
+                  <th class="c">Materials Unlocked</th>
+                  <th class="r">Total Contributed</th>
+                  <th class="r">Last Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in customers %}
+                <tr>
+                  <td class="ch-mobile-only" data-label="Supporter">
+                    <div class="ch-supporter-main">
+                      <div class="ch-supporter-avatar">{{ c.name[:1]|upper if c.name else 'S' }}</div>
+                      <div class="ch-supporter-info">
+                        <div class="ch-supporter-name-row">
+                          <span class="ch-supporter-name">{{ c.name }}</span>
+                          {% if c.vip_tier == 'superfan' %}
+                            <span class="ch-tier ch-pill sf">Superfan</span>
+                          {% elif c.vip_tier == 'vip' %}
+                            <span class="ch-tier ch-pill wait">VIP</span>
+                          {% endif %}
+                        </div>
+                        <div class="ch-supporter-meta">
+                          <span>{{ c.total_notes }} note{{ 's' if c.total_notes != 1 else '' }}</span>
+                          <span>&bull;</span>
+                          <span>{{ c.last_active or 'Recently' }}</span>
+                        </div>
+                      </div>
                     </div>
-                    <button class="btn btn-sm ch-inline-save-btn ch-mobile-only" onclick="saveMonetization('{{ p.id }}')" data-save-id="{{ p.id }}">
-                      Save
-                    </button>
-                  </div>
-                </td>
-                <td class="r doc-paid-info ch-desktop-only" data-label="Sales" style="font-weight: 600;">
-                  {{ p.sales_count }}
-                </td>
-                <td class="r doc-paid-info ch-desktop-only" data-label="Gross Revenue" style="font-weight: 600; color: var(--ch-text-main);">
-                  ₹{{ '%.2f'|format(p.gross_revenue) }}
-                </td>
-                <td class="r ch-desktop-only" data-label="Action">
-                  <button class="btn btn-sm" onclick="saveMonetization('{{ p.id }}')" data-save-id="{{ p.id }}" style="padding: 4px 10px; font-size: 12px;">
-                    Save
-                  </button>
-                </td>
-              </tr>
+                    <div class="ch-supporter-right">
+                      <span class="ch-supporter-amount">₹{{ '%.2f'|format(c.total_spent) }}</span>
+                      <span class="ch-supporter-rank">#{{ (c_page - 1) * 10 + loop.index }}</span>
+                    </div>
+                  </td>
+
+                  <td class="c ch-desktop-only" data-label="Rank" style="font-weight:600; color:var(--label2);">{{ (c_page - 1) * 10 + loop.index }}</td>
+                  <td class="ch-desktop-only" data-label="Student">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <div class="ch-supporter-avatar">{{ c.name[:1]|upper if c.name else 'S' }}</div>
+                      <strong>{{ c.name }}</strong>
+                    </div>
+                  </td>
+                  <td class="ch-desktop-only" data-label="Tier">
+                    {% if c.vip_tier == 'superfan' %}
+                      <span class="ch-tier ch-pill sf">Superfan</span>
+                    {% elif c.vip_tier == 'vip' %}
+                      <span class="ch-tier ch-pill wait">VIP</span>
+                    {% else %}
+                      <span class="ch-tier ch-pill sch">Supporter</span>
+                    {% endif %}
+                  </td>
+                  <td class="c ch-desktop-only" data-label="Unlocked" style="font-weight:600;">{{ c.total_notes }} note{{ 's' if c.total_notes != 1 else '' }}</td>
+                  <td class="r ch-desktop-only" data-label="Contributed" style="font-weight:600;">₹{{ '%.2f'|format(c.total_spent) }}</td>
+                  <td class="r ch-desktop-only" data-label="Last Active" style="color:var(--label2);">{{ c.last_active or 'Recently' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if total_customer_pages and total_customer_pages > 1 %}
+          <div class="pagination-bar">
+            <span>Page {{ c_page }} of {{ total_customer_pages }} ({{ total_customers_count }} supporters)</span>
+            <div class="pagination-btns">
+              <a href="?c_page={{ c_page - 1 }}&p_page={{ p_page }}#customers" class="page-btn {% if c_page <= 1 %}disabled{% endif %}">‹ Prev</a>
+              {% for cg in range(1, total_customer_pages + 1) %}
+                {% if cg == c_page or (cg >= c_page - 2 and cg <= c_page + 2) %}
+                  <a href="?c_page={{ cg }}&p_page={{ p_page }}#customers" class="page-btn {% if cg == c_page %}active{% endif %}">{{ cg }}</a>
+                {% endif %}
               {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        </div>
-        {% endfor %}
-
-      {% if total_product_pages and total_product_pages > 1 %}
-      <div class="pagination-bar">
-        <span>Showing Page {{ p_page }} of {{ total_product_pages }} ({{ all_products_count }} total files)</span>
-        <div class="pagination-btns">
-          <a href="?p_page={{ p_page - 1 }}&c_page={{ c_page }}#sales" class="page-btn {% if p_page <= 1 %}disabled{% endif %}">
-            &larr; Prev
-          </a>
-          {% for pg in range(1, total_product_pages + 1) %}
-            {% if pg == p_page or (pg >= p_page - 2 and pg <= p_page + 2) %}
-              <a href="?p_page={{ pg }}&c_page={{ c_page }}#sales" class="page-btn {% if pg == p_page %}active{% endif %}">
-                {{ pg }}
-              </a>
-            {% endif %}
-          {% endfor %}
-          <a href="?p_page={{ p_page + 1 }}&c_page={{ c_page }}#sales" class="page-btn {% if p_page >= total_product_pages %}disabled{% endif %}">
-            Next &rarr;
-          </a>
-        </div>
-      </div>
-      {% endif %}
-      {% else %}
-        <div style="text-align: center; padding: 40px 20px; color: var(--ch-text-muted);">
-          <i class="fa-solid fa-file-invoice" style="font-size: 32px; color: #CBD5E1; margin-bottom: 12px; display: block;"></i>
-          <p style="margin: 0 0 12px; font-size: 14px;">You haven't uploaded any study materials yet.</p>
-          <a href="{{ url_for('app_pages.upload') }}" class="btn btn-primary btn-sm">Upload Your First Note</a>
-        </div>
-      {% endif %}
-    </section>
-
-    <!-- Student Customer Supporters (Strict Privacy - Customer Name ONLY) -->
-    <section class="ch-card" id="ch-panel-customers" data-ch-panel="customers" role="tabpanel" aria-labelledby="ch-tab-customers" tabindex="0" hidden>
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px;">
-        <div>
-          <h2 class="ch-card-title">Student Supporters</h2>
-          <p class="ch-card-sub">
-            Classmates and students who purchased your materials (Privacy Protected: Name only, zero contact info).
-          </p>
-        </div>
-        <span class="pill ok">
-          <i class="fa-solid fa-shield-halved"></i> Zero Contact PII Shared
-        </span>
+              <a href="?c_page={{ c_page + 1 }}&p_page={{ p_page }}#customers" class="page-btn {% if c_page >= total_customer_pages %}disabled{% endif %}">Next ›</a>
+            </div>
+          </div>
+          {% endif %}
+          {% else %}
+          <div style="text-align:center; padding:40px 20px;" class="ch-sub">
+            When classmates purchase your paid notes, their names will appear here.
+          </div>
+          {% endif %}
+        </section>
       </div>
 
-      {% if customers %}
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 48px;" class="c">#</th>
-              <th>Student Name</th>
-              <th>Tier</th>
-              <th class="c">Materials Unlocked</th>
-              <th class="r">Total Contributed</th>
-              <th class="r">Last Active</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for c in customers %}
-            <tr class="ch-supporter-row">
-              <!-- Mobile-only single-line Apple List Item -->
-              <td class="ch-supporter-mobile-cell ch-mobile-only">
-                <div class="ch-supporter-main">
-                  <div class="ch-supporter-avatar">
-                    {{ c.name[:1]|upper if c.name else 'S' }}
-                  </div>
-                  <div class="ch-supporter-info">
-                    <div class="ch-supporter-name-row">
-                      <span class="ch-supporter-name">{{ c.name }}</span>
-                      {% if c.vip_tier == 'superfan' %}
-                        <span class="pill" style="background: rgba(147, 51, 234, 0.12); color: #9333ea; font-size: 9.5px; padding: 1px 6px;">Superfan</span>
-                      {% elif c.vip_tier == 'vip' %}
-                        <span class="pill wait" style="font-size: 9.5px; padding: 1px 6px;">VIP</span>
-                      {% endif %}
-                    </div>
-                    <div class="ch-supporter-meta">
-                      <span>{{ c.total_notes }} note{{ 's' if c.total_notes != 1 else '' }}</span>
-                      <span>&bull;</span>
-                      <span>{{ c.last_active or 'Recently' }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="ch-supporter-right">
-                  <span class="ch-supporter-amount">₹{{ '%.2f'|format(c.total_spent) }}</span>
-                  <span class="ch-supporter-rank">#{{ (c_page - 1) * 10 + loop.index }}</span>
-                </div>
-              </td>
+      <!-- ════════════════════ PANEL: UPLOADS & PRICING ════════════════════ -->
+      <div class="ch-panel" id="ch-panel-uploads" data-ch-panel="uploads" role="tabpanel" aria-labelledby="ch-tab-uploads" tabindex="0" hidden>
+        <header class="ch-head">
+          <div>
+            <div class="ch-eyebrow">Materials &amp; Monetization</div>
+            <h1 class="ch-title" style="font-size:36px;">Uploads</h1>
+            <div class="ch-lead">Set prices, create classmate coupons, and track views for every upload.</div>
+          </div>
+          <div class="ch-head-actions">
+            <button type="button" id="refreshHistoryBtn" class="ch-btn soft"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4M20 19v-4h-4"/></svg>Refresh</button>
+            <a href="{{ url_for('app_pages.upload') }}" class="ch-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>Upload material</a>
+          </div>
+        </header>
 
-              <!-- Desktop standard columns -->
-              <td class="c ch-desktop-only" data-label="Rank" style="font-weight: 600; color: var(--ch-text-muted);">
-                {{ (c_page - 1) * 10 + loop.index }}
-              </td>
-              <td class="ch-desktop-only" data-label="Student">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <div class="ch-supporter-avatar" style="width: 32px; height: 32px; font-size: 13px;">
-                    {{ c.name[:1]|upper if c.name else 'S' }}
-                  </div>
-                  <div>
-                    <strong style="color: var(--ch-text-main); font-size: 14px;">{{ c.name }}</strong>
-                  </div>
-                </div>
-              </td>
-              <td class="ch-desktop-only" data-label="Tier">
-                {% if c.vip_tier == 'superfan' %}
-                  <span class="pill" style="background: rgba(147, 51, 234, 0.12); color: #9333ea;">Superfan</span>
-                {% elif c.vip_tier == 'vip' %}
-                  <span class="pill wait">VIP</span>
-                {% else %}
-                  <span class="pill sch">Supporter</span>
-                {% endif %}
-              </td>
-              <td class="c ch-desktop-only" data-label="Unlocked" style="font-weight: 600;">
-                {{ c.total_notes }} note{{ 's' if c.total_notes != 1 else '' }}
-              </td>
-              <td class="r ch-desktop-only" data-label="Contributed" style="font-weight: 600; color: var(--ch-text-main);">
-                ₹{{ '%.2f'|format(c.total_spent) }}
-              </td>
-              <td class="r ch-desktop-only" data-label="Last Active" style="font-size: 12.5px; color: var(--ch-text-muted);">
-                {{ c.last_active or 'Recently' }}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+        <section class="ch-uploads-split">
+          <div class="ch-uploads-list-card" aria-label="Your uploads">
+            <div style="padding:16px 16px 12px; display:flex; flex-direction:column; gap:12px;">
+              <label class="ci-search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>
+                <input type="search" id="historySearchInput" name="ci_filter_query" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search uploads" />
+              </label>
+
+              <div class="ch-seg" id="historyFilterPills" role="group" aria-label="Filter uploads" style="width:100%; display:flex;">
+                <button type="button" class="ci-flt-btn" data-filter="all" aria-pressed="true" style="flex:1;">All</button>
+                <button type="button" class="ci-flt-btn" data-filter="most_viewed" aria-pressed="false" style="flex:1;">Popular</button>
+                <button type="button" class="ci-flt-btn" data-filter="approved" aria-pressed="false" style="flex:1;">Live</button>
+                <button type="button" class="ci-flt-btn" data-filter="pending" aria-pressed="false" style="flex:1;">Review</button>
+              </div>
+            </div>
+
+            <div id="historyLoading" class="ch-sub" style="text-align:center; padding:28px 16px;">Loading your uploads…</div>
+            <div id="historyEmpty" class="ch-sub" style="display:none; text-align:center; padding:28px 16px;">No uploads found.</div>
+
+            <div id="historyList" style="display:none;">
+              <table class="ch-u-table">
+                <thead>
+                  <tr>
+                    <th scope="col" id="ciListCountHead" style="width:58%; text-align:left;">Uploads</th>
+                    <th scope="col" style="text-align:left;">Price</th>
+                    <th scope="col" style="text-align:right;">Views</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="historyPagination" style="display:none; justify-content:space-between; align-items:center; padding:12px 16px; border-top:1px solid var(--sep-soft);">
+              <button type="button" id="histPrevBtn" class="ch-btn soft sm">Prev</button>
+              <span id="histPageInfo" class="ch-sub" style="font-weight:600;">Page 1</span>
+              <button type="button" id="histNextBtn" class="ch-btn soft sm">Next</button>
+            </div>
+          </div>
+
+          <div class="ch-uploads-detail-card" id="ciDetailPane" aria-label="Upload details">
+            <div class="ch-sub" style="text-align:center; padding:48px 20px;">Select an upload to view performance &amp; set pricing.</div>
+          </div>
+        </section>
       </div>
 
-      {% if total_customer_pages and total_customer_pages > 1 %}
-      <div class="pagination-bar">
-        <span>Showing Page {{ c_page }} of {{ total_customer_pages }} ({{ total_customers_count }} supporters)</span>
-        <div class="pagination-btns">
-          <a href="?c_page={{ c_page - 1 }}&p_page={{ p_page }}#customers" class="page-btn {% if c_page <= 1 %}disabled{% endif %}">
-            &larr; Prev
-          </a>
-          {% for cg in range(1, total_customer_pages + 1) %}
-            {% if cg == c_page or (cg >= c_page - 2 and cg <= c_page + 2) %}
-              <a href="?c_page={{ cg }}&p_page={{ p_page }}#customers" class="page-btn {% if cg == c_page %}active{% endif %}">
-                {{ cg }}
-              </a>
-            {% endif %}
-          {% endfor %}
-          <a href="?c_page={{ c_page + 1 }}&p_page={{ p_page }}#customers" class="page-btn {% if c_page >= total_customer_pages %}disabled{% endif %}">
-            Next &rarr;
-          </a>
-        </div>
-      </div>
-      {% endif %}
-      {% else %}
-      <div style="text-align: center; padding: 40px 20px; color: var(--ch-text-muted);">
-        <i class="fa-solid fa-users" style="font-size: 32px; color: #CBD5E1; margin-bottom: 12px; display: block;"></i>
-        <p style="margin: 0; font-size: 14px;">When classmates purchase your paid notes, their names will appear here.</p>
-      </div>
-      {% endif %}
-    </section>
+      <!-- ════════════════════ PANEL: HELP & ACCOUNT ════════════════════ -->
+      <div class="ch-panel" id="ch-panel-help" data-ch-panel="help" role="tabpanel" aria-labelledby="ch-tab-help" tabindex="0" hidden>
+        <header class="ch-head">
+          <div>
+            <div class="ch-eyebrow">Support &amp; Policies</div>
+            <h1 class="ch-title" style="font-size:30px;">Help &amp; Account</h1>
+            <div class="ch-lead">Answers on T+9 escrow, creator royalties, and KYC verification.</div>
+          </div>
+        </header>
 
-    <!-- Payout History Table -->
-    <section class="ch-card" data-ch-panel="payouts" aria-label="Payout history" hidden>
-      <h2 class="ch-card-title">Payout history</h2>
-      <p class="ch-card-sub">Record of completed and pending transfers to your bank account or UPI ID</p>
+        <section class="ch-grid-2">
+          <div class="ch-card">
+            <h2 class="ch-h3" style="margin-bottom:6px;">Talk to a person</h2>
+            <p class="ch-sub" style="margin:0 0 18px; line-height:1.5;">
+              Questions about a payout, fees or verification? Creator support usually replies in under 4 hours.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="mailto:support@abhihub.edu.eu.org?subject=Creator%20Support%20Inquiry" class="ch-btn sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email support</a>
+              <a href="{{ url_for('channels.channel_studio') }}" class="ch-btn soft sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.2.7.8 1.2 1.5 1.3H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Account &amp; KYC settings</a>
+            </div>
+          </div>
 
-      {% if payouts %}
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Method &amp; Destination</th>
-              <th>Status</th>
-              <th class="r">Amount</th>
-              <th class="r">Transaction / UTR</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for po in payouts %}
-            <tr>
-              <td data-label="Date">{{ (po.created_at or '')[:10] }}</td>
-              <td data-label="Destination">
-                <strong>{{ po.payout_method|upper if po.payout_method else 'BANK' }}</strong>
-                &bull; {{ po.account_number_masked or po.upi_id or 'Account' }}
-              </td>
-              <td data-label="Status">
-                {% if po.status == 'completed' %}
-                  <span class="pill ok"><i class="fa-solid fa-check"></i> Paid</span>
-                {% elif po.status == 'scheduled' %}
-                  <span class="pill sch"><i class="fa-solid fa-clock"></i> Scheduled</span>
-                {% elif po.status == 'rejected' %}
-                  <span class="pill" style="background: rgba(220, 38, 38, 0.12); color: #dc2626;">Rejected</span>
-                {% else %}
-                  <span class="pill wait"><i class="fa-solid fa-hourglass-half"></i> Processing</span>
-                {% endif %}
-              </td>
-              <td class="r" data-label="Amount" style="font-weight: 600;">₹{{ '%.2f'|format(po.amount|float) }}</td>
-              <td class="r" data-label="UTR / Ref" style="font-size: 12.5px; color: var(--ch-text-muted);">
-                {{ po.transaction_ref or '&ndash;' }}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+          <div class="ch-card" style="padding:10px 22px;">
+            <details open style="border-bottom:1px solid var(--sep-soft); padding:12px 0;">
+              <summary style="cursor:pointer; font-weight:600; font-size:15px; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+                <span>Why is my payout pending (T+9)?</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--label2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </summary>
+              <p class="ch-sub" style="margin:10px 0 4px; line-height:1.55;">
+                Every sale is held for 9 days while we verify it. After that the money moves to Available and is paid out on the next payout date shown on your Payouts screen.
+              </p>
+            </details>
+            <details style="border-bottom:1px solid var(--sep-soft); padding:12px 0;">
+              <summary style="cursor:pointer; font-weight:600; font-size:15px; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+                <span>How are fees calculated?</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--label2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </summary>
+              <p class="ch-sub" style="margin:10px 0 4px; line-height:1.55;">
+                You keep 90% of each sale for your first 90 days (for accounts created on or after 2 Nov 2026). After that the standard rate is 70%. A 1% TDS is also deducted, and payouts settle on a T+9 schedule via UPI or bank transfer.
+              </p>
+            </details>
+            <details style="padding:12px 0;">
+              <summary style="cursor:pointer; font-weight:600; font-size:15px; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+                <span>How do I change my UPI or bank account?</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--label2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </summary>
+              <p class="ch-sub" style="margin:10px 0 4px; line-height:1.55;">
+                Open <a href="{{ url_for('channels.channel_studio') }}" style="color:var(--tint); font-weight:600;">Account and KYC settings</a> and update your payout details there.
+              </p>
+            </details>
+          </div>
+        </section>
       </div>
 
-      {% if total_customer_pages and total_customer_pages > 1 %}
-      <div class="pagination-bar">
-        <span>Showing Page {{ c_page }} of {{ total_customer_pages }} ({{ total_customers_count }} supporters)</span>
-        <div class="pagination-btns">
-          <a href="?c_page={{ c_page - 1 }}&p_page={{ p_page }}#customers" class="page-btn {% if c_page <= 1 %}disabled{% endif %}">
-            &larr; Prev
-          </a>
-          {% for cg in range(1, total_customer_pages + 1) %}
-            {% if cg == c_page or (cg >= c_page - 2 and cg <= c_page + 2) %}
-              <a href="?c_page={{ cg }}&p_page={{ p_page }}#customers" class="page-btn {% if cg == c_page %}active{% endif %}">
-                {{ cg }}
-              </a>
-            {% endif %}
-          {% endfor %}
-          <a href="?c_page={{ c_page + 1 }}&p_page={{ p_page }}#customers" class="page-btn {% if c_page >= total_customer_pages %}disabled{% endif %}">
-            Next &rarr;
-          </a>
-        </div>
-      </div>
-      {% endif %}
-      {% else %}
-      <div style="text-align: center; padding: 36px 20px; color: var(--ch-text-muted);">
-        <i class="fa-solid fa-receipt" style="font-size: 28px; color: #CBD5E1; margin-bottom: 10px; display: block;"></i>
-        <p style="margin: 0; font-size: 14px;">No payouts processed yet. Once your sales clear the T+9 hold, scheduled transfers will be listed here.</p>
-      </div>
-      {% endif %}
-    </section>
-
-    <!-- Help & FAQ Section (Matching Main.dc.html) -->
-    <section class="ch-dark-banner" id="ch-panel-help" data-ch-panel="help" role="tabpanel" aria-labelledby="ch-tab-help" tabindex="0" hidden>
-      <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
-        <div style="max-width: 580px;">
-          <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 8px;">Need help? We are here.</h2>
-          <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #D3D8E0;">
-            Questions about a payout, fee calculations, or verification? Send us a message or review the creator guide. Typical creator support reply time is under 4 hours.
-          </p>
-        </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <a href="mailto:support@abhihub.edu.eu.org?subject=Creator%20Support%20Inquiry" class="btn" style="background: #FFFFFF; color: #14181F !important; border-color: #FFFFFF;">
-            <i class="fa-solid fa-envelope"></i> Email Support
-          </a>
-          <a href="{{ url_for('channels.channel_studio') }}" class="btn" style="background: transparent; color: #FFFFFF !important; border-color: #8892A3;">
-            <i class="fa-solid fa-gear"></i> Account &amp; KYC Settings
-          </a>
-        </div>
-      </div>
-      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; gap: 12px 28px; flex-wrap: wrap; font-size: 13.5px;">
-        <a href="javascript:void(0)" onclick="alert('Why is my payout pending? AbhiHub protects students and creators through a T+9 day verification window to ensure zero disputed payments and maintain high document quality before releasing funds to your bank.')">
-          Why is my payout pending (T+9)?
-        </a>
-        <a href="javascript:void(0)" onclick="alert('How are fees calculated? Creators retain 90% of royalties under the Launch Creator program. A 10% platform fee supports high-speed CDN delivery and indexing, and 1% TDS is deposited to the Income Tax Department under your PAN.')">
-          How are fees calculated?
-        </a>
-        <a href="{{ url_for('channels.channel_studio') }}">
-          How do I change my UPI / Bank account?
-        </a>
-      </div>
-    </section>
-  </main>
+    </main>
+  </div>
 </div>
 
 <!-- Toast Box -->
 <div id="chToast"></div>
 
+<!-- Mobile Floating Upload Button -->
+<a href="{{ url_for('app_pages.upload') }}" class="ch-fab-btn" aria-label="Upload New Material">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>
+  <span>Upload</span>
+</a>
+
 <script>
   (function() {
     const tabs = Array.from(document.querySelectorAll('.ch-nav-tab[data-ch-tab]'));
+    const quickBtns = Array.from(document.querySelectorAll('[data-ch-quick]'));
     const panels = Array.from(document.querySelectorAll('.ch-wrapper [data-ch-panel]'));
-    const validTabs = new Set(tabs.map(tab => tab.dataset.chTab));
+    const validTabs = new Set(tabs.map(t => t.dataset.chTab));
+
+    function normalizeTab(name) {
+      if (name === 'insights') return 'uploads';
+      return validTabs.has(name) ? name : 'overview';
+    }
 
     function activateTab(name, updateHistory = false) {
-      if (!validTabs.has(name)) name = 'overview';
+      name = normalizeTab(name);
+      window._activeHubTab = name;
       tabs.forEach(tab => {
         const selected = tab.dataset.chTab === name;
         tab.classList.toggle('active', selected);
         tab.setAttribute('aria-selected', String(selected));
+        tab.setAttribute('aria-current', selected ? 'true' : 'false');
         tab.tabIndex = selected ? 0 : -1;
+      });
+      quickBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.chQuick === name);
       });
       panels.forEach(panel => { panel.hidden = panel.dataset.chPanel !== name; });
       if (updateHistory) history.pushState({ creatorHubTab: name }, '', `#${name}`);
     }
+    window.activateCreatorHubTab = activateTab;
 
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => activateTab(tab.dataset.chTab, true));
       tab.addEventListener('keydown', event => {
         let nextIndex = index;
-        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
-        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + tabs.length) % tabs.length;
         else if (event.key === 'Home') nextIndex = 0;
         else if (event.key === 'End') nextIndex = tabs.length - 1;
         else return;
@@ -1491,106 +1652,165 @@
       });
     });
 
+    quickBtns.forEach(btn => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.chQuick, true));
+    });
+
     function activateFromLocation() {
       const requested = location.hash.slice(1).split('&')[0];
-      activateTab(validTabs.has(requested) ? requested : 'overview');
+      activateTab(requested || 'overview', false);
     }
     window.addEventListener('popstate', activateFromLocation);
     window.addEventListener('hashchange', activateFromLocation);
+
+    const dEl = document.getElementById('chTodayDate');
+    if (dEl) dEl.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    const gEl = document.getElementById('chGreeting');
+    if (gEl) {
+      const hr = new Date().getHours();
+      const tod = hr < 12 ? 'Good morning' : (hr < 17 ? 'Good afternoon' : 'Good evening');
+      gEl.textContent = tod + ', ' + (gEl.dataset.firstName || 'Creator');
+    }
+
+    const rangePaths = {
+      '7d': {
+        line: 'M0 98 C70 94 120 82 180 78 S290 62 360 54 S450 38 520 26',
+        fill: 'M0 98 C70 94 120 82 180 78 S290 62 360 54 S450 38 520 26 L520 110 L0 110 Z'
+      },
+      '30d': {
+        line: 'M0 96 C60 92 90 86 130 80 S200 66 240 68 S320 46 360 42 S440 26 520 12',
+        fill: 'M0 96 C60 92 90 86 130 80 S200 66 240 68 S320 46 360 42 S440 26 520 12 L520 110 L0 110 Z'
+      },
+      'all': {
+        line: 'M0 102 C80 96 140 88 210 72 S310 52 380 34 S460 18 520 8',
+        fill: 'M0 102 C80 96 140 88 210 72 S310 52 380 34 S460 18 520 8 L520 110 L0 110 Z'
+      }
+    };
+    document.querySelectorAll('[data-ch-range]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-ch-range]').forEach(b => b.classList.toggle('on', b === btn));
+        const p = rangePaths[btn.dataset.chRange];
+        const line = document.getElementById('chChartLine');
+        const fill = document.getElementById('chChartFill');
+        if (p && line && fill) {
+          line.setAttribute('d', p.line);
+          fill.setAttribute('d', p.fill);
+          line.classList.remove('ch-draw');
+          void line.offsetWidth;
+          line.classList.add('ch-draw');
+        }
+      });
+    });
+
     activateFromLocation();
+
+    /* Live Channel Preview Binding */
+    const syncChannelPreview = () => {
+      const h = (document.getElementById('chChannelHandle')?.value || '').trim().replace(/^@+/, '');
+      const t = (document.getElementById('chChannelTitle')?.value || '').trim();
+      const b = (document.getElementById('chChannelBio')?.value || '').trim();
+      const av = (document.getElementById('chChannelAvatar')?.value || '').trim();
+      const bn = (document.getElementById('chChannelBanner')?.value || '').trim();
+      const pHandle = document.getElementById('chPreviewHandle');
+      const pTitle = document.getElementById('chPreviewTitle');
+      const pBio = document.getElementById('chPreviewBio');
+      const pAv = document.getElementById('chPreviewAvatar');
+      const pBn = document.getElementById('chPreviewBanner');
+      if (pHandle) pHandle.textContent = '@' + (h || 'your_handle');
+      if (pTitle) pTitle.textContent = t || 'Your Channel';
+      if (pBio) pBio.textContent = b || 'Share your notes, PYQs, and practicals with classmates.';
+      if (pAv) {
+        pAv.style.backgroundImage = av ? `url('${av}')` : '';
+        pAv.textContent = av ? '' : (t || 'C').slice(0, 1).toUpperCase();
+      }
+      if (pBn) pBn.style.backgroundImage = bn ? `url('${bn}')` : '';
+    };
+    ['chChannelHandle', 'chChannelTitle', 'chChannelBio', 'chChannelAvatar', 'chChannelBanner'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', syncChannelPreview);
+    });
   })();
 
   function showToast(msg, isError = false) {
     const t = document.getElementById('chToast');
     if (!t) return;
     t.textContent = msg;
-    t.style.background = isError ? '#B91C1C' : '#14181F';
+    t.style.background = isError ? '#b91c1c' : '#1d1d1f';
     t.style.display = 'block';
-    setTimeout(() => { t.style.display = 'none'; }, 3200);
+    clearTimeout(window._chToastTimer);
+    window._chToastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
   }
 
-  function handlePaidToggle(docId) {
-    const chk = document.getElementById(`toggle-${docId}`);
-    const priceInput = document.getElementById(`price-${docId}`);
-    const lbl = document.getElementById(`status-label-${docId}`);
-    const row = document.getElementById(`doc-row-${docId}`);
-    if (chk.checked) {
-      if (row) row.dataset.isPaid = 'true';
-      priceInput.disabled = false;
-      priceInput.style.opacity = '1';
-      if (!priceInput.value || parseFloat(priceInput.value) <= 0) {
-        priceInput.value = '19';
-      }
-      lbl.textContent = 'Paid';
-      lbl.style.color = '#7A4B00';
-    } else {
-      if (row) row.dataset.isPaid = 'false';
-      priceInput.disabled = true;
-      priceInput.style.opacity = '0.5';
-      lbl.textContent = 'Free';
-      lbl.style.color = '#14633D';
-    }
-  }
-
-  function filterSalesMaterials(mode, btn) {
-    document.querySelectorAll('.ch-filter-pill').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-
-    const rows = document.querySelectorAll('tr[data-doc-row]');
-    rows.forEach(row => {
-      const isPaid = row.dataset.isPaid === 'true';
-      if (mode === 'all') {
-        row.style.display = '';
-      } else if (mode === 'paid') {
-        row.style.display = isPaid ? '' : 'none';
-      } else if (mode === 'free') {
-        row.style.display = !isPaid ? '' : 'none';
-      }
-    });
-
-    document.querySelectorAll('.group-block').forEach(group => {
-      const visibleRows = group.querySelectorAll('tbody tr:not([style*="display: none"])');
-      group.style.display = visibleRows.length > 0 ? '' : 'none';
-    });
-  }
-
-  async function saveMonetization(docId) {
-    const chk = document.getElementById(`toggle-${docId}`);
-    const priceInput = document.getElementById(`price-${docId}`);
-    const btns = document.querySelectorAll(`button[data-save-id="${docId}"]`);
-
-    btns.forEach(b => { b.disabled = true; b.textContent = 'Saving...'; });
-
-    const isPaid = chk.checked;
-    const price = isPaid ? parseFloat(priceInput.value || '19') : 0;
-
+  async function saveCreatorChannelSettings(e) {
+    if (e) e.preventDefault();
+    const btn = document.getElementById('chChannelSaveBtn');
+    const payload = {
+      handle: (document.getElementById('chChannelHandle')?.value || '').trim(),
+      title: (document.getElementById('chChannelTitle')?.value || '').trim(),
+      bio: (document.getElementById('chChannelBio')?.value || '').trim(),
+      avatar_url: (document.getElementById('chChannelAvatar')?.value || '').trim(),
+      banner_url: (document.getElementById('chChannelBanner')?.value || '').trim(),
+      youtube: (document.getElementById('chChannelYoutube')?.value || '').trim(),
+      telegram: (document.getElementById('chChannelTelegram')?.value || '').trim(),
+      instagram: (document.getElementById('chChannelInstagram')?.value || '').trim()
+    };
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
     try {
-      const res = await fetch('/api/creator/product/monetize', {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      const res = await fetch('/api/channel/save', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doc_id: docId, is_paid: isPaid, price: price })
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRFToken': csrf } : {}) },
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.success) {
-        showToast('✓ Monetization settings updated.');
-        btns.forEach(b => { b.textContent = 'Saved!'; });
-        setTimeout(() => { btns.forEach(b => { b.textContent = 'Save'; }); }, 1500);
+        showToast('Channel settings saved', false);
+        setTimeout(() => { location.hash = '#channel'; location.reload(); }, 800);
       } else {
-        showToast(data.error || 'Failed to update', true);
-        btns.forEach(b => { b.textContent = 'Save'; });
+        showToast(data.error || 'Failed to save channel settings', true);
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Channel Settings'; }
       }
-    } catch (e) {
-      showToast('Network error while saving.', true);
-      btns.forEach(b => { b.textContent = 'Save'; });
+    } catch (err) {
+      showToast('Network error saving channel', true);
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Channel Settings'; }
+    }
+  }
+
+  async function fetchCreatorYouTubeMeta() {
+    const ytUrl = (document.getElementById('chChannelYoutube')?.value || '').trim();
+    const btn = document.getElementById('chBtnFetchYt');
+    if (!ytUrl) { showToast('Paste your YouTube URL or @handle first', true); return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Fetching...'; }
+    try {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      const res = await fetch('/api/channel/fetch-youtube-meta', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRFToken': csrf } : {}) },
+        body: JSON.stringify({ youtube_url: ytUrl })
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        const d = data.data;
+        if (d.title && !document.getElementById('chChannelTitle').value.trim()) document.getElementById('chChannelTitle').value = d.title;
+        if (d.bio && !document.getElementById('chChannelBio').value.trim()) document.getElementById('chChannelBio').value = d.bio;
+        if (d.avatar_url) document.getElementById('chChannelAvatar').value = d.avatar_url;
+        if (d.banner_url) document.getElementById('chChannelBanner').value = d.banner_url;
+        if (d.handle && !document.getElementById('chChannelHandle').value.trim()) document.getElementById('chChannelHandle').value = d.handle;
+        showToast('YouTube channel details imported', false);
+      } else {
+        showToast(data.error || 'Could not fetch YouTube details', true);
+      }
+    } catch (err) {
+      showToast('Network error fetching YouTube details', true);
     } finally {
-      btns.forEach(b => { b.disabled = false; });
+      if (btn) { btn.disabled = false; btn.textContent = 'Auto-Fill'; }
     }
   }
 
   async function triggerPayoutRequest(amount) {
-    if (!confirm(`Confirm request for payout of ₹${amount.toFixed(2)} to your registered UPI / Bank account?`)) {
-      return;
-    }
+    if (!confirm(`Confirm request for payout of ₹${amount.toFixed(2)} to your registered UPI / Bank account?`)) return;
     try {
       const res = await fetch('/api/creator/payout/request', {
         method: 'POST',
@@ -1608,14 +1828,12 @@
       alert('Network error submitting payout request.');
     }
   }
-  // Responsive Carousel & Gesture Logic
+
   function scrollStatsCarousel(index) {
     const carousel = document.getElementById('chStatsCarousel');
     if (!carousel) return;
     const card = carousel.children[index];
-    if (card) {
-      card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
+    if (card) card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }
 
   (function() {
@@ -1623,53 +1841,444 @@
     const dots = document.querySelectorAll('#chCarouselDots .ch-carousel-dot');
     if (carousel && dots.length > 0) {
       carousel.addEventListener('scroll', function() {
-        const scrollLeft = carousel.scrollLeft;
         const cardWidth = carousel.children[0] ? carousel.children[0].offsetWidth : 260;
-        const activeIndex = Math.min(Math.round(scrollLeft / cardWidth), dots.length - 1);
-        dots.forEach((dot, idx) => {
-          dot.classList.toggle('active', idx === activeIndex);
-        });
-      }, { passive: true });
-    }
-
-    // Swipe navigation between Creator Studio tabs on mobile
-    let touchStartX = 0;
-    let touchStartY = 0;
-    const mainEl = document.querySelector('.ch-main');
-    const tabs = Array.from(document.querySelectorAll('.ch-nav-tab'));
-
-    if (mainEl && tabs.length > 0) {
-      mainEl.addEventListener('touchstart', function(e) {
-        if (e.touches && e.touches.length === 1) {
-          touchStartX = e.touches[0].clientX;
-          touchStartY = e.touches[0].clientY;
-        }
-      }, { passive: true });
-
-      mainEl.addEventListener('touchend', function(e) {
-        if (window.innerWidth > 768) return;
-        if (!e.changedTouches || e.changedTouches.length === 0) return;
-        const diffX = e.changedTouches[0].clientX - touchStartX;
-        const diffY = Math.abs(e.changedTouches[0].clientY - touchStartY);
-
-        if (Math.abs(diffX) > 60 && diffY < 50) {
-          const currentActiveIdx = tabs.findIndex(t => t.classList.contains('active'));
-          if (currentActiveIdx !== -1) {
-            if (diffX < 0 && currentActiveIdx < tabs.length - 1) {
-              tabs[currentActiveIdx + 1].click();
-            } else if (diffX > 0 && currentActiveIdx > 0) {
-              tabs[currentActiveIdx - 1].click();
-            }
-          }
-        }
+        const activeIndex = Math.min(Math.round(carousel.scrollLeft / cardWidth), dots.length - 1);
+        dots.forEach((dot, idx) => dot.classList.toggle('active', idx === activeIndex));
       }, { passive: true });
     }
   })();
-</script>
 
-<!-- Mobile Floating Upload Button -->
-<a href="{{ url_for('app_pages.upload') }}" class="ch-fab-btn" aria-label="Upload New Material">
-  <i class="fa-solid fa-cloud-arrow-up"></i>
-  <span>Upload</span>
-</a>
+  /* ── Uploads & Pricing Manager ── */
+  window._allUploadsData = [];
+  window._histFilter = 'all';
+  window._histPage = 1;
+  const HIST_PER_PAGE = 8;
+
+  window.changeHistoryPage = function(delta) {
+    window._histPage = Math.max(1, window._histPage + delta);
+    renderHistoryList();
+  };
+
+  window.renderHistoryList = function() {
+    const list = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+    const pag = document.getElementById('historyPagination');
+    const prevBtn = document.getElementById('histPrevBtn');
+    const nextBtn = document.getElementById('histNextBtn');
+    const pageInfo = document.getElementById('histPageInfo');
+    const headEl = document.getElementById('ciListCountHead');
+    if (!list) return;
+
+    const q = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+    let filtered = [...(window._allUploadsData || [])];
+    if (window._histFilter === 'approved') filtered = filtered.filter(i => i.status === 'approved');
+    else if (window._histFilter === 'pending') filtered = filtered.filter(i => i.status !== 'approved');
+    else if (window._histFilter === 'most_viewed') filtered = filtered.filter(i => (i.views || 0) >= 100).sort((a, b) => (b.views || 0) - (a.views || 0));
+
+    if (q) {
+      filtered = filtered.filter(i => (i.title || '').toLowerCase().includes(q) || (i.subject || '').toLowerCase().includes(q));
+    }
+
+    if (headEl) headEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'upload' : 'uploads'}`;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / HIST_PER_PAGE));
+    if (window._histPage > totalPages) window._histPage = totalPages;
+    const start = (window._histPage - 1) * HIST_PER_PAGE;
+    const pageItems = filtered.slice(start, start + HIST_PER_PAGE);
+
+    const tbody = document.getElementById('historyTableBody');
+    if (pageItems.length === 0) {
+      list.style.display = 'none';
+      if (pag) pag.style.display = 'none';
+      if (empty) empty.style.display = 'block';
+      renderCiDetail();
+      return;
+    }
+    if (empty) empty.style.display = 'none';
+    if (!window._ciSelectedId || !filtered.some(i => i.id === window._ciSelectedId)) {
+      window._ciSelectedId = pageItems[0].id;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = pageItems.map(item => {
+        const sel = item.id === window._ciSelectedId;
+        const p = Number(item.price || 0);
+        const pPill = p > 0
+          ? `<span class="ch-pill sch">₹${p}</span>`
+          : `<span class="ch-pill ok">Free</span>`;
+        return `
+          <tr class="ci-item" data-ci-id="${item.id}" aria-selected="${sel ? 'true' : 'false'}" tabindex="0">
+            <td>
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="ci-ico" aria-hidden="true">${(item.file_type || 'PDF').slice(0, 3).toUpperCase()}</span>
+                <div style="min-width:0;">
+                  <div style="font-weight:${sel ? '700' : '600'}; color:var(--label); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:190px;">${item.title}</div>
+                  <div class="ch-sub" style="margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:190px;">${item.subject || (item.status === 'approved' ? 'Live' : 'In Review')}</div>
+                </div>
+              </div>
+            </td>
+            <td>${pPill}</td>
+            <td style="text-align:right; font-weight:${sel ? '700' : '600'}; font-variant-numeric:tabular-nums;">${(item.views || 0).toLocaleString()}</td>
+          </tr>`;
+      }).join('');
+    }
+    list.style.display = 'block';
+
+    if (pag) {
+      pag.style.display = totalPages > 1 ? 'flex' : 'none';
+      if (pageInfo) pageInfo.textContent = `Page ${window._histPage} of ${totalPages}`;
+      if (prevBtn) prevBtn.disabled = window._histPage <= 1;
+      if (nextBtn) nextBtn.disabled = window._histPage >= totalPages;
+    }
+    renderCiDetail();
+  };
+
+  function getCiDirtyState() {
+    const item = (window._allUploadsData || []).find(i => i.id === window._ciDraft?.id);
+    const d = window._ciDraft;
+    if (!item || !d) return false;
+    return d.title.trim() !== (item.title || '').trim()
+      || Number(d.price || 0) !== Number(item.price || 0)
+      || (d.coupon_code || '').trim().toUpperCase() !== (item.coupon_code || '').trim().toUpperCase()
+      || Number(d.coupon_discount || 50) !== Number(item.coupon_discount || 50);
+  }
+
+  function renderCiDetail() {
+    const pane = document.getElementById('ciDetailPane');
+    if (!pane) return;
+    const item = (window._allUploadsData || []).find(i => i.id === window._ciSelectedId);
+    if (!item) {
+      pane.innerHTML = `<div class="ch-sub" style="padding:48px 20px; text-align:center;">Select an upload to view performance &amp; set pricing.</div>`;
+      return;
+    }
+    if (!window._ciDraft || window._ciDraft.id !== item.id) {
+      window._ciDraft = {
+        id: item.id,
+        title: item.title || '',
+        price: String(item.price || 0),
+        coupon_code: item.coupon_code || '',
+        coupon_discount: String(item.coupon_discount || 50),
+        _samplePrice: 29
+      };
+    }
+    const d = window._ciDraft;
+    const views = item.views || 0;
+    const priceNum = Math.max(0, parseFloat(d.price || '0') || 0);
+    const shareRate = (Number({{ wallet.get('creator_commission_pct') or 90 }}) || 90) / 100.0;
+    const isFree = priceNum <= 0;
+    const sampleP = d._samplePrice || 29;
+    const shownPrice = isFree ? sampleP : priceNum;
+    const estEarn = Math.round(views * shownPrice * shareRate);
+    const rate = views ? Math.round(((item.likes || 0) / views) * 100) + '%' : '–';
+    const isDirty = getCiDirtyState();
+    const presets = [0, 19, 29, 49];
+    const discs = [10, 25, 50];
+
+    pane.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+        <div id="ciDirtyStatus" style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:500;">
+          ${isDirty
+            ? `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--warn-text);"><span aria-hidden="true" style="width:8px; height:8px; border-radius:999px; background:#c77700;"></span>Unsaved changes</span>`
+            : `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--label2);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>All changes saved</span>`}
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" class="ch-btn soft sm" data-ci-action="revert" ${isDirty ? '' : 'disabled'}>Revert</button>
+          <button type="button" class="ch-btn sm" data-ci-action="save" ${isDirty && d.title.trim() ? '' : 'disabled'}>Save changes</button>
+        </div>
+      </div>
+
+      <div>
+        <input type="text" data-ci-field="title" aria-label="Upload title" value="${d.title.replace(/"/g, '&quot;')}" style="width:100%; border:0; background:transparent; font:inherit; font-size:26px; line-height:1.2; font-weight:700; letter-spacing:-0.015em; color:var(--label); outline:none; padding:0;">
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <span class="ch-pill" style="background:var(--fill); color:var(--label3);">${item.category || 'Notes'}</span>
+          <span class="ch-pill" style="background:var(--fill); color:var(--label3);">${item.file_type || 'PDF'}</span>
+          <span class="ch-pill ${item.status === 'approved' ? 'ok' : 'wait'}">${item.status === 'approved' ? '● Published' : '● In Review'}</span>
+        </div>
+      </div>
+
+      <div class="ci-facts">
+        <div><span class="lbl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Views</span><b>${views.toLocaleString()}</b></div>
+        <div><span class="lbl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Likes</span><b>${(item.likes || 0).toLocaleString()}</b></div>
+        <div><span class="lbl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/></svg>Like rate</span><b>${rate}</b></div>
+      </div>
+
+      <div class="ch-u-box">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--label);">Pricing &amp; earnings</h3>
+          <p class="ch-sub" style="margin:4px 0 0;">Free uploads earn nothing, so pick a price and see what it could bring in.</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:stretch;">
+          <div style="flex:1 1 260px; display:flex; flex-direction:column; gap:12px;">
+            <div class="ch-u-presets" role="group" aria-label="Price presets">
+              ${presets.map(p => `<button type="button" class="ch-u-preset" aria-pressed="${priceNum === p}" data-ci-preset="${p}">${p === 0 ? 'Free' : '₹' + p}</button>`).join('')}
+            </div>
+            <label style="display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:500; color:var(--label2);">Custom price (₹)
+              <input type="number" class="ch-u-input" min="0" max="5000" inputmode="numeric" placeholder="0 (Free)" data-ci-field="price" value="${isFree ? '' : priceNum}">
+            </label>
+          </div>
+          <div style="flex:1 1 240px; background:transparent; border:1.5px dashed #cbd5e1; border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:10.5px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; padding:2px 7px; border-radius:999px; background:#fef3c7; color:#92400e;">Hypothetical · Not Real Balance</span>
+            </div>
+            <div style="font-size:13px; font-weight:600; color:var(--label2);">${isFree ? 'If priced at ₹' + sampleP + ' (what-if)' : 'Hypothetical projection at ₹' + priceNum}</div>
+            <div style="font-size:32px; line-height:1.1; font-weight:600; letter-spacing:-0.02em; color:var(--label2); font-variant-numeric:tabular-nums;">~₹${estEarn.toLocaleString('en-IN')}</div>
+            <div class="ch-sub">₹${shownPrice} × ${views.toLocaleString()} views × ${Math.round(shareRate * 100)}% share (if 100% buy)</div>
+            ${isFree ? `<button type="button" class="ch-btn sm" style="margin-top:8px; align-self:flex-start;" data-ci-action="apply_sample" data-sample-price="${sampleP}">Set ₹${sampleP}</button>` : ''}
+          </div>
+        </div>
+        <div class="ch-sub" style="display:flex; gap:8px; align-items:flex-start; line-height:1.5;">
+          <svg style="flex:none; margin-top:2px;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".5"/></svg>
+          <span>Imaginary projection only — assumes every past viewer purchases. Real money is credited only from completed Razorpay/gateway purchases (${Math.round(shareRate * 100)}% share, T+9 settlement).</span>
+        </div>
+      </div>
+
+      <div class="ch-u-box">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--label);">Classmate coupon</h3>
+          <p class="ch-sub" style="margin:4px 0 0;">${isFree ? 'Coupons apply to paid uploads. Set a price above to turn this on.' : 'Give classmates a discount code for this upload.'}</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; ${isFree ? 'opacity:0.5;' : ''}">
+          <div style="flex:1 1 240px; display:flex; flex-direction:column; gap:6px;">
+            <label for="ciCouponInput" style="font-size:13px; font-weight:500; color:var(--label2);">Coupon code</label>
+            <div style="display:flex; gap:8px;">
+              <input id="ciCouponInput" type="text" class="ch-u-input" maxlength="12" placeholder="e.g. EXAM50" style="text-transform:uppercase; letter-spacing:0.04em;" data-ci-field="coupon_code" value="${d.coupon_code}" ${isFree ? 'disabled' : ''}>
+              <button type="button" class="ch-btn soft sm" style="height:44px; border-radius:12px;" data-ci-action="gen_coupon" ${isFree ? 'disabled' : ''}>Auto</button>
+            </div>
+          </div>
+          <div style="flex:1 1 200px; display:flex; flex-direction:column; gap:6px;">
+            <span style="font-size:13px; font-weight:500; color:var(--label2);">Discount</span>
+            <div role="group" aria-label="Discount percentage" style="display:flex; gap:8px;">
+              ${discs.map(dv => `<button type="button" class="ch-u-disc" aria-pressed="${Number(d.coupon_discount) === dv}" data-ci-disc="${dv}" ${isFree ? 'disabled' : ''}>${dv}%</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--label);">Promote this upload</h3>
+        <div class="ch-u-promo-grid">
+          <button type="button" class="ch-u-promo-btn" data-ci-action="share_wa"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8z"/></svg>Share in WhatsApp group</button>
+          <button type="button" class="ch-u-promo-btn" data-ci-action="share_ig"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B0306A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/></svg>Copy Instagram story (@_abhihub_)</button>
+          <button type="button" class="ch-u-promo-btn" data-ci-action="copy"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
+          <a class="ch-u-promo-btn" href="/resources/${item.id}" target="_blank" rel="noopener"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open file</a>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-top:18px; border-top:1px solid var(--sep-soft);">
+        <div>
+          <div style="font-size:15px; font-weight:600; color:var(--label);">${item.status === 'approved' ? 'Published' : 'In Review'}</div>
+          <div class="ch-sub" style="margin-top:2px;">Unlisting hides this upload from the library.</div>
+        </div>
+        <button type="button" class="ch-btn soft sm" style="color:var(--err-text) !important; background:var(--err-bg);" data-ci-action="unlist">Unlist upload</button>
+      </div>
+    `;
+  }
+
+  async function saveCiDetail() {
+    const d = window._ciDraft;
+    if (!d || !d.title.trim()) return;
+    const price = Math.max(0, parseFloat(d.price || '0') || 0);
+    const coupon_code = (d.coupon_code || '').trim().toUpperCase();
+    const coupon_discount = parseInt(d.coupon_discount || '50', 10) || 50;
+    try {
+      const res = await fetch(`/api/documents/${d.id}/edit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: d.title.trim(), price, coupon_code, coupon_discount })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Changes saved', false);
+        window._ciDraft = null;
+        loadUploadHistory();
+      } else {
+        showToast(data.message || 'Failed updating file', true);
+      }
+    } catch (e) {
+      showToast('Network error updating file', true);
+    }
+  }
+
+  window.unlistUploadedDoc = async function(docId) {
+    if (!confirm('Unlist this file from public search and library?')) return;
+    try {
+      const res = await fetch(`/api/documents/${docId}/edit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'hidden' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        window._ciSelectedId = null;
+        window._ciDraft = null;
+        showToast('Upload unlisted', false);
+        loadUploadHistory();
+      } else {
+        showToast(data.message || 'Failed unlisting file', true);
+      }
+    } catch (e) {
+      showToast('Network error unlisting file', true);
+    }
+  };
+
+  window.loadUploadHistory = async function() {
+    const loading = document.getElementById('historyLoading');
+    const empty = document.getElementById('historyEmpty');
+    const list = document.getElementById('historyList');
+    const countEl = document.getElementById('uploadHistoryCount');
+
+    if (loading) loading.style.display = 'block';
+    if (empty) empty.style.display = 'none';
+    if (list) list.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/user/uploads');
+      const data = await res.json();
+      if (loading) loading.style.display = 'none';
+
+      if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+        const hSearchEl = document.getElementById('historySearchInput');
+        if (hSearchEl && hSearchEl.hasAttribute('readonly')) hSearchEl.value = '';
+        window._allUploadsData = data.data;
+        window._histPage = 1;
+        if (countEl) countEl.textContent = data.data.length;
+
+        const totalViews = data.data.reduce((acc, it) => acc + (it.views || 0), 0);
+        const statViews = document.getElementById('statTotalViews');
+        const kpiViews = document.getElementById('kpiTotalViews');
+        if (statViews && totalViews > 0) statViews.textContent = totalViews.toLocaleString();
+        if (kpiViews && totalViews > 0) kpiViews.textContent = totalViews.toLocaleString();
+
+        renderHistoryList();
+      } else {
+        window._allUploadsData = [];
+        if (countEl) countEl.textContent = '0';
+        if (empty) empty.style.display = 'block';
+        renderCiDetail();
+      }
+    } catch (err) {
+      if (loading) loading.style.display = 'none';
+      if (empty) empty.style.display = 'block';
+    }
+  };
+
+  function initCreatorInsightsBindings() {
+    if (window._ciBound) return;
+    window._ciBound = true;
+
+    const syncCiDirtyBtns = () => {
+      const isDirty = getCiDirtyState();
+      const rv = document.querySelector('[data-ci-action="revert"]');
+      const sv = document.querySelector('[data-ci-action="save"]');
+      const st = document.getElementById('ciDirtyStatus');
+      if (rv) rv.disabled = !isDirty;
+      if (sv) sv.disabled = !isDirty || !(window._ciDraft?.title || '').trim();
+      if (st) {
+        st.innerHTML = isDirty
+          ? `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--warn-text);"><span aria-hidden="true" style="width:8px; height:8px; border-radius:999px; background:#c77700;"></span>Unsaved changes</span>`
+          : `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--label2);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>All changes saved</span>`;
+      }
+    };
+
+    document.addEventListener('input', (e) => {
+      const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
+      if (!fld || !window._ciDraft) return;
+      window._ciDraft[fld] = fld === 'coupon_code' ? e.target.value.toUpperCase() : e.target.value;
+      syncCiDirtyBtns();
+    });
+
+    document.addEventListener('change', (e) => {
+      const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
+      if (!fld || !window._ciDraft) return;
+      window._ciDraft[fld] = e.target.value;
+      if (fld === 'price') renderCiDetail();
+      else syncCiDirtyBtns();
+    });
+
+    document.addEventListener('click', (e) => {
+      const itemBtn = e.target.closest('.ci-item[data-ci-id]');
+      if (itemBtn) {
+        window._ciSelectedId = itemBtn.getAttribute('data-ci-id');
+        window._ciDraft = null;
+        renderHistoryList();
+        return;
+      }
+      const presetBtn = e.target.closest('[data-ci-preset]');
+      if (presetBtn && window._ciDraft) {
+        window._ciDraft.price = presetBtn.getAttribute('data-ci-preset') || '0';
+        renderCiDetail();
+        return;
+      }
+      const discBtn = e.target.closest('[data-ci-disc]');
+      if (discBtn && window._ciDraft) {
+        window._ciDraft.coupon_discount = discBtn.getAttribute('data-ci-disc') || '50';
+        renderCiDetail();
+        return;
+      }
+      const actBtn = e.target.closest('[data-ci-action]');
+      if (actBtn) {
+        const act = actBtn.getAttribute('data-ci-action');
+        const d = window._ciDraft;
+        if (act === 'save') saveCiDetail();
+        else if (act === 'revert') { window._ciDraft = null; renderCiDetail(); showToast('Changes reverted', false); }
+        else if (act === 'unlist' && window._ciSelectedId) unlistUploadedDoc(window._ciSelectedId);
+        else if (act === 'apply_sample' && d) {
+          d.price = actBtn.getAttribute('data-sample-price') || '29';
+          renderCiDetail();
+        }
+        else if (act === 'gen_coupon' && d) {
+          d.coupon_code = 'EXAM' + (d.coupon_discount || '50');
+          renderCiDetail();
+        }
+        else if (act === 'share_wa' && d) {
+          const url = location.origin + '/resources/' + d.id;
+          const cTxt = d.coupon_code ? ` Use code ${d.coupon_code} for ${d.coupon_discount}% off!` : '';
+          window.open('https://wa.me/?text=' + encodeURIComponent(`Check out "${d.title}" on AbhiHub:${cTxt} ${url}`), '_blank', 'noopener');
+        }
+        else if (act === 'share_ig' && d) {
+          const url = location.origin + '/resources/' + d.id;
+          const cTxt = d.coupon_code ? ` (Code: ${d.coupon_code} for ${d.coupon_discount}% off)` : '';
+          navigator.clipboard?.writeText(`Grab "${d.title}" on AbhiHub${cTxt} — @_abhihub_ ${url}`);
+          showToast('Instagram Story caption copied! Tag @_abhihub_', false);
+        }
+        else if (act === 'copy' && window._ciSelectedId) {
+          const url = location.origin + '/resources/' + window._ciSelectedId;
+          navigator.clipboard?.writeText(url);
+          showToast('Link copied', false);
+        }
+      }
+    });
+
+    const refBtn = document.getElementById('refreshHistoryBtn');
+    if (refBtn) refBtn.addEventListener('click', loadUploadHistory);
+    const prevBtn = document.getElementById('histPrevBtn');
+    const nextBtn = document.getElementById('histNextBtn');
+    if (prevBtn) prevBtn.addEventListener('click', () => changeHistoryPage(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => changeHistoryPage(1));
+
+    document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(p => p.setAttribute('aria-pressed', 'false'));
+        pill.setAttribute('aria-pressed', 'true');
+        window._histFilter = pill.getAttribute('data-filter') || 'all';
+        window._histPage = 1;
+        renderHistoryList();
+      });
+    });
+
+    const hSearch = document.getElementById('historySearchInput');
+    if (hSearch) {
+      hSearch.addEventListener('input', () => {
+        window._histPage = 1;
+        renderHistoryList();
+      });
+    }
+    loadUploadHistory();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCreatorInsightsBindings);
+  } else {
+    initCreatorInsightsBindings();
+  }
+</script>
 {% endblock %}

@@ -496,9 +496,10 @@ def api_ai_daily_quota():
     })
 
 @ai_bp.route('/api/queue/join', methods=['POST'])
-def api_queue_join():
+@auth_required
+def api_queue_join(user_data=None):
     """Join the load-aware serverless queue."""
-    user = session.get('user', {})
+    user = user_data or session.get('user', {})
     data = request.get_json(silent=True) or {}
     op = data.get('op', 'ai')
     from methods.queue_manager import join_queue
@@ -510,14 +511,16 @@ def api_queue_join():
 
 
 @ai_bp.route('/api/queue/status/<qid>', methods=['GET'])
-def api_queue_status(qid):
+@auth_required
+def api_queue_status(qid, user_data=None):
     """Poll queue position and retrieve ticket when ready."""
+    user = user_data or session.get('user', {})
+    uid = user.get('uid') or user.get('email')
     op = request.args.get('op', 'ai')
     from methods.queue_manager import check_queue_status
-    res = check_queue_status(qid, op=op)
+    res = check_queue_status(qid, op=op, uid=uid)
     try:
         from methods.ad_manager import resolve_waiting_screen_ads
-        user = session.get('user', {})
         viewport_w = int(request.args.get('vw', 360))
         ads_cfg = resolve_waiting_screen_ads(
             user=user,
@@ -533,6 +536,19 @@ def api_queue_status(qid):
     if res.get('status') == 'expired':
         status_code = 410
     return jsonify(res), status_code
+
+
+@ai_bp.route('/api/queue/leave/<qid>', methods=['POST'])
+@auth_required
+def api_queue_leave(qid, user_data=None):
+    """Leave the queue immediately on cancel or tab unload."""
+    user = user_data or session.get('user', {})
+    uid = user.get('uid') or user.get('email')
+    data = request.get_json(silent=True) or {}
+    op = data.get('op') or request.args.get('op', 'ai')
+    from methods.queue_manager import leave_queue
+    leave_queue(qid, op=op, uid=uid)
+    return ('', 204)
 
 
 @ai_bp.route('/api/telemetry/wait-event', methods=['POST'])
@@ -616,54 +632,9 @@ def api_ai_assistant(user_data=None):
         except CostCeilingError as exc:
             return jsonify({'success': False, 'message': str(exc)}), 402
 
-        # Allow within free daily Tarika allowance; require Study Credits only after daily free quota or when credits are available
-        try:
-            import app
-            q = app._get_quota()
-            if q.get('credits', 0) <= 0 and daily_used >= daily_limit:
-                return jsonify({
-                    'success': False,
-                    'message': 'Study Credits exhausted! Tarika AI requires 1 Credit per response after your daily free quota. Earn credits by uploading notes or labeling papers in Store Room.'
-                }), 402
-        except Exception:
-            pass
-
-    # Dynamic Daily Limit Check (Notes Consumption & Value Tier)
-    from methods.load_governor import admit, increment_user_op_usage, get_user_tier
-    decision = 'allow' if has_byok else admit(user, 'ai')
-    if decision == 'limit':
-        return jsonify({
-            'success': False,
-            'daily_limit_reached': True,
-            'message': 'Daily AI query limit reached for your tier. Upgrade to Premium or use your own API key in Settings.',
-            'options': ['upgrade', 'byok', 'webllm']
-        }), 429
-
     message = (data.get('message') or data.get('question') or '').strip()
     if not message:
         return jsonify({'success': False, 'message': 'Message is required'}), 400
-
-    # Phase 3 Queue Ticket Enforcement for platform free pool requests
-    is_premium = (get_user_tier(user) == 'premium')
-    user_keys = data.get('api_keys') or {}
-    user_provided_key = (data.get('api_key') or request.headers.get('X-OpenRouter-Key') or '').strip()
-    is_byok = bool(user_provided_key or any(v for v in user_keys.values() if v))
-
-    if not is_premium and not is_byok:
-        ticket = (data.get('ticket') or request.headers.get('X-Queue-Ticket') or '').strip()
-        if not ticket:
-            return jsonify({
-                'success': False,
-                'queue_required': True,
-                'message': 'Queue ticket required for free pool requests. Please join the queue.'
-            }), 429
-        from methods.queue_manager import consume_ticket
-        if not consume_ticket(ticket):
-            return jsonify({
-                'success': False,
-                'invalid_ticket': True,
-                'message': 'Invalid, expired, or already used queue ticket. Please join the queue again.'
-            }), 403
 
     doc_id = (data.get('doc_id') or '').strip()
     doc_title_req = (data.get('doc_title') or data.get('title') or '').strip()
@@ -681,6 +652,26 @@ def api_ai_assistant(user_data=None):
         if cached_ai and isinstance(cached_ai, dict):
             cached_ai['cached'] = True
             return jsonify(cached_ai)
+
+    # Phase 3 Queue Ticket Enforcement for platform free pool requests (only on cache miss)
+    from methods.load_governor import get_user_tier
+    is_premium = (get_user_tier(user) == 'premium')
+
+    if not is_premium and not has_byok:
+        ticket = (data.get('ticket') or request.headers.get('X-Queue-Ticket') or '').strip()
+        if not ticket:
+            return jsonify({
+                'success': False,
+                'queue_required': True,
+                'message': 'Queue ticket required for free pool requests. Please join the queue.'
+            }), 429
+        from methods.queue_manager import consume_ticket
+        if not consume_ticket(ticket, uid=user_id, op='ai'):
+            return jsonify({
+                'success': False,
+                'invalid_ticket': True,
+                'message': 'Invalid, expired, or already used queue ticket. Please join the queue again.'
+            }), 403
 
     from methods.supabase_helper import get_or_create_ai_conversation, save_ai_message
     if user_id:
@@ -1408,7 +1399,8 @@ def api_extract_ocr():
 
             return jsonify({'success': False, 'message': 'OCR text extraction could not parse document.'}), 501
         except Exception as e:
-            return jsonify({'success': False, 'message': f'OCR Error: {str(e)}'}), 500
+            logging.error(f"[OCR] Error: {e}")
+            return jsonify({'success': False, 'message': 'OCR processing failed'}), 500
 
 
 @ai_bp.route('/api/ai/tools', methods=['GET'])

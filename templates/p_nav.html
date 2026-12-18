@@ -15,11 +15,11 @@
     <span class="navbar__label">Upload</span>
   </a>
 
-  <a href="{{ url_for('library.leaderboard') }}" class="navbar__item -orange" data-page="ranking" data-feature="Nav: Ranking">
+  <a href="{{ url_for('library.trend') }}" class="navbar__item -orange" data-page="trend" data-feature="Nav: Trend">
     <span class="navbar__icon" aria-hidden="true">
-      <svg class="icon"><use xlink:href="#icon-cup"></use></svg>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
     </span>
-    <span class="navbar__label">Ranking</span>
+    <span class="navbar__label">Trend</span>
   </a>
 
   <a href="{{ url_for('app_pages.settings') }}" class="navbar__item -purple" data-page="settings" data-feature="Nav: Settings">
@@ -128,7 +128,7 @@
       const page = item.dataset.page;
       if (
         (page === 'home' && (currentPath === '/home' || currentPath === '/' || currentPath === '/dashboard/' || currentPath === '/dashboard')) ||
-        (page === 'ranking' && (currentPath.includes('rank') || currentPath.includes('leaderboard'))) ||
+        (page === 'trend' && (currentPath.includes('trend') || currentPath.includes('rank') || currentPath.includes('leaderboard'))) ||
         
         (page === 'settings' && (currentPath.includes('setting') || currentPath.includes('profile') || currentPath.includes('account'))) ||
         (page === 'creator-hub' && (currentPath.includes('creator') || currentPath.includes('channel'))) ||

@@ -371,6 +371,9 @@ body { background-color: var(--cs-bg); overflow-x: hidden; }
         <input class="cs-input" type="text" id="wlName" name="name" placeholder="Your name" autocomplete="name" required>
         <input class="cs-input" type="email" id="wlEmail" name="email" placeholder="College email ID *" required autocomplete="email">
       </div>
+      {% if TURNSTILE_SITEKEY %}
+      <div id="wlTurnstile" style="display:flex; justify-content:center; margin:0.75rem 0;"></div>
+      {% endif %}
       <button class="cs-submit-btn" type="submit" id="wlBtn">
         🔔 Join the Waitlist — It's Free
       </button>
@@ -442,6 +445,8 @@ body { background-color: var(--cs-bg); overflow-x: hidden; }
 
   // Init WhatsApp share link
   document.getElementById('waShareBtn').href = `https://wa.me/?text=${WA_MSG}`;
+  const wlTsEl = document.getElementById('wlTurnstile');
+  if (wlTsEl && window.ensureTurnstile) window.ensureTurnstile(wlTsEl);
 
   async function submitWaitlist(e) {
     e.preventDefault();
@@ -449,8 +454,14 @@ body { background-color: var(--cs-bg); overflow-x: hidden; }
     const errEl = document.getElementById('wlError');
     const email = document.getElementById('wlEmail').value.trim();
     const name = document.getElementById('wlName').value.trim();
+    const turnstileToken = wlTsEl ? (wlTsEl.dataset.tsToken || '') : '';
 
     if (!email) return;
+    if (wlTsEl && !turnstileToken) {
+      errEl.textContent = 'Please complete the security check.';
+      errEl.style.display = 'block';
+      return;
+    }
 
     btn.disabled = true;
     btn.textContent = 'Joining...';
@@ -460,7 +471,7 @@ body { background-color: var(--cs-bg); overflow-x: hidden; }
       const res = await fetch('/api/waitlist/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ college_id: COLLEGE_ID, email, name })
+        body: JSON.stringify({ college_id: COLLEGE_ID, email, name, turnstile_token: turnstileToken })
       });
       const data = await res.json();
 
@@ -472,12 +483,14 @@ body { background-color: var(--cs-bg); overflow-x: hidden; }
         if (data.count) countEl.textContent = data.count;
         else countEl.textContent = parseInt(countEl.textContent) + 1;
       } else {
-        errEl.textContent = data.message || 'Something went wrong. Try again.';
+        if (window.resetTurnstileEl) window.resetTurnstileEl(wlTsEl);
+        errEl.textContent = data.message || data.error || 'Something went wrong. Try again.';
         errEl.style.display = 'block';
         btn.disabled = false;
         btn.textContent = '🔔 Join the Waitlist — It\'s Free';
       }
     } catch (err) {
+      if (window.resetTurnstileEl) window.resetTurnstileEl(wlTsEl);
       errEl.textContent = 'Network error. Please try again.';
       errEl.style.display = 'block';
       btn.disabled = false;

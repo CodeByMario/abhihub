@@ -337,6 +337,93 @@
       </div>
     </section>
 
+    {% include 'includes/_promo_card_styles.html' %}
+    <style>
+      .abhi-promo-backdrop{position:fixed;inset:0;z-index:99980;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity 220ms ease-out}
+      .abhi-promo-backdrop.is-open{opacity:1}
+      .abhi-promo-dialog{width:100%;max-width:440px;transform:translateY(12px);transition:transform 260ms cubic-bezier(.22,1,.36,1)}
+      .abhi-promo-backdrop.is-open .abhi-promo-dialog{transform:translateY(0)}
+      .abhi-promo-muted-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:0 6px;font-size:12px;color:rgba(255,255,255,.85)}
+      .abhi-promo-muted-btn{background:transparent;border:0;color:inherit;cursor:pointer;font:inherit;text-decoration:underline;padding:4px 6px}
+      @media (prefers-reduced-motion:reduce){.abhi-promo-backdrop,.abhi-promo-dialog{transition:none!important}}
+    </style>
+    <script>
+    (function(){
+      if(sessionStorage.getItem('abhihub_followup_popup_shown')) return;
+      fetch('/api/followup/pending-tasks').then(r=>r.ok?r.json():null).then(d=>{
+        const task=d&&d.tasks&&d.tasks[0];
+        if(!task || document.getElementById('abhihubPromoPopup') || document.getElementById('abhihubFollowupPopup')) return;
+        const labels={UPLOAD:'Finish your document upload',PREMIUM_PURCHASE:'Complete your Premium upgrade',FILE_PURCHASE:'Complete your document unlock',PROFILE_ONBOARDING:'Finish your profile setup'};
+        const descs={UPLOAD:'Your draft is saved. Publish it in seconds to help your campus and earn +25 XP.',PREMIUM_PURCHASE:'Your AbhiHub Premium checkout is ready whenever you are.',FILE_PURCHASE:'Your document unlock checkout is still waiting.',PROFILE_ONBOARDING:'Add your college and branch to get tailored notes and PYQs.'};
+        const urls={UPLOAD:'/upload',PREMIUM_PURCHASE:'/payment',FILE_PURCHASE:'/library',PROFILE_ONBOARDING:'/onboarding'};
+        const meta=task.metadata||{};
+        const title=meta.title?`${labels[task.task_type]||task.task_type}: ${meta.title}`:(labels[task.task_type]||task.task_type);
+        const stepText=task.step_reached?`Last step: ${task.step_reached.replace(/_/g,' ')}`:'Saved automatically';
+        const rawResume=String(meta.resume_url||urls[task.task_type]||'/upload');
+        const resumeUrl=(rawResume.startsWith('/') && !rawResume.startsWith('//'))?rawResume:'/upload';
+
+        const backdrop=document.createElement('div');
+        backdrop.id='abhihubFollowupPopup';
+        backdrop.className='abhi-promo-backdrop';
+        backdrop.setAttribute('role','dialog');
+        backdrop.setAttribute('aria-modal','true');
+        backdrop.setAttribute('aria-label',title);
+
+        const dialog=document.createElement('div');
+        dialog.className='abhi-promo-dialog';
+
+        const card=document.createElement('article');
+        card.className='promo-card';
+        card.innerHTML=`
+          <div class="promo-body">
+            <div class="promo-meta">
+              <span class="promo-status-pill is-final_rollout">Continue where you left off</span>
+              <span class="promo-ver" data-fu-step></span>
+            </div>
+            <h2 data-fu-title></h2>
+            <p class="promo-desc" data-fu-desc></p>
+            <div class="promo-foot">
+              <button type="button" class="promo-learn" data-fu-dismiss style="background:none;border:0;padding:0;cursor:pointer;">Dismiss</button>
+              <div class="promo-act">
+                <button type="button" class="promo-report" data-fu-snooze>Snooze 24h</button>
+                <a class="promo-btn" data-fu-resume>Resume</a>
+              </div>
+            </div>
+          </div>`;
+        card.querySelector('[data-fu-step]').textContent=stepText;
+        card.querySelector('[data-fu-title]').textContent=title;
+        card.querySelector('[data-fu-desc]').textContent=descs[task.task_type]||'Pick up right where you left off.';
+        card.querySelector('[data-fu-resume]').setAttribute('href',resumeUrl);
+        dialog.appendChild(card);
+
+        const mutedRow=document.createElement('div');
+        mutedRow.className='abhi-promo-muted-row';
+        mutedRow.innerHTML='<button type="button" class="abhi-promo-muted-btn" data-fu-dismiss>Don\'t remind me about this</button><span>AbhiHub</span>';
+        dialog.appendChild(mutedRow);
+        backdrop.appendChild(dialog);
+        document.body.appendChild(backdrop);
+
+        sessionStorage.setItem('abhihub_followup_popup_shown','1');
+        requestAnimationFrame(()=>backdrop.classList.add('is-open'));
+
+        function closePopup(){
+          backdrop.classList.remove('is-open');
+          setTimeout(()=>backdrop.remove(),220);
+          document.removeEventListener('keydown',onKey);
+        }
+        function onKey(e){ if(e.key==='Escape') closePopup(); }
+        document.addEventListener('keydown',onKey);
+        backdrop.addEventListener('click',e=>{ if(e.target===backdrop) closePopup(); });
+        backdrop.querySelector('[data-fu-snooze]').onclick=()=>{
+          fetch(`/api/followup/pending-tasks/${task.id}/snooze`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:24})}).finally(closePopup);
+        };
+        backdrop.querySelectorAll('[data-fu-dismiss]').forEach(btn=>{
+          btn.onclick=()=>fetch(`/api/followup/pending-tasks/${task.id}/dismiss`,{method:'POST'}).finally(closePopup);
+        });
+      }).catch(()=>{});
+    })();
+    </script>
+
     <!-- 2. Next Exam + Inline Study Kit Split -->
     {% if upcoming_exams %}
     {% set next_ex = upcoming_exams[0] %}
@@ -446,7 +533,7 @@
           <b class="hm-d" style="font-size:18px;">Syllabus &amp; units</b>
           <span class="hm-mut">Know exactly what is covered</span>
         </a>
-        <a href="{{ '#section-study-kits' if saved_study_kits else '/study-kit' }}" class="hm-card hm-pack">
+        <a href="/study-kit/" class="hm-card hm-pack">
           <span class="hm-chip" style="background:#EDE9FE;color:#5925DC;align-self:flex-start;">Study kits</span>
           <b class="hm-d" style="font-size:18px;">Your study kits</b>
           <span class="hm-mut">Multi-file workspaces for each exam</span>
@@ -583,7 +670,7 @@
             <span class="hm-mut">
               Current plan: <strong>{% if is_premium %}{{ (user_data.get('subscription_tier') or 'Premium')|replace('_', ' ')|title }}{% else %}Free{% endif %}</strong>
               {% if active_premium_offer and not is_premium %}
-                · {{ active_premium_offer.title or active_premium_offer.headline }}{% if active_premium_offer.claims_remaining is not none %}, {{ active_premium_offer.claims_remaining }} passes left{% endif %}
+                · {{ active_premium_offer.offer_days or 6 }} days free ({{ active_premium_offer.claims_remaining }} spots left · min 1 referral) · 6-month plan: full ({{ active_premium_offer.max_claims or 20 }}/{{ active_premium_offer.max_claims or 20 }} claimed)
               {% endif %}
             </span>
           </div>
@@ -594,7 +681,25 @@
           {% endif %}
         </div>
 
-        {% if premium_plans_list %}
+        {% if is_premium %}
+        <div class="hm-grid hm-g3" style="gap:12px;">
+          <div style="border:1px solid var(--hm-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;">
+            <strong style="font-size:15px;">No waiting in free queue</strong>
+            <div class="hm-mut" style="font-size:13px;line-height:1.45;">Instant access to papers &amp; notes with zero cooling wait.</div>
+            <a href="/library" class="hm-btn s o" style="width:100%;margin-top:auto;">Browse library</a>
+          </div>
+          <div style="border:1px solid var(--hm-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;">
+            <strong style="font-size:15px;">StudyKit</strong>
+            <div class="hm-mut" style="font-size:13px;line-height:1.45;">Create and unlock full subject study kits without limits.</div>
+            <a href="/study-kit" class="hm-btn s o" style="width:100%;margin-top:auto;">Open StudyKit</a>
+          </div>
+          <div style="border:1px solid var(--hm-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;">
+            <strong style="font-size:15px;">Access to premium materials</strong>
+            <div class="hm-mut" style="font-size:13px;line-height:1.45;">Unlock paid notes, solved papers &amp; premium resources.</div>
+            <a href="/library?tier=premium" class="hm-btn s" style="width:100%;margin-top:auto;">Explore premium</a>
+          </div>
+        </div>
+        {% elif premium_plans_list %}
         <div class="hm-grid hm-g3" style="gap:12px;">
           {% for p in premium_plans_list[:3] %}
           {% set is_curr = is_premium and (user_data.get('subscription_tier') == p.id) %}
@@ -643,7 +748,7 @@
     </section>
     {% endif %}
 
-    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
       {% include 'ads/compact_banner.html' %}
     {% endif %}
 

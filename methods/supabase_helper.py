@@ -152,24 +152,7 @@ def get_device_type(user_agent: str) -> str:
     return 'desktop'
 
 
-def format_file_size(bytes: int) -> str:
-    if not bytes: return "0 B"
-    units = ['B', 'KB', 'MB', 'GB']
-    index = 0
-    size = float(bytes)
-    while size >= 1024 and index < len(units) - 1:
-        size /= 1024
-        index += 1
-    return f"{size:.1f} {units[index]}"
-
-def validate_uuid(val):
-    import uuid
-    try:
-        uuid.UUID(str(val))
-        return True
-    except Exception as e:
-        log.debug(f"validate_uuid failed for {val!r}: {e}")
-        return False
+from data.db import format_file_size, validate_uuid
 
 _DEGREE_ONLY_NAMES = {
     'btech', 'b.tech', 'b tech', 'mtech', 'm.tech', 'm tech',
@@ -598,6 +581,18 @@ def join_college_waitlist(college_id: str, email: str, name: str = '') -> Dict:
         return {'success': False, 'message': str(e)}
 
 def get_college_stats(college_id: str) -> Dict:
+    cache = None
+    c_key = f"college:stats:{college_id}" if college_id else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase_admin() or init_supabase()
     if not client: return {"success": False}
     try:
@@ -618,17 +613,32 @@ def get_college_stats(college_id: str) -> Dict:
             log.debug(f"join_college_waitlist: failed to count subjects for dept_ids={dept_ids!r}: {e}")
             pass
 
-        return {
+        out = {
             "success": True, 
             "data": {
                 "total_documents": total_docs,
                 "total_subjects": total_subs
             }
         }
+        if cache and c_key:
+            cache.l1.set(c_key, out, ttl=300)
+        return out
     except Exception as e:
         return {"success": False, "message": str(e)}
 
 def get_recent_college_files(college_id: str, limit: int = 5) -> Dict:
+    cache = None
+    c_key = f"college:recent:{college_id}:{limit}" if college_id else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase_admin() or init_supabase()
     if not client: return {"success": False}
     try:
@@ -639,7 +649,10 @@ def get_recent_college_files(college_id: str, limit: int = 5) -> Dict:
             .order('created_at', desc=True)\
             .limit(limit)\
             .execute()
-        return {"success": True, "data": response.data}
+        out = {"success": True, "data": response.data}
+        if cache and c_key:
+            cache.l1.set(c_key, out, ttl=180)
+        return out
     except Exception as e:
         return {"success": False, "message": str(e)}
 
@@ -714,6 +727,18 @@ def get_recent_department_files(college_id: str, dept_id: str, limit: int = 6) -
         return {"success": False, "message": str(e)}
 
 def get_subjects_by_slug(slug: str) -> Dict:
+    cache = None
+    c_key = f"subject:slug:{slug}" if slug else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase()
     if not client: return {"success": False}
     try:
@@ -729,26 +754,56 @@ def get_subjects_by_slug(slug: str) -> Dict:
                     canonical_name = s.get('name')
         if not matching_ids:
             return {"success": False, "message": "Subject not found"}
-        return {"success": True, "data": {"ids": matching_ids, "name": canonical_name}}
+        out = {"success": True, "data": {"ids": matching_ids, "name": canonical_name}}
+        if cache and c_key:
+            cache.l1.set(c_key, out, ttl=1800)
+        return out
     except Exception as e:
         return {"success": False, "message": str(e)}
 
 def get_subject_stats(subject_ids: list) -> Dict:
+    cache = None
+    c_key = f"subject:stats:{','.join(sorted(map(str, subject_ids or [])))}" if subject_ids else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase()
     if not client: return {"success": False}
     try:
         # Aggregating across multiple IDs using 'in'
         doc_resp = client.table('documents').select('id', count='exact').in_('subject_id', subject_ids).execute()
-        return {
+        out = {
             "success": True, 
             "data": {
                 "total_documents": doc_resp.count or 0
             }
         }
+        if cache and c_key:
+            cache.l1.set(c_key, out, ttl=300)
+        return out
     except Exception as e:
         return {"success": False, "message": str(e)}
 
 def get_recent_subject_files(subject_ids: list, limit: int = 10) -> Dict:
+    cache = None
+    c_key = f"subject:recent:{','.join(sorted(map(str, subject_ids or [])))}:{limit}" if subject_ids else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase()
     if not client: return {"success": False}
     try:
@@ -758,7 +813,10 @@ def get_recent_subject_files(subject_ids: list, limit: int = 10) -> Dict:
             .order('created_at', desc=True)\
             .limit(limit)\
             .execute()
-        return {"success": True, "data": response.data}
+        out = {"success": True, "data": response.data}
+        if cache and c_key:
+            cache.l1.set(c_key, out, ttl=180)
+        return out
     except Exception as e:
         return {"success": False, "message": str(e)}
 
@@ -1432,23 +1490,6 @@ def verify_hierarchy(college_id: str, branch_id: str, subject_id: str) -> bool:
         return False
     return True
 
-def get_registered_storage_ids() -> set:
-    """Returns a set of strings in format 'storage_provider_id' for all registered files."""
-    client = init_supabase()
-    if not client: return set()
-    try:
-        res = client.table('documents').select('storage_provider, provider_public_id').execute()
-        registered = set()
-        for doc in res.data:
-            prov = doc.get('storage_provider')
-            sid = doc.get('provider_public_id')
-            if prov and sid:
-                registered.add(f"{prov}_{sid}")
-        return registered
-    except Exception as e:
-        logging.error(f"[Supabase] Error getting registered storage ids: {e}")
-        return set()
-
 def _extract_location_keys(val) -> set:
     if not val:
         return set()
@@ -1863,6 +1904,12 @@ def invalidate_files_cache():
     _DASHBOARD_SUMMARY_CACHE.clear()
     _COLLEGES_COUNTS_CACHE.clear()
     try:
+        from cache_manager import get_cache
+        get_cache().invalidate_pattern("college:*", level="all")
+        get_cache().invalidate_pattern("subject:*", level="all")
+    except Exception:
+        pass
+    try:
         from methods.search_api import invalidate_search_cache
         invalidate_search_cache()
     except Exception:
@@ -2225,7 +2272,16 @@ def get_student_profile(user_id: str) -> Dict:
                 'student_name':          prof.get('full_name', ''),
                 'student_email':         prof.get('email', ''),
                 'student_moblie_number': prof.get('phone_number', ''),
+                'mobile':                prof.get('phone_number', ''),
                 'user_role':             prof.get('role', 'student'),
+                'role':                  prof.get('role', 'student'),
+                'reputation_score':      prof.get('reputation_score', 0),
+                'rank_title':            prof.get('rank_title') or 'Rising Scholar',
+                'subscription_tier':     prof.get('subscription_tier') or 'free',
+                'subscription_expires_at': prof.get('subscription_expires_at'),
+                'show_identity':         prof.get('show_identity', True),
+                'show_badges':           prof.get('show_badges', True),
+                'is_private':            bool(prof.get('is_private', False)),
                 'college_id':            prof.get('college_id'),
                 'branch_id':             prof.get('department_id'),
                 'college_name':          college.get('name', ''),
@@ -2260,15 +2316,24 @@ def get_student_profile(user_id: str) -> Dict:
                 'student_name':          prof.get('full_name', ''),
                 'student_email':         prof.get('email', ''),
                 'student_moblie_number': prof.get('phone_number', ''),
+                'mobile':                prof.get('phone_number', ''),
                 'user_role':             prof.get('role', 'student'),
+                'role':                  prof.get('role', 'student'),
+                'reputation_score':      prof.get('reputation_score', 0),
+                'rank_title':            prof.get('rank_title') or 'Rising Scholar',
+                'subscription_tier':     prof.get('subscription_tier') or 'free',
+                'subscription_expires_at': prof.get('subscription_expires_at'),
+                'show_identity':         prof.get('show_identity', True),
+                'show_badges':           prof.get('show_badges', True),
+                'is_private':            bool(prof.get('is_private', False)),
                 'college_id':            prof.get('college_id'),
                 'branch_id':             prof.get('department_id'),
                 'college_name':          college.get('name', ''),
                 'college_abbreviation':  college.get('abbreviation', ''),
                 'college_slug':          (college.get('abbreviation') or '').lower() or re.sub(r'[^a-z0-9]+', '-', (college.get('name') or '').lower()).strip('-'),
                 'branch_name':           dept.get('name', ''),
-                'semester':              prof.get('semester') or row.get('semester', ''),
-                'section':               prof.get('section') or row.get('section', ''),
+                'semester':              prof.get('semester') or '',
+                'section':               prof.get('section') or '',
                 'is_profile_locked':     bool(prof.get('is_profile_locked')),
                 'profile_update_count':  prof.get('profile_update_count', 0),
             }
@@ -2422,18 +2487,6 @@ def check_profile_completed(user_id: str) -> bool:
         log.error(f'check_profile_completed error: {e}')
         return False
         
-def get_all_file_records(limit=100, offset=0):
-    client = init_supabase()
-    try:
-        res = client.table('documents').select('*', count='exact').range(offset, offset + limit - 1).execute()
-        return {'success': True, 'data': res.data, 'total': getattr(res, 'count', 0), 'limit': limit, 'offset': offset}
-    except Exception as e:
-        return {'success': False, 'data': [], 'total': 0, 'message': str(e)}
-
-def get_user_file_records(user_email: str, limit: int = 50) -> List[Dict]:
-    res = get_user_uploaded_files(user_email, limit)
-    return res.get('data', [])
-
 # --- Analytics & Security Helpers ---
 
 def log_security_audit_event(user_email: str, event_type: str, ip_address: str, user_agent: str, metadata: dict = None) -> Dict:
@@ -2645,29 +2698,6 @@ def get_notification_history(limit: int = 10) -> List[Dict]:
     except Exception as e:
         logging.error(f"Error fetching notifications: {e}")
         return []
-
-def get_notification_history_paginated(limit: int = 50, offset: int = 0, notification_type: str = None) -> Dict:
-    """Paginated notification history for admin — supports filtering by type."""
-    client = init_supabase()
-    if not client:
-        return {'data': [], 'total': 0, 'offset': offset, 'limit': limit}
-    try:
-        query = client.table('notifications').select('*').order('created_at', desc=True)
-        if notification_type:
-            query = query.eq('type', notification_type)
-        query = query.limit(limit).offset(offset)
-        res = query.execute()
-        data = res.data if res.data else []
-        # Total count (separate query)
-        count_query = client.table('notifications')
-        if notification_type:
-            count_query = count_query.eq('type', notification_type)
-        count_res = count_query.select('id', count='exact').execute()
-        total = count_res.count if hasattr(count_res, 'count') and count_res.count else len(data)
-        return {'data': data, 'total': total, 'offset': offset, 'limit': limit}
-    except Exception as e:
-        logging.error(f"Error fetching paginated notifications: {e}")
-        return {'data': [], 'total': 0, 'offset': offset, 'limit': limit}
 
 def get_admin_broadcast_delivery_stats(limit: int = 50) -> Dict:
     """Get delivery stats for admin-broadcasted notifications (type=system or marketing)."""
@@ -3208,6 +3238,18 @@ def _notify_uploader_of_view(doc_id: str, viewer_id: str, viewer_email: str):
 
 def get_user_notifications(user_id: str, limit: int = 20, offset: int = 0) -> List[Dict]:
     """Fetch paginated notifications for a user, newest first."""
+    cache = None
+    c_key = f"notifications:{user_id}:{limit}:{offset}" if user_id else None
+    try:
+        from cache_manager import get_cache
+        cache = get_cache()
+        if c_key:
+            cached, _ = cache.l1.get(c_key)
+            if cached is not None:
+                return cached
+    except Exception:
+        cache = None
+
     client = init_supabase()
     if not client:
         return []
@@ -3218,7 +3260,10 @@ def get_user_notifications(user_id: str, limit: int = 20, offset: int = 0) -> Li
             .order('created_at', desc=True) \
             .range(offset, offset + limit - 1) \
             .execute()
-        return res.data if res.data else []
+        data = res.data if res.data else []
+        if cache and c_key:
+            cache.l1.set(c_key, data, ttl=60)
+        return data
     except Exception as e:
         logging.error(f'[NOTIFY] get_user_notifications error: {e}')
         return []
@@ -3235,6 +3280,11 @@ def mark_notifications_read(user_id: str) -> Dict:
             .eq('user_id', user_id) \
             .eq('is_read', False) \
             .execute()
+        try:
+            from cache_manager import get_cache
+            get_cache().invalidate_pattern(f"notifications:{user_id}:*", level="all")
+        except Exception:
+            pass
         return {'success': True}
     except Exception as e:
         logging.error(f'[NOTIFY] mark_notifications_read error: {e}')
@@ -3442,8 +3492,12 @@ def get_user_file_history(user_email: str = '', user_id: str = None, limit: int 
                         'document_id': doc['id'],
                         'document_category': doc.get('document_category', ''),
                     })
+            if cache and c_key:
+                cache.l1.set(c_key, history, ttl=120)
             return {'success': True, 'data': history}
         
+        if cache and c_key:
+            cache.l1.set(c_key, [], ttl=120)
         return {'success': True, 'data': []}
             
     except Exception as e:
@@ -3939,46 +3993,6 @@ def register_referral(new_user_id: str, code: str) -> dict:
             'message': 'Referral setup unavailable; apply migration 050 first',
         }
 
-
-
-def upload_file_to_supabase(file_data: bytes, supabase_path: str, content_type: str = 'application/octet-stream') -> Dict:
-    """
-    Upload file to Supabase Storage bucket.
-    
-    Args:
-        file_data: File bytes
-        supabase_path: Path within the bucket (e.g., 'cloudinary_fallback/public_id.pdf')
-        content_type: MIME type of the file
-        
-    Returns:
-        dict: {'success': bool, 'url': str, 'public_path': str, 'message': str (if failed)}
-    """
-    client = init_supabase()
-    if not client:
-        return {'success': False, 'message': 'Supabase client not available'}
-    
-    try:
-        # Use the configured bucket (defaulting to 'public')
-        bucket_name = os.getenv('SUPABASE_STORAGE_BUCKET', 'public')
-        
-        # Upload the file
-        response = client.storage.from_(bucket_name).upload(
-            path=supabase_path,
-            file=file_data,
-            file_options={'content-type': content_type, 'upsert': 'true'}
-        )
-        
-        # Get public URL
-        public_url = client.storage.from_(bucket_name).get_public_url(supabase_path)
-        
-        return {
-            'success': True,
-            'url': public_url,
-            'public_path': supabase_path
-        }
-    except Exception as e:
-        logging.error(f'[Supabase] Upload to storage failed: {e}')
-        return {'success': False, 'message': str(e)}
 
 
 # ── AI Tutor: profile helpers (migration 028) ────────────────────────────────

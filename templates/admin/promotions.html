@@ -1,8 +1,15 @@
 {% extends 'admin/base.html' %}
+{% from 'includes/_promo_mini_preview.html' import render_mini_preview %}
 
 {% block title %}Promotions & Targeted Advertising{% endblock %}
 
 {% block admin_content %}
+{% include 'includes/_promo_card_styles.html' %}
+<div id="adminMiniPreviewTemplates" style="display:none;" aria-hidden="true">
+  {% for pk in ['study_kit', 'creator_studio', 'timetable', 'demand', 'ai_ocr', 'chat'] %}
+  <template data-preview-kind="{{ pk }}">{{ render_mini_preview(pk) }}</template>
+  {% endfor %}
+</div>
 <!-- Sub-Navigation Header -->
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
     <div>
@@ -15,6 +22,9 @@
         </button>
         <button type="button" id="tabPopupsBtn" class="btn-action" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);" onclick="switchSection('popups')">
             <i class="fas fa-window-restore"></i> Targeted Ad Popups
+        </button>
+        <button type="button" id="tabFeaturePromosBtn" class="btn-action" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);" onclick="switchSection('features')">
+            <i class="fas fa-rocket"></i> Feature Promotions
         </button>
     </div>
 </div>
@@ -406,30 +416,28 @@ function switchSection(sec) {
     currentSection = sec;
     const tabPromosBtn = document.getElementById('tabPromosBtn');
     const tabPopupsBtn = document.getElementById('tabPopupsBtn');
+    const tabFeaturesBtn = document.getElementById('tabFeaturePromosBtn');
     const secPromos = document.getElementById('sectionPromos');
     const secPopups = document.getElementById('sectionPopups');
+    const secFeatures = document.getElementById('sectionFeaturePromos');
 
-    if (sec === 'popups') {
-        tabPopupsBtn.className = 'btn-action primary';
-        tabPopupsBtn.style.background = '';
-        tabPopupsBtn.style.color = '';
-        tabPromosBtn.className = 'btn-action';
-        tabPromosBtn.style.background = 'var(--bg-card)';
-        tabPromosBtn.style.color = 'var(--text-primary)';
-        secPromos.style.display = 'none';
-        secPopups.style.display = 'block';
-        loadCampaigns();
-    } else {
-        tabPromosBtn.className = 'btn-action primary';
-        tabPromosBtn.style.background = '';
-        tabPromosBtn.style.color = '';
-        tabPopupsBtn.className = 'btn-action';
-        tabPopupsBtn.style.background = 'var(--bg-card)';
-        tabPopupsBtn.style.color = 'var(--text-primary)';
-        secPromos.style.display = 'block';
-        secPopups.style.display = 'none';
-        loadPromotions();
-    }
+    const setBtn = (b, active) => {
+        if (!b) return;
+        b.className = active ? 'btn-action primary' : 'btn-action';
+        b.style.background = active ? '' : 'var(--bg-card)';
+        b.style.color = active ? '' : 'var(--text-primary)';
+    };
+    setBtn(tabPromosBtn, sec === 'promos');
+    setBtn(tabPopupsBtn, sec === 'popups');
+    setBtn(tabFeaturesBtn, sec === 'features');
+
+    secPromos.style.display = sec === 'promos' ? 'block' : 'none';
+    secPopups.style.display = sec === 'popups' ? 'block' : 'none';
+    if (secFeatures) secFeatures.style.display = sec === 'features' ? 'block' : 'none';
+
+    if (sec === 'popups') loadCampaigns();
+    else if (sec === 'features') loadFeaturePromotions();
+    else loadPromotions();
 }
 
 // ─── Document Promotions Functions ──────────────────────────────────────────
@@ -1400,8 +1408,164 @@ function closeLeadsModal() {
     document.getElementById('leadsModal').style.display = 'none';
 }
 
+let featurePromosCache = [];
+let featureStatesCache = {};
+
+async function loadFeaturePromotions() {
+    const tbody = document.getElementById('featurePromosTbody');
+    if (!tbody) return;
+    try {
+        const res = await fetch('/api/admin/feature-promotions');
+        const data = await res.json();
+        featurePromosCache = data.features || [];
+        featureStatesCache = data.states || {};
+        if (!featurePromosCache.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">No features found.</td></tr>';
+            return;
+        }
+        const stateOpts = Object.entries(featureStatesCache);
+        tbody.innerHTML = featurePromosCache.map(f => `<tr>
+            <td><strong>${f.title}</strong><div style="font-size:0.78rem;color:var(--text-secondary);">${f.version} &bull; ${f.date}</div></td>
+            <td>
+                <select class="form-control" style="width:auto;" onchange="updateFeaturePromo('${f.slug}', {state: this.value})">
+                    ${stateOpts.map(([k, m]) => `<option value="${k}" ${f.state === k ? 'selected' : ''}>${m.label}</option>`).join('')}
+                </select>
+            </td>
+            <td>
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:0.85rem;">
+                    <input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="updateFeaturePromo('${f.slug}', {enabled: this.checked})">
+                    <span>${f.enabled ? 'ON (Visible)' : 'OFF (Hidden)'}</span>
+                </label>
+            </td>
+            <td style="font-size:0.82rem;color:var(--text-secondary);max-width:320px;">${f.short_desc}</td>
+            <td style="text-align:right;white-space:nowrap;">
+                <button type="button" class="btn-action" onclick="previewFeaturePromo('${f.slug}')"><i class="fas fa-eye"></i> Preview</button>
+            </td>
+        </tr>`).join('');
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--accent-rose);">Failed to load feature promotions.</td></tr>';
+    }
+}
+
+async function updateFeaturePromo(slug, patch) {
+    try {
+        const res = await fetch('/api/admin/feature-promotions/' + encodeURIComponent(slug), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify(patch)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Update failed');
+        showAdminToast(data.message || 'Updated', 'success');
+        loadFeaturePromotions();
+    } catch (e) {
+        showAdminToast(e.message || 'Failed to update feature promotion', 'error');
+    }
+}
+
+function previewFeaturePromo(slug) {
+    const f = featurePromosCache.find(x => x.slug === slug);
+    const modal = document.getElementById('featurePromoPreviewModal');
+    const body = document.getElementById('featurePromoPreviewBody');
+    if (!f || !modal || !body) return;
+    const st = featureStatesCache[f.state] || { label: f.state };
+    const canOpen = f.launch_url && (f.state === 'final_rollout' || f.state === 'beta_testing');
+    const tpl = document.querySelector(`#adminMiniPreviewTemplates template[data-preview-kind="${f.preview_kind}"]`)
+        || document.querySelector('#adminMiniPreviewTemplates template[data-preview-kind="chat"]');
+
+    const card = document.createElement('article');
+    card.className = 'promo-card';
+    card.setAttribute('aria-label', `${f.title}, ${st.label}, ${f.version}`);
+
+    if (tpl) {
+        const visFrag = tpl.content.cloneNode(true);
+        const visEl = visFrag.querySelector('.promo-vis');
+        if (visEl) {
+            visEl.classList.remove('is-state-final_rollout');
+            visEl.classList.add('is-state-' + f.state, 'is-animating');
+            if (f.state === 'coming_soon' || f.state === 'under_development') {
+                visEl.classList.add('is-preview-state');
+            }
+            const sheetEl = visEl.querySelector('.promo-sheet');
+            if (sheetEl && f.state === 'beta_testing' && !sheetEl.querySelector('.promo-sheet-beta')) {
+                const beta = document.createElement('span');
+                beta.className = 'promo-sheet-beta';
+                beta.textContent = 'Beta';
+                sheetEl.prepend(beta);
+            }
+        }
+        card.appendChild(visFrag);
+    }
+
+    const cardBody = document.createElement('div');
+    cardBody.className = 'promo-body';
+    cardBody.innerHTML = `
+        <div class="promo-meta">
+            <span class="promo-status-pill is-${f.state}">${st.label}</span>
+            <span class="promo-ver">${f.version} &middot; ${f.date}</span>
+        </div>
+        <h2>${f.title}</h2>
+        <p class="promo-desc">${f.short_desc}</p>
+        <div class="promo-foot">
+            <a class="promo-learn" href="/promotions/${f.slug}" target="_blank">Learn more &rsaquo;</a>
+            <div class="promo-act">
+                <span class="promo-report">Report</span>
+                ${canOpen
+                    ? `<a class="promo-btn" href="${f.launch_url}" target="_blank">Open</a>`
+                    : `<button type="button" class="promo-btn soft">Notify me</button>`}
+            </div>
+        </div>
+    `;
+    card.appendChild(cardBody);
+
+    const statusBar = document.createElement('div');
+    statusBar.style.cssText = 'margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#fff;opacity:0.9;padding:0 4px;';
+    statusBar.innerHTML = `
+        <span>${f.enabled ? 'Visible to users on /promotions' : 'Currently OFF (hidden from users)'}</span>
+        <a href="/promotions" target="_blank" style="color:#64b5ff;font-weight:600;text-decoration:none;">Open /promotions &rarr;</a>
+    `;
+
+    body.innerHTML = '';
+    body.appendChild(card);
+    body.appendChild(statusBar);
+    modal.style.display = 'flex';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     loadPromotions();
 });
 </script>
+
+<!-- SECTION 3: FEATURE PROMOTIONS -->
+<div id="sectionFeaturePromos" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">All AbhiHub features are loaded automatically. Toggle visibility ON/OFF, change release state, or preview the user card.</p>
+        <button class="btn-action" onclick="loadFeaturePromotions()" style="background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i></button>
+    </div>
+    <div class="table-responsive">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th>Release State</th>
+                    <th>Visibility</th>
+                    <th>Short Description</th>
+                    <th style="text-align:right;">Preview</th>
+                </tr>
+            </thead>
+            <tbody id="featurePromosTbody">
+                <tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading feature promotions...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="featurePromoPreviewModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="max-width:468px;width:100%;background:transparent;">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+            <button type="button" onclick="document.getElementById('featurePromoPreviewModal').style.display='none'" style="border:0;background:#fff;border-radius:999px;width:32px;height:32px;cursor:pointer;font-weight:700;">&times;</button>
+        </div>
+        <div id="featurePromoPreviewBody"></div>
+    </div>
+</div>
 {% endblock %}

@@ -1,0 +1,88 @@
+{# Apple-style CSS-only miniature UI previews for Feature Launch Cards #}
+{% macro render_mini_preview(kind, compact=false, state='final_rollout') -%}
+{% set tint_map = {
+  'study_kit': 'var(--promo-tint-blue, #dcebff)',
+  'creator_studio': 'var(--promo-tint-mint, #dff5e6)',
+  'timetable': 'var(--promo-tint-peach, #ffeed8)',
+  'demand': 'var(--promo-tint-lavender, #ece6fb)',
+  'ai_ocr': 'var(--promo-tint-indigo, #e5e9ff)',
+  'chat': 'var(--promo-tint-teal, #dcf4f2)'
+} %}
+{% set is_preview = state in ('coming_soon', 'under_development') %}
+<div class="promo-vis promo-vis-{{ kind }} is-state-{{ state }}{% if is_preview %} is-preview-state{% endif %}{% if compact %} is-compact{% endif %}" style="background:{{ tint_map.get(kind, 'var(--promo-tint-blue, #dcebff)') }};" aria-hidden="true">
+  {% if kind == 'study_kit' %}
+    <div class="promo-sheet">
+      {% if state == 'beta_testing' %}<span class="promo-sheet-beta">Beta</span>{% endif %}
+      <div class="promo-row">
+        <span class="promo-chip sk-c1">PYQs</span>
+        <span class="promo-chip sk-c2">Notes</span>
+        <span class="promo-chip sk-c3">Practicals</span>
+        <span class="promo-chip">Syllabus</span>
+      </div>
+      <div class="promo-row">
+        <span class="promo-chip">Toppers</span>
+        <span class="promo-chip g sk-payoff">Playlists &#9654;</span>
+      </div>
+      <div class="promo-bar sk-bar1"></div>
+      <div class="promo-bar sk-bar2"></div>
+    </div>
+  {% elif kind == 'creator_studio' %}
+    <div class="promo-sheet promo-sheet-split">
+      {% if state == 'beta_testing' %}<span class="promo-sheet-beta">Beta</span>{% endif %}
+      <div class="promo-side">
+        <div class="promo-side-item cs-s1"></div>
+        <div class="promo-side-item cs-s2"></div>
+        <div class="promo-side-item cs-s3"></div>
+      </div>
+      <div class="promo-kpi-tile cs-tile">
+        <div class="promo-kpi-head">
+          <span class="promo-kpi-label">Royalty share</span>
+          <span class="promo-kpi-tick cs-tick">&#10003; Paid</span>
+        </div>
+        <div class="promo-kpi-val">90%</div>
+        <div class="promo-kpi-sub">&#8377; paid out in T+9 days</div>
+      </div>
+    </div>
+  {% elif kind == 'timetable' %}
+    <div class="promo-sheet promo-sheet-grid">
+      {% if state == 'beta_testing' %}<span class="promo-sheet-beta">Beta</span>{% endif %}
+      <div class="promo-cell tt-1">9:00</div><div class="promo-cell">AI</div>
+      <div class="promo-cell tt-2">11:00</div><div class="promo-cell g tt-payoff">Lab</div>
+      <div class="promo-cell">2:00</div><div class="promo-cell">NLP</div>
+    </div>
+  {% elif kind == 'demand' %}
+    <div class="promo-sheet">
+      {% if state == 'beta_testing' %}<span class="promo-sheet-beta">Beta</span>{% endif %}
+      <div class="promo-vote dm-top">
+        <b class="dm-badge">
+          <span class="dm-num-a">&#9650; 42</span>
+          <span class="dm-num-b">&#9650; 43</span>
+        </b>
+        <div class="promo-vote-lines">
+          <div class="promo-bar" style="margin:0"></div>
+          <div class="promo-bar" style="width:62%"></div>
+          <div class="promo-progress"><span class="dm-fill"></span></div>
+        </div>
+      </div>
+      <div class="promo-vote" style="margin-bottom:0">
+        <b>&#9650; 19</b>
+        <div class="promo-vote-lines"><div class="promo-bar" style="margin:0;width:78%"></div></div>
+      </div>
+    </div>
+  {% elif kind == 'ai_ocr' %}
+    <div class="promo-sheet promo-sheet-chat">
+      {% if state == 'beta_testing' %}<span class="promo-sheet-beta">Beta</span>{% endif %}
+      <div class="promo-bubble ch-q">Explain Q3(b)</div>
+      <div class="promo-typing ch-typing"><span></span><span></span><span></span></div>
+      <div class="promo-bubble is-blue ch-a">Step 1: Apply Bayes&#8217; rule&#8230;</div>
+    </div>
+  {% else %}
+    <div class="promo-sheet promo-sheet-chat">
+      {% if state == 'beta_testing' %}<span class="promo-sheet-beta">Beta</span>{% endif %}
+      <div class="promo-bubble ch-q">Got DL notes?</div>
+      <div class="promo-typing ch-typing"><span></span><span></span><span></span></div>
+      <div class="promo-bubble is-green ch-a">Shared in Kit &#10003;</div>
+    </div>
+  {% endif %}
+</div>
+{%- endmacro %}

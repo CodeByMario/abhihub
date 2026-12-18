@@ -38,12 +38,6 @@
     50%       { transform: translateY(-6px); }
 }
 
-/* ── Animations (self-contained so load order does not matter) ── */
-@keyframes promoBounce {
-    0%, 100% { transform: translateY(0); }
-    50%       { transform: translateY(-6px); }
-}
-
 /* ── Nudge Step Headers ── */
 .nudge-header {
     padding: var(--space-8) var(--space-6) var(--space-6);

@@ -119,6 +119,9 @@
         <label for="uiFeedbackText" class="ui-fb-label">3. Suggestions (optional)</label>
         <input type="text" class="ui-fb-input" id="uiFeedbackText" placeholder="e.g. More PYQs or reader improvements" maxlength="180" autocomplete="off">
       </div>
+      {% if TURNSTILE_SITEKEY %}
+      <div id="uiFeedbackTurnstile" style="display:flex; justify-content:flex-end; margin-top:10px;"></div>
+      {% endif %}
 
       <div class="ui-fb-actions">
         <button type="button" class="button button-secondary" id="uiFeedbackDismiss">Later</button>
@@ -191,8 +194,14 @@
   modal.addEventListener('click', e => { if (e.target === modal) closeModal('dismissed'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('active')) closeModal('dismissed'); });
 
+  const tsEl = document.getElementById('uiFeedbackTurnstile');
   if (submitBtn) {
     submitBtn.addEventListener('click', () => {
+      const turnstileToken = tsEl ? (tsEl.dataset.tsToken || '') : '';
+      if (tsEl && !turnstileToken) {
+        if (textInput) textInput.placeholder = 'Please complete the security check first';
+        return;
+      }
       const customNote = (textInput ? textInput.value : '').trim();
       const msg = `[Recent UI Redesign] Favorite: ${selectedHighlight}${customNote ? ' | Suggestion: ' + customNote : ''}`;
       submitBtn.disabled = true;
@@ -201,14 +210,24 @@
       fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating: currentRating, message: msg })
+        body: JSON.stringify({ rating: currentRating, message: msg, turnstile_token: turnstileToken })
       })
-      .then(r => r.json())
-      .catch(() => ({ success: true }))
-      .then(() => {
+      .then(r => r.json().then(d => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
+        if (!ok || !d.success) {
+          if (window.resetTurnstileEl) window.resetTurnstileEl(tsEl);
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Feedback';
+          return;
+        }
         if (formBody) formBody.style.display = 'none';
         if (successBody) successBody.classList.add('active');
         setTimeout(() => closeModal('submitted'), 1400);
+      })
+      .catch(() => {
+        if (window.resetTurnstileEl) window.resetTurnstileEl(tsEl);
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Feedback';
       });
     });
   }
@@ -223,7 +242,10 @@
       if (activeSeconds >= 120 || sessionVisits >= 3) {
         clearInterval(timer);
         setTimeout(() => {
-          if (!document.querySelector('.auth-gate-backdrop.active')) modal.classList.add('active');
+          if (!document.querySelector('.auth-gate-backdrop.active')) {
+            modal.classList.add('active');
+            if (tsEl && window.ensureTurnstile) window.ensureTurnstile(tsEl);
+          }
         }, 1500);
       }
     }, 5000);

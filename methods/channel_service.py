@@ -299,16 +299,19 @@ def ensure_seed_channels():
     if not client:
         return
 
+    all_emails = [em.lower() for t in targets for em in t['emails']]
+    email_to_uid = {}
+    try:
+        p_res = client.table('profiles').select('id, email').in_('email', all_emails).execute()
+        for row in (p_res.data or []):
+            em = (row.get('email') or '').lower()
+            if em and row.get('id'):
+                email_to_uid[em] = row['id']
+    except Exception as e:
+        logger.debug(f"[CHANNEL SEED] Batch profile lookup error: {e}")
+
     for target in targets:
-        user_id = None
-        for em in target['emails']:
-            try:
-                p_res = client.table('profiles').select('id, full_name, email').ilike('email', em).limit(1).execute()
-                if p_res.data and len(p_res.data) > 0:
-                    user_id = p_res.data[0].get('id')
-                    break
-            except Exception as e:
-                logger.debug(f"[CHANNEL SEED] Profile lookup error for {em}: {e}")
+        user_id = next((email_to_uid[em.lower()] for em in target['emails'] if em.lower() in email_to_uid), None)
 
         if not user_id:
             continue

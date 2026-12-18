@@ -567,6 +567,9 @@
     {% endif %}
 
     <!-- 4-Column Balanced Apple Grid -->
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+      {% include 'ads/compact_banner.html' %}
+    {% endif %}
     <div class="arch-catalog-grid">
       {% if filters.query_error %}
         <section class="arch-empty-state" role="status">

@@ -188,12 +188,28 @@ def recalculate_user_scores(user_id: Optional[str] = None, window_days: int = 30
         user_ids = set(contrib) | set(consum)
         if user_id:  # single-user mode still needs the profile row
             user_ids = {user_id}
-        for uid in user_ids:
+        uid_list = list(user_ids)
+        profiles_by_uid = {}
+        penalties_by_uid = {}
+        if len(uid_list) > 1:
+            try:
+                p_rows = client.table("profiles").select("id, created_at, is_verified").in_("id", uid_list).execute().data or []
+                profiles_by_uid = {r["id"]: r for r in p_rows if r.get("id")}
+                pen_rows = client.table("contribution_logs").select("user_id").in_("user_id", uid_list).lt("xp_awarded", 0).execute().data or []
+                for r in pen_rows:
+                    p_uid = r.get("user_id")
+                    if p_uid:
+                        penalties_by_uid[p_uid] = penalties_by_uid.get(p_uid, 0) + 1
+            except Exception as exc:
+                logging.warning(f"[ScoringEngine] batch trust prefetch failed, falling back: {exc}")
+
+        for uid in uid_list:
             contribution = contrib.get(uid, {}).get("contribution", 0.0)
             consumption = float(len(consum.get(uid, set())))
-            # Trust weighting: high-trust users keep full credit, low-trust
-            # (new/unverified/penalized) accounts earn a fraction of their score.
-            trust = get_trust_score(uid)
+            if len(uid_list) > 1 and profiles_by_uid:
+                trust = _compute_trust_score(profiles_by_uid.get(uid) or {}, penalties_by_uid.get(uid, 0))
+            else:
+                trust = get_trust_score(uid)
             # Score = trust-weighted contribution minus mild consumption pressure
             score = max(contribution * (0.5 + 0.5 * trust) - consumption * 0.05, 0.0)
             ccr = round(contribution / max(consumption, 1.0), 3)
@@ -209,6 +225,25 @@ def recalculate_user_scores(user_id: Optional[str] = None, window_days: int = 30
     except Exception as e:
         logging.error(f"[ScoringEngine] recalc failed: {e}")
         return {"success": False, "message": str(e)}
+
+
+def _compute_trust_score(row: dict, penalties: int) -> float:
+    """Compute trust score in [0, 1] from a profile row and penalty count."""
+    age_factor = 0.0
+    created = (row or {}).get("created_at")
+    if created:
+        from datetime import datetime, timezone
+        try:
+            created_dt = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+            if created_dt.tzinfo is None:
+                created_dt = created_dt.replace(tzinfo=timezone.utc)
+            days = (datetime.now(timezone.utc) - created_dt).days
+            age_factor = min(days / 90.0, 1.0)
+        except Exception:
+            pass
+    verified = 1.0 if (row or {}).get("is_verified") else 0.0
+    history_factor = max(1.0 - penalties * 0.2, 0.0)
+    return round(0.4 * age_factor + 0.3 * verified + 0.3 * history_factor, 3)
 
 
 def get_trust_score(user_id: str) -> float:
@@ -230,21 +265,6 @@ def get_trust_score(user_id: str) -> float:
             .execute()
         )
         row = (res.data or [{}])[0]
-        # Age factor: ramps 0→1 over first 90 days
-        age_factor = 0.0
-        created = row.get("created_at")
-        if created:
-            from datetime import datetime, timezone
-            try:
-                created_dt = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
-                if created_dt.tzinfo is None:
-                    created_dt = created_dt.replace(tzinfo=timezone.utc)
-                days = (datetime.now(timezone.utc) - created_dt).days
-                age_factor = min(days / 90.0, 1.0)
-            except Exception:
-                pass
-        verified = 1.0 if row.get("is_verified") else 0.0
-        # History factor: penalize spam penalties in contribution_logs
         penalty_res = (
             client.table("contribution_logs")
             .select("xp_awarded")
@@ -254,8 +274,7 @@ def get_trust_score(user_id: str) -> float:
             .execute()
         )
         penalties = len(penalty_res.data or [])
-        history_factor = max(1.0 - penalties * 0.2, 0.0)
-        return round(0.4 * age_factor + 0.3 * verified + 0.3 * history_factor, 3)
+        return _compute_trust_score(row, penalties)
     except Exception as e:
         logging.warning(f"[ScoringEngine] trust score failed, neutral 0.5: {e}")
         return 0.5

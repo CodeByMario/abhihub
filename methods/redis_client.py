@@ -8,6 +8,7 @@ import os
 import time
 import json
 import logging
+import threading
 from typing import Optional, Any, Dict, List
 
 logger = logging.getLogger("redis.client")
@@ -18,76 +19,84 @@ _client_instance = None
 class InMemoryRedisMock:
     """Thread-safe in-memory mock matching Upstash REST signatures."""
     def __init__(self):
+        self._lock = threading.RLock()
         self._kv: Dict[str, Any] = {}
         self._ttls: Dict[str, float] = {}
         self._zsets: Dict[str, Dict[str, float]] = {}
         self._sets: Dict[str, set] = {}
 
     def _is_expired(self, key: str) -> bool:
-        if key in self._ttls and time.time() > self._ttls[key]:
-            self.delete(key)
-            return True
-        return False
+        with self._lock:
+            if key in self._ttls and time.time() > self._ttls[key]:
+                self.delete(key)
+                return True
+            return False
 
     def get(self, key: str) -> Optional[str]:
-        if self._is_expired(key):
-            return None
-        val = self._kv.get(key)
-        return str(val) if val is not None else None
+        with self._lock:
+            if self._is_expired(key):
+                return None
+            val = self._kv.get(key)
+            return str(val) if val is not None else None
 
     def set(self, key: str, value: Any, ex: Optional[int] = None, **kwargs) -> bool:
-        self._kv[key] = str(value)
-        if ex:
-            self._ttls[key] = time.time() + ex
-        elif key in self._ttls:
-            del self._ttls[key]
-        return True
+        with self._lock:
+            self._kv[key] = str(value)
+            if ex:
+                self._ttls[key] = time.time() + ex
+            elif key in self._ttls:
+                del self._ttls[key]
+            return True
 
     def setex(self, key: str, seconds: int, value: Any) -> bool:
         return self.set(key, value, ex=seconds)
 
     def getdel(self, key: str) -> Optional[str]:
-        if self._is_expired(key):
-            return None
-        val = self.get(key)
-        self.delete(key)
-        return val
+        with self._lock:
+            if self._is_expired(key):
+                return None
+            val = self.get(key)
+            self.delete(key)
+            return val
 
     def incr(self, key: str) -> int:
         return self.incrby(key, 1)
 
     def incrby(self, key: str, amount: int) -> int:
-        if self._is_expired(key):
-            self._kv[key] = "0"
-        curr = int(self._kv.get(key, 0) or 0)
-        new_val = curr + amount
-        self._kv[key] = str(new_val)
-        return new_val
+        with self._lock:
+            if self._is_expired(key):
+                self._kv[key] = "0"
+            curr = int(self._kv.get(key, 0) or 0)
+            new_val = curr + amount
+            self._kv[key] = str(new_val)
+            return new_val
 
     def expire(self, key: str, seconds: int) -> bool:
-        if key in self._kv or key in self._zsets or key in self._sets:
-            self._ttls[key] = time.time() + seconds
-            return True
-        return False
+        with self._lock:
+            if key in self._kv or key in self._zsets or key in self._sets:
+                self._ttls[key] = time.time() + seconds
+                return True
+            return False
 
     def delete(self, *keys: str) -> int:
-        count = 0
-        for k in keys:
-            deleted = False
-            if k in self._kv:
-                del self._kv[k]
-                deleted = True
-            if k in self._ttls:
-                del self._ttls[k]
-            if k in self._zsets:
-                del self._zsets[k]
-                deleted = True
-            if k in self._sets:
-                del self._sets[k]
-                deleted = True
-            if deleted:
-                count += 1
-        return count
+        with self._lock:
+            count = 0
+            for k in keys:
+                deleted = False
+                if k in self._kv:
+                    del self._kv[k]
+                    deleted = True
+                if k in self._ttls:
+                    del self._ttls[k]
+                if k in self._zsets:
+                    del self._zsets[k]
+                    deleted = True
+                if k in self._sets:
+                    del self._sets[k]
+                    deleted = True
+                if deleted:
+                    count += 1
+            return count
 
     # Sorted sets
     def zadd(self, key: str, scores: Dict[str, float], **kwargs) -> int:

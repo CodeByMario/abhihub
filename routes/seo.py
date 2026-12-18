@@ -3,7 +3,7 @@ import re
 from datetime import datetime
 from functools import wraps
 from flask import (
-    Blueprint, current_app, request, make_response, render_template,
+    Blueprint, current_app, request, make_response,
     send_from_directory, send_file, abort, jsonify
 )
 from methods.supabase_helper import get_sitemap_urls
@@ -229,12 +229,12 @@ def _build_urlset_xml(urls):
 def sitemap():
     """Return Sitemap Index pointing to modular sub-sitemaps for search engines."""
     base_url = f"https://{BASE_DOMAIN}"
-    now_iso = datetime.utcnow().strftime('%Y-%m-%d')
     sitemaps = [
-        {'loc': f"{base_url}/sitemap-pages.xml", 'lastmod': now_iso},
-        {'loc': f"{base_url}/sitemap-colleges.xml", 'lastmod': now_iso},
-        {'loc': f"{base_url}/sitemap-documents.xml", 'lastmod': now_iso},
-        {'loc': f"{base_url}/sitemap-channels.xml", 'lastmod': now_iso},
+        {'loc': f"{base_url}/sitemap-pages.xml"},
+        {'loc': f"{base_url}/sitemap-colleges.xml"},
+        {'loc': f"{base_url}/sitemap-documents.xml"},
+        {'loc': f"{base_url}/sitemap-channels.xml"},
+        {'loc': f"{base_url}/sitemap-offers.xml"},
     ]
     xml_content = _build_sitemap_index_xml(sitemaps)
     response = make_response(xml_content)
@@ -379,7 +379,6 @@ def sitemap_channels():
     urls = []
     seen = set()
     base_url = f"https://{BASE_DOMAIN}"
-    now_iso = datetime.utcnow().strftime('%Y-%m-%d')
 
     try:
         from methods.channel_service import get_all_channel_handles
@@ -391,19 +390,71 @@ def sitemap_channels():
             loc = f"{base_url}/c/{h}"
             if loc not in seen:
                 seen.add(loc)
+                entry = {'loc': loc, 'priority': '0.85', 'changefreq': 'weekly'}
                 lastmod = ch.get('updated_at')
                 if lastmod and isinstance(lastmod, str):
-                    lastmod = str(lastmod)[:10]
-                else:
-                    lastmod = now_iso
-                urls.append({
-                    'loc': loc,
-                    'lastmod': lastmod,
-                    'priority': '0.85',
-                    'changefreq': 'weekly'
-                })
+                    entry['lastmod'] = str(lastmod)[:10]
+                urls.append(entry)
     except Exception as e:
         logger.error(f"[SEO] sitemap_channels generation error: {e}")
+
+    xml_content = _build_urlset_xml(urls)
+    response = make_response(xml_content)
+    response.headers['Content-Type'] = 'application/xml; charset=utf-8'
+    response.headers['Cache-Control'] = 'public, max-age=3600'
+    return response
+
+
+@seo_bp.route('/sitemap-offers.xml')
+def sitemap_offers():
+    """Sitemap module for active offers (/offers/<slug>) and non-thin promotions (/promotions/<slug>)."""
+    urls = []
+    seen = set()
+    base_url = f"https://{BASE_DOMAIN}"
+
+    try:
+        from methods.supabase_helper import init_supabase, init_supabase_admin
+        from services.premium_offer_service import offer_is_available
+        client = init_supabase_admin() or init_supabase()
+        if client:
+            res = client.table('premium_offer_campaigns').select(
+                'slug, is_active, starts_at, ends_at, updated_at, max_claims'
+            ).execute()
+            for offer in (res.data or []):
+                slug = (offer.get('slug') or '').strip()
+                if not slug or not offer_is_available(offer):
+                    continue
+                loc = f"{base_url}/offers/{slug}"
+                if loc not in seen:
+                    seen.add(loc)
+                    entry = {'loc': loc}
+                    lastmod = offer.get('updated_at') or offer.get('starts_at')
+                    if lastmod:
+                        entry['lastmod'] = str(lastmod)[:10]
+                    urls.append(entry)
+    except Exception as e:
+        current_app.logger.warning(f"[SEO] sitemap_offers campaigns error: {e}")
+
+    try:
+        from data.feature_promotions import get_feature_promotions
+        for promo in get_feature_promotions(enabled_only=True):
+            slug = (promo.get('slug') or '').strip()
+            story = (promo.get('story') or '').strip()
+            if not slug or promo.get('state') == 'maintenance' or len(story) < 50:
+                continue
+            loc = f"{base_url}/promotions/{slug}"
+            if loc not in seen:
+                seen.add(loc)
+                entry = {'loc': loc}
+                raw_date = (promo.get('date') or '').strip()
+                if raw_date:
+                    try:
+                        entry['lastmod'] = datetime.strptime(raw_date, '%d %b %Y').strftime('%Y-%m-%d')
+                    except ValueError:
+                        pass
+                urls.append(entry)
+    except Exception as e:
+        current_app.logger.warning(f"[SEO] sitemap_offers promotions error: {e}")
 
     xml_content = _build_urlset_xml(urls)
     response = make_response(xml_content)

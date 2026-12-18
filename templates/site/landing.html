@@ -867,7 +867,13 @@
 <script>
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-track]');
-    if (el && window.gtag) window.gtag('event', 'landing_click', { target: el.getAttribute('data-track') });
+    if (!el) return;
+    var target = el.getAttribute('data-track');
+    if (window.AbhiHubAnalytics) {
+      window.AbhiHubAnalytics.track('landing_click', { target: target });
+    } else if (window.gtag) {
+      window.gtag('event', 'landing_click', { target: target });
+    }
   });
 
   function runAppleMath() {

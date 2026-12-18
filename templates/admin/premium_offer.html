@@ -27,9 +27,9 @@
 
 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1rem; margin-bottom:1.25rem;">
   <section style="padding:1.1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);">
-    <div style="color:var(--text-secondary); font-size:.8rem;">Total successful claims</div>
-    <strong style="display:block; margin-top:.3rem; font-size:1.7rem;">{{ claim_count }} / {{ offer.max_claims }}</strong>
-    <span style="color:var(--text-secondary); font-size:.83rem;">{{ [offer.max_claims - claim_count, 0] | max }} passes remaining</span>
+    <div style="color:var(--text-secondary); font-size:.8rem;">Total claims (all time)</div>
+    <strong style="display:block; margin-top:.3rem; font-size:1.7rem;">{{ claim_count }}</strong>
+    <span style="color:var(--text-secondary); font-size:.83rem;">6-month plan: {{ offer.max_claims }} / {{ offer.max_claims }} claimed · 0 spots left</span>
   </section>
   <section style="padding:1.1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);">
     <div style="color:var(--text-secondary); font-size:.8rem;">Public URL</div>
@@ -37,8 +37,8 @@
   </section>
   <section style="padding:1.1rem; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);">
     <div style="color:var(--text-secondary); font-size:.8rem;">Offer terms</div>
-    <strong style="display:block; margin-top:.35rem;">6 months · 20 total passes · one claim per account</strong>
-    <span style="color:var(--text-secondary); font-size:.83rem;">Account created by December 12, 2026 (IST)</span>
+    <strong style="display:block; margin-top:.35rem;">6 days free · min 1 referral · once per account</strong>
+    <span style="color:var(--text-secondary); font-size:.83rem;">6-month plan full (all {{ offer.max_claims }} spots claimed)</span>
   </section>
 </div>
 

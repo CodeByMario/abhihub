@@ -433,23 +433,99 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .skit-tab-close {
-    width: 20px;
-    height: 20px;
-    flex: none;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    position: relative;
+    z-index: 2;
     border: none;
     border-radius: 6px;
     background: transparent;
     color: var(--sub);
     font-size: 13px;
     line-height: 1;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0;
   }
   .skit-tab-close:hover { background: var(--line); color: var(--text); }
+  .skit-more-wrap {
+    position: relative;
+    flex: none;
+  }
+  .skit-more-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--sub);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .skit-more-btn:hover { background: var(--fill); color: var(--text); }
+  .skit-more-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 172px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+    padding: 4px;
+    z-index: 80;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .skit-more-menu.open { display: flex; }
+  .skit-more-item {
+    height: 34px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+  }
+  .skit-more-item:hover { background: var(--fill); }
+  .skit-more-item.liked { color: #e11d48; }
+  .skit-more-item.saved { color: var(--accentInk, #0066cc); }
+  .skit-more-item.danger { color: #dc2626; }
+  .skit-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: var(--text, #111);
+    color: var(--surface, #fff);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+  }
+  .skit-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .skit-focus-btn {
     height: 38px;
     flex: none;
@@ -758,12 +834,15 @@
           </div>
           <div class="skit-subj-list skit-scroll" id="skitSubjList">
             {% for s in subject_options %}
+            {% set sem_label = s.semester|join(', ') if s.semester is iterable and s.semester is not string else (s.semester or '') %}
             <a href="/study-kit/{{ s.id }}"
                class="skit-subj-option {% if subject_info and s.id == subject_info.id %}active{% endif %}"
-               data-name="{{ (s.name ~ ' ' ~ (s.subject_code or ''))|lower }}">
+               data-name="{{ (s.name ~ ' ' ~ (s.subject_code or '') ~ ' ' ~ (sem_label|string))|lower }}">
               <span>{{ s.name }}</span>
-              {% if s.subject_code %}
-              <span style="font-size:11px; color:var(--sub);">{{ s.subject_code }}</span>
+              {% if s.subject_code or sem_label %}
+              <span style="font-size:11px; color:var(--sub); white-space:nowrap;">
+                {% if sem_label %}Sem {{ sem_label }}{% endif %}{% if sem_label and s.subject_code %} · {% endif %}{{ s.subject_code or '' }}
+              </span>
               {% endif %}
             </a>
             {% endfor %}
@@ -895,15 +974,21 @@
         {% set doc_code = doc.subjects.subject_code if doc.subjects is mapping and doc.subjects.subject_code else '' %}
         {% set doc_subline = doc_subj ~ (' · ' ~ doc_code if doc_code else '') %}
         {% set is_prem = doc.is_premium or doc.premium %}
-        <button type="button"
-                class="skit-row"
-                data-doc-id="{{ doc.id }}"
-                data-cat="{{ dtype }}"
-                data-title="{{ (doc.title or doc.file_name or 'Document')|lower }}"
-                data-sub="{{ doc_subline|lower }}"
-                data-views="{{ doc_views }}"
-                data-order="{{ loop.index0 }}"
-                onclick="openFileInViewer('{{ doc.id }}')">
+        {% set doc_likes = doc.like_count or doc.upvotes or 0 %}
+        {% set doc_meta = viewer_docs_map.get(doc.id|string, {}) %}
+        {% set is_liked = doc_meta.get('is_liked', false) %}
+        {% set is_saved = doc_meta.get('is_bookmarked', false) %}
+        <div role="button"
+             tabindex="0"
+             class="skit-row"
+             data-doc-id="{{ doc.id }}"
+             data-cat="{{ dtype }}"
+             data-title="{{ (doc.title or doc.file_name or 'Document')|lower }}"
+             data-sub="{{ doc_subline|lower }}"
+             data-views="{{ doc_views }}"
+             data-order="{{ loop.index0 }}"
+             onclick="openFileInViewer('{{ doc.id }}')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFileInViewer('{{ doc.id }}');}">
           <div class="skit-row-icon {{ 'syl' if dtype == 'qb' else dtype }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
           </div>
@@ -918,7 +1003,30 @@
               {% endif %}
             </div>
           </div>
-        </button>
+          <div class="skit-more-wrap" onclick="event.stopPropagation();">
+            <button type="button" class="skit-more-btn" onclick="toggleMoreMenu(this, event)" aria-label="File actions" title="More actions">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+            </button>
+            <div class="skit-more-menu" role="menu">
+              <button type="button" class="skit-more-item {{ 'liked' if is_liked }}" data-doc-like="{{ doc.id }}" onclick="closeAllMoreMenus(); toggleDocLike('{{ doc.id }}')" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="{{ 'currentColor' if is_liked else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <span>Like (<span data-doc-like-count="{{ doc.id }}">{{ doc_likes }}</span>)</span>
+              </button>
+              <button type="button" class="skit-more-item {{ 'saved' if is_saved }}" data-doc-save="{{ doc.id }}" onclick="closeAllMoreMenus(); toggleDocSave('{{ doc.id }}')" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="{{ 'currentColor' if is_saved else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                <span data-doc-save-label="{{ doc.id }}">{{ 'Saved' if is_saved else 'Save' }}</span>
+              </button>
+              <button type="button" class="skit-more-item" onclick="closeAllMoreMenus(); shareDocFile('{{ doc.id }}')" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                <span>Share</span>
+              </button>
+              <button type="button" class="skit-more-item danger" onclick="closeAllMoreMenus(); openReportModal('{{ doc.id }}')" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                <span>Report file</span>
+              </button>
+            </div>
+          </div>
+        </div>
       {% else %}
         <div style="padding:24px 12px; text-align:center; color:var(--sub); font-size:13.5px;">
           No study files uploaded yet for this subject.
@@ -956,10 +1064,33 @@
             <span id="skitReaderMeta" class="skit-pill" style="display:none;"></span>
           </div>
         </div>
-        <div style="display:flex; gap:4px; flex:none;" id="skitReaderActions">
+        <div style="display:flex; gap:6px; align-items:center; flex:none;" id="skitReaderActions">
           <a id="skitOpenFullBtn" href="#" target="_blank" rel="noopener" class="skit-icon-btn" style="background:var(--surface); display:none;" title="Open Full Page">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
           </a>
+          <div class="skit-more-wrap" id="skitReaderMoreWrap" style="display:none;">
+            <button type="button" id="skitMoreBtn" class="skit-icon-btn" style="background:var(--surface);" onclick="toggleMoreMenu(this, event)" title="File actions" aria-label="File actions">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+            </button>
+            <div class="skit-more-menu" id="skitReaderMoreMenu" role="menu">
+              <button type="button" id="skitLikeBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) toggleDocLike(activeDocId)" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <span>Like (<span id="skitLikeCount">0</span>)</span>
+              </button>
+              <button type="button" id="skitSaveBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) toggleDocSave(activeDocId)" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                <span id="skitSaveLabel">Save</span>
+              </button>
+              <button type="button" id="skitShareBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) shareDocFile(activeDocId)" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                <span>Share</span>
+              </button>
+              <button type="button" id="skitReportBtn" class="skit-more-item danger" onclick="closeAllMoreMenus(); if(activeDocId) openReportModal(activeDocId)" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                <span>Report file</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1074,6 +1205,35 @@
       <button type="button" onclick="closeInfoModal()" style="border:none; background:transparent; font-size:16px; padding:4px 8px; cursor:pointer; color:inherit;">✕</button>
     </div>
     <div id="skitInfoModalBody" style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="skitToast" class="skit-toast" role="status" aria-live="polite"></div>
+
+<!-- Report File Modal -->
+<div class="skit-modal-backdrop" id="skitReportModal" onclick="if(event.target===this) closeReportModal()">
+  <div class="skit-modal-card" role="dialog" aria-modal="true" aria-label="Report File" style="max-width:440px; padding:20px; gap:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-size:16px; font-weight:700;">Report file</div>
+      <button type="button" onclick="closeReportModal()" style="border:none; background:transparent; font-size:18px; color:var(--sub, #6a6a70); cursor:pointer;">✕</button>
+    </div>
+    <div id="skitReportFileName" style="font-size:12.5px; color:var(--sub, #6a6a70); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <label for="skitReportReason" style="font-size:12.5px; font-weight:600; color:var(--sub, #6a6a70);">Issue</label>
+      <select id="skitReportReason" style="width:100%; height:40px; border:1px solid var(--line, rgba(0,0,0,0.12)); border-radius:10px; padding:0 10px; background:var(--fill, #ececf0); color:var(--text, #1d1d1f); font-size:13.5px;">
+        <option value="Broken / unreadable file">Broken / unreadable file</option>
+        <option value="Wrong subject or unit">Wrong subject or unit</option>
+        <option value="Duplicate file">Duplicate file</option>
+        <option value="Inappropriate content">Inappropriate content</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <label for="skitReportDetails" style="font-size:12.5px; font-weight:600; color:var(--sub, #6a6a70);">Details (optional)</label>
+      <textarea id="skitReportDetails" rows="3" placeholder="Briefly describe the issue…" style="width:100%; box-sizing:border-box; border:1px solid var(--line, rgba(0,0,0,0.12)); border-radius:10px; padding:10px 12px; background:var(--fill, #ececf0); color:var(--text, #1d1d1f); font-size:13.5px; resize:vertical;"></textarea>
+    </div>
+    <button type="button" id="skitReportSubmitBtn" onclick="submitReportFile()" style="height:42px; border:none; border-radius:12px; background:var(--accent, #0071e3); color:#fff; font-weight:600; font-size:14px; cursor:pointer;">Submit report</button>
   </div>
 </div>
 
@@ -1282,31 +1442,57 @@
   function renderReaderTabs() {
     const bar = document.getElementById('skitTabsBar');
     if (!bar) return;
+    openTabIds = openTabIds.map(String).filter(id => VIEWER_DOCS_MAP[id]);
     if (!openTabIds.length) {
       bar.innerHTML = '<span style="font-size:13px; color:var(--sub); padding:8px 6px;">Select a file to read</span>';
       return;
     }
     bar.innerHTML = openTabIds.map(id => {
       const m = VIEWER_DOCS_MAP[id];
-      if (!m) return '';
-      const active = id === activeDocId ? 'active' : '';
-      return `<div class="skit-doc-tab ${active}" role="tab" aria-selected="${id === activeDocId}">
-        <button type="button" class="skit-doc-tab-title" style="border:none; background:transparent; color:inherit; font:inherit; padding:0; text-align:left; min-width:0;" onclick="openFileInViewer('${id}')">${escapeHtml(m.title)}</button>
-        <button type="button" class="skit-tab-close" aria-label="Close tab" onclick="event.stopPropagation(); closeReaderTab('${id}')">✕</button>
+      const isActive = String(activeDocId) === id;
+      const tabText = m.tab_label || m.title || 'File';
+      return `<div class="skit-doc-tab ${isActive ? 'active' : ''}" role="tab" aria-selected="${isActive}">
+        <button type="button" class="skit-doc-tab-title" data-tab-id="${escapeHtml(id)}" title="${escapeHtml(m.title)}" style="border:none; background:transparent; color:inherit; font:inherit; padding:0; text-align:left; cursor:pointer;">${escapeHtml(tabText)}</button>
+        <button type="button" class="skit-tab-close" data-tab-id="${escapeHtml(id)}" aria-label="Close tab" title="Close tab">✕</button>
       </div>`;
     }).join('');
   }
 
+  document.getElementById('skitTabsBar')?.addEventListener('click', (e) => {
+    const closeBtn = e.target.closest('.skit-tab-close[data-tab-id]');
+    if (closeBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeReaderTab(closeBtn.getAttribute('data-tab-id'));
+      return;
+    }
+    const titleBtn = e.target.closest('.skit-doc-tab-title[data-tab-id]');
+    if (titleBtn) {
+      openFileInViewer(titleBtn.getAttribute('data-tab-id'));
+    }
+  });
+
   function closeReaderTab(id) {
-    openTabIds = openTabIds.filter(x => x !== id);
-    if (activeDocId === id) {
-      if (openTabIds.length > 0) {
-        openFileInViewer(openTabIds[0]);
-        return;
-      }
+    const targetId = String(id || '');
+    openTabIds = openTabIds.map(String).filter(x => x !== targetId && VIEWER_DOCS_MAP[x]);
+    const wasActive = String(activeDocId) === targetId;
+    if (wasActive && openTabIds.length > 0) {
+      renderReaderTabs();
+      openFileInViewer(openTabIds[0]);
+      return;
+    }
+    if (wasActive || openTabIds.length === 0) {
       activeDocId = null;
+      if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
       document.querySelectorAll('#skitListContainer .skit-row').forEach(r => r.classList.remove('active'));
-      document.getElementById('skitViewerFrame').style.display = 'none';
+      const frame = document.getElementById('skitViewerFrame');
+      if (frame) { frame.style.display = 'none'; frame.src = 'about:blank'; }
+      const img = document.getElementById('skitViewerImg');
+      if (img) img.removeAttribute('src');
+      const ytFrame = document.getElementById('skitYtFrame');
+      if (ytFrame) { ytFrame.style.display = 'none'; ytFrame.src = ''; }
+      const backBtn = document.getElementById('skitBackToDocBtn');
+      if (backBtn) backBtn.style.display = 'none';
       document.getElementById('skitImgStage').style.display = 'none';
       document.getElementById('skitZoomBar').style.display = 'none';
       document.getElementById('skitViewerLoading').style.display = 'none';
@@ -1314,10 +1500,221 @@
       document.getElementById('skitCacheBadge').style.display = 'none';
       document.getElementById('skitReaderMeta').style.display = 'none';
       document.getElementById('skitOpenFullBtn').style.display = 'none';
+      document.getElementById('skitReaderMoreWrap').style.display = 'none';
+      closeAllMoreMenus();
       document.getElementById('skitReaderTitle').textContent = 'Ready to study';
       document.getElementById('skitReaderSub').textContent = 'Select any paper, note, or practical from the list to open it here.';
     }
     renderReaderTabs();
+  }
+
+  let _skitToastTimer = null;
+  function showSkitToast(msg) {
+    const el = document.getElementById('skitToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(_skitToastTimer);
+    _skitToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function closeAllMoreMenus() {
+    document.querySelectorAll('.skit-more-menu.open').forEach(m => m.classList.remove('open'));
+  }
+
+  function toggleMoreMenu(btn, e) {
+    if (e) e.stopPropagation();
+    const wrap = btn?.closest('.skit-more-wrap');
+    const menu = wrap?.querySelector('.skit-more-menu');
+    if (!menu) return;
+    const wasOpen = menu.classList.contains('open');
+    closeAllMoreMenus();
+    if (!wasOpen) menu.classList.add('open');
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.skit-more-wrap')) closeAllMoreMenus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeAllMoreMenus(); closeReportModal(); }
+  });
+
+  let _reportTargetDocId = null;
+  function openReportModal(docId) {
+    const id = String(docId || '');
+    const meta = VIEWER_DOCS_MAP[id];
+    if (!meta) return;
+    _reportTargetDocId = id;
+    const fnEl = document.getElementById('skitReportFileName');
+    if (fnEl) fnEl.textContent = meta.title || 'Selected file';
+    const det = document.getElementById('skitReportDetails');
+    if (det) det.value = '';
+    document.getElementById('skitReportModal')?.classList.add('open');
+  }
+
+  function closeReportModal() {
+    document.getElementById('skitReportModal')?.classList.remove('open');
+    _reportTargetDocId = null;
+  }
+
+  async function submitReportFile() {
+    const id = _reportTargetDocId;
+    const meta = id ? VIEWER_DOCS_MAP[id] : null;
+    if (!meta) return;
+    const btn = document.getElementById('skitReportSubmitBtn');
+    const issueType = document.getElementById('skitReportReason')?.value || 'Broken / unreadable file';
+    const details = (document.getElementById('skitReportDetails')?.value || '').trim();
+    if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file_id: id,
+          file_name: meta.title || 'Document',
+          issue_type: issueType,
+          message: details || issueType,
+          page_url: location.origin + '/resources/' + (meta.slug || id),
+          viewer_type: 'study_kit'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data && data.success !== false) {
+        closeReportModal();
+        showSkitToast('Report submitted. Thank you!');
+      } else {
+        showSkitToast((data && (data.error || data.message)) || 'Could not submit report');
+      }
+    } catch (e) {
+      showSkitToast('Network error submitting report');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Submit report'; }
+    }
+  }
+
+  function syncDocActionButtons(docId) {
+    const id = String(docId || '');
+    const meta = VIEWER_DOCS_MAP[id];
+    if (!meta) return;
+    const liked = !!meta.is_liked;
+    const saved = !!meta.is_bookmarked;
+    const likes = Number(meta.like_count || 0);
+
+    document.querySelectorAll(`[data-doc-like="${id}"]`).forEach(btn => {
+      btn.classList.toggle('liked', liked);
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', liked ? 'currentColor' : 'none');
+    });
+    document.querySelectorAll(`[data-doc-like-count="${id}"]`).forEach(el => {
+      el.textContent = String(likes);
+    });
+    document.querySelectorAll(`[data-doc-save="${id}"]`).forEach(btn => {
+      btn.classList.toggle('saved', saved);
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', saved ? 'currentColor' : 'none');
+    });
+    document.querySelectorAll(`[data-doc-save-label="${id}"]`).forEach(el => {
+      el.textContent = saved ? 'Saved' : 'Save';
+    });
+
+    if (String(activeDocId) === id) {
+      const moreWrap = document.getElementById('skitReaderMoreWrap');
+      if (moreWrap) moreWrap.style.display = 'block';
+      const rLike = document.getElementById('skitLikeBtn');
+      const rLikeCnt = document.getElementById('skitLikeCount');
+      const rSave = document.getElementById('skitSaveBtn');
+      const rSaveLbl = document.getElementById('skitSaveLabel');
+      if (rLike) {
+        rLike.classList.toggle('liked', liked);
+        const svg = rLike.querySelector('svg');
+        if (svg) svg.setAttribute('fill', liked ? 'currentColor' : 'none');
+      }
+      if (rLikeCnt) rLikeCnt.textContent = String(likes);
+      if (rSave) {
+        rSave.classList.toggle('saved', saved);
+        const svg = rSave.querySelector('svg');
+        if (svg) svg.setAttribute('fill', saved ? 'currentColor' : 'none');
+      }
+      if (rSaveLbl) rSaveLbl.textContent = saved ? 'Saved' : 'Save';
+    }
+  }
+
+  async function toggleDocLike(docId) {
+    const id = String(docId || '');
+    const meta = VIEWER_DOCS_MAP[id];
+    if (!meta) return;
+    try {
+      const res = await fetch('/api/like', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document_id: id })
+      });
+      if (res.status === 401 || res.redirected) {
+        showSkitToast('Please sign in to like files');
+        return;
+      }
+      const data = await res.json();
+      if (data && data.success) {
+        meta.is_liked = !!data.is_liked;
+        if (typeof data.like_count === 'number') meta.like_count = data.like_count;
+        syncDocActionButtons(id);
+      } else {
+        showSkitToast((data && data.message) || 'Could not update like');
+      }
+    } catch (e) {
+      showSkitToast('Network error updating like');
+    }
+  }
+
+  async function toggleDocSave(docId) {
+    const id = String(docId || '');
+    const meta = VIEWER_DOCS_MAP[id];
+    if (!meta) return;
+    try {
+      const res = await fetch('/api/bookmark', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document_id: id })
+      });
+      if (res.status === 401 || res.redirected) {
+        showSkitToast('Please sign in to save files');
+        return;
+      }
+      const data = await res.json();
+      if (data && data.success) {
+        meta.is_bookmarked = !!data.is_bookmarked;
+        if (typeof data.bookmark_count === 'number') meta.bookmark_count = data.bookmark_count;
+        syncDocActionButtons(id);
+        showSkitToast(meta.is_bookmarked ? 'Saved to your library' : 'Removed from saved');
+      } else {
+        showSkitToast((data && data.message) || 'Could not save file');
+      }
+    } catch (e) {
+      showSkitToast('Network error saving file');
+    }
+  }
+
+  async function shareDocFile(docId) {
+    const id = String(docId || '');
+    const meta = VIEWER_DOCS_MAP[id];
+    if (!meta) return;
+    const url = location.origin + '/resources/' + (meta.slug || id);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: meta.title || 'AbhiHub Resource', url });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        showSkitToast('File link copied');
+        return;
+      }
+    } catch (e) {}
+    prompt('Copy link:', url);
   }
 
   let imgZoom = 1;
@@ -1390,6 +1787,7 @@
   }
 
   async function openFileInViewer(docId) {
+    docId = String(docId);
     const meta = VIEWER_DOCS_MAP[docId];
     if (!meta) return;
     activeDocId = docId;
@@ -1399,6 +1797,7 @@
     }
     renderReaderTabs();
     renderPinnedNotes();
+    syncDocActionButtons(docId);
 
     document.querySelectorAll('#skitListContainer .skit-row').forEach(r => {
       r.classList.toggle('active', r.getAttribute('data-doc-id') === docId);
@@ -1424,6 +1823,7 @@
     const empty = document.getElementById('skitEmptyState');
 
     const cached = await getCachedFile(docId);
+    if (String(activeDocId) !== docId) return;
     if (cached && cached.blob) {
       badge.textContent = 'Cached · opens instantly';
       badge.className = 'skit-pill ok';
@@ -1461,6 +1861,7 @@
         mimeType = blob.type || mimeType;
       }
       await putCachedFile(docId, meta.title, blob, mimeType);
+      if (String(activeDocId) !== docId) return;
       badge.textContent = 'Cached · opens instantly';
       badge.className = 'skit-pill ok';
       await showViewerBlob(blob, mimeType);
@@ -1807,4 +2208,5 @@
     }
   });
 </script>
+{% include 'includes/premium_trial_popup.html' %}
 {% endblock %}

@@ -134,6 +134,10 @@
         </article>
       </div>
 
+      {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
+        {% include 'ads/compact_banner.html' %}
+      {% endif %}
+
       <section aria-labelledby="subjectResourcesTitle">
         <div class="subject-resources-heading">
           <h2 class="section-title" id="subjectResourcesTitle">Latest resources</h2>

@@ -103,22 +103,94 @@ def test_offer_availability_respects_active_flag_and_schedule():
     )
 
 
-def test_claim_offer_uses_server_side_atomic_rpc(monkeypatch):
-    class FakeClient:
-        def __init__(self):
-            self.call = None
+def test_claim_offer_grants_six_days_once_per_user(monkeypatch):
+    class FakeTable:
+        def __init__(self, client, name):
+            self.client = client
+            self.name = name
+            self.op = None
+            self.payload = None
+
+        def select(self, *_args, **_kwargs):
+            self.op = "select"
+            return self
+
+        def insert(self, payload):
+            self.op = "insert"
+            self.payload = payload
+            self.client.inserts.append((self.name, payload))
+            return self
+
+        def update(self, payload):
+            self.op = "update"
+            self.payload = payload
+            self.client.updates.append((self.name, payload))
+            return self
+
+        def eq(self, *_args, **_kwargs):
+            return self
+
+        def limit(self, *_args, **_kwargs):
+            return self
 
         def rpc(self, name, params):
-            self.call = (name, params)
             return self
 
         def execute(self):
-            return SimpleNamespace(data=[{
-                "result_status": "success",
-                "premium_expires_at": "2027-06-11T12:00:00+00:00",
-            }])
+            if self.name == "premium_offer_campaigns":
+                return SimpleNamespace(data=[{
+                    "id": premium_offer_service.CAMPAIGN_ID,
+                    "is_active": True,
+                    "starts_at": "2026-12-11T00:00:00+00:00",
+                    "ends_at": None,
+                    "max_claims": 20,
+                }])
+            if self.name == "profiles" and self.op == "select":
+                return SimpleNamespace(data=[{
+                    "id": "student-123",
+                    "subscription_tier": "free",
+                    "subscription_expires_at": None,
+                    "created_at": "2026-12-01T00:00:00+00:00",
+                }])
+            if self.name == "premium_offer_claims" and self.op == "select":
+                if self.client.claim_count_mode:
+                    return SimpleNamespace(data=[], count=self.client.claim_count)
+                return SimpleNamespace(data=self.client.existing_claims)
+            return SimpleNamespace(data=[{"id": "ok"}])
 
-    client = FakeClient()
+    class FakeClient:
+        def __init__(self, existing_claims=None, qualified_referrals=1, claim_count=1):
+            self.existing_claims = existing_claims or []
+            self.qualified_referrals = qualified_referrals
+            self.claim_count = claim_count
+            self.claim_count_mode = False
+            self.inserts = []
+            self.updates = []
+
+        def table(self, name):
+            return FakeTable(self, name)
+
+        def rpc(self, _name, _params):
+            return SimpleNamespace(
+                execute=lambda: SimpleNamespace(data=[{
+                    "qualified_referrals": self.qualified_referrals,
+                    "total_referrals": self.qualified_referrals,
+                }])
+            )
+
+    monkeypatch.setattr(
+        premium_offer_service,
+        "get_claim_count",
+        lambda db=None: db.claim_count if db else 1,
+    )
+
+    no_ref_client = FakeClient(qualified_referrals=0)
+    assert premium_offer_service.claim_offer("student-123", client=no_ref_client) == {
+        "status": "referrals_required",
+        "premium_expires_at": None,
+    }
+
+    client = FakeClient(qualified_referrals=1)
     invalidated = []
     monkeypatch.setattr(
         "methods.redis_client.cache_delete",
@@ -126,15 +198,18 @@ def test_claim_offer_uses_server_side_atomic_rpc(monkeypatch):
     )
     result = premium_offer_service.claim_offer("student-123", client=client)
 
-    assert client.call == (
-        "claim_six_month_premium_offer",
-        {"p_user_id": "student-123"},
-    )
-    assert result == {
-        "status": "success",
-        "premium_expires_at": "2027-06-11T12:00:00+00:00",
-    }
+    assert result["status"] == "success"
+    expires_at = datetime.fromisoformat(result["premium_expires_at"])
+    delta = expires_at - datetime.now(timezone.utc)
+    assert 5 <= delta.days <= 6
+    assert len(client.inserts) == 1
+    assert client.inserts[0][0] == "premium_offer_claims"
+    assert client.updates[0][1]["subscription_tier"] == "premium"
     assert invalidated == ["user:profile:student-123", "user:student-123"]
+
+    repeat_client = FakeClient(existing_claims=[{"id": "claim-1"}])
+    repeat = premium_offer_service.claim_offer("student-123", client=repeat_client)
+    assert repeat == {"status": "already_claimed", "premium_expires_at": None}
 
 
 def test_referral_progress_uses_server_qualified_count_rpc():
@@ -163,13 +238,13 @@ def test_referral_progress_uses_server_qualified_count_rpc():
     )
 
 
-def test_public_offer_route_renders_sign_in_cta_for_visitor(monkeypatch):
+def test_public_offer_route_renders_sign_in_cta_and_six_month_sold_out(monkeypatch):
     from app import app
 
     offer = {
         "id": premium_offer_service.CAMPAIGN_ID,
         "slug": "free-six-month-premium",
-        "title": "Six months of Premium, on us",
+        "title": "6 days of Premium, free",
         "description": "A student appreciation offer.",
         "is_active": True,
         "starts_at": "2026-12-11T00:00:00+00:00",
@@ -177,30 +252,30 @@ def test_public_offer_route_renders_sign_in_cta_for_visitor(monkeypatch):
         "max_claims": 20,
     }
     monkeypatch.setattr(premium_offer_service, "get_offer", lambda **_kwargs: offer)
-    monkeypatch.setattr(premium_offer_service, "get_claim_count", lambda: 3)
+    monkeypatch.setattr(premium_offer_service, "get_claim_count", lambda: 1)
 
     response = app.test_client().get("/premium-offer")
 
     assert response.status_code == 200
     assert b"Sign in to claim" in response.data
-    assert b"December 12, 2026 (IST)" in response.data
-    assert b"17 of 20 left" in response.data
-    assert b"static/images/logo.png" in response.data
+    assert b"6 days of Premium" in response.data
+    assert b"Full (20/20 claimed" in response.data
+    assert b"19 of 20 left" in response.data
 
 
 @pytest.mark.parametrize(
-    ("qualified_referrals", "claim_enabled"),
-    [(0, False), (1, False), (2, True)],
+    ("qualified_referrals", "already_claimed", "claim_enabled"),
+    [(0, False, False), (1, False, True), (1, True, False)],
 )
-def test_public_offer_requires_two_qualified_referrals(
-    monkeypatch, qualified_referrals, claim_enabled
+def test_public_offer_allows_once_per_user_six_day_claim(
+    monkeypatch, qualified_referrals, already_claimed, claim_enabled
 ):
     from app import app
 
     offer = {
         "id": premium_offer_service.CAMPAIGN_ID,
         "slug": "free-six-month-premium",
-        "title": "Six months of Premium, on us",
+        "title": "6 days of Premium, free",
         "description": "A student appreciation offer.",
         "is_active": True,
         "starts_at": "2026-12-11T00:00:00+00:00",
@@ -209,8 +284,7 @@ def test_public_offer_requires_two_qualified_referrals(
     }
     user_id = "00000000-0000-4000-8000-000000000123"
     monkeypatch.setattr(premium_offer_service, "get_offer", lambda **_kwargs: offer)
-    monkeypatch.setattr(premium_offer_service, "get_user_claim", lambda _uid: None)
-    monkeypatch.setattr(premium_offer_service, "get_claim_count", lambda: 3)
+    monkeypatch.setattr(premium_offer_service, "get_claim_count", lambda: 1)
     monkeypatch.setattr(
         premium_offer_service,
         "get_referral_progress",
@@ -218,6 +292,11 @@ def test_public_offer_requires_two_qualified_referrals(
             "qualified_referrals": qualified_referrals,
             "total_referrals": qualified_referrals,
         },
+    )
+    monkeypatch.setattr(
+        premium_offer_service,
+        "get_user_claim",
+        lambda _uid: {"id": "c1"} if already_claimed else None,
     )
 
     client = app.test_client()
@@ -227,33 +306,12 @@ def test_public_offer_requires_two_qualified_referrals(
     response = client.get("/premium-offer")
 
     assert response.status_code == 200
-    assert (b"Claim my 6 months of Premium" in response.data) is claim_enabled
-    if not claim_enabled:
-        assert b"qualified friend" in response.data
-
-
-def test_public_offer_route_closes_claim_button_when_all_twenty_are_claimed(monkeypatch):
-    from app import app
-
-    offer = {
-        "id": premium_offer_service.CAMPAIGN_ID,
-        "slug": "free-six-month-premium",
-        "title": "Six months of Premium, on us",
-        "description": "A student appreciation offer.",
-        "is_active": True,
-        "starts_at": "2026-12-11T00:00:00+00:00",
-        "ends_at": None,
-        "max_claims": 20,
-    }
-    monkeypatch.setattr(premium_offer_service, "get_offer", lambda **_kwargs: offer)
-    monkeypatch.setattr(premium_offer_service, "get_claim_count", lambda: 20)
-
-    response = app.test_client().get("/premium-offer")
-
-    assert response.status_code == 200
-    assert b"All 20 passes have been claimed" in response.data
-    assert b"0 of 20 left" in response.data
-    assert b"Sign in to claim" not in response.data
+    assert (
+        b'type="submit" class="po-claim-btn is-active">Claim 6 days of Premium</button>'
+        in response.data
+    ) is claim_enabled
+    if already_claimed:
+        assert b"Premium activated" in response.data
 
 
 def test_claim_route_requires_login(monkeypatch):
