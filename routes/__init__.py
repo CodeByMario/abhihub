@@ -16,6 +16,7 @@ from .channels import channels_bp
 from .observability import observability_bp
 from .extensions import extensions_bp
 from .followup import followup_bp
+from .notifications_hub import notif_hub_bp
 
 def register_blueprints(app):
     """Register all modular route blueprints."""
@@ -34,3 +35,4 @@ def register_blueprints(app):
     app.register_blueprint(channels_bp)
     app.register_blueprint(extensions_bp)
     app.register_blueprint(followup_bp)
+    app.register_blueprint(notif_hub_bp)

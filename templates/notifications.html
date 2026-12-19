@@ -2,448 +2,727 @@
 {% block page_head %}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, follow">
-<title>Notification Center — AbhiHub</title>
+<title>Notifications — AbhiHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --n-primary: #6366f1;
-    --n-surface: #ffffff;
-    --n-bg: #f8fafc;
-    --n-border: #e2e8f0;
-    --n-text: #0f172a;
-    --n-muted: #64748b;
-    --n-unread-bg: #f0f7ff;
-    --n-unread-border: #93c5fd;
+    --ng-bg: #F1F5F9;
+    --ng-surface: #FFFFFF;
+    --ng-border: #E2E8F0;
+    --ng-divider: #EEF2F6;
+    --ng-text: #0F172A;
+    --ng-text-soft: #334155;
+    --ng-muted: #475569;
+    --ng-chip-border: #CBD5E1;
+    --ng-chip-on-bg: #0F172A;
+    --ng-chip-on-fg: #FFFFFF;
+    --ng-blue: #1D4ED8;
+    --ng-blue-bg: #DBEAFE;
+    --ng-blue-ink: #1E3A8A;
+    --ng-amber-bg: #FEF3C7;
+    --ng-amber-ink: #92400E;
+    --ng-green-bg: #DCFCE7;
+    --ng-green-ink: #166534;
+    --ng-indigo-bg: #E0E7FF;
+    --ng-indigo-ink: #3730A3;
   }
 
-  .dark :root {
-    --n-surface: #1e293b;
-    --n-bg: #0f172a;
-    --n-border: #334155;
-    --n-text: #f8fafc;
-    --n-muted: #94a3b8;
-    --n-unread-bg: rgba(99, 102, 241, 0.12);
-    --n-unread-border: #6366f1;
+  .dark, [data-theme="dark"] {
+    --ng-bg: #0B1220;
+    --ng-surface: #111A2C;
+    --ng-border: #24324B;
+    --ng-divider: #1B273D;
+    --ng-text: #F8FAFC;
+    --ng-text-soft: #CBD5E1;
+    --ng-muted: #94A3B8;
+    --ng-chip-border: #334155;
+    --ng-chip-on-bg: #F8FAFC;
+    --ng-chip-on-fg: #0F172A;
   }
 
-  body {
-    background-color: var(--n-bg);
+  body { background: var(--ng-bg); }
+
+  .ng-wrap {
+    max-width: 560px;
+    margin: 0 auto 5rem;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ng-text);
+    background: var(--ng-bg);
+    min-height: calc(100vh - 64px);
   }
 
-  .notif-hub-wrap {
-    max-width: 760px;
-    margin: 1.5rem auto 5rem;
-    padding: 0 1rem;
-    font-family: 'Kanit', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Header block */
+  .ng-head {
+    background: var(--ng-surface);
+    padding: 20px 20px 14px;
+    border-bottom: 1px solid var(--ng-border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
 
-  /* Header Box */
-  .notif-header-box {
+  .ng-profile-row {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-    background: var(--n-surface);
-    border: 1px solid var(--n-border);
-    padding: 1.25rem 1.5rem;
-    border-radius: 20px;
-    box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
-    margin-bottom: 1.5rem;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--ng-divider);
   }
 
-  .notif-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .notif-icon-badge {
+  .ng-avatar {
     width: 44px;
     height: 44px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
-    color: #ffffff;
+    border-radius: 22px;
+    background: var(--ng-blue);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
-    box-shadow: 0 6px 14px rgba(99, 102, 241, 0.25);
+    flex: none;
   }
 
-  .notif-h1 {
-    font-size: 1.4rem;
+  .ng-user-name { font-size: 16px; font-weight: 700; line-height: 22px; }
+  .ng-user-email { font-size: 13px; color: var(--ng-muted); line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .ng-role-badge {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ng-blue-ink);
+    background: var(--ng-blue-bg);
+    border-radius: 10px;
+    padding: 3px 9px;
+    flex: none;
+  }
+
+  .ng-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ng-h1 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 28px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ng-new-pill {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ng-blue);
+    background: var(--ng-blue-bg);
+    border-radius: 10px;
+    padding: 3px 9px;
+    line-height: 16px;
+  }
+
+  .ng-head-actions { display: flex; align-items: center; gap: 14px; }
+
+  .ng-link-btn {
+    border: 0;
+    background: none;
+    color: var(--ng-blue);
+    font-family: inherit;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--n-text);
-    margin: 0;
-    line-height: 1.2;
-  }
-
-  .notif-subtext {
-    font-size: 0.82rem;
-    color: var(--n-muted);
-    margin: 0;
-  }
-
-  .btn-mark-read {
+    min-height: 44px;
+    padding: 0;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    background: rgba(99, 102, 241, 0.08);
-    border: 1px solid rgba(99, 102, 241, 0.2);
-    color: var(--n-primary);
-    font-size: 0.82rem;
-    font-weight: 600;
-    padding: 0.5rem 0.9rem;
+    gap: 4px;
+  }
+
+  .ng-icon-btn {
+    border: 1px solid var(--ng-border);
+    background: var(--ng-surface);
+    color: var(--ng-text-soft);
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .btn-mark-read:hover {
-    background: var(--n-primary);
-    color: #ffffff;
-  }
-
-  /* Filter Pills */
-  .notif-filters {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .notif-pill {
-    background: var(--n-surface);
-    border: 1px solid var(--n-border);
-    color: var(--n-muted);
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s;
-  }
-
-  .notif-pill.active {
-    background: var(--n-primary);
-    color: #ffffff;
-    border-color: var(--n-primary);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
-  }
-
-  /* Notification Items List */
-  .notif-feed {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .notif-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    background: var(--n-surface);
-    border: 1px solid var(--n-border);
-    border-radius: 16px;
-    padding: 1.15rem 1.25rem;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    position: relative;
-    cursor: pointer;
-  }
-
-  .notif-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-    border-color: rgba(99, 102, 241, 0.4);
-  }
-
-  .notif-card.unread {
-    background: var(--n-unread-bg);
-    border-left: 4px solid var(--n-primary);
-    border-color: var(--n-unread-border);
-  }
-
-  .notif-type-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.15rem;
-    flex-shrink: 0;
+    cursor: pointer;
   }
 
-  .type-view { background: #dbeafe; color: #1d4ed8; }
-  .type-upload { background: #ede9fe; color: #6d28d9; }
-  .type-royalty { background: #dcfce7; color: #047857; }
-  .type-system { background: #ffedd5; color: #c2410c; }
-  .type-default { background: #f1f5f9; color: #475569; }
+  /* Filter chips */
+  .ng-chips {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .ng-chips::-webkit-scrollbar { display: none; }
 
-  .notif-body {
-    flex: 1;
-    min-width: 0;
+  .ng-chip {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    border: 1px solid var(--ng-chip-border);
+    background: var(--ng-surface);
+    color: var(--ng-text-soft);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
   }
 
-  .notif-meta-head {
+  .ng-chip.on {
+    background: var(--ng-chip-on-bg);
+    border-color: var(--ng-chip-on-bg);
+    color: var(--ng-chip-on-fg);
+  }
+
+  /* Preferences drawer */
+  .ng-prefs {
+    display: none;
+    margin: 12px 16px 0;
+    background: var(--ng-surface);
+    border: 1px solid var(--ng-border);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .ng-prefs.open { display: block; }
+  .ng-pref-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.25rem;
+    padding: 7px 0;
+    font-size: 13px;
+    color: var(--ng-text-soft);
+    border-top: 1px solid var(--ng-divider);
   }
-
-  .notif-title {
-    font-size: 0.92rem;
+  .ng-pref-row:first-of-type { border-top: 0; }
+  .ng-pref-num {
+    width: 52px;
+    padding: 4px 6px;
+    border: 1px solid var(--ng-border);
+    border-radius: 8px;
+    background: var(--ng-bg);
+    color: var(--ng-text);
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .ng-save-btn {
+    margin-top: 10px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 0;
+    background: var(--ng-blue);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--n-text);
+    cursor: pointer;
   }
 
-  .notif-time {
-    font-size: 0.72rem;
-    color: var(--n-muted);
-    white-space: nowrap;
+  /* Time sections */
+  .ng-sec {
+    padding: 18px 20px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ng-muted);
   }
 
-  .notif-msg {
-    font-size: 0.85rem;
-    color: var(--n-muted);
-    line-height: 1.5;
-    margin-bottom: 0.5rem;
+  /* Grouped card */
+  .ng-card {
+    margin: 0 16px 12px;
+    background: var(--ng-surface);
+    border: 1px solid var(--ng-border);
+    border-radius: 16px;
+    overflow: hidden;
   }
 
-  .notif-actions {
+  .ng-gh {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 12px;
+    padding: 14px 16px;
   }
 
-  .btn-action-link {
-    display: inline-flex;
+  .ng-ic {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
     align-items: center;
-    gap: 0.3rem;
-    background: rgba(99, 102, 241, 0.1);
-    color: var(--n-primary);
-    padding: 0.3rem 0.7rem;
-    border-radius: 8px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background 0.15s;
+    justify-content: center;
+    flex: none;
   }
 
-  .btn-action-link:hover {
-    background: var(--n-primary);
-    color: #ffffff;
+  .ic-blue { background: var(--ng-blue-bg); color: var(--ng-blue); }
+  .ic-amber { background: var(--ng-amber-bg); color: var(--ng-amber-ink); }
+  .ic-green { background: var(--ng-green-bg); color: var(--ng-green-ink); }
+  .ic-indigo { background: var(--ng-indigo-bg); color: var(--ng-indigo-ink); }
+
+  .ng-gt { font-size: 15px; font-weight: 700; line-height: 20px; }
+  .ng-gs { font-size: 13px; color: var(--ng-muted); line-height: 18px; }
+
+  .ng-cnt {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 10px;
+    white-space: nowrap;
+    flex: none;
   }
 
-  .unread-dot {
+  .cnt-blue { background: var(--ng-blue-bg); color: var(--ng-blue-ink); }
+  .cnt-amber { background: var(--ng-amber-bg); color: var(--ng-amber-ink); }
+  .cnt-green { background: var(--ng-green-bg); color: var(--ng-green-ink); }
+  .cnt-indigo { background: var(--ng-indigo-bg); color: var(--ng-indigo-ink); }
+
+  /* Notification row inside group card */
+  .ng-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 16px;
+    border-top: 1px solid var(--ng-divider);
+    cursor: pointer;
+    transition: background .12s;
+  }
+  .ng-row:hover { background: rgba(29, 78, 216, 0.03); }
+
+  .ng-dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
-    background: var(--n-primary);
-    box-shadow: 0 0 8px var(--n-primary);
+    border-radius: 4px;
+    background: var(--ng-blue);
+    flex: none;
+    margin-top: 7px;
   }
+  .ng-dot.read { visibility: hidden; }
 
-  /* Empty State */
-  .notif-empty-box {
-    text-align: center;
-    padding: 4rem 1.5rem;
-    background: var(--n-surface);
-    border: 1px dashed var(--n-border);
-    border-radius: 20px;
-    margin-top: 1rem;
-  }
+  .ng-rt { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ng-text); }
+  .ng-rd { font-size: 13px; color: var(--ng-muted); line-height: 18px; margin-top: 2px; }
+  .ng-rm { display: flex; align-items: center; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--ng-muted); }
 
-  .notif-empty-icon {
-    font-size: 3rem;
-    margin-bottom: 0.75rem;
-  }
-
-  /* Load More Button */
-  .btn-load-more {
-    display: block;
-    margin: 1.5rem auto 0;
-    padding: 0.75rem 2rem;
-    background: var(--n-surface);
-    border: 1px solid var(--n-border);
-    color: var(--n-text);
+  .ng-open {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--ng-blue);
+    font-family: inherit;
+    font-size: 13px;
     font-weight: 600;
-    font-size: 0.88rem;
-    border-radius: 12px;
+    min-height: 24px;
+    text-decoration: none;
     cursor: pointer;
-    transition: all 0.15s ease;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
   }
+  .ng-open:hover { text-decoration: underline; }
 
-  .btn-load-more:hover {
-    background: var(--n-primary);
-    color: #ffffff;
-    border-color: var(--n-primary);
-    transform: translateY(-2px);
+  /* Empty state */
+  .ng-empty {
+    margin: 24px 16px;
+    text-align: center;
+    padding: 40px 20px;
+    background: var(--ng-surface);
+    border: 1px solid var(--ng-border);
+    border-radius: 16px;
   }
+  .ng-empty-title { font-size: 16px; font-weight: 700; margin: 0 0 6px; }
+  .ng-empty-sub { font-size: 13px; color: var(--ng-muted); margin: 0 0 16px; }
+
+  /* Load more */
+  .ng-more {
+    display: block;
+    margin: 16px auto 0;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 12px;
+    border: 1px solid var(--ng-border);
+    background: var(--ng-surface);
+    color: var(--ng-text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ng-more:hover { border-color: var(--ng-blue); color: var(--ng-blue); }
+
+  /* Footer bar */
+  .ng-foot {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 20px;
+    height: 60px;
+    margin-top: 24px;
+    border-top: 1px solid var(--ng-border);
+    background: var(--ng-surface);
+    border-radius: 16px 16px 0 0;
+  }
+  .ng-foot a { font-size: 13px; font-weight: 600; color: var(--ng-blue); text-decoration: none; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="notif-hub-wrap">
-  <!-- Hub Header -->
-  <div class="notif-header-box">
-    <div class="notif-title-wrap">
-      <div class="notif-icon-badge">🔔</div>
-      <div>
-        <h1 class="notif-h1">Notification Center</h1>
-        <p class="notif-subtext">Real-time alerts on your notes, sales &amp; university updates.</p>
-      </div>
-    </div>
+{% set cur_user = session.get('user') or {} %}
+{% set cur_name = cur_user.get('name') or cur_user.get('display_name') or (cur_user.get('email') or 'Student').split('@')[0] %}
+{% set cur_email = cur_user.get('email') or '' %}
 
-    {% if unread > 0 %}
-    <button type="button" class="btn-mark-read" data-action="markAllRead">
-      <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-      Mark all as read
-    </button>
+<div class="ng-wrap">
+  <!-- Header -->
+  <div class="ng-head">
+    {% if cur_user %}
+    <div class="ng-profile-row">
+      <div class="ng-avatar" aria-hidden="true">{{ cur_name[:1]|upper }}</div>
+      <div style="min-width:0;">
+        <div class="ng-user-name">{{ cur_name }}</div>
+        {% if cur_email %}<div class="ng-user-email">{{ cur_email }}</div>{% endif %}
+      </div>
+      <span class="ng-role-badge">Student</span>
+    </div>
     {% endif %}
-  </div>
 
-  <!-- Filter Pills -->
-  <div class="notif-filters">
-    <button class="notif-pill active" onclick="filterNotifs('all', this)">All</button>
-    <button class="notif-pill" onclick="filterNotifs('unread', this)">
-      Unread {% if unread > 0 %}({{ unread }}){% endif %}
-    </button>
-    <button class="notif-pill" onclick="filterNotifs('notes', this)">📄 Notes &amp; PYQs</button>
-    <button class="notif-pill" onclick="filterNotifs('sales', this)">💰 Sales &amp; Royalties</button>
-    <button class="notif-pill" onclick="filterNotifs('system', this)">⚙️ Platform</button>
-  </div>
-
-  <!-- Notification Feed -->
-  <div class="notif-feed" id="notifFeed">
-    {% for n in notifications %}
-    {% set is_unread = not n.is_read %}
-    {% set n_cat = 'sales' if ('payout' in n.type or 'earning' in n.type or 'royalty' in n.type or 'sale' in n.type) else ('notes' if ('upload' in n.type or 'view' in n.type or 'paper' in n.type) else 'system') %}
-
-    <div class="notif-card {{ 'unread' if is_unread else '' }}"
-         data-id="{{ n.id }}"
-         data-read="{{ 'false' if is_unread else 'true' }}"
-         data-cat="{{ n_cat }}"
-         onclick="markCardAsRead(this)">
-
-      <!-- Icon -->
-      <div class="notif-type-icon {{ 'type-royalty' if n_cat == 'sales' else ('type-upload' if 'upload' in n.type else ('type-view' if 'view' in n.type else ('type-system' if n.type == 'system' else 'type-default'))) }}">
-        {% if n_cat == 'sales' %}💰
-        {% elif 'upload' in n.type %}📄
-        {% elif 'view' in n.type %}👁️
-        {% elif n.type == 'system' %}⚙️
-        {% else %}🔔{% endif %}
-      </div>
-
-      <!-- Content -->
-      <div class="notif-body">
-        <div class="notif-meta-head">
-          <span class="notif-title">{{ n.title or n.type|capitalize }}</span>
-          <div style="display:flex; align-items:center; gap:0.4rem;">
-            <span class="notif-time">{{ n.created_at[:10] if n.created_at else '' }}</span>
-            {% if is_unread %}
-            <span class="unread-dot"></span>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="notif-msg">{{ n.message or 'No additional details provided.' }}</div>
-
-        {% if n.action_url %}
-        <div class="notif-actions">
-          <a href="{{ n.action_url }}" class="btn-action-link" onclick="event.stopPropagation()">
-            View Details →
-          </a>
-        </div>
-        {% endif %}
+    <div class="ng-title-row">
+      <h1 class="ng-h1">
+        Notifications
+        <span class="ng-new-pill" id="ngUnreadPill" {% if unread <= 0 %}style="display:none;"{% endif %}>{{ unread }} new</span>
+      </h1>
+      <div class="ng-head-actions">
+        <button type="button" class="ng-link-btn" id="ngMarkAllBtn" {% if unread <= 0 %}style="display:none;"{% endif %}>Mark all read</button>
+        <button type="button" class="ng-icon-btn" id="ngPrefsBtn" aria-label="Notification preferences" title="Preferences">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        </button>
       </div>
     </div>
-    {% else %}
-    <div class="notif-empty-box">
-      <div class="notif-empty-icon">🎉</div>
-      <h3 style="font-size:1.2rem; font-weight: 600; margin:0 0 0.4rem;">All Caught Up!</h3>
-      <p style="color:var(--n-muted); font-size:0.9rem; margin:0 0 1.5rem;">
-        You don't have any unread notifications right now.
-      </p>
-      <a href="{{ url_for('library.pyq_landing') }}" class="btn-action-link" style="padding:0.6rem 1.4rem; font-size:0.88rem;">
-        Browse Exam Papers
-      </a>
+
+    <!-- Filter Chips -->
+    <div class="ng-chips" role="tablist" aria-label="Filter notifications">
+      <button type="button" class="ng-chip on" data-filter="all">All</button>
+      <button type="button" class="ng-chip" data-filter="social">Friends</button>
+      <button type="button" class="ng-chip" data-filter="exams">Exams</button>
+      <button type="button" class="ng-chip" data-filter="notes">Notes</button>
+      <button type="button" class="ng-chip" data-filter="credits">Credits</button>
+      <button type="button" class="ng-chip" data-filter="uploads">Uploads</button>
     </div>
-    {% endfor %}
   </div>
+
+  <!-- Preferences Panel -->
+  <div class="ng-prefs" id="ngPrefsPanel">
+    <div style="font-size:14px;font-weight:700;margin-bottom:6px;">Notification Controls</div>
+    <label class="ng-pref-row"><span>Friend study activity</span><input type="checkbox" id="prefSocial" checked></label>
+    <label class="ng-pref-row"><span>Exam prep &amp; countdowns</span><input type="checkbox" id="prefExams" checked></label>
+    <label class="ng-pref-row"><span>Usage nudges &amp; streaks</span><input type="checkbox" id="prefUsage" checked></label>
+    <label class="ng-pref-row"><span>Push notifications</span><input type="checkbox" id="prefPush" checked></label>
+    <div class="ng-pref-row">
+      <span>Quiet hours (local)</span>
+      <span style="display:flex;gap:6px;align-items:center;">
+        <input class="ng-pref-num" type="number" id="prefQuietStart" min="0" max="23" value="22"> to
+        <input class="ng-pref-num" type="number" id="prefQuietEnd" min="0" max="23" value="7">
+      </span>
+    </div>
+    <button type="button" class="ng-save-btn" id="ngSavePrefsBtn">Save preferences</button>
+  </div>
+
+  <!-- Grouped Feed Container -->
+  <div id="ngFeed"></div>
+
+  <!-- SSR data payload (used immediately & merged with hub feed) -->
+  <script id="ngInitialData" type="application/json">{{ notifications | tojson }}</script>
 
   {% if has_more %}
-  <button type="button" class="btn-load-more" id="loadMoreNotifs"
+  <button type="button" class="ng-more" id="loadMoreNotifs"
           data-offset="{{ offset + limit }}" data-limit="{{ limit }}">
-    Load Earlier Notifications
+    Load earlier notifications
   </button>
   {% endif %}
+
+  <!-- Footer -->
+  <div class="ng-foot">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/pyqs">Exam Papers</a>
+    <a href="/upload" style="margin-left:auto;">Creator Hub</a>
+  </div>
 </div>
 
 <script>
-  let activeFilter = 'all';
+(function () {
+  var ICONS = {
+    notes: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+    credits: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg>',
+    uploads: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
+    social: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    exams: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'
+  };
 
-  function filterNotifs(type, btn) {
-    activeFilter = type;
-    document.querySelectorAll('.notif-pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
+  var GROUP_META = {
+    social:  { title: 'Study activity',   sub: 'Friends & classmates on AbhiHub', tone: 'indigo', badge: function (u) { return u + ' new'; } },
+    exams:   { title: 'Exam prep',        sub: 'Subjects your peers are revising', tone: 'amber',  badge: function (u) { return u + ' active'; } },
+    notes:   { title: 'New notes added',  sub: 'Recently added study resources',   tone: 'blue',   badge: function (u) { return u + ' new'; } },
+    credits: { title: 'Paper unlocked',   sub: 'Credit activity',                  tone: 'amber',  badge: function (u) { return u + ' update'; } },
+    uploads: { title: 'Uploads approved', sub: 'Now live on AbhiHub',              tone: 'green',  badge: function (u) { return u + ' live'; } }
+  };
 
-    const cards = document.querySelectorAll('.notif-card');
-    cards.forEach(card => {
-      const isUnread = card.getAttribute('data-read') === 'false';
-      const cat = card.getAttribute('data-cat');
+  var allItems = [];
+  var activeFilter = 'all';
 
-      if (type === 'all') {
-        card.style.display = 'flex';
-      } else if (type === 'unread') {
-        card.style.display = isUnread ? 'flex' : 'none';
-      } else {
-        card.style.display = cat === type ? 'flex' : 'none';
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function classify(n) {
+    var t = String(n.event_type || n.type || '').toLowerCase();
+    var c = String(n.category || '').toLowerCase();
+    if (c === 'social' || t.indexOf('friend_started') >= 0 || t.indexOf('peer_') >= 0) return 'social';
+    if (c === 'exams' || t.indexOf('exam') >= 0) return 'exams';
+    if (t.indexOf('credit') >= 0 || t.indexOf('payout') >= 0 || t.indexOf('sale') >= 0 || t.indexOf('royalty') >= 0 || t.indexOf('unlock') >= 0 || t.indexOf('earning') >= 0) return 'credits';
+    if (t.indexOf('upload') >= 0 || t.indexOf('approv') >= 0) return 'uploads';
+    return 'notes';
+  }
+
+  function dayLabel(iso) {
+    if (!iso) return 'Earlier';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return 'Earlier';
+    var now = new Date();
+    var diffDays = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000);
+    if (diffDays <= 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return diffDays + ' days ago';
+    return 'Earlier';
+  }
+
+  function relTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+    var mins = Math.max(1, Math.floor((Date.now() - d.getTime()) / 60000));
+    if (mins < 60) return mins + 'm ago';
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h ago';
+    return Math.floor(hrs / 24) + 'd ago';
+  }
+
+  function normalize(n, source) {
+    var cat = classify(n);
+    var ts = n.updated_at || n.created_at || '';
+    return {
+      id: n.id,
+      source: source,
+      category: cat,
+      title: n.title || n.message || 'Update',
+      desc: n.title ? (n.message || '') : '',
+      url: n.action_url || '',
+      is_read: !!n.is_read,
+      ts: ts,
+      day: dayLabel(ts),
+      ago: relTime(ts)
+    };
+  }
+
+  function updateUnreadUI() {
+    var unread = allItems.filter(function (i) { return !i.is_read; }).length;
+    var pill = document.getElementById('ngUnreadPill');
+    var btn = document.getElementById('ngMarkAllBtn');
+    if (pill) {
+      pill.textContent = unread + ' new';
+      pill.style.display = unread > 0 ? '' : 'none';
+    }
+    if (btn) btn.style.display = unread > 0 ? '' : 'none';
+  }
+
+  function render() {
+    var feed = document.getElementById('ngFeed');
+    if (!feed) return;
+
+    var filtered = allItems.filter(function (i) {
+      return activeFilter === 'all' || i.category === activeFilter;
+    });
+
+    if (!filtered.length) {
+      feed.innerHTML = '<div class="ng-empty">'
+        + '<div class="ng-empty-title">All caught up</div>'
+        + '<p class="ng-empty-sub">No notifications in this view right now.</p>'
+        + '<a href="/pyqs" class="ng-open">Browse exam papers &rarr;</a>'
+        + '</div>';
+      return;
+    }
+
+    // Group by day section -> category card
+    var sections = {};
+    var sectionOrder = [];
+    filtered.forEach(function (item) {
+      if (!sections[item.day]) {
+        sections[item.day] = {};
+        sectionOrder.push(item.day);
+      }
+      if (!sections[item.day][item.category]) sections[item.day][item.category] = [];
+      sections[item.day][item.category].push(item);
+    });
+
+    var html = '';
+    sectionOrder.forEach(function (day) {
+      html += '<div class="ng-sec">' + esc(day) + '</div>';
+      var cats = sections[day];
+      Object.keys(cats).forEach(function (cat) {
+        var rows = cats[cat];
+        var meta = GROUP_META[cat] || GROUP_META.notes;
+        var unreadCount = rows.filter(function (r) { return !r.is_read; }).length;
+        var badgeText = unreadCount > 0 ? meta.badge(unreadCount) : rows.length + ' total';
+
+        html += '<div class="ng-card">';
+        html += '<div class="ng-gh">'
+          + '<div class="ng-ic ic-' + meta.tone + '">' + (ICONS[cat] || ICONS.notes) + '</div>'
+          + '<div style="min-width:0;"><div class="ng-gt">' + esc(meta.title) + '</div>'
+          + '<div class="ng-gs">' + esc(meta.sub) + '</div></div>'
+          + '<span class="ng-cnt cnt-' + meta.tone + '">' + esc(badgeText) + '</span>'
+          + '</div>';
+
+        rows.forEach(function (r) {
+          html += '<div class="ng-row" data-id="' + esc(r.id) + '" data-src="' + esc(r.source) + '">'
+            + '<span class="ng-dot' + (r.is_read ? ' read' : '') + '"></span>'
+            + '<div style="flex:1;min-width:0;">'
+            + '<div class="ng-rt">' + esc(r.title) + '</div>'
+            + (r.desc ? '<div class="ng-rd">' + esc(r.desc) + '</div>' : '')
+            + '<div class="ng-rm">'
+            + (r.ago ? '<span>' + esc(r.ago) + '</span>' : '')
+            + (r.url ? '<a class="ng-open" href="' + esc(r.url) + '">Open file &rarr;</a>' : '')
+            + '</div></div></div>';
+        });
+        html += '</div>';
+      });
+    });
+
+    feed.innerHTML = html;
+
+    feed.querySelectorAll('.ng-row').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        var id = el.getAttribute('data-id');
+        var src = el.getAttribute('data-src');
+        var item = allItems.find(function (x) { return String(x.id) === String(id); });
+        if (!item || item.is_read) return;
+        item.is_read = true;
+        var dot = el.querySelector('.ng-dot');
+        if (dot) dot.classList.add('read');
+        updateUnreadUI();
+        if (src === 'hub') {
+          fetch('/api/hub/notifications/read', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+          }).catch(function () {});
+        } else {
+          fetch('/api/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }).catch(function () {});
+        }
+      });
+    });
+  }
+
+  // Load initial SSR notifications immediately
+  try {
+    var raw = JSON.parse(document.getElementById('ngInitialData').textContent || '[]');
+    allItems = raw.map(function (n) { return normalize(n, 'legacy'); });
+  } catch (e) { allItems = []; }
+  render();
+
+  // Merge grouped hub feed (friends, exams, streaks, usage nudges)
+  fetch('/api/hub/notifications?limit=40')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.success || !d.items || !d.items.length) return;
+      var hubItems = d.items.map(function (n) { return normalize(n, d.source === 'groups' ? 'hub' : 'legacy'); });
+      var seen = {};
+      var merged = [];
+      hubItems.concat(allItems).forEach(function (it) {
+        var key = String(it.id);
+        if (seen[key]) return;
+        seen[key] = true;
+        merged.push(it);
+      });
+      merged.sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+      allItems = merged;
+      updateUnreadUI();
+      render();
+    }).catch(function () {});
+
+  // Filter chips
+  document.querySelectorAll('.ng-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.ng-chip').forEach(function (c) { c.classList.remove('on'); });
+      chip.classList.add('on');
+      activeFilter = chip.getAttribute('data-filter') || 'all';
+      render();
+    });
+  });
+
+  // Mark all read
+  var markAllBtn = document.getElementById('ngMarkAllBtn');
+  if (markAllBtn) {
+    markAllBtn.addEventListener('click', function () {
+      allItems.forEach(function (i) { i.is_read = true; });
+      updateUnreadUI();
+      render();
+      fetch('/api/hub/notifications/read', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+      }).catch(function () {});
+      fetch('/api/my-notifications/read', { method: 'POST' }).catch(function () {});
+    });
+  }
+
+  // Preferences drawer
+  var prefsBtn = document.getElementById('ngPrefsBtn');
+  var prefsPanel = document.getElementById('ngPrefsPanel');
+  if (prefsBtn && prefsPanel) {
+    prefsBtn.addEventListener('click', function () {
+      prefsPanel.classList.toggle('open');
+      if (prefsPanel.classList.contains('open')) {
+        fetch('/api/hub/preferences').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          if (!d || !d.preferences) return;
+          var p = d.preferences;
+          document.getElementById('prefSocial').checked = !!p.social_enabled;
+          document.getElementById('prefExams').checked = !!p.exams_enabled;
+          document.getElementById('prefUsage').checked = !!p.usage_nudges_enabled;
+          document.getElementById('prefPush').checked = !!p.push_enabled;
+          document.getElementById('prefQuietStart').value = p.quiet_start_hour != null ? p.quiet_start_hour : 22;
+          document.getElementById('prefQuietEnd').value = p.quiet_end_hour != null ? p.quiet_end_hour : 7;
+        }).catch(function () {});
       }
     });
   }
-
-  function markCardAsRead(card) {
-    const isUnread = card.getAttribute('data-read') === 'false';
-    const notifId = card.getAttribute('data-id');
-
-    if (isUnread && notifId) {
-      fetch('/api/notifications/' + notifId + '/read', { method: 'POST' })
-        .then(r => r.json())
-        .then(data => {
-          if (data.success) {
-            card.classList.remove('unread');
-            card.setAttribute('data-read', 'true');
-            const dot = card.querySelector('.unread-dot');
-            if (dot) dot.remove();
-          }
+  var savePrefsBtn = document.getElementById('ngSavePrefsBtn');
+  if (savePrefsBtn) {
+    savePrefsBtn.addEventListener('click', function () {
+      fetch('/api/hub/preferences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          social_enabled: document.getElementById('prefSocial').checked,
+          exams_enabled: document.getElementById('prefExams').checked,
+          usage_nudges_enabled: document.getElementById('prefUsage').checked,
+          push_enabled: document.getElementById('prefPush').checked,
+          quiet_start_hour: Number(document.getElementById('prefQuietStart').value || 22),
+          quiet_end_hour: Number(document.getElementById('prefQuietEnd').value || 7)
         })
-        .catch(() => {});
-    }
-  }
-
-  // Mark all read
-  const markAllBtn = document.querySelector('[data-action="markAllRead"]');
-  if (markAllBtn) {
-    markAllBtn.addEventListener('click', async function() {
-      try {
-        const res = await fetch('/api/my-notifications/read', { method: 'POST' });
-        if (res.ok) {
-          document.querySelectorAll('.notif-card.unread').forEach(c => {
-            c.classList.remove('unread');
-            c.setAttribute('data-read', 'true');
-            const dot = c.querySelector('.unread-dot');
-            if (dot) dot.remove();
-          });
-          this.style.display = 'none';
-        }
-      } catch(e) {}
+      }).then(function () { if (prefsPanel) prefsPanel.classList.remove('open'); }).catch(function () {});
     });
   }
+})();
 </script>
 {% endblock %}

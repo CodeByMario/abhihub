@@ -11,6 +11,26 @@ async function trackFileAccess(fileName, fileType, filePath = '', fileUrl = '') 
     if (existing) return existing;
 
     const requestPromise = (async () => {
+    const payload = {
+        event_id: (window.AbhiHubIDB && window.AbhiHubIDB.generateEventId)
+            ? window.AbhiHubIDB.generateEventId()
+            : ('fa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10)),
+        event_type: 'FILE_ACCESS',
+        file_name: fileName,
+        file_type: fileType,
+        file_path: filePath,
+        file_url: fileUrl,
+        client_ts: new Date().toISOString(),
+        offline_queued: navigator.onLine === false
+    };
+
+    if (navigator.onLine === false) {
+        if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+            await window.AbhiHubIDB.enqueueOfflineEvent('file_access', payload);
+        }
+        return;
+    }
+
     try {
         const startTime = performance.now();
         const response = await fetch('/api/events', {
@@ -18,18 +38,17 @@ async function trackFileAccess(fileName, fileType, filePath = '', fileUrl = '') 
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-                event_type: 'FILE_ACCESS',
-                file_name: fileName,
-                file_type: fileType,
-                file_path: filePath,
-                file_url: fileUrl
-            })
+            body: JSON.stringify(payload)
         });
         const latency = Math.round(performance.now() - startTime);
 
         if (!response.ok) {
             console.warn('Failed to track file access');
+            if (response.status >= 500 || response.status === 408 || response.status === 429) {
+                if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+                    await window.AbhiHubIDB.enqueueOfflineEvent('file_access', payload);
+                }
+            }
             if (typeof window.AbhiHubTracking !== 'undefined') {
                 window.AbhiHubTracking.trackApiLatency('/api/events', latency, response.status);
             }
@@ -42,7 +61,10 @@ async function trackFileAccess(fileName, fileType, filePath = '', fileUrl = '') 
             }
         }
     } catch (error) {
-        console.error('Error tracking file access:', error);
+        console.warn('Error tracking file access, queuing offline:', error);
+        if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+            await window.AbhiHubIDB.enqueueOfflineEvent('file_access', { ...payload, offline_queued: true });
+        }
     }
     })();
     fileAccessRequests.set(requestKey, requestPromise);

@@ -10,7 +10,7 @@
  */
 
 // Bump when shipping CSS/JS changes so devices install a fresh static cache.
-const CACHE_VERSION = 'v2.0.29';
+const CACHE_VERSION = 'v2.0.30';
 const CACHE_NAME = `abhihub-${CACHE_VERSION}`;
 const STATIC_CACHE = `abhihub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `abhihub-dynamic-${CACHE_VERSION}`;
@@ -240,6 +240,7 @@ const PRECACHE_URLS = [
   '/static/js/inline-handler-compat.js',
   '/static/js/security.js',
   '/static/js/idb-sync-store.js',
+  '/static/js/feature_tracker.js',
   '/static/js/abhihub-select.js',
   '/static/js/overlay-manager.js',
   '/static/js/access-gates.js',
@@ -1460,12 +1461,118 @@ async function updateWidgetData(data) {
 }
 
 /**
- * Sync offline actions (placeholder for future queued actions)
+ * Sync offline queued telemetry, ad audit, and file-access events from IndexedDB
  */
 async function syncOfflineActions() {
-  console.log('[SW] Syncing offline actions...');
-  // Implement queued action sync here
-  return Promise.resolve();
+  const DB_NAME = 'AbhiHubDataStore';
+  const DB_VERSION = 3;
+  const STORE = 'offline_events';
+  const TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+  let db;
+  try {
+    db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          const oe = d.createObjectStore(STORE, { keyPath: 'event_id' });
+          try {
+            oe.createIndex('type', 'type', { unique: false });
+            oe.createIndex('created_at', 'created_at', { unique: false });
+          } catch (_) {}
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (err) {
+    console.warn('[SW] Could not open offline_events DB:', err);
+    return;
+  }
+
+  const getAll = () => new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+
+  const delKey = (key) => new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+
+  const shouldDrop = (status) => (status >= 200 && status < 300) || (status >= 400 && status < 500 && status !== 408 && status !== 429);
+
+  try {
+    const all = await getAll();
+    if (!all.length) return;
+    const now = Date.now();
+    const byType = { telemetry: [], ad: [], file_access: [] };
+
+    for (const item of all) {
+      if (!item || !item.event_id) continue;
+      if (item.created_at && (now - item.created_at) > TTL_MS) {
+        await delKey(item.event_id);
+        continue;
+      }
+      if (byType[item.type]) byType[item.type].push(item);
+      else await delKey(item.event_id);
+    }
+
+    for (let i = 0; i < byType.telemetry.length; i += 25) {
+      const chunk = byType.telemetry.slice(i, i + 25);
+      const res = await fetch('/api/telemetry/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ events: chunk.map(c => c.payload) })
+      });
+      if (shouldDrop(res.status)) {
+        for (const c of chunk) await delKey(c.event_id);
+      } else {
+        throw new Error('Retry telemetry sync');
+      }
+    }
+
+    for (let i = 0; i < byType.ad.length; i += 50) {
+      const chunk = byType.ad.slice(i, i + 50);
+      const res = await fetch('/api/ads/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ events: chunk.map(c => c.payload) })
+      });
+      if (shouldDrop(res.status)) {
+        for (const c of chunk) await delKey(c.event_id);
+      } else {
+        throw new Error('Retry ads sync');
+      }
+    }
+
+    for (const item of byType.file_access) {
+      const res = await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item.payload)
+      });
+      if (shouldDrop(res.status)) {
+        await delKey(item.event_id);
+      } else {
+        throw new Error('Retry file_access sync');
+      }
+    }
+  } catch (err) {
+    console.warn('[SW] syncOfflineActions deferred:', err);
+    throw err;
+  } finally {
+    try { db.close(); } catch (_) {}
+  }
 }
 
 // ==================== PERIODIC SYNC ====================

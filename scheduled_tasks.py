@@ -173,6 +173,24 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled jobs: Follow-Up Dispatcher (5m) & Reconciler (12h)")
 
+    def _run_usage_nudges():
+        try:
+            from services.notification_nudges import run_usage_nudges
+            stats = run_usage_nudges()
+            if stats.get('streaks', 0) > 0 or stats.get('comebacks', 0) > 0:
+                logging.info(f"[NOTIF_NUDGES] Dispatched: {stats}")
+        except Exception as e:
+            logging.error(f"[NOTIF_NUDGES] Scheduler error: {e}")
+
+    scheduler.add_job(
+        func=_run_usage_nudges,
+        trigger=IntervalTrigger(hours=6),
+        id='notification_usage_nudges',
+        name='Usage-based study streaks and comeback nudges',
+        replace_existing=True
+    )
+    logging.info("📅 Scheduled job: Usage Nudges (every 6 hours)")
+
     # Job 2: Analytics Analyzer every 24 hours
     scheduler.add_job(
         func=analyze_search_metrics,

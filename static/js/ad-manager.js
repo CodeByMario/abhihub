@@ -257,6 +257,42 @@
         window.AbhiHubTracking.trackEvent('ad_click', { ad_type: type, slot_id: slotId });
       }
     } catch (e) { /* silent */ }
+
+    try {
+      const eventId = (window.AbhiHubIDB && window.AbhiHubIDB.generateEventId)
+        ? window.AbhiHubIDB.generateEventId()
+        : ('am_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+      const payload = {
+        event_id: eventId,
+        ad_slot: slotId || type || 'unknown',
+        placement: type || 'inline',
+        action: 'click',
+        page_path: window.location.pathname,
+        client_ts: new Date().toISOString(),
+        offline_queued: navigator.onLine === false
+      };
+      if (navigator.onLine === false) {
+        if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+          window.AbhiHubIDB.enqueueOfflineEvent('ad', payload);
+        }
+        return;
+      }
+      fetch('/api/ads/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok && (res.status >= 500 || res.status === 408 || res.status === 429)) {
+          if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+            window.AbhiHubIDB.enqueueOfflineEvent('ad', { ...payload, offline_queued: true });
+          }
+        }
+      }).catch(function () {
+        if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+          window.AbhiHubIDB.enqueueOfflineEvent('ad', { ...payload, offline_queued: true });
+        }
+      });
+    } catch (e) { /* silent */ }
   }
 
   // ── Expose ────────────────────────────────────────────────────────────────

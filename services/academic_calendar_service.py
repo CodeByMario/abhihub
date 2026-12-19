@@ -136,18 +136,21 @@ def get_college_subjects(college_id: str = DEFAULT_GHRCE_ID, department_id: Opti
         if department_id:
             sq = sq.eq('department_id', department_id)
         if semester:
-            sq = sq.eq('semester', semester)
+            sq = sq.contains('semester', [semester])
         if search:
             sq = sq.or_(f"name.ilike.%{search}%,subject_code.ilike.%{search}%")
 
         sres = sq.order('subject_code').limit(100).execute()
         mapped = []
         for s in (sres.data or []):
+            sem_val = s.get('semester')
+            if isinstance(sem_val, list):
+                sem_val = ', '.join(str(x) for x in sem_val if x) or 'N/A'
             mapped.append({
                 'id': s.get('id'),
                 'college_id': target_college_id,
                 'department_id': s.get('department_id'),
-                'semester': s.get('semester') or 'N/A',
+                'semester': sem_val or 'N/A',
                 'subject_name': s.get('name'),
                 'subject_code': s.get('subject_code'),
                 'syllabus_text': f"Curriculum and syllabus units for {s.get('name')} ({s.get('subject_code')}).",

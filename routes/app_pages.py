@@ -977,6 +977,17 @@ def view():
         'section': section,
         'url': url
     }
+    try:
+        uid = (session.get('user') or {}).get('uid') or (session.get('user') or {}).get('id')
+        if uid:
+            from services import notification_hub
+            notification_hub.emit(
+                'friend_started_studying',
+                uid,
+                payload={'subject': subject or file_name or 'notes', 'action_url': '/dashboard'},
+            )
+    except Exception:
+        pass
     return render_template('app/view.html', file=file_data)
 
 
@@ -2635,7 +2646,22 @@ def api_vote_demand_request(request_id):
 
 # ─── Academic Timetables, Syllabus & College Schedule ─────────────────────────
 
+FACULTY_ROLES = {'faculty', 'teacher', 'professor', 'mentor', 'admin', 'superadmin'}
+
+
+def _can_edit_college_timetable(user_info: dict, prof: dict, target_college_id: str):
+    """Return (is_admin, is_faculty, can_edit_target_college)."""
+    role = str((prof or {}).get('role') or (user_info or {}).get('role') or 'student').strip().lower()
+    is_admin = bool(session.get('is_admin', False)) or role in ('admin', 'superadmin')
+    is_faculty = (not is_admin) and role in FACULTY_ROLES
+    user_college = str((prof or {}).get('college_id') or '').strip()
+    target = str(target_college_id or '').strip()
+    can_edit = is_admin or (is_faculty and bool(user_college) and bool(target) and user_college == target)
+    return is_admin, is_faculty, can_edit
+
+
 @app_pages_bp.route('/timetables', methods=['GET'])
+@auth_required
 def student_timetables_page():
     """Student-facing timetable, curriculum syllabus, and academic calendar page."""
     from methods.supabase_helper import init_supabase, init_supabase_admin
@@ -2643,17 +2669,22 @@ def student_timetables_page():
     client = init_supabase_admin() or init_supabase()
 
     user_info = session.get('user', {})
-    is_admin = session.get('is_admin', False) or user_info.get('role') == 'admin'
     uid = user_info.get('uid') or user_info.get('id')
     from methods.supabase_helper import get_student_profile
     prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
 
-    if not is_admin and prof.get('college_id'):
+    if not session.get('is_admin', False) and str(prof.get('role') or user_info.get('role') or '').lower() not in ('admin', 'superadmin') and prof.get('college_id'):
         college_id = prof.get('college_id')
         user_branch_id = prof.get('branch_id') or prof.get('department_id')
         user_sem = prof.get('semester')
     else:
         college_id = request.args.get('college_id') or prof.get('college_id') or DEFAULT_GHRCE_ID
+        user_branch_id = None
+        user_sem = None
+
+    is_admin, is_faculty, can_edit_college_schedule = _can_edit_college_timetable(user_info, prof, college_id)
+    if is_faculty:
+        # Faculty can view/edit all branches & semesters, but strictly within their own college
         user_branch_id = None
         user_sem = None
 
@@ -2709,7 +2740,11 @@ def student_timetables_page():
         selected_college_id=college_id,
         user_branch_id=user_branch_id,
         user_sem=user_sem,
-        is_locked_to_student=(not is_admin and bool(prof.get('college_id'))),
+        is_locked_to_student=(not is_admin and not is_faculty and bool(prof.get('college_id'))),
+        is_college_locked=(not is_admin and bool(prof.get('college_id'))),
+        is_faculty=is_faculty,
+        is_admin=is_admin,
+        can_edit_college_schedule=can_edit_college_schedule,
         student_profile=prof,
         academic_schedule=schedule,
         current_user=user_info
@@ -2739,9 +2774,28 @@ def api_college_academic_schedule(college_id):
     """Fetch or update college-wise semester schedule (start date, submission, exams)."""
     from services.academic_calendar_service import get_college_academic_schedule, save_college_academic_schedule
     if request.method == 'POST':
-        user_info = session.get('user', {})
+        user_info = session.get('user')
+        if not user_info:
+            return jsonify({'success': False, 'message': 'Authentication required.'}), 401
+        uid = user_info.get('uid') or user_info.get('id')
+        from methods.supabase_helper import get_student_profile
+        prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+        _, _, can_edit = _can_edit_college_timetable(user_info, prof, college_id)
+        if not can_edit:
+            return jsonify({
+                'success': False,
+                'message': 'Forbidden: Only faculty from this college or admins can edit its timetable.'
+            }), 403
         data = request.get_json() or {}
         res = save_college_academic_schedule(college_id=college_id, data=data, user=user_info)
+        if res.get('success'):
+            try:
+                from cache_manager import get_cache
+                cache = get_cache()
+                if cache:
+                    cache.l1.delete(f"timetables:schedule:{college_id}")
+            except Exception:
+                pass
         return jsonify(res), (200 if res.get('success') else 400)
 
     term = request.args.get('term', 'Winter 2026')
@@ -2754,6 +2808,18 @@ def api_college_subjects(college_id):
     """Fetch or upsert college-specific subjects and syllabus."""
     from services.academic_calendar_service import get_college_subjects, save_college_subject
     if request.method == 'POST':
+        user_info = session.get('user')
+        if not user_info:
+            return jsonify({'success': False, 'message': 'Authentication required.'}), 401
+        uid = user_info.get('uid') or user_info.get('id')
+        from methods.supabase_helper import get_student_profile
+        prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+        _, _, can_edit = _can_edit_college_timetable(user_info, prof, college_id)
+        if not can_edit:
+            return jsonify({
+                'success': False,
+                'message': 'Forbidden: Only faculty from this college or admins can edit its subjects.'
+            }), 403
         data = request.get_json() or {}
         res = save_college_subject(college_id=college_id, data=data)
         return jsonify(res), (200 if res.get('success') else 400)
@@ -2770,11 +2836,11 @@ def api_get_student_timetables():
     """Fetch timetable filtered strictly to student's college, department, and semester."""
     from services.timetable_service import get_timetables
     user_info = session.get('user', {})
-    is_admin = session.get('is_admin', False) or user_info.get('role') == 'admin'
     uid = user_info.get('uid') or user_info.get('id')
 
     from methods.supabase_helper import get_student_profile
     prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+    is_admin, is_faculty, _ = _can_edit_college_timetable(user_info, prof, prof.get('college_id') or '')
 
     filters = {
         'academic_term': request.args.get('academic_term') or 'Winter 2026',
@@ -2788,8 +2854,13 @@ def api_get_student_timetables():
         filters['college_id'] = request.args.get('college_id') or prof.get('college_id')
         filters['department_id'] = request.args.get('department_id') or prof.get('branch_id')
         filters['semester'] = request.args.get('semester') or prof.get('semester')
+    elif is_faculty:
+        # Faculty: strictly pinned to their own college, can filter departments & semesters
+        filters['college_id'] = prof.get('college_id')
+        filters['department_id'] = request.args.get('department_id') or None
+        filters['semester'] = request.args.get('semester') or None
     else:
-        # Regular user: STRICTLY locked to their own college, department, and semester
+        # Regular student: STRICTLY locked to their own college, department, and semester
         filters['college_id'] = prof.get('college_id')
         filters['department_id'] = prof.get('branch_id') or prof.get('department_id')
         filters['semester'] = prof.get('semester')

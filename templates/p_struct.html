@@ -2499,6 +2499,9 @@
         setTimeout(dismiss, duration || 3800);
       };
     </script>
+{% if session.get('user') %}
+<script src="/static/js/notif-hub-tracker.js" defer></script>
+{% endif %}
 </body>
 <amp-auto-ads type="adsense" data-ad-client="ca-pub-8274846157272362">
 </amp-auto-ads>

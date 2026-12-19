@@ -688,6 +688,18 @@ def subject_landing(subject_slug):
     stats = get_subject_stats(subject_ids).get('data', {})
     recent_files = get_recent_subject_files(subject_ids, limit=12).get('data', [])
 
+    try:
+        uid = (session.get('user') or {}).get('uid') or (session.get('user') or {}).get('id')
+        if uid and subject_name:
+            from services import notification_hub
+            notification_hub.emit(
+                'friend_exam_prep',
+                uid,
+                payload={'subject': subject_name, 'action_url': f'/subject/{subject_slug}'},
+            )
+    except Exception:
+        pass
+
     return render_template('subject.html',
                            subject_name=subject_name,
                            stats=stats,
@@ -2038,6 +2050,7 @@ def _is_study_kit_premium(client, session_user: dict, profile: dict = None) -> b
 @library_bp.route('/study-kit')
 @library_bp.route('/study-kit/')
 @library_bp.route('/study-kit/<subject_id>')
+@auth_required
 def study_kit_page(subject_id=None):
     """Comprehensive Study Kit page organized by user profile & subject: PYQs, Notes, Practicals, Syllabus, Toppers, Faculty, YouTube Playlists."""
     from datetime import datetime
@@ -2060,7 +2073,7 @@ def study_kit_page(subject_id=None):
     trial_remaining = 0
     if not _is_study_kit_premium(client, session_user, user_profile):
         from methods.payment_plans import consume_feature_trial
-        viewer_key = str(user_id or f"anon:{request.remote_addr or 'local'}")
+        viewer_key = str(user_id)
         allowed, trial_remaining = consume_feature_trial('study_kit', viewer_key, max_tries=3)
         if not allowed:
             return render_template('study_kit_locked.html', is_logged_in=bool(user_id)), 403
@@ -2490,6 +2503,7 @@ def study_kit_page(subject_id=None):
 
 
 @library_bp.route('/api/study-kit/save', methods=['POST'])
+@auth_required
 def api_save_study_kit():
     """Save a shareable Study Kit snapshot (open files, subject, college, creator, timestamp) to Supabase."""
     client = init_supabase_admin() or init_supabase()
@@ -2530,6 +2544,7 @@ def api_save_study_kit():
 
 
 @library_bp.route('/api/study-kit/<kit_id>/rename', methods=['PATCH', 'POST'])
+@auth_required
 def api_rename_study_kit(kit_id):
     """Rename a saved Study Kit."""
     client = init_supabase_admin() or init_supabase()

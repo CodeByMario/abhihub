@@ -43,16 +43,39 @@
 
   function sendAdEvent(campaignId, eventType, metadata) {
     try {
+      const eventId = (window.AbhiHubIDB && window.AbhiHubIDB.generateEventId)
+        ? window.AbhiHubIDB.generateEventId()
+        : ('ad_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+      const payload = {
+        event_id: eventId,
+        campaign_id: campaignId,
+        event_type: eventType,
+        page_path: window.location.pathname,
+        client_ts: new Date().toISOString(),
+        offline_queued: navigator.onLine === false,
+        metadata: metadata || {}
+      };
+      if (navigator.onLine === false) {
+        if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+          window.AbhiHubIDB.enqueueOfflineEvent('ad', payload);
+        }
+        return;
+      }
       fetch('/api/ads/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          campaign_id: campaignId,
-          event_type: eventType,
-          page_path: window.location.pathname,
-          metadata: metadata || {}
-        })
-      }).catch(function () {});
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok && (res.status >= 500 || res.status === 408 || res.status === 429)) {
+          if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+            window.AbhiHubIDB.enqueueOfflineEvent('ad', { ...payload, offline_queued: true });
+          }
+        }
+      }).catch(function () {
+        if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+          window.AbhiHubIDB.enqueueOfflineEvent('ad', { ...payload, offline_queued: true });
+        }
+      });
     } catch (e) {}
   }
 
@@ -64,12 +87,24 @@
         const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
         if (cached && (Date.now() - cached.ts) < 600000) data = cached.data;
       } catch (_) {}
-      if (!data) {
-        const res = await fetch('/api/ads/active-popups');
-        if (!res.ok) return;
-        data = await res.json();
-        try { sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
+      if (!data && navigator.onLine !== false) {
+        try {
+          const res = await fetch('/api/ads/active-popups');
+          if (res.ok) {
+            data = await res.json();
+            const packed = JSON.stringify({ ts: Date.now(), data });
+            try { sessionStorage.setItem(cacheKey, packed); } catch (_) {}
+            try { localStorage.setItem(cacheKey, packed); } catch (_) {}
+          }
+        } catch (_) {}
       }
+      if (!data) {
+        try {
+          const fallback = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (fallback && (Date.now() - fallback.ts) < 86400000) data = fallback.data;
+        } catch (_) {}
+      }
+      if (!data) return;
       const popups = data.popups || [];
       if (!popups.length) return;
 

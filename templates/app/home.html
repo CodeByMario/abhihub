@@ -121,6 +121,7 @@
 
   .hm-grid { display: grid; gap: 16px; }
   .hm-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hm-qa-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .hm-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-g2 { grid-template-columns: 1.4fr 1fr; }
 
@@ -275,7 +276,7 @@
   }
 
   @media (max-width: 1024px) {
-    .hm-g4, .hm-page .apple-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hm-g4, .hm-qa-grid, .hm-page .apple-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hm-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hm-g2, .hm-split, .hm-dark-banner { grid-template-columns: 1fr; }
   }
@@ -314,7 +315,7 @@
         <div class="hm-eye">
           {{ user_data.get('branch_name') or 'Engineering' }}{% if user_data and user_data.get('semester') %} · Sem {{ user_data.get('semester') }}{% endif %}
         </div>
-        <h1 id="homeGreeting">Hey {{ first_name }},</h1>
+        <h1 id="homeGreeting">Hey {{ first_name or (user_data.get('name', '').split()[0] if user_data and user_data.get('name') else 'there') }},</h1>
         <p class="hm-hero-sub">
           {% if upcoming_exams %}
             {{ upcoming_exams|length }} upcoming exam{{ '' if upcoming_exams|length == 1 else 's' }}. Everything you need for it is below.
@@ -429,7 +430,22 @@
     {% set next_ex = upcoming_exams[0] %}
     {% set next_sub = next_ex.get('subjects') or {} %}
     {% set next_days = next_ex.get('days_until_exam', 0) %}
-    {% set kit_pool = recommended_files or [] %}
+    {% set next_sid = (next_ex.get('subject_id') or '')|string %}
+    {% set next_code = (next_sub.get('subject_code') or '')|trim|lower %}
+    {% set next_name = (next_sub.get('name') or '')|trim|lower %}
+    {% if 'top_files' in next_ex %}
+      {% set kit_pool = next_ex.get('top_files') or [] %}
+    {% else %}
+      {% set kit_pool = [] %}
+      {% for _f in (recommended_files or []) %}
+        {% set _fsid = (_f.get('subject_id') or '')|string %}
+        {% set _fcode = (_f.get('subject_code') or '')|trim|lower %}
+        {% set _fname = (_f.get('subject_name') or _f.get('subject') or '')|trim|lower %}
+        {% if (next_sid and _fsid == next_sid) or (next_code and _fcode == next_code) or (next_name and _fname == next_name) %}
+          {% set _ = kit_pool.append(_f) %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
     <section class="hm-card hm-split" id="section-upcoming-exams" aria-label="Exam Radar">
       <div class="hm-split-dark">
         <div class="hm-row" style="gap:10px;">
@@ -469,7 +485,7 @@
       <div class="hm-split-kit" id="erStudyKit">
         <div class="hm-sec" style="margin:0;align-items:baseline;">
           <h3 style="font-size:20px;font-weight:700;">Your study kit</h3>
-          <span class="hm-mut">{{ kit_pool|length }} files</span>
+          <span class="hm-mut">{{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }}</span>
         </div>
         <div class="hm-tabs" role="group" aria-label="Resource type">
           <button type="button" class="hm-tab on" data-kit-cat="all" onclick="filterStudyKit('all', this)">All</button>
@@ -495,12 +511,18 @@
             </a>
             {% endfor %}
           {% else %}
-            <div class="hm-file" style="justify-content:center;color:#475569;">
-              No study files yet. <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes" class="hm-link" style="margin-left:6px;">Upload first notes →</a>
+            <div class="hm-file" style="flex-direction:column;align-items:flex-start;gap:12px;padding:18px;color:#475569;">
+              <div style="font-size:14px;color:var(--hm-text);font-weight:500;">No study files for {{ next_sub.get('name') or 'this exam' }} yet.</div>
+              <div class="hm-row" style="gap:10px;flex-wrap:wrap;">
+                <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes&semester={{ (next_ex.get('semester') or '')|urlencode }}" class="hm-btn s">Upload file &amp; start learning</a>
+                <a href="{{ url_for('app_pages.search', search=next_sub.get('name') or next_sub.get('subject_code') or '') }}" class="hm-btn o s" onclick="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer({{ (next_sub.get('name') or next_sub.get('subject_code') or '')|tojson }}, {allColleges: true});}">Fetch from other college</a>
+              </div>
             </div>
           {% endif %}
         </div>
-        <a href="/study-kit?subject_id={{ next_ex.get('subject_id') or '' }}&search={{ (next_sub.get('name') or '')|urlencode }}" class="hm-link" style="margin-top:auto;">See all {{ kit_pool|length }} files →</a>
+        {% if kit_pool %}
+        <a href="/study-kit?subject_id={{ next_ex.get('subject_id') or '' }}&search={{ (next_sub.get('name') or '')|urlencode }}" class="hm-link" style="margin-top:auto;">See all {{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }} →</a>
+        {% endif %}
       </div>
     </section>
     <script>
@@ -537,6 +559,11 @@
           <span class="hm-chip" style="background:#EDE9FE;color:#5925DC;align-self:flex-start;">Study kits</span>
           <b class="hm-d" style="font-size:18px;">Your study kits</b>
           <span class="hm-mut">Multi-file workspaces for each exam</span>
+        </a>
+        <a href="/timetables" class="hm-card hm-pack">
+          <span class="hm-chip" style="background:#FEE4E2;color:#912018;align-self:flex-start;">Timetable</span>
+          <b class="hm-d" style="font-size:18px;">Exam timetable</b>
+          <span class="hm-mut">Dates, schedule, and upcoming exams</span>
         </a>
       </div>
     </section>
@@ -852,8 +879,19 @@
   (function () {
     const el = document.getElementById('homeGreeting');
     if (!el) return;
+    let cachedName = '';
+    try {
+      const raw = JSON.parse(localStorage.getItem('abhihub_user_profile_v1') || 'null');
+      const d = raw && raw.data ? raw.data : raw;
+      const u = d && d.user ? d.user : d;
+      const full = (u && (u.name || u.full_name)) || (d && (d.name || d.full_name)) || '';
+      if (typeof full === 'string' && full.trim() && full.trim().toLowerCase() !== 'student') {
+        cachedName = full.trim().split(/\s+/)[0];
+      }
+    } catch (_) {}
     const h = new Date().getHours();
-    const name = {{ (first_name or 'there') | tojson }};
+    const fallbackName = {{ (first_name or (user_data.get('name', '').split()[0] if user_data and user_data.get('name') else '') or 'there') | tojson }};
+    const name = cachedName || fallbackName;
     const msg = h >= 5 && h < 12 ? `Good morning, ${name}.`
       : h >= 12 && h < 17 ? `Good afternoon, ${name}.`
       : h >= 17 && h < 21 ? `Good evening, ${name}.`

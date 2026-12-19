@@ -69,27 +69,47 @@
     };
   }
 
-  // 3. Queue & Flush Mechanism
+  // 3. Queue & Flush Mechanism (offline-safe via IndexedDB + localStorage fallback)
+  function enqueueBatchOffline(batch) {
+    if (window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+      batch.forEach(function (ev) {
+        window.AbhiHubIDB.enqueueOfflineEvent('telemetry', ev);
+      });
+      return;
+    }
+    _eventQueue = batch.concat(_eventQueue).slice(-MAX_QUEUE_SIZE);
+    saveQueue();
+  }
+
   function flushEvents() {
     if (_eventQueue.length === 0) return;
+    if (navigator.onLine === false) {
+      const offlineBatch = _eventQueue.splice(0, MAX_QUEUE_SIZE);
+      saveQueue();
+      enqueueBatchOffline(offlineBatch);
+      return;
+    }
     const batch = _eventQueue.splice(0, MAX_QUEUE_SIZE);
     saveQueue();
     const payload = JSON.stringify({ events: batch });
-
-    if (navigator.sendBeacon) {
-      try {
-        const blob = new Blob([payload], { type: 'application/json' });
-        if (navigator.sendBeacon(ENDPOINT, blob)) return;
-      } catch (e) { }
-    }
 
     fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: payload,
       keepalive: true
-    }).catch(function () { });
+    }).then(function (res) {
+      if (!res.ok && (res.status >= 500 || res.status === 408 || res.status === 429)) {
+        enqueueBatchOffline(batch);
+      }
+    }).catch(function () {
+      enqueueBatchOffline(batch);
+    });
   }
+
+  window.addEventListener('online', function () {
+    flushEvents();
+  });
 
   function scheduleFlush() {
     if (_flushTimer) return;
@@ -100,9 +120,22 @@
   }
 
   // 4. Public API
+  function _makeEventId() {
+    if (window.AbhiHubIDB && typeof window.AbhiHubIDB.generateEventId === 'function') {
+      return window.AbhiHubIDB.generateEventId();
+    }
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
   window.trackFeature = function (featureName, action, metadata) {
     if (!featureName) return;
+    const isOffline = navigator.onLine === false;
+    const nowIso = new Date().toISOString();
     const event = {
+      event_id: _makeEventId(),
       feature: String(featureName).trim().toLowerCase(),
       action: String(action || 'click').trim().toLowerCase(),
       path: window.location.pathname,
@@ -110,8 +143,15 @@
       device: getDeviceTelemetry(),
       network: getNetworkTelemetry(),
       metadata: metadata || {},
-      ts: new Date().toISOString()
+      ts: nowIso,
+      client_ts: nowIso,
+      offline_queued: isOffline
     };
+
+    if (isOffline && window.AbhiHubIDB && typeof window.AbhiHubIDB.enqueueOfflineEvent === 'function') {
+      window.AbhiHubIDB.enqueueOfflineEvent('telemetry', event);
+      return;
+    }
 
     _eventQueue.push(event);
     if (_eventQueue.length >= MAX_QUEUE_SIZE) {

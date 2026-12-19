@@ -2329,9 +2329,50 @@ def api_claim_promo():
     return jsonify(result), status_code
 
 
+from collections import OrderedDict
+import threading as _threading
+
+_EVENT_DEDUPE_LOCK = _threading.Lock()
+_SEEN_EVENT_IDS = OrderedDict()
+_MAX_SEEN_EVENT_IDS = 10000
+_MAX_OFFLINE_AGE_SECONDS = 7 * 24 * 60 * 60
+
+
+def _is_duplicate_event_id(event_id):
+    """Thread-safe bounded dedupe for replayed offline telemetry/ad events."""
+    if not event_id:
+        return False
+    eid = str(event_id).strip()[:120]
+    if not eid:
+        return False
+    with _EVENT_DEDUPE_LOCK:
+        if eid in _SEEN_EVENT_IDS:
+            return True
+        _SEEN_EVENT_IDS[eid] = True
+        if len(_SEEN_EVENT_IDS) > _MAX_SEEN_EVENT_IDS:
+            _SEEN_EVENT_IDS.popitem(last=False)
+    return False
+
+
+def _is_client_ts_fresh(ts_val):
+    """Reject offline events older than 7 days (allows missing ts)."""
+    if not ts_val:
+        return True
+    try:
+        from datetime import datetime, timezone
+        s = str(ts_val).strip().replace('Z', '+00:00')
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - dt).total_seconds()
+        return -300 <= age <= _MAX_OFFLINE_AGE_SECONDS
+    except Exception:
+        return True
+
+
 @api_bp.route('/api/telemetry/track', methods=['POST'])
 def api_telemetry_track():
-    """Ingests batched feature usage, device, and network telemetry."""
+    """Ingests batched feature usage, device, and network telemetry (offline-replay safe)."""
     data = request.get_json(silent=True) or {}
     events = data.get('events') or ([data] if data.get('feature') else [])
     if not events:
@@ -2341,72 +2382,130 @@ def api_telemetry_track():
     user_id = session.get('user', {}).get('uid') if 'user' in session else None
 
     count = 0
+    deduped = 0
+    stale = 0
     for ev in events[:25]:
+        if not isinstance(ev, dict):
+            continue
         feat = ev.get('feature')
-        if feat:
-            log_feature_event(
-                user_id=user_id,
-                feature=feat,
-                action=ev.get('action', 'interact'),
-                device_info=ev.get('device'),
-                network_info=ev.get('network'),
-                path=ev.get('path', '/'),
-                metadata=ev.get('metadata'),
-                req=request
-            )
-            count += 1
+        if not feat:
+            continue
+        client_ts = ev.get('client_ts') or ev.get('ts')
+        if not _is_client_ts_fresh(client_ts):
+            stale += 1
+            continue
+        event_id = ev.get('event_id')
+        if _is_duplicate_event_id(event_id):
+            deduped += 1
+            continue
+        meta = dict(ev.get('metadata') or {})
+        if event_id:
+            meta['event_id'] = str(event_id)[:120]
+        if client_ts:
+            meta['client_ts'] = str(client_ts)[:64]
+        meta['offline_queued'] = bool(ev.get('offline_queued', False))
+        log_feature_event(
+            user_id=user_id,
+            feature=feat,
+            action=ev.get('action', 'interact'),
+            device_info=ev.get('device'),
+            network_info=ev.get('network'),
+            path=ev.get('path', '/'),
+            metadata=meta,
+            req=request
+        )
+        count += 1
 
-    return jsonify({'success': True, 'count': count}), 200
+    return jsonify({'success': True, 'count': count, 'deduped': deduped, 'stale': stale}), 200
 
 
 @api_bp.route('/api/ads/track', methods=['POST'])
 def api_ads_track():
-    """Record ad views or popup campaign events (impression, click, dismiss)."""
+    """Record ad views or popup campaign events (single or batch, offline-replay safe)."""
     data = request.get_json(silent=True) or {}
-    if 'campaign_id' in data or 'event_type' in data:
-        camp_id = data.get('campaign_id')
-        event_type = data.get('event_type')
-        if not camp_id or not event_type:
-            return jsonify({'success': False, 'error': 'campaign_id and event_type required'}), 400
-        from methods.supabase_helper import init_supabase
-        client = init_supabase()
-        if not client:
-            return jsonify({'success': False}), 500
-        try:
-            user = session.get('user', {})
-            uid = user.get('id') or user.get('uid')
-            page_path = data.get('page_path') or request.path
-            client.table('ad_events').insert({
-                'campaign_id': camp_id,
-                'user_id': uid,
-                'event_type': event_type.strip().lower(),
-                'page_path': page_path[:250],
-                'metadata': data.get('metadata') or {}
-            }).execute()
-            return jsonify({'success': True}), 200
-        except Exception as e:
-            logging.warning(f"[/api/ads/track] {e}")
-            return jsonify({'success': False, 'error': 'Internal server error'}), 500
+    items = data.get('events') if isinstance(data.get('events'), list) else [data]
+    is_batch = isinstance(data.get('events'), list)
 
     user = session.get('user', {}) if 'user' in session else {}
+    uid = user.get('id') or user.get('uid')
     ip = (
         request.headers.get('CF-Connecting-IP')
         or request.headers.get('X-Forwarded-For', '').split(',')[0].strip()
         or request.remote_addr
         or '127.0.0.1'
     )
-    from methods.ad_control import record_ad_view
-    record_ad_view(
-        user_id=user.get('uid'),
-        email=user.get('email'),
-        ad_slot=data.get('ad_slot', 'unknown'),
-        placement=data.get('placement', 'inline'),
-        page_path=data.get('page_path') or '/',
-        ip_address=ip,
-        user_agent=request.headers.get('User-Agent', ''),
-        action=data.get('action', 'view'),
-    )
-    return jsonify({'success': True}), 200
+    ua = request.headers.get('User-Agent', '')
+
+    count = 0
+    deduped = 0
+    stale = 0
+    supabase_client = None
+
+    for item in items[:50]:
+        if not isinstance(item, dict):
+            continue
+        client_ts = item.get('client_ts') or item.get('ts')
+        if not _is_client_ts_fresh(client_ts):
+            stale += 1
+            continue
+        event_id = item.get('event_id')
+        if _is_duplicate_event_id(event_id):
+            deduped += 1
+            continue
+
+        offline_queued = bool(item.get('offline_queued', False))
+        if 'campaign_id' in item or 'event_type' in item:
+            camp_id = item.get('campaign_id')
+            event_type = item.get('event_type')
+            if not camp_id or not event_type:
+                if not is_batch:
+                    return jsonify({'success': False, 'error': 'campaign_id and event_type required'}), 400
+                continue
+            if supabase_client is None:
+                from methods.supabase_helper import init_supabase
+                supabase_client = init_supabase()
+            if not supabase_client:
+                if not is_batch:
+                    return jsonify({'success': False}), 500
+                continue
+            try:
+                page_path = item.get('page_path') or request.path
+                meta = dict(item.get('metadata') or {})
+                meta['offline_queued'] = offline_queued
+                if event_id:
+                    meta['event_id'] = str(event_id)[:120]
+                if client_ts:
+                    meta['client_ts'] = str(client_ts)[:64]
+                supabase_client.table('ad_events').insert({
+                    'campaign_id': camp_id,
+                    'user_id': uid,
+                    'event_type': str(event_type).strip().lower(),
+                    'page_path': str(page_path)[:250],
+                    'metadata': meta
+                }).execute()
+                count += 1
+            except Exception as e:
+                logging.warning(f"[/api/ads/track] {e}")
+                if not is_batch:
+                    return jsonify({'success': False, 'error': 'Internal server error'}), 500
+        else:
+            from methods.ad_control import record_ad_view
+            action = item.get('action', 'view')
+            if offline_queued:
+                action = f"{action}_offline"
+            record_ad_view(
+                user_id=user.get('uid'),
+                email=user.get('email'),
+                ad_slot=item.get('ad_slot', 'unknown'),
+                placement=item.get('placement', 'inline'),
+                page_path=item.get('page_path') or '/',
+                ip_address=ip,
+                user_agent=ua,
+                action=action,
+            )
+            count += 1
+
+    return jsonify({'success': True, 'count': count, 'deduped': deduped, 'stale': stale}), 200
 
 
 @api_bp.route('/api/cooling/ad-boost', methods=['POST'])

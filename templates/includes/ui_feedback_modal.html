@@ -31,17 +31,33 @@
     margin-bottom: 8px;
     color: var(--sk-body-text-color);
   }
-  .ui-fb-stars { display: flex; gap: 6px; }
+  .ui-fb-stars { display: flex; align-items: center; gap: 6px; }
   .ui-fb-star {
     background: none;
     border: 0;
-    padding: 2px;
+    padding: 4px;
     cursor: pointer;
     color: var(--sk-fill-gray-tertiary);
     transition: transform 150ms ease, color 150ms ease;
     display: inline-flex;
   }
-  .ui-fb-star:hover, .ui-fb-star.active { color: var(--sk-glyph-orange); transform: scale(1.1); }
+  .ui-fb-star:hover, .ui-fb-star.active, .ui-fb-star.hover { color: var(--sk-glyph-orange); transform: scale(1.12); }
+  .ui-fb-rating-label {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sk-glyph-gray-secondary);
+  }
+  .ui-fb-err {
+    display: none;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #c93400;
+  }
+  .ui-fb-err.active { display: block; }
+  .ui-fb-details { display: none; }
+  .ui-fb-details.open { display: block; }
   .ui-fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .ui-fb-chip {
     background: var(--sk-fill-tertiary);
@@ -90,48 +106,48 @@
     </button>
 
     <div id="uiFeedbackFormBody">
-      <div class="sk-badge" style="color: var(--sk-body-link-color);">Quick Check-In</div>
-      <h2 class="typography-feature-card-headline" id="uiFeedbackTitle" style="margin: 0;">How is the new experience?</h2>
-      <p class="typography-body-reduced ui-fb-sub">Your feedback guides the next update.</p>
+      <div class="sk-badge" style="color: var(--sk-body-link-color);">5-Second Check-In</div>
+      <h2 class="typography-feature-card-headline" id="uiFeedbackTitle" style="margin: 0;">How's AbhiHub working for you?</h2>
+      <p class="typography-body-reduced ui-fb-sub">One tap helps us improve your next exam prep.</p>
 
       <div class="ui-fb-q">
-        <span class="ui-fb-label">1. Rate your overall experience</span>
-        <div class="ui-fb-stars" id="uiFeedbackStars">
+        <span class="ui-fb-label">Tap a star to rate</span>
+        <div class="ui-fb-stars" id="uiFeedbackStars" role="radiogroup" aria-label="Overall rating">
           {% for r in range(1, 6) %}
-          <button type="button" class="ui-fb-star {% if r <= 5 %}active{% endif %}" data-score="{{ r }}" aria-label="{{ r }} star">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          <button type="button" class="ui-fb-star" data-score="{{ r }}" aria-label="{{ r }} star{{ '' if r == 1 else 's' }}" role="radio" aria-checked="false">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
           </button>
           {% endfor %}
+          <span class="ui-fb-rating-label" id="uiFeedbackRatingLabel"></span>
         </div>
       </div>
 
-      <div class="ui-fb-q">
-        <span class="ui-fb-label">2. What works best?</span>
-        <div class="ui-fb-chips" id="uiFeedbackChips">
-          <button type="button" class="ui-fb-chip selected" data-val="Fast & Offline Ready">Fast &amp; Offline Ready</button>
-          <button type="button" class="ui-fb-chip" data-val="Clean Layout">Clean Layout</button>
-          <button type="button" class="ui-fb-chip" data-val="Smooth Navigation">Smooth Navigation</button>
-          <button type="button" class="ui-fb-chip" data-val="Document Viewer">Document Viewer</button>
+      <div class="ui-fb-details" id="uiFeedbackDetails">
+        <div class="ui-fb-q">
+          <span class="ui-fb-label" id="uiFeedbackChipLabel">What works best?</span>
+          <div class="ui-fb-chips" id="uiFeedbackChips"></div>
         </div>
+
+        <div class="ui-fb-q" style="margin-bottom: 6px;">
+          <label for="uiFeedbackText" class="ui-fb-label" id="uiFeedbackTextLabel">Anything we should add or fix? (optional)</label>
+          <input type="text" class="ui-fb-input" id="uiFeedbackText" placeholder="e.g. More PYQs or reader improvements" maxlength="180" autocomplete="off">
+        </div>
+        {% if TURNSTILE_SITEKEY %}
+        <div id="uiFeedbackTurnstile" style="display:flex; justify-content:flex-end; margin-top:10px;"></div>
+        {% endif %}
       </div>
 
-      <div class="ui-fb-q" style="margin-bottom: 6px;">
-        <label for="uiFeedbackText" class="ui-fb-label">3. Suggestions (optional)</label>
-        <input type="text" class="ui-fb-input" id="uiFeedbackText" placeholder="e.g. More PYQs or reader improvements" maxlength="180" autocomplete="off">
-      </div>
-      {% if TURNSTILE_SITEKEY %}
-      <div id="uiFeedbackTurnstile" style="display:flex; justify-content:flex-end; margin-top:10px;"></div>
-      {% endif %}
+      <div class="ui-fb-err" id="uiFeedbackError" role="alert"></div>
 
       <div class="ui-fb-actions">
         <button type="button" class="button button-secondary" id="uiFeedbackDismiss">Later</button>
-        <button type="button" class="button" id="uiFeedbackSubmit">Send Feedback</button>
+        <button type="button" class="button" id="uiFeedbackSubmit" disabled>Send Feedback</button>
       </div>
     </div>
 
     <div class="ui-fb-success" id="uiFeedbackSuccess">
-      <h3 class="typography-feature-card-headline" style="margin: 0 0 6px;">Thank you</h3>
-      <p class="typography-body-reduced sk-text-secondary" style="margin: 0;">Your feedback helps us improve AbhiHub.</p>
+      <h3 class="typography-feature-card-headline" style="margin: 0 0 6px;">Thanks for sharing!</h3>
+      <p class="typography-body-reduced sk-text-secondary" id="uiFeedbackSuccessMsg" style="margin: 0;">We read every note to improve AbhiHub.</p>
     </div>
   </div>
 </div>
@@ -144,42 +160,102 @@
 
   const formBody = document.getElementById('uiFeedbackFormBody');
   const successBody = document.getElementById('uiFeedbackSuccess');
+  const successMsg = document.getElementById('uiFeedbackSuccessMsg');
   const closeBtn = document.getElementById('uiFeedbackCloseBtn');
   const dismissBtn = document.getElementById('uiFeedbackDismiss');
   const submitBtn = document.getElementById('uiFeedbackSubmit');
   const starsContainer = document.getElementById('uiFeedbackStars');
+  const ratingLabel = document.getElementById('uiFeedbackRatingLabel');
+  const detailsBox = document.getElementById('uiFeedbackDetails');
+  const chipLabel = document.getElementById('uiFeedbackChipLabel');
   const chipsContainer = document.getElementById('uiFeedbackChips');
+  const textLabel = document.getElementById('uiFeedbackTextLabel');
   const textInput = document.getElementById('uiFeedbackText');
+  const errEl = document.getElementById('uiFeedbackError');
+  const tsEl = document.getElementById('uiFeedbackTurnstile');
 
-  let currentRating = 5;
-  let selectedHighlight = 'Fast & Offline Ready';
+  const LABELS = { 1: 'Needs work', 2: 'Could be better', 3: "It's okay", 4: 'Pretty good', 5: 'Love it!' };
+  const POS_TAGS = ['Fast & Offline Ready', 'Clean Layout', 'Smooth Navigation', 'Document Viewer', 'Exam Radar'];
+  const NEG_TAGS = ['Missing notes / PYQs', 'Wrong subject match', 'Slow loading', 'Confusing layout', 'Bug or glitch'];
 
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
+  let currentRating = 0;
+  let currentGroup = '';
+  const selectedTags = new Set();
+
+  function showErr(msg) {
+    if (!errEl) return;
+    errEl.textContent = msg || '';
+    errEl.classList.toggle('active', Boolean(msg));
+  }
+
+  function renderChips(isPositive) {
+    if (!chipsContainer) return;
+    const group = isPositive ? 'pos' : 'neg';
+    if (currentGroup === group) return;
+    currentGroup = group;
+    selectedTags.clear();
+    if (chipLabel) chipLabel.textContent = isPositive ? "What's working best?" : 'What can we fix?';
+    if (textLabel) textLabel.textContent = isPositive ? 'Anything we should add? (optional)' : 'Tell us what went wrong (optional)';
+    chipsContainer.innerHTML = '';
+    (isPositive ? POS_TAGS : NEG_TAGS).forEach(val => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ui-fb-chip';
+      btn.dataset.val = val;
+      btn.textContent = val;
+      btn.addEventListener('click', () => {
+        if (selectedTags.has(val)) { selectedTags.delete(val); btn.classList.remove('selected'); }
+        else { selectedTags.add(val); btn.classList.add('selected'); }
+        showErr('');
+      });
+      chipsContainer.appendChild(btn);
+    });
+  }
+
+  function paintStars(score, cls) {
+    if (!starsContainer) return;
+    starsContainer.querySelectorAll('.ui-fb-star').forEach(b => {
+      const s = parseInt(b.getAttribute('data-score') || '0', 10);
+      b.classList.toggle(cls, s <= score);
+      if (cls === 'active') b.setAttribute('aria-checked', String(s === score));
+    });
+    if (ratingLabel) ratingLabel.textContent = score ? (LABELS[score] || '') : '';
+  }
+
+  function openModal() {
+    modal.classList.add('active');
+    if (tsEl && window.ensureTurnstile) window.ensureTurnstile(tsEl);
+  }
+  window.openUiFeedbackModal = openModal;
+
+  function canAutoPrompt() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return true;
       const parsed = JSON.parse(raw);
-      if (parsed.status === 'submitted') return;
-      if (parsed.status === 'dismissed' && (Date.now() - parsed.ts < 14 * 24 * 3600 * 1000)) return;
-    }
-  } catch (e) {}
+      if (parsed.status === 'submitted') return false;
+      if (parsed.status === 'dismissed' && (Date.now() - parsed.ts < 7 * 24 * 3600 * 1000)) return false;
+    } catch (e) {}
+    return true;
+  }
 
   if (starsContainer) {
     const starBtns = Array.from(starsContainer.querySelectorAll('.ui-fb-star'));
     starBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentRating = parseInt(btn.getAttribute('data-score') || '5', 10);
-        starBtns.forEach(b => b.classList.toggle('active', parseInt(b.getAttribute('data-score') || '0', 10) <= currentRating));
+      const score = parseInt(btn.getAttribute('data-score') || '0', 10);
+      btn.addEventListener('mouseenter', () => paintStars(score, 'hover'));
+      btn.addEventListener('mouseleave', () => {
+        starBtns.forEach(b => b.classList.remove('hover'));
+        if (ratingLabel) ratingLabel.textContent = currentRating ? (LABELS[currentRating] || '') : '';
       });
-    });
-  }
-
-  if (chipsContainer) {
-    const chips = Array.from(chipsContainer.querySelectorAll('.ui-fb-chip'));
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        chips.forEach(c => c.classList.remove('selected'));
-        chip.classList.add('selected');
-        selectedHighlight = chip.getAttribute('data-val') || '';
+      btn.addEventListener('click', () => {
+        currentRating = score;
+        paintStars(currentRating, 'active');
+        if (detailsBox) detailsBox.classList.add('open');
+        renderChips(currentRating >= 4);
+        if (submitBtn) submitBtn.disabled = false;
+        showErr('');
+        if (tsEl && window.ensureTurnstile) window.ensureTurnstile(tsEl);
       });
     });
   }
@@ -194,43 +270,55 @@
   modal.addEventListener('click', e => { if (e.target === modal) closeModal('dismissed'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('active')) closeModal('dismissed'); });
 
-  const tsEl = document.getElementById('uiFeedbackTurnstile');
-  if (submitBtn) {
-    submitBtn.addEventListener('click', () => {
-      const turnstileToken = tsEl ? (tsEl.dataset.tsToken || '') : '';
-      if (tsEl && !turnstileToken) {
-        if (textInput) textInput.placeholder = 'Please complete the security check first';
-        return;
-      }
-      const customNote = (textInput ? textInput.value : '').trim();
-      const msg = `[Recent UI Redesign] Favorite: ${selectedHighlight}${customNote ? ' | Suggestion: ' + customNote : ''}`;
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Sending…';
+  function submitFeedback() {
+    if (!currentRating) {
+      showErr('Tap a star first to rate.');
+      return;
+    }
+    const turnstileToken = tsEl ? (tsEl.dataset.tsToken || '') : '';
+    if (tsEl && !turnstileToken) {
+      showErr('Complete the security check above to send.');
+      return;
+    }
+    const customNote = (textInput ? textInput.value : '').trim();
+    const tags = Array.from(selectedTags).join(', ');
+    const prefix = currentRating >= 4 ? 'Highlights' : 'Issues';
+    const msg = `[Quick Check-In] ${tags ? `${prefix}: ${tags}` : `Rated ${currentRating}/5`}${customNote ? ' | Note: ' + customNote : ''}`;
+    showErr('');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending…';
 
-      fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating: currentRating, message: msg, turnstile_token: turnstileToken })
-      })
-      .then(r => r.json().then(d => ({ ok: r.ok, d })))
-      .then(({ ok, d }) => {
-        if (!ok || !d.success) {
-          if (window.resetTurnstileEl) window.resetTurnstileEl(tsEl);
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Send Feedback';
-          return;
-        }
-        if (formBody) formBody.style.display = 'none';
-        if (successBody) successBody.classList.add('active');
-        setTimeout(() => closeModal('submitted'), 1400);
-      })
-      .catch(() => {
+    fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: currentRating, message: msg, turnstile_token: turnstileToken })
+    })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok || !d.success) {
         if (window.resetTurnstileEl) window.resetTurnstileEl(tsEl);
+        showErr((d && d.message) || 'Could not send feedback. Please try again.');
         submitBtn.disabled = false;
         submitBtn.textContent = 'Send Feedback';
-      });
+        return;
+      }
+      if (formBody) formBody.style.display = 'none';
+      if (successMsg) successMsg.textContent = `Got it — thanks for the ${currentRating}★ rating! We read every note.`;
+      if (successBody) successBody.classList.add('active');
+      setTimeout(() => closeModal('submitted'), 1500);
+    })
+    .catch(() => {
+      if (window.resetTurnstileEl) window.resetTurnstileEl(tsEl);
+      showErr('Network error. Please try again.');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Send Feedback';
     });
   }
+
+  if (submitBtn) submitBtn.addEventListener('click', submitFeedback);
+  if (textInput) textInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitFeedback(); } });
+
+  if (!canAutoPrompt()) return;
 
   try {
     const sessionVisits = parseInt(sessionStorage.getItem('abhihub_session_visits') || '0', 10) + 1;
@@ -240,11 +328,13 @@
       activeSeconds += 5;
       sessionStorage.setItem('abhihub_active_sec', activeSeconds);
       if (activeSeconds >= 120 || sessionVisits >= 3) {
+        const ae = document.activeElement;
+        const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+        if (typing || document.querySelector('.auth-gate-backdrop.active')) return;
         clearInterval(timer);
         setTimeout(() => {
-          if (!document.querySelector('.auth-gate-backdrop.active')) {
-            modal.classList.add('active');
-            if (tsEl && window.ensureTurnstile) window.ensureTurnstile(tsEl);
+          if (!document.querySelector('.auth-gate-backdrop.active') && !modal.classList.contains('active')) {
+            openModal();
           }
         }, 1500);
       }

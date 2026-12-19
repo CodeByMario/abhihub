@@ -11,14 +11,17 @@
   'use strict';
 
   const DB_NAME = 'AbhiHubDataStore';
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
+  const MAX_OFFLINE_EVENTS = 500;
+  const OFFLINE_EVENT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
   const STORES = {
     FILES: 'files',
     COLLEGES: 'colleges',
     DEPARTMENTS: 'departments',
     SUBJECTS: 'subjects',
     USER_META: 'user_meta',
-    SYNC_META: 'sync_meta'
+    SYNC_META: 'sync_meta',
+    OFFLINE_EVENTS: 'offline_events'
   };
 
   let dbPromise = null;
@@ -50,6 +53,13 @@
         }
         if (!db.objectStoreNames.contains(STORES.SYNC_META)) {
           db.createObjectStore(STORES.SYNC_META, { keyPath: 'store' });
+        }
+        if (!db.objectStoreNames.contains(STORES.OFFLINE_EVENTS)) {
+          const oe = db.createObjectStore(STORES.OFFLINE_EVENTS, { keyPath: 'event_id' });
+          try {
+            oe.createIndex('type', 'type', { unique: false });
+            oe.createIndex('created_at', 'created_at', { unique: false });
+          } catch (_) {}
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -321,13 +331,171 @@
       }
     },
 
+    generateEventId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    },
+
+    async delete(storeName, key) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    },
+
+    async enqueueOfflineEvent(type, payload) {
+      try {
+        const eventId = (payload && payload.event_id) || this.generateEventId();
+        const now = Date.now();
+        const entry = {
+          event_id: eventId,
+          type: String(type || 'telemetry'),
+          payload: {
+            ...(payload || {}),
+            event_id: eventId,
+            client_ts: (payload && (payload.client_ts || payload.ts)) || new Date(now).toISOString(),
+            offline_queued: true
+          },
+          created_at: now
+        };
+        await this.put(STORES.OFFLINE_EVENTS, entry);
+
+        // Enforce FIFO cap
+        const all = await this.getAll(STORES.OFFLINE_EVENTS);
+        if (all.length > MAX_OFFLINE_EVENTS) {
+          all.sort((a, b) => (a.created_at || 0) - (b.created_at || 0));
+          const excess = all.slice(0, all.length - MAX_OFFLINE_EVENTS);
+          for (const item of excess) {
+            await this.delete(STORES.OFFLINE_EVENTS, item.event_id);
+          }
+        }
+
+        // Request Background Sync if supported
+        if ('serviceWorker' in navigator && 'SyncManager' in window) {
+          navigator.serviceWorker.ready
+            .then((reg) => reg.sync.register('sync-offline-actions'))
+            .catch(() => {});
+        }
+        return eventId;
+      } catch (e) {
+        console.warn('[AbhiHubIDB] enqueueOfflineEvent failed:', e);
+        return null;
+      }
+    },
+
+    _flushingOffline: false,
+    async flushOfflineEvents() {
+      if (this._flushingOffline || navigator.onLine === false) return { flushed: 0, dropped: 0 };
+      this._flushingOffline = true;
+      let flushed = 0;
+      let dropped = 0;
+      try {
+        const all = await this.getAll(STORES.OFFLINE_EVENTS);
+        if (!all.length) return { flushed, dropped };
+
+        const now = Date.now();
+        const byType = { telemetry: [], ad: [], file_access: [] };
+
+        for (const item of all) {
+          if (!item || !item.event_id) continue;
+          if (item.created_at && (now - item.created_at) > OFFLINE_EVENT_TTL_MS) {
+            await this.delete(STORES.OFFLINE_EVENTS, item.event_id);
+            dropped++;
+            continue;
+          }
+          if (byType[item.type]) byType[item.type].push(item);
+          else {
+            await this.delete(STORES.OFFLINE_EVENTS, item.event_id);
+            dropped++;
+          }
+        }
+
+        const shouldDropStatus = (status) => status >= 200 && status < 300 || (status >= 400 && status < 500 && status !== 408 && status !== 429);
+
+        // 1. Telemetry batches (max 25 per request)
+        for (let i = 0; i < byType.telemetry.length; i += 25) {
+          const chunk = byType.telemetry.slice(i, i + 25);
+          try {
+            const res = await fetch('/api/telemetry/track', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ events: chunk.map(c => c.payload) })
+            });
+            if (shouldDropStatus(res.status)) {
+              for (const c of chunk) {
+                await this.delete(STORES.OFFLINE_EVENTS, c.event_id);
+                if (res.ok) flushed++; else dropped++;
+              }
+            }
+          } catch (_) {
+            break;
+          }
+        }
+
+        // 2. Ad audit batches (max 50 per request)
+        for (let i = 0; i < byType.ad.length; i += 50) {
+          const chunk = byType.ad.slice(i, i + 50);
+          try {
+            const res = await fetch('/api/ads/track', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ events: chunk.map(c => c.payload) })
+            });
+            if (shouldDropStatus(res.status)) {
+              for (const c of chunk) {
+                await this.delete(STORES.OFFLINE_EVENTS, c.event_id);
+                if (res.ok) flushed++; else dropped++;
+              }
+            }
+          } catch (_) {
+            break;
+          }
+        }
+
+        // 3. File access events (sequential)
+        for (const item of byType.file_access) {
+          try {
+            const res = await fetch('/api/events', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(item.payload)
+            });
+            if (shouldDropStatus(res.status)) {
+              await this.delete(STORES.OFFLINE_EVENTS, item.event_id);
+              if (res.ok) flushed++; else dropped++;
+            }
+          } catch (_) {
+            break;
+          }
+        }
+      } catch (e) {
+        console.warn('[AbhiHubIDB] flushOfflineEvents error:', e);
+      } finally {
+        this._flushingOffline = false;
+      }
+      return { flushed, dropped };
+    },
+
     initPeriodicSync() {
-      setTimeout(() => this.syncAll(), 1200);
+      setTimeout(() => {
+        this.syncAll();
+        this.flushOfflineEvents();
+      }, 1200);
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           this.syncAll();
+          this.flushOfflineEvents();
         }
+      });
+
+      window.addEventListener('online', () => {
+        this.flushOfflineEvents();
       });
     }
   };
