@@ -149,3 +149,6 @@ frontend/
 static/uploads/*
 data/cache/*
 *.map
+venv/
+.env
+data/payment_transactions.json
