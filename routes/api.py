@@ -4639,8 +4639,7 @@ def submit_document_review(document_id):
     rating = max(1, min(5, rating))
     review_text = (data.get('review_text') or data.get('comment') or data.get('message') or '').strip()
 
-    from config.supabase_client import get_supabase_client
-    db = get_supabase_client()
+    db = init_supabase() or init_supabase_admin()
     if not db:
         return jsonify({'success': False, 'message': 'Database unavailable'}), 503
 

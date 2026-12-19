@@ -530,7 +530,10 @@ def og_image_subject(subject_slug):
     """Dynamic 1200x630 OG image for subject landing pages."""
     import app
     from methods.og_engine import generate_subject_og
-    from methods.library_service import get_subjects_by_slug, get_subject_stats
+    try:
+        from methods.library_service import get_subjects_by_slug, get_subject_stats
+    except ImportError:
+        get_subjects_by_slug = get_subject_stats = lambda *a, **k: None
 
     clean_slug = subject_slug.strip().lower()
     subject_data = {'name': clean_slug.replace('-', ' ').title(), 'code': '', 'semester': '', 'department_code': 'Engineering'}
@@ -562,7 +565,10 @@ def og_image_department(college_slug, dept_code):
     """Dynamic 1200x630 OG image for college department pages."""
     import app
     from methods.og_engine import generate_department_og
-    from methods.library_service import get_college_by_slug, get_department_by_slug
+    try:
+        from methods.library_service import get_college_by_slug, get_department_by_slug
+    except ImportError:
+        get_college_by_slug = get_department_by_slug = lambda *a, **k: None
 
     c_slug = college_slug.strip().lower()
     d_code = dept_code.strip().lower()
@@ -602,7 +608,10 @@ def og_image_semester(college_slug, dept_code, semester):
     """Dynamic 1200x630 OG image for college semester pages."""
     import app
     from methods.og_engine import generate_semester_og
-    from methods.library_service import get_college_by_slug, get_department_by_slug
+    try:
+        from methods.library_service import get_college_by_slug, get_department_by_slug
+    except ImportError:
+        get_college_by_slug = get_department_by_slug = lambda *a, **k: None
 
     c_slug = college_slug.strip().lower()
     d_code = dept_code.strip().lower()

@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 .env
 .env.*
 .venv
@@ -107,9 +107,13 @@ data/*_schema.md
 
 # Phase audit, optimization, planning and documentation reports
 PHASE*
-SEO_*
-*AUDIT*
-*REPORT*
+/SEO_*.md
+/SEO_*.csv
+/*AUDIT*.md
+/*AUDIT*.csv
+REPORT/
+*_REPORT*.md
+*_REPORT*.csv
 STAGING_*
 PRODUCTION_*
 VERIFIED_*
