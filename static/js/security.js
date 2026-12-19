@@ -43,27 +43,26 @@
       #abhihub-custom-contextmenu {
         position: fixed;
         z-index: 2147483647;
-        min-width: 240px;
-        max-width: 280px;
-        background: rgba(28, 28, 30, 0.92);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 16px;
-        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
-        padding: 6px;
+        width: 268px;
+        background: rgba(24, 24, 27, 0.94);
+        backdrop-filter: blur(28px) saturate(180%);
+        -webkit-backdrop-filter: blur(28px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 18px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04);
+        padding: 8px;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
         color: #f5f5f7;
         display: none;
         opacity: 0;
-        transform: scale(0.96) translateY(-4px);
-        transition: opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+        transform: scale(0.95) translateY(-4px);
+        transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
         user-select: none;
       }
       [data-theme="light"] #abhihub-custom-contextmenu {
-        background: rgba(255, 255, 255, 0.94);
-        border-color: rgba(0, 0, 0, 0.09);
-        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04);
+        background: rgba(255, 255, 255, 0.95);
+        border-color: rgba(15, 23, 42, 0.08);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.04);
         color: #1d1d1f;
       }
       #abhihub-custom-contextmenu.active {
@@ -75,23 +74,26 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 8px 10px;
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.05);
+        padding: 9px 10px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(0, 113, 227, 0.14), rgba(255, 255, 255, 0.04));
+        border: 1px solid rgba(255, 255, 255, 0.06);
       }
       [data-theme="light"] .cm-profile-card {
-        background: rgba(0, 0, 0, 0.035);
+        background: linear-gradient(135deg, rgba(0, 113, 227, 0.08), rgba(0, 0, 0, 0.02));
+        border-color: rgba(0, 0, 0, 0.05);
       }
       .cm-profile-avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: var(--apple-blue, #0071e3);
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #0a84ff, #005bb5);
         color: #fff;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
       }
       .cm-profile-info {
         flex: 1;
@@ -107,23 +109,32 @@
         letter-spacing: -0.01em;
       }
       .cm-profile-id {
-        font-size: 11px;
-        color: #86868b;
+        font-size: 10.5px;
+        color: #8e8e93;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        margin-top: 1px;
+        margin-top: 2px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .cm-section-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #8e8e93;
+        padding: 6px 10px 4px;
       }
       .cm-item {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 8px 10px;
+        padding: 7px 9px;
         font-size: 13px;
         font-weight: 500;
         border-radius: 10px;
         cursor: pointer;
-        transition: background 0.12s ease, color 0.12s ease;
+        transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
         text-decoration: none;
         color: inherit;
       }
@@ -131,19 +142,40 @@
         background: var(--apple-blue, #0071e3);
         color: #ffffff !important;
       }
+      .cm-item:active {
+        transform: scale(0.985);
+      }
+      .cm-icon-wrap {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.07);
+        flex-shrink: 0;
+        transition: background 0.12s ease, color 0.12s ease;
+      }
+      [data-theme="light"] .cm-icon-wrap {
+        background: rgba(15, 23, 42, 0.055);
+      }
+      .cm-item:hover .cm-icon-wrap {
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff !important;
+      }
       .cm-item:hover svg, .cm-item:hover .cm-badge {
         color: #ffffff !important;
       }
       .cm-item svg {
-        width: 15px;
-        height: 15px;
+        width: 14px;
+        height: 14px;
         flex-shrink: 0;
-        opacity: 0.85;
+        opacity: 0.9;
       }
       .cm-divider {
         height: 1px;
         background: rgba(255, 255, 255, 0.08);
-        margin: 5px 4px;
+        margin: 6px 4px;
       }
       [data-theme="light"] .cm-divider {
         background: rgba(0, 0, 0, 0.06);
@@ -153,13 +185,51 @@
         font-size: 9.5px;
         padding: 2px 7px;
         border-radius: 980px;
-        background: rgba(0, 113, 227, 0.2);
-        color: #2997ff;
-        font-weight: 600;
+        background: rgba(0, 113, 227, 0.22);
+        color: #38a1ff;
+        font-weight: 700;
+        letter-spacing: 0.03em;
       }
       [data-theme="light"] .cm-badge {
-        background: rgba(0, 113, 227, 0.1);
+        background: rgba(0, 113, 227, 0.12);
         color: #0071e3;
+      }
+      .cm-quick-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        padding: 2px;
+      }
+      .cm-quick-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 8px 4px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        font-size: 10.5px;
+        font-weight: 500;
+        color: inherit;
+        transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
+        text-align: center;
+      }
+      [data-theme="light"] .cm-quick-tile {
+        background: rgba(15, 23, 42, 0.045);
+      }
+      .cm-quick-tile:hover {
+        background: var(--apple-blue, #0071e3);
+        color: #ffffff !important;
+      }
+      .cm-quick-tile:active {
+        transform: scale(0.96);
+      }
+      .cm-quick-tile svg {
+        width: 15px;
+        height: 15px;
+        opacity: 0.9;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -257,39 +327,51 @@
     // Static action buttons (safe static templates)
     const menuItemsContainer = document.createElement('div');
     menuItemsContainer.innerHTML = `
+      <div class="cm-section-label">Workspace &amp; AI</div>
       <div class="cm-item" data-action="ai">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path></svg>
-        <span>Tarika (AI Assistant)</span>
+        <span class="cm-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path></svg>
+        </span>
+        <span>Tarika Assistant</span>
         <span class="cm-badge">AI</span>
       </div>
       <div class="cm-item" data-action="search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <span>Search Notes & PYQs</span>
+        <span class="cm-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </span>
+        <span>Search Notes &amp; PYQs</span>
       </div>
       <div class="cm-item" data-action="upload">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span class="cm-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        </span>
         <span>Upload Paper / Notes</span>
       </div>
       <div class="cm-item" data-action="leaderboard">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-        <span>Leaderboard & Rank</span>
+        <span class="cm-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+        </span>
+        <span>Leaderboard &amp; Rank</span>
       </div>
       <div class="cm-divider"></div>
-      <div class="cm-item" data-action="copylink">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-        <span>Copy Page Link</span>
-      </div>
-      <div class="cm-item" data-action="theme">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-        <span>Toggle Theme</span>
-      </div>
-      <div class="cm-item" data-action="refresh">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-        <span>Reload Page</span>
-      </div>
-      <div class="cm-item" data-action="update-pwa">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path></svg>
-        <span>Update App Cache</span>
+      <div class="cm-section-label">Quick Actions</div>
+      <div class="cm-quick-grid">
+        <div class="cm-quick-tile" data-action="copylink" title="Copy Page Link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          <span>Copy</span>
+        </div>
+        <div class="cm-quick-tile" data-action="theme" title="Toggle Theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          <span>Theme</span>
+        </div>
+        <div class="cm-quick-tile" data-action="refresh" title="Reload Page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          <span>Reload</span>
+        </div>
+        <div class="cm-quick-tile" data-action="update-pwa" title="Update App Cache">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path></svg>
+          <span>Sync</span>
+        </div>
       </div>
     `;
     while (menuItemsContainer.firstChild) {
@@ -297,7 +379,7 @@
     }
 
     contextMenuEl.addEventListener('click', function (e) {
-      const item = e.target.closest('.cm-item');
+      const item = e.target.closest('.cm-item, .cm-quick-tile');
       if (!item) return;
       const action = item.getAttribute('data-action');
       handleMenuAction(action);

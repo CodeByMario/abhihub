@@ -73,7 +73,7 @@ def test_mobile_ad_bar_uses_sandboxed_adsterra_banner_without_partner_fallback()
     seo_head = (ROOT_DIR / "templates" / "includes" / "seo_head.html").read_text(encoding="utf-8")
 
     assert "/ad-frame.html?slot=320x50" in mobile_ad
-    assert 'sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"' in mobile_ad
+    assert 'sandbox="{{ AD_FRAME_SANDBOX }}"' in mobile_ad
     assert "araplhn.org" not in mobile_ad
     assert "pagead2.googlesyndication.com" not in seo_head
 

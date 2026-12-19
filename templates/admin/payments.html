@@ -3,59 +3,61 @@
 {% block title %}Payments & Refunds Management{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Payments & Refunds</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Track transactions, review manual UTR receipts, and process customer refunds.</p>
+        <h1>Finance &amp; payments</h1>
+        <div class="mu">Unified income, creator payouts, refunds, AI expense, day-wise collections, and manual UTR queue.</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <button class="btn-action" onclick="loadOrders(); loadPendingManual();" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i> Refresh</button>
+    <div style="display:flex; gap:8px; align-items:center;">
+        <select id="financeDaysFilter" class="fl" onchange="loadFinanceSummary(); loadDailySummary();">
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+        </select>
+        <button class="b" onclick="loadFinanceSummary(); loadOrders(); loadPendingManual(); loadDailySummary();"><i class="fas fa-sync-alt"></i> Refresh</button>
     </div>
 </div>
 
-<!-- Tabs Bar -->
-<div style="display:flex; gap:0.5rem; margin-bottom:1.25rem; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-    <button class="btn-action primary" id="tabBtnOrders" onclick="switchTab('orders')"><i class="fas fa-receipt"></i> All Orders</button>
-    <button class="btn-action" id="tabBtnManual" onclick="switchTab('manual')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-qrcode"></i> Manual UTR Queue <span id="manualBadge" class="role-badge" style="background:rgba(239,68,68,0.2); color:#f87171; display:none;">0</span></button>
+<!-- Unified Finance P&L Strip -->
+<div class="kpis" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); margin-top:0;">
+    <div class="card k"><span class="mu">Gross income</span><b id="finGrossIncome" style="color:var(--accent-emerald);">₹0</b><span class="mu" id="finPendingIncome">Pending: ₹0</span></div>
+    <div class="card k"><span class="mu">Payouts (expense)</span><b id="finPayoutsExp" style="color:var(--accent-amber);">₹0</b><span class="mu" id="finPayoutsPending">Pending: ₹0</span></div>
+    <div class="card k"><span class="mu">Refunds (expense)</span><b id="finRefundsExp" style="color:var(--accent-rose);">₹0</b><span class="mu">Clawed back</span></div>
+    <div class="card k"><span class="mu">AI cost (USD)</span><b id="finAiCost">$0.00</b><span class="mu">LLM usage</span></div>
+    <div class="card k"><span class="mu">Net retained</span><b id="finNetRetained" style="color:var(--accent-indigo);">₹0</b><span class="mu">Income &minus; payouts &minus; refunds</span></div>
+</div>
+
+<!-- Segmented Control -->
+<div class="seg" style="margin-bottom:14px;">
+    <button type="button" class="on" id="tabBtnOrders" onclick="switchTab('orders')">All orders</button>
+    <button type="button" id="tabBtnDaily" onclick="switchTab('daily')">Day-wise summary</button>
+    <button type="button" id="tabBtnManual" onclick="switchTab('manual')">Manual UTR queue <span id="manualBadge" class="chip cr" style="display:none;">0</span></button>
 </div>
 
 <!-- TAB 1: ALL ORDERS -->
 <div id="tabOrders">
-    <div class="filter-card">
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem;">
-            <div>
-                <label style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Search</label>
-                <input type="text" id="orderSearch" class="form-control" placeholder="Order ID or User ID..." onkeydown="if(event.key==='Enter') loadOrders(1);">
-            </div>
-            <div>
-                <label style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Status</label>
-                <select id="orderStatusFilter" class="form-control" onchange="loadOrders(1);">
-                    <option value="">All Statuses</option>
-                    <option value="completed">Completed</option>
-                    <option value="submitted">Submitted (Manual)</option>
-                    <option value="refunded">Refunded</option>
-                    <option value="failed">Failed</option>
-                    <option value="rejected">Rejected</option>
-                </select>
-            </div>
-            <div>
-                <label style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Gateway</label>
-                <select id="orderGatewayFilter" class="form-control" onchange="loadOrders(1);">
-                    <option value="">All Gateways</option>
-                    <option value="razorpay">Razorpay</option>
-                    <option value="phonepe">PhonePe</option>
-                    <option value="manual_upi">Manual UPI</option>
-                </select>
-            </div>
-            <div style="display:flex; align-items:flex-end;">
-                <button class="btn-action primary" onclick="loadOrders(1);" style="width:100%;"><i class="fas fa-filter"></i> Apply Filters</button>
-            </div>
-        </div>
+    <div class="bar">
+        <input type="text" id="orderSearch" class="filter-input" style="flex:1; min-width:200px;" placeholder="Order ID or User ID..." onkeydown="if(event.key==='Enter') loadOrders(1);">
+        <select id="orderStatusFilter" class="fl" onchange="loadOrders(1);">
+            <option value="">All Statuses</option>
+            <option value="completed">Completed</option>
+            <option value="submitted">Submitted (Manual)</option>
+            <option value="refunded">Refunded</option>
+            <option value="failed">Failed</option>
+            <option value="rejected">Rejected</option>
+        </select>
+        <select id="orderGatewayFilter" class="fl" onchange="loadOrders(1);">
+            <option value="">All Gateways</option>
+            <option value="razorpay">Razorpay</option>
+            <option value="phonepe">PhonePe</option>
+            <option value="manual_upi">Manual UPI</option>
+        </select>
+        <button class="b p" onclick="loadOrders(1);"><i class="fas fa-filter"></i> Apply</button>
     </div>
 
-    <div class="data-card">
-        <div class="table-responsive" style="border:none;">
-            <table class="admin-table">
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="t">
                 <thead>
                     <tr>
                         <th>Order ID</th>
@@ -69,14 +71,14 @@
                     </tr>
                 </thead>
                 <tbody id="ordersTableBody">
-                    <tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading orders...</td></tr>
+                    <tr><td colspan="8" style="text-align:center; padding:24px;" class="mu">Loading orders...</td></tr>
                 </tbody>
             </table>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; padding-top:0.75rem; border-top:1px solid var(--border-subtle);">
-            <div style="font-size:0.8rem; color:var(--text-muted);" id="ordersCount">Showing 0 orders</div>
-            <div style="display:flex; gap:0.5rem;" id="ordersPagination"></div>
-        </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <div class="mu" id="ordersCount">Showing 0 orders</div>
+        <div style="display:flex; gap:6px;" id="ordersPagination"></div>
     </div>
 </div>
 
@@ -113,29 +115,93 @@
     </div>
 </div>
 
+<!-- TAB 3: DAY-WISE SUMMARY -->
+<div id="tabDaily" style="display:none;">
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="t">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Completed</th>
+                        <th>Pending / Submitted</th>
+                        <th>Failed / Rejected</th>
+                        <th>Refunded</th>
+                        <th>Net Collected</th>
+                    </tr>
+                </thead>
+                <tbody id="dailySummaryTbody">
+                    <tr><td colspan="6" style="text-align:center; padding:24px;" class="mu">Loading day-wise summary...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <script>
 let currentOrdersPage = 1;
 
 function switchTab(tab) {
     const tabOrders = document.getElementById('tabOrders');
+    const tabDaily = document.getElementById('tabDaily');
     const tabManual = document.getElementById('tabManual');
     const btnOrders = document.getElementById('tabBtnOrders');
+    const btnDaily = document.getElementById('tabBtnDaily');
     const btnManual = document.getElementById('tabBtnManual');
 
-    if (tab === 'orders') {
-        tabOrders.style.display = 'block';
-        tabManual.style.display = 'none';
-        btnOrders.className = 'btn-action primary';
-        btnManual.className = 'btn-action';
-        btnManual.style.background = 'transparent';
-        btnManual.style.color = 'var(--text-secondary)';
-    } else {
-        tabOrders.style.display = 'none';
-        tabManual.style.display = 'block';
-        btnManual.className = 'btn-action primary';
-        btnOrders.className = 'btn-action';
-        btnOrders.style.background = 'transparent';
-        btnOrders.style.color = 'var(--text-secondary)';
+    tabOrders.style.display = tab === 'orders' ? 'block' : 'none';
+    if (tabDaily) tabDaily.style.display = tab === 'daily' ? 'block' : 'none';
+    tabManual.style.display = tab === 'manual' ? 'block' : 'none';
+
+    btnOrders.className = tab === 'orders' ? 'on' : '';
+    if (btnDaily) btnDaily.className = tab === 'daily' ? 'on' : '';
+    btnManual.className = tab === 'manual' ? 'on' : '';
+    if (tab === 'daily') loadDailySummary();
+}
+
+async function loadFinanceSummary() {
+    const days = document.getElementById('financeDaysFilter')?.value || 30;
+    try {
+        const res = await fetch(`/api/admin/finance/summary?days=${days}`);
+        const data = await res.json();
+        if (!data.success || !data.summary) return;
+        const s = data.summary;
+        const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        document.getElementById('finGrossIncome').textContent = fmt(s.gross_income);
+        document.getElementById('finPendingIncome').textContent = `Pending: ${fmt(s.pending_income)}`;
+        document.getElementById('finPayoutsExp').textContent = fmt(s.payouts_expense);
+        document.getElementById('finPayoutsPending').textContent = `Pending: ${fmt(s.payouts_pending)}`;
+        document.getElementById('finRefundsExp').textContent = fmt(s.refunds_expense);
+        document.getElementById('finAiCost').textContent = '$' + Number(s.ai_cost_usd || 0).toFixed(4);
+        document.getElementById('finNetRetained').textContent = fmt(s.net_retained);
+    } catch (e) {}
+}
+
+async function loadDailySummary() {
+    const days = document.getElementById('financeDaysFilter')?.value || 30;
+    const tbody = document.getElementById('dailySummaryTbody');
+    if (!tbody) return;
+    try {
+        const res = await fetch(`/api/admin/payments/daily-summary?days=${days}`);
+        const data = await res.json();
+        const rows = data.daily || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;" class="mu">No payment activity in this period.</td></tr>';
+            return;
+        }
+        const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        tbody.innerHTML = rows.map(d => `
+            <tr>
+                <td style="font-family:var(--font-mono); font-weight:600;">${d.date}</td>
+                <td><span class="chip ap">${fmt(d.completed_amount)}</span> <small>${d.completed_count} orders</small></td>
+                <td><span class="chip pe">${fmt(d.pending_amount)}</span> <small>${d.pending_count} orders</small></td>
+                <td><span class="chip re">${fmt(d.failed_amount)}</span> <small>${d.failed_count} orders</small></td>
+                <td><span class="chip si">${fmt(d.refunded_amount)}</span> <small>${d.refunded_count} orders</small></td>
+                <td><strong style="color:var(--accent-indigo);">${fmt(d.net_amount)}</strong></td>
+            </tr>
+        `).join('');
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--accent-rose);">Failed loading daily summary.</td></tr>';
     }
 }
 
@@ -393,6 +459,7 @@ function openRefundModal(orderId, amount) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    loadFinanceSummary();
     loadOrders(1);
     loadPendingManual();
 });

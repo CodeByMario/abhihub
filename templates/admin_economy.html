@@ -7,23 +7,15 @@
 
 {% block admin_content %}
 <style>
-  :root {
-    --admin-bg-light: #f8fafc;
-    --glass-surface: rgba(255, 255, 255, 0.9);
-    --glass-border: 1px solid rgba(0, 0, 0, 0.08);
-    --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #94a3b8;
-    --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
   .admin-container {
+    --admin-bg-light: var(--bg-base);
+    --glass-surface: var(--bg-card);
+    --glass-border: 1px solid var(--border-subtle);
+    --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     max-width: 1250px;
     margin: 2rem auto;
     padding: 0 1.5rem;
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-main);
   }
 
   .admin-header {
@@ -90,19 +82,11 @@
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
   }
 
-  .glass-panel {
-    background: var(--glass-surface);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    border: var(--glass-border);
-    border-radius: 20px;
-    box-shadow: var(--card-shadow);
-    padding: 2rem;
+  .admin-container .glass-panel {
     margin-bottom: 2rem;
-    transition: var(--transition-smooth);
   }
 
-  .glass-panel h2 {
+  .admin-container .glass-panel h2 {
     font-size: 1.3rem;
     font-weight: 600;
     color: var(--text-primary);
@@ -184,25 +168,10 @@
     background: white;
   }
 
-  .btn-action {
-    padding: 0.55rem 1.2rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    border-radius: 8px;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    transition: var(--transition-smooth);
-    background: var(--primary-gradient);
-    color: white;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-  }
-
-  .btn-action:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+  .admin-container .btn-action {
+    background: var(--accent-indigo);
+    border-color: var(--accent-indigo);
+    color: #fff;
   }
 
   .form-input {

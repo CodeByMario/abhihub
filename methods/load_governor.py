@@ -24,6 +24,8 @@ logger = logging.getLogger("load.governor")
 
 # Vercel Fluid compute budget: 4h/mo = ~480 s/day. Planned safety target: 335 s/day.
 DEFAULT_DAILY_CPU_BUDGET_MS = int(os.getenv("DAILY_CPU_BUDGET_MS", 335_000))
+FREE_CPU_LIMIT_PCT = float(os.getenv("FREE_CPU_LIMIT_PCT", 30.0))
+PREMIUM_CPU_RESERVE_PCT = float(os.getenv("PREMIUM_CPU_RESERVE_PCT", 80.0))
 
 TIER_LIMITS: Dict[str, Dict[str, int]] = {
     'free': {
@@ -69,6 +71,19 @@ def get_daily_cpu_usage(date_str: Optional[str] = None) -> int:
         return 0
 
 
+def get_cpu_usage_pct(budget_ms: Optional[int] = None) -> float:
+    """Return current daily CPU usage as a percentage of budget."""
+    max_budget = budget_ms or DEFAULT_DAILY_CPU_BUDGET_MS
+    if max_budget <= 0:
+        return 0.0
+    return (get_daily_cpu_usage() / max_budget) * 100.0
+
+
+def is_free_cpu_exceeded(budget_ms: Optional[int] = None) -> bool:
+    """True when CPU load reaches the 30% free-tier cap (reserving remaining capacity for premium)."""
+    return get_cpu_usage_pct(budget_ms) >= FREE_CPU_LIMIT_PCT
+
+
 def get_load_state(budget_ms: Optional[int] = None) -> str:
     """
     Computes system load state with hysteresis:
@@ -76,9 +91,7 @@ def get_load_state(budget_ms: Optional[int] = None) -> str:
     - yellow: 60% - 85%
     - red: >= 85% to enter, <= 75% to exit.
     """
-    max_budget = budget_ms or DEFAULT_DAILY_CPU_BUDGET_MS
-    used_ms = get_daily_cpu_usage()
-    pct = (used_ms / max_budget) * 100.0 if max_budget > 0 else 0.0
+    pct = get_cpu_usage_pct(budget_ms)
 
     r = get_redis_client()
     curr_state_key = "load:state:current"
@@ -189,7 +202,9 @@ def admit(user: Any, op: str) -> str:
     if tier == 'premium':
         return 'run'
 
-    # Free tier load management
+    # Free tier load management: queue free AI once CPU hits 30% free-tier cap
+    if is_free_cpu_exceeded() and op_clean in ('ai', 'chat', 'assistant'):
+        return 'queue'
     if state == 'green':
         return 'run'
     elif state == 'yellow':

@@ -3,26 +3,26 @@
 {% block title %}Search & Trending Content Insights{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Search & Trending Insights</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Identify student search demand, zero-result gaps, and trending study materials.</p>
+        <h1>Insights &amp; search</h1>
+        <div class="mu">Identify student search demand, zero-result gaps, and trending study materials.</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <select id="insightsDays" class="form-control" style="width:auto;" onchange="loadInsights()">
+    <div style="display:flex; gap:8px;">
+        <select id="insightsDays" class="fl" onchange="loadInsights()">
             <option value="7">Last 7 Days</option>
             <option value="30" selected>Last 30 Days</option>
         </select>
-        <button class="btn-action" onclick="loadInsights()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i></button>
+        <button class="b" onclick="loadInsights()"><i class="fas fa-sync-alt"></i> Refresh</button>
     </div>
 </div>
 
-<div class="insights-grid">
+<div class="g2">
     <!-- Top Search Queries -->
-    <div class="data-card">
-        <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0;"><i class="fas fa-search" style="color:var(--accent-indigo);"></i> Top Search Queries</h3>
-        <div class="table-responsive" style="border:none;">
-            <table class="admin-table" style="min-width:auto;">
+    <div class="card">
+        <h2>Top search queries</h2>
+        <div class="table-responsive">
+            <table class="t">
                 <thead>
                     <tr>
                         <th>Search Term</th>
@@ -31,22 +31,22 @@
                     </tr>
                 </thead>
                 <tbody id="topSearchTbody">
-                    <tr><td colspan="3" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading search trends...</td></tr>
+                    <tr><td colspan="3" style="text-align:center; padding:20px;" class="mu">Loading search trends...</td></tr>
                 </tbody>
             </table>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem;">
-            <div style="font-size:0.75rem; color:var(--text-secondary);" id="topSearchSummary"></div>
-            <div style="display:flex; gap:0.3rem;" id="topSearchBtns"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+            <div class="mu" id="topSearchSummary"></div>
+            <div style="display:flex; gap:4px;" id="topSearchBtns"></div>
         </div>
     </div>
 
     <!-- Zero-Result Demand Gaps -->
-    <div class="data-card">
-        <h3 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0;"><i class="fas fa-exclamation-circle" style="color:var(--accent-rose);"></i> Zero-Result Demand Gaps</h3>
-        <div style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:0.75rem;">Terms students searched for that yielded zero files on the marketplace:</div>
-        <div class="table-responsive" style="border:none;">
-            <table class="admin-table" style="min-width:auto;">
+    <div class="card">
+        <h2>Zero-result demand gaps</h2>
+        <div class="mu" style="margin-bottom:10px;">Terms students searched for that yielded zero files on the marketplace:</div>
+        <div class="table-responsive">
+            <table class="t">
                 <thead>
                     <tr>
                         <th>Unanswered Query</th>
@@ -55,7 +55,7 @@
                     </tr>
                 </thead>
                 <tbody id="zeroSearchTbody">
-                    <tr><td colspan="3" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No zero-result terms recorded.</td></tr>
+                    <tr><td colspan="3" style="text-align:center; padding:20px;" class="mu">No zero-result terms recorded.</td></tr>
                 </tbody>
             </table>
         </div>

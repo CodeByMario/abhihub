@@ -152,3 +152,5 @@ data/cache/*
 venv/
 .env
 data/payment_transactions.json
+.env1
+.venv/

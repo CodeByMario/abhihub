@@ -38,11 +38,15 @@
       frameWrap.innerHTML = '';
 
       // Hard cap: max 3 ads
+      const adOrigin = (window.__AD_FRAME_ORIGIN__ || '').replace(/\/$/, '');
+      const adSandbox = adOrigin
+        ? (window.__AD_FRAME_SANDBOX__ || 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms')
+        : 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
       const slots = adsConfig.slots.slice(0, 3);
       slots.forEach(slot => {
         const iframe = document.createElement('iframe');
-        iframe.src = `/ad-frame.html?slot=${encodeURIComponent(slot)}`;
-        iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+        iframe.src = `${adOrigin}/ad-frame.html?slot=${encodeURIComponent(slot)}`;
+        iframe.setAttribute('sandbox', adSandbox);
         iframe.loading = 'lazy';
         iframe.title = 'Advertisement';
         iframe.style.border = 'none';

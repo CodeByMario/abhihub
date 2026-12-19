@@ -11,7 +11,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
 from methods.redis_client import get_redis_client
-from methods.load_governor import get_user_tier, get_load_state
+from methods.load_governor import get_user_tier, get_load_state, is_free_cpu_exceeded
 
 logger = logging.getLogger("queue.manager")
 
@@ -221,8 +221,8 @@ def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
                 return _waiting_payload(existing_rank, qid=existing_qid)
             r.delete(f"queue:user:{op}:{uid}")
 
-    # If queue is empty and rate capacity is immediately available -> admit immediately
-    if r.zcard(queue_key) == 0 and _try_admit_capacity():
+    # If CPU < 30% free cap, queue is empty, and rate capacity is available -> admit immediately
+    if not is_free_cpu_exceeded() and r.zcard(queue_key) == 0 and _try_admit_capacity():
         ticket = create_single_use_ticket(uid=uid, qid='direct', op=op)
         return {
             "status": "ready",
@@ -271,7 +271,7 @@ def check_queue_status(qid: str, op: str = "ai", uid: Optional[str] = None) -> D
     if rank is None:
         return {"status": "expired", "message": "Queue session expired."}
 
-    if rank == 0 and _try_admit_capacity():
+    if rank == 0 and not is_free_cpu_exceeded() and _try_admit_capacity():
         r.zrem(queue_key, qid)
         r.delete(f"queue:hb:{qid}", f"queue:meta:{qid}")
         if owner_uid and owner_uid != "anon":

@@ -5,25 +5,29 @@
 {% block admin_content %}
 <div class="page-header-row">
     <div>
-        <h1 class="page-title"><i class="fas fa-users" style="color:var(--accent-indigo);"></i> User Management</h1>
-        <p class="page-desc">Search, filter, inspect, and moderate all platform student, creator, and admin accounts.</p>
+        <h1>Users</h1>
+        <div class="mu">Search, filter, inspect, and moderate all platform student, creator, and admin accounts.</div>
     </div>
-    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="exportUsersCsv()">
-            <i class="fas fa-file-csv"></i> Export CSV
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="b" onclick="exportUsersCsv()" title="Downloads audit log CSV">
+            <i class="fas fa-file-csv"></i> Export Audit CSV
         </button>
-        <button type="button" class="btn-action danger" id="btnBulkBlock" style="display:none;" onclick="bulkActionUsers('block')">
-            <i class="fas fa-ban"></i> Bulk Block Selected (<span id="selectedCount">0</span>)
-        </button>
+        <div id="bulkUsersToolbar" style="display:none; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span class="mu" style="font-weight:600;"><span id="selectedCount">0</span> selected:</span>
+            <button type="button" class="b" onclick="bulkActionUsers('verify')"><i class="fas fa-check-circle" style="color:var(--accent-emerald);"></i> Verify</button>
+            <button type="button" class="b" onclick="bulkActionUsers('unblock')"><i class="fas fa-unlock" style="color:var(--accent-indigo);"></i> Unblock</button>
+            <button type="button" class="b d" onclick="bulkActionUsers('block')"><i class="fas fa-ban"></i> Block</button>
+            <button type="button" class="b d" onclick="bulkActionUsers('delete')"><i class="fas fa-trash"></i> Delete</button>
+        </div>
     </div>
 </div>
 
 <!-- Filters Bar -->
-<div class="filter-bar">
+<div class="bar">
     <div style="position:relative; flex:1; min-width:240px;">
         <input type="text" id="userSearchInput" class="filter-input" style="width:100%;" placeholder="Search by name, email, or user ID..." onkeyup="if(event.key==='Enter') loadUsers(1)">
     </div>
-    <select id="userRoleFilter" class="filter-select" onchange="loadUsers(1)">
+    <select id="userRoleFilter" class="fl" onchange="loadUsers(1)">
         <option value="">All Roles</option>
         <option value="student">Student</option>
         <option value="creator">Creator / Teacher</option>
@@ -31,53 +35,55 @@
         <option value="admin">Admin</option>
         <option value="superadmin">Superadmin</option>
     </select>
-    <select id="userStatusFilter" class="filter-select" onchange="loadUsers(1)">
+    <select id="userStatusFilter" class="fl" onchange="loadUsers(1)">
         <option value="">All Statuses</option>
         <option value="active">Active</option>
         <option value="blocked">Temporarily Blocked</option>
         <option value="banned">Permanently Banned</option>
         <option value="deleted">Soft Deleted</option>
     </select>
-    <select id="userSortFilter" class="filter-select" onchange="loadUsers(1)">
+    <select id="userSortFilter" class="fl" onchange="loadUsers(1)">
         <option value="recent">Newest Joined</option>
         <option value="name">Name (A-Z)</option>
         <option value="reputation">Highest Score</option>
         <option value="quota">View Quota</option>
     </select>
-    <select id="userLimitFilter" class="filter-select" onchange="loadUsers(1)" title="Users per page">
+    <select id="userLimitFilter" class="fl" onchange="loadUsers(1)" title="Users per page">
         <option value="25" selected>25 / page</option>
         <option value="50">50 / page</option>
     </select>
-    <button type="button" class="btn-action primary" onclick="loadUsers(1)">
+    <button type="button" class="b p" onclick="loadUsers(1)">
         <i class="fas fa-filter"></i> Apply
     </button>
 </div>
 
 <!-- Users Table -->
-<div class="table-responsive">
-    <table class="admin-table">
-        <thead>
-            <tr>
-                <th style="width:36px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllUsers(this)"></th>
-                <th>User</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Academic / College</th>
-                <th>Joined</th>
-                <th>Quota / Credits</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="usersTableBody">
-            <tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Loading users...</td></tr>
-        </tbody>
-    </table>
+<div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-responsive">
+        <table class="t">
+            <thead>
+                <tr>
+                    <th style="width:36px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllUsers(this)"></th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Academic / College</th>
+                    <th>Joined</th>
+                    <th>Quota / Credits</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <tr><td colspan="8" style="text-align:center; padding:24px;" class="mu"><i class="fas fa-spinner fa-spin"></i> Loading users...</td></tr>
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <!-- Pagination -->
-<div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
-    <div style="font-size:0.82rem; color:var(--text-secondary);" id="usersPaginationSummary">Showing 0-0 of 0</div>
-    <div style="display:flex; gap:0.4rem;" id="usersPaginationBtns"></div>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+    <div class="mu" id="usersPaginationSummary">Showing 0-0 of 0</div>
+    <div style="display:flex; gap:6px;" id="usersPaginationBtns"></div>
 </div>
 
 <script>
@@ -125,6 +131,7 @@ async function loadUsers(page = 1) {
             else if (isDeleted) statusBadge = '<span class="role-badge" style="background:rgba(148,163,184,0.2); color:#94a3b8;">Deleted</span>';
 
             const userRole = (u.role || 'student').toLowerCase();
+            const safeLabel = (u.full_name || u.email || 'User').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
             return `
                 <tr>
                     <td><input type="checkbox" class="user-row-checkbox" value="${u.id}" onchange="toggleSelectUser('${u.id}', this)"></td>
@@ -148,10 +155,10 @@ async function loadUsers(page = 1) {
                                 <i class="fas fa-eye"></i>
                             </a>
                             ${!isBlocked && !isBanned ? `
-                            <button type="button" class="btn-action danger" onclick="quickBlockUser('${u.id}', '${u.full_name || u.email}')" title="Block User">
+                            <button type="button" class="btn-action danger" onclick="quickBlockUser('${u.id}', '${safeLabel}')" title="Block User">
                                 <i class="fas fa-ban"></i>
                             </button>` : `
-                            <button type="button" class="btn-action success" onclick="quickUnblockUser('${u.id}', '${u.full_name || u.email}')" title="Unblock User">
+                            <button type="button" class="btn-action success" onclick="quickUnblockUser('${u.id}', '${safeLabel}')" title="Unblock User">
                                 <i class="fas fa-unlock"></i>
                             </button>`}
                         </div>
@@ -265,13 +272,15 @@ function toggleSelectAllUsers(cb) {
 }
 
 function updateBulkBtn() {
-    const btn = document.getElementById('btnBulkBlock');
+    const bar = document.getElementById('bulkUsersToolbar');
     const cnt = document.getElementById('selectedCount');
-    if (selectedUserIds.size > 0) {
-        btn.style.display = 'inline-flex';
-        cnt.textContent = selectedUserIds.size;
-    } else {
-        btn.style.display = 'none';
+    if (bar && cnt) {
+        if (selectedUserIds.size > 0) {
+            bar.style.display = 'inline-flex';
+            cnt.textContent = selectedUserIds.size;
+        } else {
+            bar.style.display = 'none';
+        }
     }
 }
 

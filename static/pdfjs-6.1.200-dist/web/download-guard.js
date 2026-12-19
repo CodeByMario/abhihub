@@ -7,7 +7,9 @@
       return;
     }
     if (window.top.location.hostname !== window.location.hostname ||
-        (!window.top.location.pathname.startsWith('/resources/') && !window.top.location.pathname.startsWith('/study-kit'))) {
+        (!window.top.location.pathname.startsWith('/resources/') &&
+         !window.top.location.pathname.startsWith('/study-kit') &&
+         !window.top.location.pathname.startsWith('/admin/'))) {
       window.location.replace('/');
       return;
     }

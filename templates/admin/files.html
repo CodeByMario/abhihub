@@ -5,62 +5,147 @@
 {% block admin_content %}
 <div class="page-header-row">
     <div>
-        <h1 class="page-title"><i class="fas fa-file-lines" style="color:var(--accent-sky);"></i> Files & Notes Repository</h1>
-        <p class="page-desc">Review pending student submissions, moderate content, detect duplicates, and manage listings.</p>
+        <h1>Files</h1>
+        <div class="mu">Review pending student submissions, moderate content, detect duplicates, and manage listings.</div>
     </div>
-    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <a href="/admin/files/duplicates" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);">
-            <i class="fas fa-clone" style="color:var(--accent-amber);"></i> Duplicate Explorer
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="/admin/files/duplicates" class="b">
+            <i class="fas fa-clone" style="color:var(--accent-amber);"></i> Duplicates
         </a>
-        <a href="/admin/taxonomy" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);">
-            <i class="fas fa-sitemap" style="color:var(--accent-emerald);"></i> Academic Taxonomy
+        <a href="/admin/taxonomy" class="b">
+            <i class="fas fa-sitemap" style="color:var(--accent-emerald);"></i> Taxonomy
         </a>
-        <button type="button" class="btn-action danger" id="btnBulkDeleteFiles" style="display:none;" onclick="bulkDeleteFiles()">
-            <i class="fas fa-trash"></i> Bulk Delete (<span id="selectedFilesCount">0</span>)
+        <button type="button" class="b d" id="btnBulkDeleteFiles" style="display:none;" onclick="bulkDeleteFiles()">
+            <i class="fas fa-trash"></i> Bulk delete (<span id="selectedFilesCount">0</span>)
         </button>
     </div>
 </div>
 
-<!-- Tabs Bar -->
-<div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; background:var(--bg-surface); padding:0.35rem; border-radius:var(--radius-md); border:1px solid var(--border-subtle); width:fit-content;">
-    <button type="button" class="btn-action primary" id="tabBtnPending" onclick="switchFilesTab('pending')">
-        <i class="fas fa-clipboard-check"></i> Moderation Queue (<span id="pendingQueueBadge">0</span>)
-    </button>
-    <button type="button" class="btn-action" id="tabBtnAll" style="background:transparent; color:var(--text-secondary);" onclick="switchFilesTab('all')">
-        <i class="fas fa-folder"></i> All Platform Files
-    </button>
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+    <!-- Segmented Control: Queue / All + View Mode -->
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="seg">
+            <button type="button" class="on" id="tabBtnPending" onclick="switchFilesTab('pending')">
+                Moderation queue (<span id="pendingQueueBadge">0</span>)
+            </button>
+            <button type="button" id="tabBtnAll" onclick="switchFilesTab('all')">
+                All files
+            </button>
+        </div>
+        <div class="seg">
+            <button type="button" class="on" id="viewModeTableBtn" onclick="setFilesViewMode('table')"><i class="fas fa-table-list"></i> Table</button>
+            <button type="button" id="viewModeKitBtn" onclick="setFilesViewMode('kit')"><i class="fas fa-columns"></i> Study-Kit View</button>
+        </div>
+    </div>
+    <div class="mu" id="filesTotalHint"></div>
 </div>
+
+<!-- STUDY-KIT 3-PANE WORKSPACE -->
+<div id="studyKitWorkspace" style="display:none; grid-template-columns:300px minmax(0, 1.5fr) 340px; gap:14px; height:calc(100vh - 210px); min-height:540px;">
+    <!-- 1. Left: File List -->
+    <div class="card" style="padding:12px; display:flex; flex-direction:column; gap:10px; min-height:0;">
+        <input type="text" id="kitSearchInput" class="filter-input" placeholder="Filter loaded files..." oninput="renderStudyKitList()">
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" class="ch2 on" onclick="filterKitStatus(this, '')">All</button>
+            <button type="button" class="ch2" onclick="filterKitStatus(this, 'pending')">Pending</button>
+            <button type="button" class="ch2" onclick="filterKitStatus(this, 'approved')">Approved</button>
+            <button type="button" class="ch2" onclick="filterKitStatus(this, 'rejected')">Rejected</button>
+        </div>
+        <div id="kitFilesList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+            <div class="mu" style="padding:16px; text-align:center;">Loading files...</div>
+        </div>
+    </div>
+
+    <!-- 2. Center: Live Preview Stage -->
+    <div class="card" style="padding:0; display:flex; flex-direction:column; overflow:hidden; min-height:0;">
+        <div style="height:44px; padding:0 14px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-subtle); flex:none;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <strong id="kitViewerTitle" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Select a file</strong>
+                <span class="chip si" id="kitViewerStatus">—</span>
+            </div>
+            <div style="display:flex; gap:6px; flex:none;">
+                <button type="button" class="b" style="height:28px; font-size:12px;" onclick="toggleKitFocus()"><i class="fas fa-expand"></i> Focus</button>
+                <a id="kitFullDetailLink" href="#" class="b" style="height:28px; font-size:12px;"><i class="fas fa-arrow-up-right-from-square"></i> Detail</a>
+            </div>
+        </div>
+        <div style="flex:1; background:#111; min-height:0;">
+            <iframe id="kitPreviewIframe" style="width:100%; height:100%; border:none;" src="about:blank" title="Study-Kit Preview"></iframe>
+        </div>
+    </div>
+
+    <!-- 3. Right: Moderation, Info & Solution Tools -->
+    <div class="card" id="kitRightPane" style="padding:12px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; min-height:0;">
+        <div class="seg" style="width:100%; display:grid; grid-template-columns:repeat(3,1fr);">
+            <button type="button" class="on" id="kitToolTabMod" onclick="switchKitToolTab('mod')">Moderate</button>
+            <button type="button" id="kitToolTabInfo" onclick="switchKitToolTab('info')">Info</button>
+            <button type="button" id="kitToolTabSol" onclick="switchKitToolTab('sol')">Solution</button>
+        </div>
+
+        <div id="kitToolMod" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="gl" style="padding:12px; display:flex; flex-direction:column; gap:8px;">
+                <button type="button" class="b p" style="width:100%; height:38px; justify-content:center;" onclick="kitApproveSelected()"><i class="fas fa-check"></i> Approve &amp; Publish</button>
+                <button type="button" class="b d" style="width:100%; height:36px; justify-content:center;" onclick="kitRejectSelected()"><i class="fas fa-xmark"></i> Reject with reason</button>
+                <button type="button" class="b" style="width:100%; height:36px; justify-content:center; color:var(--accent-amber);" onclick="kitQuarantineSelected()"><i class="fas fa-eye-slash"></i> Hide / Quarantine</button>
+                <button type="button" class="b d" style="width:100%; height:36px; justify-content:center;" onclick="kitDeleteSelected()"><i class="fas fa-trash"></i> Delete file</button>
+            </div>
+        </div>
+
+        <div id="kitToolInfo" style="display:none; flex-direction:column; gap:10px;">
+            <div class="gl">
+                <div class="li"><span class="l">Uploader</span><span class="v" id="kitInfoUploader">—</span></div>
+                <div class="li"><span class="l">College</span><span class="v" id="kitInfoCollege">—</span></div>
+                <div class="li"><span class="l">Category</span><span class="v" id="kitInfoCategory">—</span></div>
+                <div class="li"><span class="l">Price</span><strong id="kitInfoPrice">—</strong></div>
+                <div class="li"><span class="l">Views</span><strong id="kitInfoViews">0</strong></div>
+                <div class="li"><span class="l">Uploaded</span><span class="v" style="font-family:var(--font-mono);" id="kitInfoDate">—</span></div>
+            </div>
+        </div>
+
+        <div id="kitToolSol" style="display:none; flex-direction:column; gap:8px; flex:1;">
+            <textarea id="kitSolutionInput" class="filter-input" style="width:100%; flex:1; min-height:220px; padding:10px; font-family:var(--font-mono); font-size:12px; resize:vertical;" placeholder="## Q1. Answer&#10;Write Markdown solution..."></textarea>
+            <button type="button" class="b p" style="width:100%; justify-content:center;" onclick="kitSaveSolution()"><i class="fas fa-floppy-disk"></i> Save solution</button>
+        </div>
+    </div>
+</div>
+<style>
+@media (max-width: 1080px) {
+    #studyKitWorkspace { grid-template-columns: 1fr !important; height: auto !important; }
+    #studyKitWorkspace > div:nth-child(2) { min-height: 460px; }
+}
+</style>
 
 <!-- Panel 1: Moderation Queue -->
 <div id="panelPendingFiles">
-    <div class="table-responsive">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th>Document</th>
-                    <th>Uploader</th>
-                    <th>College / Category</th>
-                    <th>Type / Price</th>
-                    <th>Uploaded</th>
-                    <th>Quick Review</th>
-                </tr>
-            </thead>
-            <tbody id="pendingFilesTbody">
-                <tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Loading pending submissions...</td></tr>
-            </tbody>
-        </table>
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="t">
+                <thead>
+                    <tr>
+                        <th>Document</th>
+                        <th>Uploader</th>
+                        <th>College / Category</th>
+                        <th>Type / Price</th>
+                        <th>Uploaded</th>
+                        <th>Quick Review</th>
+                    </tr>
+                </thead>
+                <tbody id="pendingFilesTbody">
+                    <tr><td colspan="6" style="text-align:center; padding:24px;" class="mu"><i class="fas fa-spinner fa-spin"></i> Loading pending submissions...</td></tr>
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem;" id="pendingPaginationRow">
-        <div style="font-size:0.82rem; color:var(--text-secondary);" id="pendingPaginationSummary"></div>
-        <div style="display:flex; gap:0.4rem;" id="pendingPaginationBtns"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;" id="pendingPaginationRow">
+        <div class="mu" id="pendingPaginationSummary"></div>
+        <div style="display:flex; gap:6px;" id="pendingPaginationBtns"></div>
     </div>
 </div>
 
 <!-- Panel 2: All Files -->
 <div id="panelAllFiles" style="display:none;">
-    <div class="filter-bar">
+    <div class="bar">
         <input type="text" id="allFilesSearch" class="filter-input" placeholder="Search title, subject, uploader..." style="flex:1; min-width:220px;" onkeyup="if(event.key==='Enter') loadAllFiles(1)">
-        <select id="allFilesStatus" class="filter-select" onchange="loadAllFiles(1)">
+        <select id="allFilesStatus" class="fl" onchange="loadAllFiles(1)">
             <option value="">All Statuses</option>
             <option value="approved">Approved</option>
             <option value="pending">Pending</option>
@@ -68,53 +153,107 @@
             <option value="quarantined">Quarantined</option>
             <option value="deleted">Deleted</option>
         </select>
-        <select id="allFilesPricing" class="filter-select" onchange="loadAllFiles(1)">
+        <select id="allFilesPricing" class="fl" onchange="loadAllFiles(1)">
             <option value="">All Pricing</option>
             <option value="free">Free</option>
             <option value="paid">Paid</option>
         </select>
-        <button type="button" class="btn-action primary" onclick="loadAllFiles(1)"><i class="fas fa-filter"></i> Apply</button>
+        <button type="button" class="b p" onclick="loadAllFiles(1)"><i class="fas fa-filter"></i> Apply</button>
     </div>
 
-    <div class="table-responsive">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th style="width:36px;"><input type="checkbox" onchange="toggleSelectAllFiles(this)"></th>
-                    <th>Document</th>
-                    <th>Status</th>
-                    <th>Price</th>
-                    <th>Views</th>
-                    <th>Uploaded</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="allFilesTbody">
-                <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading files...</td></tr>
-            </tbody>
-        </table>
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="t">
+                <thead>
+                    <tr>
+                        <th style="width:36px;"><input type="checkbox" onchange="toggleSelectAllFiles(this)"></th>
+                        <th>Document</th>
+                        <th>Status</th>
+                        <th>Price</th>
+                        <th>Views</th>
+                        <th>Uploaded</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="allFilesTbody">
+                    <tr><td colspan="7" style="text-align:center; padding:24px;" class="mu">Loading files...</td></tr>
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem;" id="allFilesPaginationRow">
-        <div style="font-size:0.82rem; color:var(--text-secondary);" id="allFilesPaginationSummary"></div>
-        <div style="display:flex; gap:0.4rem;" id="allFilesPaginationBtns"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;" id="allFilesPaginationRow">
+        <div class="mu" id="allFilesPaginationSummary"></div>
+        <div style="display:flex; gap:6px;" id="allFilesPaginationBtns"></div>
     </div>
 </div>
 
-<!-- Inline PDF Preview Modal -->
-<div class="modal-backdrop" id="docPreviewModal">
-    <div class="confirm-modal" style="max-width:850px; width:95%; height:85vh; display:flex; flex-direction:column;">
-        <div class="confirm-modal-header" style="justify-content:space-between;">
-            <h3 class="confirm-modal-title" id="previewModalTitle"><i class="fas fa-file-pdf text-rose-500"></i> Document Preview</h3>
-            <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-secondary);" onclick="closePreviewModal()"><i class="fas fa-xmark"></i></button>
+<!-- Study-Kit Style Split-Pane Preview & Moderation Modal -->
+<div class="modal-backdrop" id="docPreviewModal" onclick="if(event.target===this) closePreviewModal()">
+    <div class="confirm-modal" style="max-width:1240px; width:96%; height:88vh; padding:0; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="height:52px; padding:0 16px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; gap:12px; flex:none;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <i class="fas fa-file-pdf" style="color:var(--accent-rose);"></i>
+                <strong id="previewModalTitle" style="font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Document Preview</strong>
+                <span class="chip si" id="previewDocStatusChip">—</span>
+            </div>
+            <div style="display:flex; gap:8px; flex:none;">
+                <a id="previewOpenFullLink" href="#" target="_blank" class="b"><i class="fas fa-arrow-up-right-from-square"></i> Full tab</a>
+                <button type="button" class="b" onclick="closePreviewModal()"><i class="fas fa-xmark"></i> Close</button>
+            </div>
         </div>
-        <div style="flex:1; background:#000; border-radius:var(--radius-sm); overflow:hidden; position:relative;" id="previewModalBody">
-            <iframe id="pdfPreviewIframe" style="width:100%; height:100%; border:none;" src="about:blank"></iframe>
-        </div>
-        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;" id="previewModalFooter">
-            <button type="button" class="btn-action" style="background:var(--border-subtle);" onclick="closePreviewModal()">Close</button>
+
+        <div id="studyKitSplitBody" style="flex:1; display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(300px, 1fr); min-height:0;">
+            <!-- Left: Live Document Preview -->
+            <div style="background:var(--bg-subtle); border-right:1px solid var(--border-subtle); position:relative; min-height:0;">
+                <iframe id="pdfPreviewIframe" style="width:100%; height:100%; border:none;" src="about:blank"></iframe>
+            </div>
+
+            <!-- Right: Metadata & All Moderation Options -->
+            <div style="padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; background:var(--bg-base);">
+                <div class="gh">Document details</div>
+                <div class="gl">
+                    <div class="li"><span class="l">Uploader</span><span class="v" id="previewDocUploader">—</span></div>
+                    <div class="li"><span class="l">College / Category</span><span class="v" id="previewDocCategory">—</span></div>
+                    <div class="li"><span class="l">Price</span><strong id="previewDocPrice">—</strong></div>
+                    <div class="li"><span class="l">Uploaded</span><span class="v" style="font-family:var(--font-mono);" id="previewDocDate">—</span></div>
+                </div>
+
+                <div class="gh">Moderation actions</div>
+                <div class="gl" style="padding:12px; display:flex; flex-direction:column; gap:8px;">
+                    <button type="button" class="b p" style="width:100%; height:38px; justify-content:center;" onclick="previewApproveCurrent()">
+                        <i class="fas fa-check"></i> Approve &amp; Publish
+                    </button>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="b d" style="flex:1; height:36px; justify-content:center;" onclick="previewRejectCurrent()">
+                            <i class="fas fa-xmark"></i> Reject
+                        </button>
+                        <button type="button" class="b" style="flex:1; height:36px; justify-content:center; color:var(--accent-amber);" onclick="previewQuarantineCurrent()">
+                            <i class="fas fa-shield"></i> Quarantine
+                        </button>
+                    </div>
+                </div>
+
+                <div class="gh">Tools &amp; management</div>
+                <div class="gl">
+                    <a id="previewDetailLink" href="#" class="li" style="text-decoration:none; color:var(--text-primary);">
+                        <span class="l" style="color:var(--accent-indigo); font-weight:600;">Open full file detail &amp; solution</span>
+                        <span style="color:#C7C7CC; font-size:18px;">›</span>
+                    </a>
+                    <div class="li" style="cursor:pointer; color:#C62828; font-weight:600;" onclick="previewDeleteCurrent()">
+                        <span class="l">Delete file&hellip;</span>
+                        <i class="fas fa-trash"></i>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+<style>
+@media (max-width: 820px) {
+    #studyKitSplitBody { grid-template-columns: 1fr !important; grid-template-rows: 1fr auto; }
+    #studyKitSplitBody > div:first-child { min-height: 42vh; border-right: 0 !important; border-bottom: 1px solid var(--border-subtle); }
+}
+</style>
 
 <script>
 let currentTab = 'pending';
@@ -127,26 +266,154 @@ function switchFilesTab(tab) {
     const panelPending = document.getElementById('panelPendingFiles');
     const panelAll = document.getElementById('panelAllFiles');
 
+    const filesWrap = document.getElementById('filesTableContainerWrap');
     if (tab === 'pending') {
-        btnPending.className = 'btn-action primary';
-        btnAll.className = 'btn-action';
-        btnAll.style.background = 'transparent';
-        btnAll.style.color = 'var(--text-secondary)';
-        panelPending.style.display = 'block';
-        panelAll.style.display = 'none';
+        btnPending.className = 'on';
+        btnAll.className = '';
+        if (currentViewMode === 'table') {
+            panelPending.style.display = 'block';
+            panelAll.style.display = 'none';
+        }
         loadPendingFiles();
     } else {
-        btnAll.className = 'btn-action primary';
-        btnPending.className = 'btn-action';
-        btnPending.style.background = 'transparent';
-        btnPending.style.color = 'var(--text-secondary)';
-        panelAll.style.display = 'block';
-        panelPending.style.display = 'none';
+        btnAll.className = 'on';
+        btnPending.className = '';
+        if (currentViewMode === 'table') {
+            panelAll.style.display = 'block';
+            panelPending.style.display = 'none';
+        }
         loadAllFiles(1);
     }
 }
 
+let currentViewMode = 'table';
+let kitStatusFilter = '';
+let kitSelectedDocId = null;
+
+function setFilesViewMode(mode) {
+    currentViewMode = mode;
+    const tBtn = document.getElementById('viewModeTableBtn');
+    const kBtn = document.getElementById('viewModeKitBtn');
+    const kitEl = document.getElementById('studyKitWorkspace');
+    const pPending = document.getElementById('panelPendingFiles');
+    const pAll = document.getElementById('panelAllFiles');
+    if (mode === 'kit') {
+        tBtn.className = ''; kBtn.className = 'on';
+        pPending.style.display = 'none';
+        pAll.style.display = 'none';
+        kitEl.style.display = 'grid';
+        renderStudyKitList();
+    } else {
+        tBtn.className = 'on'; kBtn.className = '';
+        kitEl.style.display = 'none';
+        pPending.style.display = currentTab === 'pending' ? 'block' : 'none';
+        pAll.style.display = currentTab === 'all' ? 'block' : 'none';
+    }
+}
+
+function filterKitStatus(btn, st) {
+    kitStatusFilter = st;
+    btn.parentElement.querySelectorAll('.ch2').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    renderStudyKitList();
+}
+
+function renderStudyKitList() {
+    const listEl = document.getElementById('kitFilesList');
+    if (!listEl) return;
+    const q = (document.getElementById('kitSearchInput')?.value || '').trim().toLowerCase();
+    const docs = Object.values(docsById).filter(d => {
+        const st = (d.status || (currentTab === 'pending' ? 'pending' : 'approved')).toLowerCase();
+        if (kitStatusFilter && st !== kitStatusFilter) return false;
+        if (q && !(d.title || '').toLowerCase().includes(q) && !(d.subject || '').toLowerCase().includes(q)) return false;
+        return true;
+    });
+    if (!docs.length) {
+        listEl.innerHTML = '<div class="mu" style="padding:16px; text-align:center;">No files match filter.</div>';
+        return;
+    }
+    listEl.innerHTML = docs.map(d => {
+        const st = (d.status || 'approved').toLowerCase();
+        const cls = st === 'approved' ? 'ap' : (st === 'rejected' ? 're' : (st === 'quarantined' ? 'qu' : 'pe'));
+        const active = d.id === kitSelectedDocId;
+        return `
+        <div onclick="selectStudyKitDoc('${d.id}')" style="padding:10px; border-radius:10px; border:1px solid ${active ? 'var(--accent-indigo)' : 'var(--border-subtle)'}; background:${active ? 'var(--accent-indigo-soft)' : 'var(--bg-surface)'}; cursor:pointer;">
+            <div style="display:flex; justify-content:space-between; gap:6px; align-items:center; margin-bottom:4px;">
+                <span class="chip ${cls}">${st}</span>
+                <span class="mu" style="font-family:var(--font-mono);">${(d.created_at || '').slice(0, 10)}</span>
+            </div>
+            <div style="font-size:13px; font-weight:600; color:var(--text-primary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${d.title || 'Untitled'}</div>
+            <div class="mu">${d.college || d.college_id || 'General'} · ${d.is_paid ? '₹' + d.price : 'Free'}</div>
+        </div>`;
+    }).join('');
+    if (!kitSelectedDocId && docs.length) selectStudyKitDoc(docs[0].id);
+}
+
+async function selectStudyKitDoc(docId) {
+    kitSelectedDocId = docId;
+    renderStudyKitList();
+    const d = docsById[docId];
+    if (!d) return;
+    document.getElementById('kitViewerTitle').textContent = d.title || 'Untitled';
+    const st = (d.status || 'approved').toLowerCase();
+    const stEl = document.getElementById('kitViewerStatus');
+    stEl.textContent = st;
+    stEl.className = 'chip ' + (st === 'approved' ? 'ap' : (st === 'rejected' ? 're' : (st === 'quarantined' ? 'qu' : 'pe')));
+    document.getElementById('kitFullDetailLink').href = `/admin/files/${encodeURIComponent(docId)}`;
+    document.getElementById('kitPreviewIframe').src = `/admin/files/${encodeURIComponent(docId)}/preview`;
+
+    document.getElementById('kitInfoUploader').textContent = (d.profiles && (d.profiles.full_name || d.profiles.email)) || d.uploader_name || 'Student';
+    document.getElementById('kitInfoCollege').textContent = d.college || d.college_id || 'General';
+    document.getElementById('kitInfoCategory').textContent = d.document_category || d.category || d.subject || 'Notes';
+    document.getElementById('kitInfoPrice').textContent = (d.is_paid || parseFloat(d.price || 0) > 0) ? `₹${parseFloat(d.price || 0).toFixed(2)}` : 'Free';
+    document.getElementById('kitInfoViews').textContent = d.view_count || 0;
+    document.getElementById('kitInfoDate').textContent = (d.created_at || '').slice(0, 10) || '—';
+
+    try {
+        const res = await fetch(`/api/admin/files/${encodeURIComponent(docId)}/solution`);
+        const sd = await res.json();
+        document.getElementById('kitSolutionInput').value = (sd && sd.solution_markdown) || '';
+    } catch (e) {}
+}
+
+function switchKitToolTab(tab) {
+    document.getElementById('kitToolMod').style.display = tab === 'mod' ? 'flex' : 'none';
+    document.getElementById('kitToolInfo').style.display = tab === 'info' ? 'flex' : 'none';
+    document.getElementById('kitToolSol').style.display = tab === 'sol' ? 'flex' : 'none';
+    document.getElementById('kitToolTabMod').className = tab === 'mod' ? 'on' : '';
+    document.getElementById('kitToolTabInfo').className = tab === 'info' ? 'on' : '';
+    document.getElementById('kitToolTabSol').className = tab === 'sol' ? 'on' : '';
+}
+
+function toggleKitFocus() {
+    const ws = document.getElementById('studyKitWorkspace');
+    const rp = document.getElementById('kitRightPane');
+    if (!ws || !rp) return;
+    const hidden = rp.style.display === 'none';
+    rp.style.display = hidden ? 'flex' : 'none';
+    ws.style.gridTemplateColumns = hidden ? '300px minmax(0, 1.5fr) 340px' : '260px minmax(0, 1fr)';
+}
+
+function kitApproveSelected() { if (kitSelectedDocId) quickApproveDoc(kitSelectedDocId); }
+function kitRejectSelected() { if (kitSelectedDocId) quickRejectDoc(kitSelectedDocId); }
+function kitQuarantineSelected() { if (kitSelectedDocId) quickQuarantineDoc(kitSelectedDocId); }
+function kitDeleteSelected() { if (kitSelectedDocId) quickDeleteFile(kitSelectedDocId); }
+async function kitSaveSolution() {
+    if (!kitSelectedDocId) return;
+    const solution_markdown = document.getElementById('kitSolutionInput').value;
+    const res = await fetch(`/api/admin/files/${encodeURIComponent(kitSelectedDocId)}/solution`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ solution_markdown })
+    });
+    const d = await res.json();
+    if (d.success) showAdminToast('Solution saved.', 'success');
+    else showAdminToast(d.error || 'Save failed', 'error');
+}
+
 let pendingDocsCache = [];
+let docsById = {};
+let activePreviewDocId = null;
 let currentPendingPage = 1;
 let currentAllFilesPage = 1;
 
@@ -196,7 +463,9 @@ async function loadPendingFiles(page = 1) {
     }
 
     tbody.innerHTML = pageDocs.map(d => {
+        docsById[d.id] = d;
         const isPaid = d.is_paid || (parseFloat(d.price || 0) > 0);
+        const safeTitle = String(d.title || 'Untitled').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         return `
             <tr>
                 <td>
@@ -217,7 +486,7 @@ async function loadPendingFiles(page = 1) {
                 <td><span style="font-size:0.78rem; font-family:var(--font-mono);">${(d.created_at || '').slice(0, 10)}</span></td>
                 <td>
                     <div style="display:flex; gap:0.35rem;">
-                        <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="openPdfPreview('${d.id}', '${d.title}')" title="Preview PDF">
+                        <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="openPdfPreview('${d.id}', '${safeTitle}')" title="Preview PDF">
                             <i class="fas fa-eye"></i>
                         </button>
                         <button type="button" class="btn-action success" onclick="quickApproveDoc('${d.id}')" title="Approve File">
@@ -279,28 +548,36 @@ async function loadAllFiles(page = 1) {
             return;
         }
 
-        tbody.innerHTML = files.map(f => `
+        tbody.innerHTML = files.map(f => {
+            docsById[f.id] = f;
+            const safeTitle = String(f.title || 'Untitled').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const st = (f.status || 'approved').toLowerCase();
+            const stCls = st === 'approved' ? 'ap' : (st === 'rejected' ? 're' : (st === 'quarantined' ? 'qu' : (st === 'pending' ? 'pe' : 'si')));
+            return `
             <tr>
                 <td><input type="checkbox" class="file-cb" value="${f.id}" onchange="toggleFileSelection('${f.id}', this)"></td>
                 <td>
                     <a href="/admin/files/${f.id}" style="color:var(--text-primary); text-decoration:none; font-weight:600;">${f.title || 'Untitled'}</a>
-                    <div style="font-size:0.75rem; color:var(--text-secondary);">${f.college_id || 'General'} · ${f.subject || 'Notes'}</div>
+                    <small>${f.college_id || 'General'} · ${f.subject || 'Notes'}</small>
                 </td>
-                <td><span class="role-badge" style="background:rgba(99,102,241,0.15);">${f.status || 'approved'}</span></td>
-                <td>
+                <td><span class="chip ${stCls}">${st}</span></td>
+                <td style="white-space:nowrap;">
                     <strong>${f.is_paid ? '₹' + f.price : 'Free'}</strong>
-                    ${f.is_paid && f.premium_free_access ? '<div style="font-size:0.72rem; color:#a78bfa;">Included with Premium</div>' : ''}
+                    ${f.is_paid && f.premium_free_access ? '<small style="color:var(--accent-indigo);">Premium</small>' : ''}
                 </td>
                 <td>${f.view_count || 0}</td>
-                <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${(f.created_at || '').slice(0, 10)}</span></td>
-                <td>
-                    <div style="display:flex; gap:0.35rem;">
-                        <a href="/admin/files/${f.id}" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);"><i class="fas fa-pen"></i></a>
-                        <button type="button" class="btn-action danger" onclick="quickDeleteFile('${f.id}')"><i class="fas fa-trash"></i></button>
+                <td style="white-space:nowrap; font-family:var(--font-mono); font-size:12px;">${(f.created_at || '').slice(0, 10)}</td>
+                <td style="white-space:nowrap;">
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" class="b" onclick="openPdfPreview('${f.id}', '${safeTitle}')" title="Study-Kit Split Preview"><i class="fas fa-eye"></i></button>
+                        <a href="/admin/files/${f.id}" class="b" title="Edit & Solution"><i class="fas fa-pen"></i></a>
+                        <button type="button" class="b d" onclick="quickDeleteFile('${f.id}')" title="Delete"><i class="fas fa-trash"></i></button>
                     </div>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
+        if (currentViewMode === 'kit') renderStudyKitList();
     } catch (e) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--accent-rose); padding:2rem;">Failed loading files: ${e.message}</td></tr>`;
     }
@@ -387,16 +664,66 @@ function quickDeleteFile(docId) {
 }
 
 function openPdfPreview(docId, title) {
-    document.getElementById('previewModalTitle').textContent = `Preview: ${title}`;
-    const iframe = document.getElementById('pdfPreviewIframe');
-    iframe.src = `/admin/files/${encodeURIComponent(docId)}/preview`;
+    activePreviewDocId = docId;
+    const d = docsById[docId] || {};
+    document.getElementById('previewModalTitle').textContent = title || d.title || 'Document Preview';
+    const st = (d.status || (currentTab === 'pending' ? 'pending' : 'approved')).toLowerCase();
+    const chip = document.getElementById('previewDocStatusChip');
+    if (chip) {
+        chip.textContent = st;
+        chip.className = 'chip ' + (st === 'approved' ? 'ap' : (st === 'rejected' ? 're' : (st === 'quarantined' ? 'qu' : 'pe')));
+    }
+    const upEl = document.getElementById('previewDocUploader');
+    if (upEl) upEl.textContent = (d.profiles && (d.profiles.full_name || d.profiles.email)) || d.uploader_name || 'Student';
+    const catEl = document.getElementById('previewDocCategory');
+    if (catEl) catEl.textContent = `${d.college || d.college_id || 'General'} · ${d.document_category || d.category || 'Notes'}`;
+    const prEl = document.getElementById('previewDocPrice');
+    if (prEl) prEl.textContent = (d.is_paid || parseFloat(d.price || 0) > 0) ? `₹${parseFloat(d.price || 0).toFixed(2)}` : 'Free';
+    const dtEl = document.getElementById('previewDocDate');
+    if (dtEl) dtEl.textContent = (d.created_at || '').slice(0, 10) || '—';
+
+    const previewUrl = `/admin/files/${encodeURIComponent(docId)}/preview`;
+    document.getElementById('pdfPreviewIframe').src = previewUrl;
+    const fullLink = document.getElementById('previewOpenFullLink');
+    if (fullLink) fullLink.href = `/admin/files/${encodeURIComponent(docId)}`;
+    const detLink = document.getElementById('previewDetailLink');
+    if (detLink) detLink.href = `/admin/files/${encodeURIComponent(docId)}`;
     document.getElementById('docPreviewModal').classList.add('show');
 }
 
 function closePreviewModal() {
+    activePreviewDocId = null;
     const iframe = document.getElementById('pdfPreviewIframe');
     iframe.src = 'about:blank';
     document.getElementById('docPreviewModal').classList.remove('show');
+}
+
+function previewApproveCurrent() {
+    if (!activePreviewDocId) return;
+    const id = activePreviewDocId;
+    closePreviewModal();
+    quickApproveDoc(id);
+}
+
+function previewRejectCurrent() {
+    if (!activePreviewDocId) return;
+    const id = activePreviewDocId;
+    closePreviewModal();
+    quickRejectDoc(id);
+}
+
+function previewQuarantineCurrent() {
+    if (!activePreviewDocId) return;
+    const id = activePreviewDocId;
+    closePreviewModal();
+    quickQuarantineDoc(id);
+}
+
+function previewDeleteCurrent() {
+    if (!activePreviewDocId) return;
+    const id = activePreviewDocId;
+    closePreviewModal();
+    quickDeleteFile(id);
 }
 
 function toggleFileSelection(fileId, cb) {

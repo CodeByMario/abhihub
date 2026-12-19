@@ -2,141 +2,305 @@
 
 {% block title %}User Profile & Moderation — {{ user_id }}{% endblock %}
 
+{% block view_as_banner %}
+{% if session.get('impersonating_user_id') or session.get('view_as_user') %}
+<div class="ban">
+    <span><i class="fas fa-eye"></i> View-As Mode (Read-Only): Inspecting user {{ user_id }}</span>
+    <span class="sp"></span>
+    <a href="/admin/users/{{ user_id }}" style="text-decoration:none;"><button type="button">Exit View-As</button></a>
+</div>
+{% endif %}
+{% endblock %}
+
 {% block admin_content %}
 <div class="page-header-row">
+    <div style="display:flex; align-items:center; gap:14px;">
+        <div class="av" id="userAvatarInitial" style="width:48px; height:48px; font-size:18px;">U</div>
+        <div>
+            <a href="/admin/users" class="mu" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:2px;">
+                <i class="fas fa-arrow-left"></i> Users
+            </a>
+            <h1 id="userNameHeader">Loading user...</h1>
+            <div class="mu">Tap any value to edit it. Changes are held until you review and save. <span id="userIdHeader" style="font-family:var(--font-mono);">({{ user_id }})</span></div>
+        </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="b" style="color:#D6246E; border-color:rgba(214,36,110,0.35);" onclick="openViewAsModal()">
+            <i class="fas fa-eye"></i> View as user
+        </button>
+        <button type="button" class="b" onclick="openWarnModal()"><i class="fas fa-triangle-exclamation" style="color:var(--accent-amber);"></i> Warn</button>
+        <button type="button" class="b d" id="btnBlockAction" onclick="openBlockModal()"><i class="fas fa-ban"></i> Block user</button>
+    </div>
+</div>
+
+<!-- Two-Column Apple-Style Grouped Lists (matching Edit.dc.html) -->
+<div class="g2" style="gap:20px; align-items:start;">
+    <!-- Left Column: Identity & Access -->
     <div>
-        <a href="/admin/users" style="color:var(--text-secondary); text-decoration:none; font-size:0.85rem; display:inline-flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
-            <i class="fas fa-arrow-left"></i> Back to User List
-        </a>
-        <h1 class="page-title" id="userNameHeader"><i class="fas fa-user-circle"></i> Loading User...</h1>
-        <p class="page-desc" id="userIdHeader" style="font-family:var(--font-mono);">UUID: {{ user_id }}</p>
-    </div>
-    <!-- Quick Actions -->
-    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="openWarnModal()">
-            <i class="fas fa-triangle-exclamation" style="color:var(--accent-amber);"></i> Warn User
-        </button>
-        <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="openForceLogoutModal()">
-            <i class="fas fa-right-from-bracket" style="color:var(--accent-sky);"></i> Force Logout
-        </button>
-        <button type="button" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" onclick="openWalletAdjustModal()">
-            <i class="fas fa-coins" style="color:var(--accent-emerald);"></i> Adjust Wallet
-        </button>
-        <button type="button" class="btn-action danger" id="btnBlockAction" onclick="openBlockModal()">
-            <i class="fas fa-ban"></i> Block User
-        </button>
-    </div>
-</div>
-
-<!-- Stats Row -->
-<div class="stat-grid">
-    <div class="stat-card">
-        <div class="stat-header"><span>VIEW CREDITS</span><i class="fas fa-ticket"></i></div>
-        <div class="stat-value" id="statQuota">—</div>
-        <div class="stat-delta">Remaining views</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-header"><span>CREATOR WALLET</span><i class="fas fa-wallet"></i></div>
-        <div class="stat-value" id="statWallet">—</div>
-        <div class="stat-delta">Current balance (INR)</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-header"><span>DOCUMENTS UPLOADED</span><i class="fas fa-file-arrow-up"></i></div>
-        <div class="stat-value" id="statUploads">—</div>
-        <div class="stat-delta">Files contributed</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-header"><span>ACCOUNT STATUS</span><i class="fas fa-shield"></i></div>
-        <div class="stat-value" id="statStatus" style="font-size:1.4rem;">—</div>
-        <div class="stat-delta" id="statStatusSub">Security standing</div>
-    </div>
-</div>
-
-<div class="detail-split-grid">
-    <!-- Profile & Metadata Card -->
-    <div class="glass-panel" style="margin-bottom:0;">
-        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;">
-            <i class="fas fa-id-card text-indigo-400"></i> Account Details
-        </h3>
-        <div style="display:flex; flex-direction:column; gap:0.75rem; font-size:0.88rem;">
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Full Name</span>
-                <strong id="detailFullName">—</strong>
+        <div class="gh">Identity</div>
+        <div class="gl">
+            <div class="li" style="cursor:pointer;" onclick="toggleInlineFieldEditor('name')">
+                <span class="l">Full name</span>
+                <span class="v" id="detailFullName">—</span>
+                <span style="color:#C7C7CC; font-size:18px;">›</span>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Email</span>
-                <span style="font-family:var(--font-mono);" id="detailEmail">—</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Role</span>
-                <div style="display:flex; align-items:center; gap:0.5rem;">
-                    <span class="role-badge" id="detailRoleBadge">student</span>
-                    <button type="button" class="btn-action" style="padding:2px 6px; font-size:0.7rem; background:var(--border-subtle);" onclick="openRoleModal()">Change</button>
+            <div class="ed" id="editor_name" style="display:none;">
+                <input type="text" class="in" id="input_name" placeholder="Full name">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="button" class="b p" onclick="applyInlineField('name')">Done</button>
+                    <button type="button" class="b" onclick="closeInlineFieldEditor('name')">Cancel</button>
                 </div>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">College / Department</span>
-                <span id="detailCollege">—</span>
+
+            <div class="li" style="cursor:pointer;" onclick="toggleInlineFieldEditor('email')">
+                <span class="l">Email</span>
+                <span class="v" style="font-family:var(--font-mono);" id="detailEmail">—</span>
+                <span style="color:#C7C7CC; font-size:18px;">›</span>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Joined Date</span>
-                <span style="font-family:var(--font-mono);" id="detailCreatedAt">—</span>
+            <div class="ed" id="editor_email" style="display:none;">
+                <input type="email" class="in" id="input_email" placeholder="Email address">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="button" class="b p" onclick="applyInlineField('email')">Done</button>
+                    <button type="button" class="b" onclick="closeInlineFieldEditor('email')">Cancel</button>
+                </div>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Token Version</span>
-                <span style="font-family:var(--font-mono); font-weight:700;" id="detailTokenVersion">1</span>
+
+            <div class="li" style="cursor:pointer;" onclick="toggleInlineFieldEditor('college')">
+                <span class="l">College</span>
+                <span class="v" id="detailCollege">—</span>
+                <span style="color:#C7C7CC; font-size:18px;">›</span>
+            </div>
+            <div class="ed" id="editor_college" style="display:none;">
+                <input type="text" class="in" id="input_college" placeholder="College">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="button" class="b p" onclick="applyInlineField('college')">Done</button>
+                    <button type="button" class="b" onclick="closeInlineFieldEditor('college')">Cancel</button>
+                </div>
+            </div>
+
+            <div class="li" style="cursor:pointer;" onclick="toggleInlineFieldEditor('department')">
+                <span class="l">Department</span>
+                <span class="v" id="detailDepartment">—</span>
+                <span style="color:#C7C7CC; font-size:18px;">›</span>
+            </div>
+            <div class="ed" id="editor_department" style="display:none;">
+                <input type="text" class="in" id="input_department" placeholder="Department / Branch">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="button" class="b p" onclick="applyInlineField('department')">Done</button>
+                    <button type="button" class="b" onclick="closeInlineFieldEditor('department')">Cancel</button>
+                </div>
+            </div>
+
+            <div class="li"><span class="l">Joined date</span><span class="v" style="font-family:var(--font-mono);" id="detailCreatedAt">—</span></div>
+            <div class="li"><span class="l">Token version</span><strong style="font-family:var(--font-mono);" id="detailTokenVersion">1</strong></div>
+        </div>
+
+        <div class="gh">Access</div>
+        <div class="gl" style="position:relative; overflow:visible;">
+            <div class="li" style="cursor:pointer;" onclick="toggleRolePopover(event)">
+                <i class="dt" id="roleChangedDot" style="display:none;"></i>
+                <span class="l">Role</span>
+                <span class="v" id="detailRoleBadge">student</span>
+                <button type="button" class="rv" id="roleRevertBtn" style="display:none;" onclick="revertStagedRole(event)">Revert</button>
+                <span style="color:#C7C7CC; font-size:18px;" id="roleChevron">›</span>
+            </div>
+            <!-- Inline Role Popover -->
+            <div id="rolePopover" style="display:none; position:absolute; right:12px; top:48px; width:260px; background:var(--bg-surface); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.2); border:1px solid var(--border-subtle); padding:6px; z-index:45;">
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageRoleChange('student')"><span class="l">Student</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageRoleChange('creator')"><span class="l">Creator</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageRoleChange('moderator')"><span class="l">Moderator</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageRoleChange('admin')"><span class="l">Admin</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageRoleChange('superadmin')"><span class="l">Superadmin</span><span class="chip rs">Superadmin</span></div>
+            </div>
+            <div class="li" style="cursor:pointer;" onclick="toggleAccessPopover(event)">
+                <i class="dt" id="accessChangedDot" style="display:none;"></i>
+                <span class="l">Access level</span>
+                <span class="v" id="detailAccessLevel">—</span>
+                <button type="button" class="rv" id="accessRevertBtn" style="display:none;" onclick="revertStagedAccess(event)">Revert</button>
+                <span style="color:#C7C7CC; font-size:18px;" id="accessChevron">›</span>
+            </div>
+            <!-- Inline Access Level Popover -->
+            <div id="accessPopover" style="display:none; position:absolute; right:12px; top:92px; width:240px; background:var(--bg-surface); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.2); border:1px solid var(--border-subtle); padding:6px; z-index:45;">
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageAccessLevel('explorer')"><span class="l">Explorer</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageAccessLevel('contributor')"><span class="l">Contributor</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageAccessLevel('scholar')"><span class="l">Scholar</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageAccessLevel('curator')"><span class="l">Curator</span></div>
+                <div class="li" style="border:0; border-radius:8px; min-height:38px; cursor:pointer;" onclick="stageAccessLevel('ambassador')"><span class="l">Ambassador</span></div>
+            </div>
+
+            <div class="li" style="cursor:pointer;" onclick="toggleInlineFieldEditor('rank_title')">
+                <i class="dt" id="rankChangedDot" style="display:none;"></i>
+                <span class="l">Rank title</span>
+                <span class="v" id="detailRankTitle">—</span>
+                <button type="button" class="rv" id="rankRevertBtn" style="display:none;" onclick="revertStagedRank(event)">Revert</button>
+                <span style="color:#C7C7CC; font-size:18px;" id="rankChevron">›</span>
+            </div>
+            <div class="ed" id="editor_rank_title" style="display:none;">
+                <input type="text" class="in" id="input_rank_title" placeholder="Rank title (e.g. Beginner explorer)">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="button" class="b p" onclick="applyRankTitle()">Done</button>
+                    <button type="button" class="b" onclick="closeInlineFieldEditor('rank_title')">Cancel</button>
+                </div>
+            </div>
+
+            <div class="li">
+                <i class="dt" id="verifiedChangedDot" style="display:none;"></i>
+                <span class="l">Verified profile<small>Shows the verified badge</small></span>
+                <label class="ios-switch"><input type="checkbox" id="toggleVerifiedProfile" onchange="stageVerifiedChange(this.checked)"><span class="ios-slider"></span></label>
+            </div>
+            <div class="li">
+                <span class="l">Status</span>
+                <div class="seg" id="statusSegmented">
+                    <button type="button" class="on" id="segStatusActive" onclick="if(userProfile && (userProfile.is_blocked || userProfile.is_banned)) openBlockModal()">Active</button>
+                    <button type="button" id="segStatusBlocked" onclick="openBlockModal()">Blocked</button>
+                </div>
+                <span id="statStatus" style="display:none;">—</span>
+            </div>
+            <div class="li" style="display:none;"><span id="statStatusSub">Verified</span></div>
+        </div>
+
+        <div class="gh">Internal admin notes</div>
+        <div class="card" style="display:flex; flex-direction:column;">
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <input type="text" id="newAdminNoteInput" class="filter-input" style="flex:1;" placeholder="Add an administrative note..." onkeyup="if(event.key==='Enter') saveAdminNote()">
+                <button type="button" class="b p" onclick="saveAdminNote()"><i class="fas fa-plus"></i> Add</button>
+            </div>
+            <div id="adminNotesList" style="flex:1; overflow-y:auto; max-height:180px; display:flex; flex-direction:column; gap:8px;">
+                <div class="mu" style="text-align:center; padding:16px;">Loading admin notes...</div>
             </div>
         </div>
     </div>
 
-    <!-- Admin Notes Card -->
-    <div class="glass-panel" style="margin-bottom:0; display:flex; flex-direction:column;">
-        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;">
-            <i class="fas fa-clipboard-check text-emerald-400"></i> Internal Admin Notes
-        </h3>
-        <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
-            <input type="text" id="newAdminNoteInput" class="filter-input" style="flex:1;" placeholder="Add an administrative note or reminder..." onkeyup="if(event.key==='Enter') saveAdminNote()">
-            <button type="button" class="btn-action primary" onclick="saveAdminNote()"><i class="fas fa-plus"></i> Add Note</button>
+    <!-- Right Column: Credits & Wallet + What this user can do + Restrictions -->
+    <div>
+        <div class="gh">Credits and wallet</div>
+        <div class="gl">
+            <div class="li">
+                <i class="dt" id="quotaChangedDot" style="display:none;"></i>
+                <span class="l">Paper view quota</span>
+                <div class="st">
+                    <button type="button" onclick="stepQuota(-1)">&minus;</button>
+                    <span id="statQuota">0</span>
+                    <button type="button" onclick="stepQuota(1)">+</button>
+                </div>
+            </div>
+            <div class="li">
+                <i class="dt" id="referralChangedDot" style="display:none;"></i>
+                <span class="l">Referral credits</span>
+                <div class="st">
+                    <button type="button" onclick="stepReferral(-1)">&minus;</button>
+                    <span id="statReferralCredits">0</span>
+                    <button type="button" onclick="stepReferral(1)">+</button>
+                </div>
+            </div>
+            <div class="li" style="cursor:pointer;" onclick="openWalletAdjustModal()">
+                <span class="l">Withdrawable wallet</span>
+                <span class="v" id="statWallet">—</span>
+                <span style="color:#C7C7CC; font-size:18px;">›</span>
+            </div>
+            <div class="li">
+                <span class="l">Documents uploaded</span>
+                <strong id="statUploads">—</strong>
+            </div>
+            <div class="li">
+                <span class="l">KYC verification</span>
+                <span id="detailKycStatus" class="chip si">Not submitted</span>
+            </div>
         </div>
-        <div id="adminNotesList" style="flex:1; overflow-y:auto; max-height:220px; display:flex; flex-direction:column; gap:0.5rem;">
-            <div style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:1.5rem;">Loading admin notes...</div>
+
+        <div class="gh">What this user can do</div>
+        <div class="gl">
+            <div class="li">
+                <span class="l">Preview notes</span>
+                <label class="ios-switch"><input type="checkbox" id="cap_preview" disabled><span class="ios-slider"></span></label>
+            </div>
+            <div class="li">
+                <span class="l">Download notes</span>
+                <label class="ios-switch"><input type="checkbox" id="cap_download" disabled><span class="ios-slider"></span></label>
+            </div>
+            <div class="li">
+                <span class="l">Purchase notes</span>
+                <label class="ios-switch"><input type="checkbox" id="cap_buy" disabled><span class="ios-slider"></span></label>
+            </div>
+            <div class="li">
+                <span class="l">Upload notes</span>
+                <label class="ios-switch"><input type="checkbox" id="cap_upload" disabled><span class="ios-slider"></span></label>
+            </div>
         </div>
+
+        <div class="gh">Restrictions</div>
+        <div class="gl">
+            <div class="li" style="cursor:pointer;" onclick="openBlockModal()">
+                <span class="l">Block user</span>
+                <span class="v" id="blockRowHint">Not blocked</span>
+                <span style="color:#C7C7CC; font-size:18px;">›</span>
+            </div>
+            <div class="li" style="cursor:pointer;" onclick="openForceLogoutModal()">
+                <span class="l" style="color:var(--accent-indigo); font-weight:600;">Sign out all devices</span>
+            </div>
+            <div class="li" style="cursor:pointer; justify-content:center; color:#C62828; font-weight:600;" onclick="confirmSoftDeleteUser()">
+                Delete user&hellip;
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sticky Save Bar (shown when edits are staged) -->
+<div class="save-bar" id="stagedSaveBar" style="display:none;">
+    <b id="stagedCountLabel">1 unsaved change</b>
+    <span class="mu" id="stagedSummaryLabel" style="color:#D1D1D6;">Role</span>
+    <span class="sp"></span>
+    <button type="button" class="b" onclick="discardStagedChanges()">Discard all</button>
+    <button type="button" class="b p" onclick="openReviewChangesSheet()">Review and save</button>
+</div>
+
+<!-- Review Changes Sheet Modal -->
+<div class="modal-backdrop" id="reviewChangesModal">
+    <div class="confirm-modal" style="max-width:520px; border-radius:20px; padding:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <h1 id="reviewSheetTitle">Review 1 change</h1>
+            <button type="button" class="b" onclick="closeReviewChangesSheet()">Cancel</button>
+        </div>
+        <div class="mu" id="reviewSheetUser" style="margin-bottom:12px;">User</div>
+        <div class="gl" id="reviewChangesList" style="margin-bottom:14px;"></div>
+        <div class="gh" style="margin:6px 0;">Reason (saved to the audit log)</div>
+        <div style="margin-bottom:8px;">
+            <button type="button" class="ch2 on" onclick="selectReviewReasonChip(this, 'Support request')">Support request</button>
+            <button type="button" class="ch2" onclick="selectReviewReasonChip(this, 'Correction')">Correction</button>
+            <button type="button" class="ch2" onclick="selectReviewReasonChip(this, 'Policy violation')">Policy violation</button>
+        </div>
+        <textarea id="reviewChangesReason" class="filter-input" style="width:100%; height:68px; padding:10px 12px; border:2px solid var(--accent-indigo); resize:none; margin-bottom:10px;" placeholder="Explain why this change is being made..."></textarea>
+        <div class="mu" style="margin-bottom:14px;">The user is not notified. Everything is logged under your name.</div>
+        <button type="button" class="b p" id="reviewSaveBtn" style="width:100%; height:44px; justify-content:center; font-size:15px;" onclick="commitStagedChanges()">Save 1 change</button>
     </div>
 </div>
 
 <!-- User Experience Snapshot & Note Access Diagnostic -->
-<div class="glass-panel" style="margin-top:1.25rem;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-        <h3 style="font-size:1.15rem; font-weight:700; margin:0; display:flex; align-items:center; gap:0.5rem;">
-            <i class="fas fa-compass" style="color:var(--accent-indigo);"></i> User Experience Snapshot
-        </h3>
-        <div style="display:flex; gap:0.5rem; align-items:center;">
-            <button type="button" class="btn-action" style="font-size:0.75rem; background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3);" onclick="openViewAsModal()">
-                <i class="fas fa-eye"></i> View as User (Read-Only)
+<div class="card" style="margin-top:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0;">User experience snapshot</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="b" style="color:#D6246E; border-color:rgba(214,36,110,0.35);" onclick="openViewAsModal()">
+                <i class="fas fa-eye"></i> View as user (Read-Only)
             </button>
-            <button type="button" class="btn-action" style="font-size:0.75rem; background:var(--border-subtle); color:var(--text-primary);" onclick="loadUserExperience()">
-                <i class="fas fa-sync-alt"></i> Refresh Snapshot
+            <button type="button" class="b" onclick="loadUserExperience()">
+                <i class="fas fa-sync-alt"></i> Refresh
             </button>
         </div>
     </div>
 
     <!-- What This User Sees Checklist -->
-    <div style="background:rgba(15,23,42,0.4); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:1rem; margin-bottom:1rem;">
-        <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.75rem;">
-            What this user sees & can do
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:0.75rem;" id="uxChecklistGrid">
-            <div style="color:var(--text-muted); font-size:0.85rem;">Loading user capabilities...</div>
+    <div style="background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:10px; padding:12px; margin-bottom:12px;">
+        <div class="mu" style="font-weight:600; margin-bottom:8px;">What this user sees &amp; can do</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;" id="uxChecklistGrid">
+            <div class="mu">Loading user capabilities...</div>
         </div>
     </div>
 
     <!-- Snapshot Metrics & Standing Grid -->
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
-        <!-- Academic & Privileges -->
-        <div style="background:rgba(15,23,42,0.3); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:0.85rem;">
-            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.6rem;">
-                <i class="fas fa-graduation-cap"></i> Academic & Privileges
-            </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-bottom:16px;">
+        <div style="background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:10px; padding:12px;">
+            <div class="mu" style="font-weight:600; margin-bottom:8px;"><i class="fas fa-graduation-cap"></i> Academic &amp; privileges</div>
             <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.84rem;">
                 <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-secondary);">College:</span> <strong id="uxCollege">—</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-secondary);">Branch / Dept:</span> <span id="uxBranch">—</span></div>
@@ -145,11 +309,8 @@
             </div>
         </div>
 
-        <!-- Library & Creator Economics -->
-        <div style="background:rgba(15,23,42,0.3); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:0.85rem;">
-            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.6rem;">
-                <i class="fas fa-book-bookmark"></i> Content & Finances
-            </div>
+        <div style="background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:10px; padding:12px;">
+            <div class="mu" style="font-weight:600; margin-bottom:8px;"><i class="fas fa-book-bookmark"></i> Content &amp; finances</div>
             <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.84rem;">
                 <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-secondary);">Unlocked / Purchased:</span> <strong id="uxLibraryCount">—</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-secondary);">Saved Bookmarks:</span> <span id="uxBookmarksCount">—</span></div>
@@ -174,6 +335,29 @@
             </button>
         </div>
         <div id="diagResultsBox" style="display:none; margin-top:0.75rem;"></div>
+    </div>
+</div>
+
+<!-- User Payments & Wallet Ledger -->
+<div class="card" style="margin-top:16px; margin-bottom:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0;">Payments &amp; wallet ledger</h2>
+        <div class="seg">
+            <button type="button" class="on" id="userFinTabPay" onclick="switchUserFinTab('payments')">Payments</button>
+            <button type="button" id="userFinTabLedger" onclick="switchUserFinTab('ledger')">Wallet ledger</button>
+        </div>
+    </div>
+    <div id="userFinPaymentsPanel" class="table-responsive">
+        <table class="t">
+            <thead><tr><th>Order ID</th><th>Amount</th><th>Gateway</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="userOrdersTbody"><tr><td colspan="5" class="mu" style="text-align:center; padding:16px;">Loading payments...</td></tr></tbody>
+        </table>
+    </div>
+    <div id="userFinLedgerPanel" class="table-responsive" style="display:none;">
+        <table class="t">
+            <thead><tr><th>Entry</th><th>Type</th><th>Amount</th><th>Note</th><th>Date</th></tr></thead>
+            <tbody id="userLedgerTbody"><tr><td colspan="5" class="mu" style="text-align:center; padding:16px;">Loading wallet ledger...</td></tr></tbody>
+        </table>
     </div>
 </div>
 
@@ -288,6 +472,402 @@
 <script>
 const targetUserId = "{{ user_id }}";
 let userProfile = null;
+let originalFullName = '';
+let stagedFullName = null;
+let originalCollege = '';
+let stagedCollege = null;
+let originalRole = 'student';
+let stagedRole = null;
+let originalQuota = 0;
+let stagedQuota = null;
+let originalReferral = 0;
+let stagedReferral = null;
+let originalAccessLevel = 'explorer';
+let stagedAccessLevel = null;
+let originalRankTitle = 'Beginner explorer';
+let stagedRankTitle = null;
+let originalVerified = false;
+let stagedVerified = null;
+
+function toggleInlineFieldEditor(key) {
+    const ed = document.getElementById('editor_' + key);
+    if (!ed) return;
+    const isOpen = ed.style.display === 'block';
+    document.querySelectorAll('.ed').forEach(el => el.style.display = 'none');
+    if (!isOpen) {
+        const valMap = {
+            name: document.getElementById('detailFullName')?.textContent || '',
+            email: document.getElementById('detailEmail')?.textContent || '',
+            college: document.getElementById('detailCollege')?.textContent || '',
+            department: document.getElementById('detailDepartment')?.textContent || ''
+        };
+        const inp = document.getElementById('input_' + key);
+        if (inp) inp.value = valMap[key] === '—' ? '' : valMap[key];
+        ed.style.display = 'block';
+        if (inp) inp.focus();
+    }
+}
+
+function closeInlineFieldEditor(key) {
+    const ed = document.getElementById('editor_' + key);
+    if (ed) ed.style.display = 'none';
+}
+
+function applyInlineField(key) {
+    const inp = document.getElementById('input_' + key);
+    const val = (inp ? inp.value : '').trim();
+    if (!val) { closeInlineFieldEditor(key); return; }
+    if (key === 'name') {
+        stagedFullName = val === originalFullName ? null : val;
+        const el = document.getElementById('detailFullName');
+        if (el) { el.textContent = stagedFullName || originalFullName; el.className = stagedFullName ? 'v ch' : 'v'; }
+        updateStagedBar();
+    } else if (key === 'college') {
+        stagedCollege = val === originalCollege ? null : val;
+        const el = document.getElementById('detailCollege');
+        if (el) { el.textContent = stagedCollege || originalCollege; el.className = stagedCollege ? 'v ch' : 'v'; }
+        updateStagedBar();
+    } else {
+        showAdminToast('Email and department are synced from auth/academic taxonomy.', 'info');
+    }
+    closeInlineFieldEditor(key);
+}
+
+function toggleAccessPopover(e) {
+    if (e) e.stopPropagation();
+    const pop = document.getElementById('accessPopover');
+    const rolePop = document.getElementById('rolePopover');
+    if (rolePop) rolePop.style.display = 'none';
+    if (pop) pop.style.display = pop.style.display === 'block' ? 'none' : 'block';
+}
+
+function stageAccessLevel(lvl) {
+    stagedAccessLevel = lvl === originalAccessLevel ? null : lvl;
+    const pop = document.getElementById('accessPopover');
+    if (pop) pop.style.display = 'none';
+    renderAccessRow();
+}
+
+function revertStagedAccess(e) {
+    if (e) e.stopPropagation();
+    stagedAccessLevel = null;
+    renderAccessRow();
+}
+
+function renderAccessRow() {
+    const el = document.getElementById('detailAccessLevel');
+    const dot = document.getElementById('accessChangedDot');
+    const rev = document.getElementById('accessRevertBtn');
+    const chev = document.getElementById('accessChevron');
+    const active = stagedAccessLevel || originalAccessLevel;
+    if (el) {
+        el.textContent = active.charAt(0).toUpperCase() + active.slice(1);
+        el.className = stagedAccessLevel ? 'v ch' : 'v';
+    }
+    if (dot) dot.style.display = stagedAccessLevel ? 'block' : 'none';
+    if (rev) rev.style.display = stagedAccessLevel ? 'inline-block' : 'none';
+    if (chev) chev.style.display = stagedAccessLevel ? 'none' : 'inline';
+    updateStagedBar();
+}
+
+function applyRankTitle() {
+    const inp = document.getElementById('input_rank_title');
+    const val = (inp ? inp.value : '').trim();
+    if (!val) { closeInlineFieldEditor('rank_title'); return; }
+    stagedRankTitle = val === originalRankTitle ? null : val;
+    closeInlineFieldEditor('rank_title');
+    renderRankRow();
+}
+
+function revertStagedRank(e) {
+    if (e) e.stopPropagation();
+    stagedRankTitle = null;
+    renderRankRow();
+}
+
+function renderRankRow() {
+    const el = document.getElementById('detailRankTitle');
+    const dot = document.getElementById('rankChangedDot');
+    const rev = document.getElementById('rankRevertBtn');
+    const chev = document.getElementById('rankChevron');
+    const active = stagedRankTitle || originalRankTitle;
+    if (el) {
+        el.textContent = active;
+        el.className = stagedRankTitle ? 'v ch' : 'v';
+    }
+    if (dot) dot.style.display = stagedRankTitle ? 'block' : 'none';
+    if (rev) rev.style.display = stagedRankTitle ? 'inline-block' : 'none';
+    if (chev) chev.style.display = stagedRankTitle ? 'none' : 'inline';
+    updateStagedBar();
+}
+
+function stageVerifiedChange(checked) {
+    stagedVerified = (!!checked === !!originalVerified) ? null : !!checked;
+    const dot = document.getElementById('verifiedChangedDot');
+    if (dot) dot.style.display = stagedVerified !== null ? 'block' : 'none';
+    updateStagedBar();
+}
+
+function stepReferral(delta) {
+    const el = document.getElementById('statReferralCredits');
+    if (!el) return;
+    const cur = stagedReferral !== null ? stagedReferral : originalReferral;
+    const next = Math.max(0, cur + delta);
+    stagedReferral = next === originalReferral ? null : next;
+    el.textContent = next;
+    el.style.color = stagedReferral !== null ? 'var(--accent-indigo)' : '';
+    const dot = document.getElementById('referralChangedDot');
+    if (dot) dot.style.display = stagedReferral !== null ? 'block' : 'none';
+    updateStagedBar();
+}
+
+function stepQuota(delta) {
+    const el = document.getElementById('statQuota');
+    if (!el) return;
+    const cur = stagedQuota !== null ? stagedQuota : originalQuota;
+    const next = Math.max(0, cur + delta);
+    stagedQuota = next === originalQuota ? null : next;
+    el.textContent = next;
+    el.style.color = stagedQuota !== null ? 'var(--accent-indigo)' : '';
+    const dot = document.getElementById('quotaChangedDot');
+    if (dot) dot.style.display = stagedQuota !== null ? 'block' : 'none';
+    updateStagedBar();
+}
+
+function confirmSoftDeleteUser() {
+    openConfirmModal({
+        title: 'Delete User Account',
+        message: 'Are you sure you want to soft-delete this user account? This action is logged.',
+        confirmText: 'Delete User',
+        danger: true,
+        requireReason: true,
+        onConfirm: async (reason) => {
+            try {
+                const res = await fetch(`/api/admin/users/${targetUserId}/soft-delete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showAdminToast('User soft-deleted.', 'success');
+                    loadUserFullDetail();
+                } else {
+                    showAdminToast(data.error || 'Delete failed', 'error');
+                }
+            } catch (e) {
+                showAdminToast('Network error', 'error');
+            }
+        }
+    });
+}
+
+function toggleRolePopover(e) {
+    if (e) e.stopPropagation();
+    const pop = document.getElementById('rolePopover');
+    if (pop) pop.style.display = pop.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+    const pop = document.getElementById('rolePopover');
+    if (pop) pop.style.display = 'none';
+    const apop = document.getElementById('accessPopover');
+    if (apop) apop.style.display = 'none';
+});
+
+function stageRoleChange(newRole) {
+    stagedRole = newRole === originalRole ? null : newRole;
+    const pop = document.getElementById('rolePopover');
+    if (pop) pop.style.display = 'none';
+    renderRoleRow();
+}
+
+function revertStagedRole(e) {
+    if (e) e.stopPropagation();
+    stagedRole = null;
+    renderRoleRow();
+}
+
+function updateStagedBar() {
+    const bar = document.getElementById('stagedSaveBar');
+    const cntEl = document.getElementById('stagedCountLabel');
+    const sumEl = document.getElementById('stagedSummaryLabel');
+    const changes = [];
+    if (stagedFullName) changes.push('Full name');
+    if (stagedCollege) changes.push('College');
+    if (stagedRole) changes.push('Role');
+    if (stagedAccessLevel) changes.push('Access level');
+    if (stagedRankTitle) changes.push('Rank title');
+    if (stagedVerified !== null) changes.push('Verified profile');
+    if (stagedQuota !== null) changes.push('Paper view quota');
+    if (stagedReferral !== null) changes.push('Referral credits');
+    if (bar) bar.style.display = changes.length ? 'flex' : 'none';
+    if (cntEl) cntEl.textContent = `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}`;
+    if (sumEl) sumEl.textContent = changes.join(', ');
+}
+
+function renderRoleRow() {
+    const badge = document.getElementById('detailRoleBadge');
+    const dot = document.getElementById('roleChangedDot');
+    const rev = document.getElementById('roleRevertBtn');
+    const chev = document.getElementById('roleChevron');
+    const active = stagedRole || originalRole;
+    if (badge) {
+        badge.textContent = active.charAt(0).toUpperCase() + active.slice(1);
+        badge.className = stagedRole ? 'v ch' : 'v';
+    }
+    if (dot) dot.style.display = stagedRole ? 'block' : 'none';
+    if (rev) rev.style.display = stagedRole ? 'inline-block' : 'none';
+    if (chev) chev.style.display = stagedRole ? 'none' : 'inline';
+    updateStagedBar();
+}
+
+function discardStagedChanges() {
+    stagedFullName = null;
+    stagedCollege = null;
+    const fnEl = document.getElementById('detailFullName');
+    if (fnEl) { fnEl.textContent = originalFullName || 'Anonymous'; fnEl.className = 'v'; }
+    const colEl = document.getElementById('detailCollege');
+    if (colEl) { colEl.textContent = originalCollege || 'General'; colEl.className = 'v'; }
+    stagedRole = null;
+    stagedQuota = null;
+    stagedReferral = null;
+    stagedAccessLevel = null;
+    stagedRankTitle = null;
+    stagedVerified = null;
+    const qEl = document.getElementById('statQuota');
+    if (qEl) { qEl.textContent = originalQuota; qEl.style.color = ''; }
+    const qDot = document.getElementById('quotaChangedDot');
+    if (qDot) qDot.style.display = 'none';
+    const rEl = document.getElementById('statReferralCredits');
+    if (rEl) { rEl.textContent = originalReferral; rEl.style.color = ''; }
+    const rDot = document.getElementById('referralChangedDot');
+    if (rDot) rDot.style.display = 'none';
+    const vCb = document.getElementById('toggleVerifiedProfile');
+    if (vCb) vCb.checked = !!originalVerified;
+    const vDot = document.getElementById('verifiedChangedDot');
+    if (vDot) vDot.style.display = 'none';
+    renderAccessRow();
+    renderRankRow();
+    renderRoleRow();
+}
+
+function openReviewChangesSheet() {
+    const rows = [];
+    if (stagedFullName) {
+        rows.push(`<div class="li"><span class="l">Full name</span><span class="v">${originalFullName}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedFullName}</b></div>`);
+    }
+    if (stagedCollege) {
+        rows.push(`<div class="li"><span class="l">College</span><span class="v">${originalCollege}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedCollege}</b></div>`);
+    }
+    if (stagedRole) {
+        rows.push(`<div class="li"><span class="l">Role</span><span class="v">${originalRole}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedRole}</b></div>`);
+    }
+    if (stagedAccessLevel) {
+        rows.push(`<div class="li"><span class="l">Access level</span><span class="v">${originalAccessLevel}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedAccessLevel}</b></div>`);
+    }
+    if (stagedRankTitle) {
+        rows.push(`<div class="li"><span class="l">Rank title</span><span class="v">${originalRankTitle}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedRankTitle}</b></div>`);
+    }
+    if (stagedVerified !== null) {
+        rows.push(`<div class="li"><span class="l">Verified profile</span><span class="v">${originalVerified ? 'On' : 'Off'}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedVerified ? 'On' : 'Off'}</b></div>`);
+    }
+    if (stagedQuota !== null) {
+        rows.push(`<div class="li"><span class="l">Paper view quota</span><span class="v">${originalQuota}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedQuota}</b></div>`);
+    }
+    if (stagedReferral !== null) {
+        rows.push(`<div class="li"><span class="l">Referral credits</span><span class="v">${originalReferral}</span><span class="v" style="color:#C7C7CC">&rarr;</span><b style="color:var(--accent-indigo)">${stagedReferral}</b></div>`);
+    }
+    if (!rows.length) return;
+    document.getElementById('reviewSheetTitle').textContent = `Review ${rows.length} ${rows.length === 1 ? 'change' : 'changes'}`;
+    document.getElementById('reviewSaveBtn').textContent = `Save ${rows.length} ${rows.length === 1 ? 'change' : 'changes'}`;
+    document.getElementById('reviewSheetUser').textContent = (userProfile && (userProfile.name || userProfile.email)) || targetUserId;
+    document.getElementById('reviewChangesList').innerHTML = rows.join('');
+    document.getElementById('reviewChangesReason').value = '';
+    document.getElementById('reviewChangesModal').classList.add('show');
+}
+
+function closeReviewChangesSheet() {
+    document.getElementById('reviewChangesModal').classList.remove('show');
+}
+
+function selectReviewReasonChip(btn, text) {
+    btn.parentElement.querySelectorAll('.ch2').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const ta = document.getElementById('reviewChangesReason');
+    if (ta && !ta.value.trim()) ta.value = text;
+}
+
+async function commitStagedChanges() {
+    if (!stagedFullName && !stagedCollege && !stagedRole && stagedQuota === null && stagedReferral === null && !stagedAccessLevel && !stagedRankTitle && stagedVerified === null) return;
+    const reason = document.getElementById('reviewChangesReason').value.trim();
+    if (!reason) {
+        showAdminToast('Please provide a reason for the audit log.', 'error');
+        return;
+    }
+    try {
+        if (stagedFullName || stagedCollege) {
+            const payload = { reason };
+            if (stagedFullName) payload.full_name = stagedFullName;
+            if (stagedCollege) payload.college = stagedCollege;
+            const res = await fetch(`/api/admin/users/${targetUserId}/profile`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data.success) { showAdminToast(data.error || 'Failed to update profile', 'error'); return; }
+        }
+        if (stagedRole) {
+            const res = await fetch('/api/admin/update-user-role', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ user_id: targetUserId, role: stagedRole, reason })
+            });
+            const data = await res.json();
+            if (!data.success) { showAdminToast(data.error || 'Failed to update role', 'error'); return; }
+        }
+        if (stagedAccessLevel || stagedRankTitle) {
+            const payload = { user_id: targetUserId };
+            if (stagedAccessLevel) payload.access_level = stagedAccessLevel;
+            if (stagedRankTitle) payload.rank_title = stagedRankTitle;
+            const res = await fetch('/api/admin/update-user-level', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data.success) { showAdminToast(data.error || 'Failed to update access level / rank', 'error'); return; }
+        }
+        if (stagedVerified !== null) {
+            const res = await fetch('/api/admin/verify-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ user_id: targetUserId, is_verified: stagedVerified })
+            });
+            const data = await res.json();
+            if (!data.success) { showAdminToast(data.error || 'Failed to update verification', 'error'); return; }
+        }
+        if (stagedQuota !== null || stagedReferral !== null) {
+            const payload = { user_id: targetUserId };
+            if (stagedQuota !== null) payload.paper_quota_remaining = stagedQuota;
+            if (stagedReferral !== null) payload.referral_credits = stagedReferral;
+            const res = await fetch('/api/admin/update-user-credits', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data.success) { showAdminToast(data.error || 'Failed to update credits', 'error'); return; }
+        }
+        showAdminToast('Changes saved to audit log.', 'success');
+        discardStagedChanges();
+        closeReviewChangesSheet();
+        loadUserFullDetail();
+        loadUserExperience();
+    } catch (e) {
+        showAdminToast('Network error saving changes', 'error');
+    }
+}
 
 async function loadUserFullDetail() {
     try {
@@ -295,35 +875,85 @@ async function loadUserFullDetail() {
         const data = await res.json();
         userProfile = data;
 
-        document.getElementById('userNameHeader').innerHTML = `<i class="fas fa-user-circle"></i> ${data.name || data.email || 'User Profile'}`;
-        document.getElementById('detailFullName').textContent = data.name || 'Anonymous';
+        const displayName = data.name || data.email || 'User Profile';
+        document.getElementById('userNameHeader').textContent = displayName;
+        const avEl = document.getElementById('userAvatarInitial');
+        if (avEl) avEl.textContent = displayName.trim().charAt(0).toUpperCase() || 'U';
+        originalFullName = data.name || 'Anonymous';
+        stagedFullName = null;
+        document.getElementById('detailFullName').textContent = originalFullName;
+        document.getElementById('detailFullName').className = 'v';
         document.getElementById('detailEmail').textContent = data.email || '—';
-        document.getElementById('detailRoleBadge').textContent = (data.role || 'student').toLowerCase();
-        document.getElementById('detailRoleBadge').className = `role-badge ${(data.role || 'student').toLowerCase()}`;
-        document.getElementById('detailCollege').textContent = data.college || 'General';
+        originalRole = (data.role || 'student').toLowerCase();
+        stagedRole = null;
+        renderRoleRow();
+        originalCollege = data.college || 'General';
+        stagedCollege = null;
+        document.getElementById('detailCollege').textContent = originalCollege;
+        document.getElementById('detailCollege').className = 'v';
         document.getElementById('detailCreatedAt').textContent = (data.created_at || '').slice(0, 10) || '—';
         document.getElementById('detailTokenVersion').textContent = data.token_version || 1;
 
-        document.getElementById('statQuota').textContent = data.paper_quota !== undefined ? data.paper_quota : '0';
+        originalQuota = parseInt(data.paper_quota !== undefined ? data.paper_quota : 0, 10) || 0;
+        stagedQuota = null;
+        const qEl = document.getElementById('statQuota');
+        if (qEl) { qEl.textContent = originalQuota; qEl.style.color = ''; }
+        const qDot = document.getElementById('quotaChangedDot');
+        if (qDot) qDot.style.display = 'none';
+
+        originalReferral = parseInt(data.referral_credits !== undefined ? data.referral_credits : 0, 10) || 0;
+        stagedReferral = null;
+        const rEl = document.getElementById('statReferralCredits');
+        if (rEl) { rEl.textContent = originalReferral; rEl.style.color = ''; }
+        const rDot = document.getElementById('referralChangedDot');
+        if (rDot) rDot.style.display = 'none';
+
+        originalVerified = !!data.is_verified;
+        stagedVerified = null;
+        const vCb = document.getElementById('toggleVerifiedProfile');
+        if (vCb) vCb.checked = originalVerified;
+        const vDot = document.getElementById('verifiedChangedDot');
+        if (vDot) vDot.style.display = 'none';
+        updateStagedBar();
         document.getElementById('statUploads').textContent = (data.uploaded_files || []).length;
         document.getElementById('statWallet').textContent = '₹' + parseFloat(data.wallet_balance || 0).toFixed(2);
+        const kyc = (data.stats && data.stats.kyc) || null;
+        const kycEl = document.getElementById('detailKycStatus');
+        if (kycEl) {
+            if (!kyc) { kycEl.textContent = 'Not submitted'; kycEl.className = 'chip si'; }
+            else if (kyc.is_verified) { kycEl.textContent = 'Verified'; kycEl.className = 'chip ap'; }
+            else if (kyc.rejection_reason) { kycEl.textContent = 'Rejected'; kycEl.className = 'chip re'; }
+            else { kycEl.textContent = 'Pending review'; kycEl.className = 'chip pe'; }
+        }
 
         const isBlocked = data.is_blocked;
         const isBanned = data.is_banned;
         const statusEl = document.getElementById('statStatus');
         const blockBtn = document.getElementById('btnBlockAction');
+        const segAct = document.getElementById('segStatusActive');
+        const segBlk = document.getElementById('segStatusBlocked');
+        const blkHint = document.getElementById('blockRowHint');
         if (isBanned) {
             statusEl.innerHTML = '<span style="color:var(--accent-rose);">Banned</span>';
+            if (segAct) segAct.className = '';
+            if (segBlk) { segBlk.className = 'on'; segBlk.textContent = 'Banned'; }
+            if (blkHint) blkHint.textContent = 'Banned';
             blockBtn.textContent = 'Lift Ban';
-            blockBtn.className = 'btn-action success';
+            blockBtn.className = 'b';
         } else if (isBlocked) {
             statusEl.innerHTML = '<span style="color:var(--accent-amber);">Blocked</span>';
+            if (segAct) segAct.className = '';
+            if (segBlk) { segBlk.className = 'on'; segBlk.textContent = 'Blocked'; }
+            if (blkHint) blkHint.textContent = 'Blocked';
             blockBtn.textContent = 'Unblock';
-            blockBtn.className = 'btn-action success';
+            blockBtn.className = 'b';
         } else {
             statusEl.innerHTML = '<span style="color:var(--accent-emerald);">Active</span>';
+            if (segAct) segAct.className = 'on';
+            if (segBlk) { segBlk.className = ''; segBlk.textContent = 'Blocked'; }
+            if (blkHint) blkHint.textContent = 'Not blocked';
             blockBtn.textContent = 'Block User';
-            blockBtn.className = 'btn-action danger';
+            blockBtn.className = 'b d';
         }
 
         // Render uploads table with 12-row pagination
@@ -611,6 +1241,18 @@ async function loadUserExperience() {
 
         document.getElementById('uxCollege').textContent = u.college || 'General';
         document.getElementById('uxBranch').textContent = u.branch || 'General';
+        const deptEl = document.getElementById('detailDepartment');
+        if (deptEl) deptEl.textContent = u.branch || 'General';
+        originalAccessLevel = (streak.access_level || 'explorer').toLowerCase();
+        stagedAccessLevel = null;
+        originalRankTitle = streak.rank_title || 'Beginner explorer';
+        stagedRankTitle = null;
+        renderAccessRow();
+        renderRankRow();
+        const pvw = document.getElementById('cap_preview'); if (pvw) pvw.checked = !!chk.can_preview;
+        const dwn = document.getElementById('cap_download'); if (dwn) dwn.checked = !!chk.can_download;
+        const buy = document.getElementById('cap_buy'); if (buy) buy.checked = !!chk.can_buy;
+        const upl = document.getElementById('cap_upload'); if (upl) upl.checked = !!chk.can_upload;
         document.getElementById('uxXpScore').textContent = `${streak.reputation_score || 0} Rep (${streak.abhihub_score || 0} XP)`;
         document.getElementById('uxRankTier').textContent = `${streak.rank_title || 'Beginner'} · ${streak.access_level || 'explorer'}`;
 
@@ -755,7 +1397,7 @@ async function submitViewAsStart() {
     try {
         const res = await fetch(`/api/admin/users/${targetUserId}/view-as/start`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken()},
             body: JSON.stringify({reason: reason})
         });
         const data = await res.json();
@@ -862,9 +1504,75 @@ async function loadActivityTimeline(page = 1) {
     }
 }
 
+function switchUserFinTab(tab) {
+    const pPanel = document.getElementById('userFinPaymentsPanel');
+    const lPanel = document.getElementById('userFinLedgerPanel');
+    const pBtn = document.getElementById('userFinTabPay');
+    const lBtn = document.getElementById('userFinTabLedger');
+    if (tab === 'payments') {
+        pPanel.style.display = 'block'; lPanel.style.display = 'none';
+        pBtn.className = 'on'; lBtn.className = '';
+    } else {
+        pPanel.style.display = 'none'; lPanel.style.display = 'block';
+        lBtn.className = 'on'; pBtn.className = '';
+        loadUserWalletLedger();
+    }
+}
+
+async function loadUserOrders() {
+    const tbody = document.getElementById('userOrdersTbody');
+    if (!tbody) return;
+    try {
+        const res = await fetch(`/api/admin/payments/orders?search=${encodeURIComponent(targetUserId)}&limit=20`);
+        const data = await res.json();
+        const orders = data.orders || [];
+        if (!orders.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="mu" style="text-align:center; padding:16px;">No payment transactions found.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = orders.map(o => {
+            const st = (o.status || '').toLowerCase();
+            const cls = st === 'completed' ? 'ap' : (st === 'submitted' || st === 'pending' ? 'pe' : (st === 'refunded' ? 'si' : 're'));
+            return `<tr>
+                <td style="font-family:var(--font-mono); font-size:12px;">${o.order_id || o.id}</td>
+                <td><strong>₹${parseFloat(o.amount || 0).toFixed(2)}</strong></td>
+                <td>${o.gateway || '—'}</td>
+                <td><span class="chip ${cls}">${o.status || '—'}</span></td>
+                <td style="font-family:var(--font-mono); font-size:12px;">${(o.created_at || '').slice(0, 10)}</td>
+            </tr>`;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" class="mu" style="text-align:center; padding:16px;">Unable to load payments.</td></tr>';
+    }
+}
+
+async function loadUserWalletLedger() {
+    const tbody = document.getElementById('userLedgerTbody');
+    if (!tbody) return;
+    try {
+        const res = await fetch(`/api/admin/wallets/${targetUserId}`);
+        const data = await res.json();
+        const entries = data.ledger || data.transactions || data.entries || [];
+        if (!entries.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="mu" style="text-align:center; padding:16px;">No wallet ledger entries found.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = entries.map(e => `<tr>
+            <td style="font-family:var(--font-mono); font-size:12px;">${(e.id || '').slice(0, 8)}</td>
+            <td><span class="chip si">${e.type || e.transaction_type || 'entry'}</span></td>
+            <td><strong>₹${parseFloat(e.amount || 0).toFixed(2)}</strong></td>
+            <td>${e.description || e.notes || e.reason || '—'}</td>
+            <td style="font-family:var(--font-mono); font-size:12px;">${(e.created_at || '').slice(0, 10)}</td>
+        </tr>`).join('');
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" class="mu" style="text-align:center; padding:16px;">Unable to load wallet ledger.</td></tr>';
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     loadUserFullDetail();
     loadUserExperience();
+    loadUserOrders();
     loadActivityTimeline();
 });
 </script>

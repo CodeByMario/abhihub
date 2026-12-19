@@ -3,51 +3,36 @@
 {% block title %}Reviews & Ratings Moderation{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Reviews Moderation</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Moderate student ratings, flag fake reviews, and maintain content trust.</p>
+        <h1>Reviews</h1>
+        <div class="mu">Moderate student ratings, flag fake reviews, and maintain content trust.</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <button class="btn-action" onclick="loadReviews(1);" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i> Refresh</button>
-    </div>
+    <button class="b" onclick="loadReviews(1);"><i class="fas fa-sync-alt"></i> Refresh</button>
 </div>
 
-<div class="filter-card">
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem;">
-        <div>
-            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Search Text</label>
-            <input type="text" id="reviewSearch" class="form-control" placeholder="Search feedback..." onkeydown="if(event.key==='Enter') loadReviews(1);">
-        </div>
-        <div>
-            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Status</label>
-            <select id="reviewStatusFilter" class="form-control" onchange="loadReviews(1);">
-                <option value="">All Statuses</option>
-                <option value="approved">Approved</option>
-                <option value="hidden">Hidden</option>
-                <option value="rejected">Rejected</option>
-            </select>
-        </div>
-        <div>
-            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Rating</label>
-            <select id="reviewRatingFilter" class="form-control" onchange="loadReviews(1);">
-                <option value="">All Ratings</option>
-                <option value="5">5 Stars ★★★★★</option>
-                <option value="4">4 Stars ★★★★☆</option>
-                <option value="3">3 Stars ★★★☆☆</option>
-                <option value="2">2 Stars ★★☆☆☆</option>
-                <option value="1">1 Star ★☆☆☆☆</option>
-            </select>
-        </div>
-        <div style="display:flex; align-items:flex-end;">
-            <button class="btn-action primary" onclick="loadReviews(1);" style="width:100%;"><i class="fas fa-filter"></i> Apply</button>
-        </div>
-    </div>
+<div class="bar">
+    <input type="text" id="reviewSearch" class="filter-input" style="flex:1; min-width:200px;" placeholder="Search feedback..." onkeydown="if(event.key==='Enter') loadReviews(1);">
+    <select id="reviewStatusFilter" class="fl" onchange="loadReviews(1);">
+        <option value="">All Statuses</option>
+        <option value="approved">Approved</option>
+        <option value="hidden">Hidden</option>
+        <option value="rejected">Rejected</option>
+    </select>
+    <select id="reviewRatingFilter" class="fl" onchange="loadReviews(1);">
+        <option value="">All Ratings</option>
+        <option value="5">5 Stars ★★★★★</option>
+        <option value="4">4 Stars ★★★★☆</option>
+        <option value="3">3 Stars ★★★☆☆</option>
+        <option value="2">2 Stars ★★☆☆☆</option>
+        <option value="1">1 Star ★☆☆☆☆</option>
+    </select>
+    <button class="b p" onclick="loadReviews(1);"><i class="fas fa-filter"></i> Apply</button>
 </div>
 
-<div class="data-card">
-    <div class="table-responsive" style="border:none;">
-        <table class="admin-table">
+<div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-responsive">
+        <table class="t">
             <thead>
                 <tr>
                     <th>Document</th>
@@ -60,14 +45,14 @@
                 </tr>
             </thead>
             <tbody id="reviewsTbody">
-                <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading reviews...</td></tr>
+                <tr><td colspan="7" style="text-align:center; padding:24px;" class="mu">Loading reviews...</td></tr>
             </tbody>
         </table>
     </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; padding-top:0.75rem; border-top:1px solid var(--border-subtle);">
-        <div style="font-size:0.8rem; color:var(--text-muted);" id="reviewsCount">Showing 0 reviews</div>
-        <div style="display:flex; gap:0.5rem;" id="reviewsPagination"></div>
-    </div>
+</div>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+    <div class="mu" id="reviewsCount">Showing 0 reviews</div>
+    <div style="display:flex; gap:6px;" id="reviewsPagination"></div>
 </div>
 
 <script>

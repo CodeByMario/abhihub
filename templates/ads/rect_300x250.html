@@ -89,13 +89,13 @@
     slots.forEach(function (el) {
       el.setAttribute('data-loaded', '1');
       var iframe = document.createElement('iframe');
-      iframe.src = '/ad-frame.html?slot=300x250';
+      iframe.src = {{ AD_FRAME_ORIGIN | default('', true) | tojson }} + '/ad-frame.html?slot=300x250';
       iframe.title = 'Advertisement';
       iframe.loading = 'lazy';
       iframe.width = '300';
       iframe.height = '250';
       iframe.setAttribute('scrolling', 'no');
-      iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      iframe.setAttribute('sandbox', {{ AD_FRAME_SANDBOX | default('allow-scripts allow-popups allow-popups-to-escape-sandbox', true) | tojson }});
       el.appendChild(iframe);
 
       try {

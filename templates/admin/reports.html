@@ -3,21 +3,19 @@
 {% block title %}Reports & Support Queue{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Reports & Customer Support</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Triage document rendering failures, content flags, and student support inquiries.</p>
+        <h1>Reports &amp; support</h1>
+        <div class="mu">Triage document rendering failures, content flags, and student support inquiries.</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <button class="btn-action" onclick="loadActiveTab();" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i> Refresh</button>
-    </div>
+    <button class="b" onclick="loadActiveTab();"><i class="fas fa-sync-alt"></i> Refresh</button>
 </div>
 
-<div style="display:flex; gap:0.5rem; margin-bottom:1.25rem; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-    <button class="btn-action primary" id="tabBtnFailures" onclick="switchReportTab('failures')"><i class="fas fa-bug"></i> Content & Viewer Failures</button>
-    <button class="btn-action" id="tabBtnTickets" onclick="switchReportTab('tickets')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-headset"></i> Support Tickets</button>
-    <button class="btn-action" id="tabBtnInquiries" onclick="switchReportTab('inquiries')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-envelope-open-text"></i> Inquiries</button>
-    <button class="btn-action" id="tabBtnFeatureBugs" onclick="switchReportTab('feature_bugs')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-code-branch"></i> Feature Bugs</button>
+<div class="seg" style="margin-bottom:14px; flex-wrap:wrap;">
+    <button type="button" class="on" id="tabBtnFailures" onclick="switchReportTab('failures')">Failures</button>
+    <button type="button" id="tabBtnTickets" onclick="switchReportTab('tickets')">Support tickets</button>
+    <button type="button" id="tabBtnInquiries" onclick="switchReportTab('inquiries')">Inquiries</button>
+    <button type="button" id="tabBtnFeatureBugs" onclick="switchReportTab('feature_bugs')">Feature bugs</button>
 </div>
 
 <!-- TAB 1: VIEWER & CONTENT FAILURE REPORTS -->
@@ -144,9 +142,7 @@ function switchReportTab(tab) {
 
     const setBtn = (b, active) => {
         if (!b) return;
-        b.className = active ? 'btn-action primary' : 'btn-action';
-        b.style.background = active ? '' : 'transparent';
-        b.style.color = active ? '' : 'var(--text-secondary)';
+        b.className = active ? 'on' : '';
     };
     setBtn(btnF, tab === 'failures');
     setBtn(btnT, tab === 'tickets');

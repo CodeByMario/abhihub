@@ -3,28 +3,28 @@
 {% block title %}Payouts, KYC & Wallets{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Payouts, KYC & Wallets</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Process creator withdrawals, review encrypted KYC credentials, and inspect creator balances.</p>
+        <h1>Payouts &amp; KYC</h1>
+        <div class="mu">Process creator withdrawals, review encrypted KYC credentials, and inspect creator balances.</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <button class="btn-action" onclick="loadPayouts(); loadKyc();" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i> Refresh</button>
+    <div style="display:flex; gap:8px;">
+        <button class="b" onclick="loadPayouts(); loadKyc();"><i class="fas fa-sync-alt"></i> Refresh</button>
     </div>
 </div>
 
-<!-- Tabs Bar -->
-<div style="display:flex; gap:0.5rem; margin-bottom:1.25rem; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-    <button class="btn-action primary" id="tabBtnPayouts" onclick="switchPayoutTab('payouts')"><i class="fas fa-money-check-alt"></i> Payout Requests</button>
-    <button class="btn-action" id="tabBtnKyc" onclick="switchPayoutTab('kyc')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-id-card"></i> KYC Verifications</button>
-    <button class="btn-action" id="tabBtnWallets" onclick="switchPayoutTab('wallets')" style="background:transparent; color:var(--text-secondary);"><i class="fas fa-wallet"></i> Wallet & Ledger Explorer</button>
+<!-- Segmented Control -->
+<div class="seg" style="margin-bottom:14px;">
+    <button type="button" class="on" id="tabBtnPayouts" onclick="switchPayoutTab('payouts')">Payouts</button>
+    <button type="button" id="tabBtnKyc" onclick="switchPayoutTab('kyc')">KYC verifications</button>
+    <button type="button" id="tabBtnWallets" onclick="switchPayoutTab('wallets')">Wallets &amp; ledger</button>
 </div>
 
 <!-- TAB 1: PAYOUT REQUESTS -->
 <div id="tabPayouts">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-        <div style="display:flex; gap:0.5rem;">
-            <select id="payoutStatusFilter" class="form-control" style="width:auto;" onchange="loadPayouts();">
+    <div class="bar" style="justify-content:space-between; margin-top:0;">
+        <div style="display:flex; gap:8px;">
+            <select id="payoutStatusFilter" class="fl" onchange="loadPayouts();">
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
                 <option value="completed">Completed</option>
@@ -32,14 +32,14 @@
                 <option value="all">All Statuses</option>
             </select>
         </div>
-        <div style="display:flex; gap:0.5rem;">
-            <button class="btn-action success" id="btnBulkApprove" onclick="bulkApprovePayouts()" style="display:none;"><i class="fas fa-check-double"></i> Bulk Approve Selected (<span id="selectedPayoutCount">0</span>)</button>
+        <div style="display:flex; gap:8px;">
+            <button class="b p" id="btnBulkApprove" onclick="bulkApprovePayouts()" style="display:none;"><i class="fas fa-check-double"></i> Bulk Approve Selected (<span id="selectedPayoutCount">0</span>)</button>
         </div>
     </div>
 
-    <div class="data-card">
-        <div class="table-responsive" style="border:none;">
-            <table class="admin-table">
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="t">
                 <thead>
                     <tr>
                         <th style="width:36px;"><input type="checkbox" id="selectAllPayouts" onchange="toggleSelectAllPayouts(this)"></th>
@@ -52,33 +52,31 @@
                     </tr>
                 </thead>
                 <tbody id="payoutsTableBody">
-                    <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading payouts...</td></tr>
+                    <tr><td colspan="7" style="text-align:center; padding:24px;" class="mu">Loading payouts...</td></tr>
                 </tbody>
             </table>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
-            <div style="font-size:0.82rem; color:var(--text-secondary);" id="payoutsPaginationSummary"></div>
-            <div style="display:flex; gap:0.4rem;" id="payoutsPaginationBtns"></div>
-        </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <div class="mu" id="payoutsPaginationSummary"></div>
+        <div style="display:flex; gap:6px;" id="payoutsPaginationBtns"></div>
     </div>
 </div>
 
 <!-- TAB 2: KYC VERIFICATIONS -->
 <div id="tabKyc" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-        <div>
-            <select id="kycStatusFilter" class="form-control" style="width:auto;" onchange="loadKyc(1);">
-                <option value="pending">Pending Review</option>
-                <option value="verified">Verified</option>
-                <option value="rejected">Rejected</option>
-                <option value="all">All Applications</option>
-            </select>
-        </div>
+    <div class="bar" style="margin-top:0;">
+        <select id="kycStatusFilter" class="fl" onchange="loadKyc(1);">
+            <option value="pending">Pending Review</option>
+            <option value="verified">Verified</option>
+            <option value="rejected">Rejected</option>
+            <option value="all">All Applications</option>
+        </select>
     </div>
 
-    <div class="data-card">
-        <div class="table-responsive" style="border:none;">
-            <table class="admin-table">
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="t">
                 <thead>
                     <tr>
                         <th>Full Name</th>
@@ -91,14 +89,14 @@
                     </tr>
                 </thead>
                 <tbody id="kycTableBody">
-                    <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading KYC records...</td></tr>
+                    <tr><td colspan="7" style="text-align:center; padding:24px;" class="mu">Loading KYC records...</td></tr>
                 </tbody>
             </table>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
-            <div style="font-size:0.82rem; color:var(--text-secondary);" id="kycPaginationSummary"></div>
-            <div style="display:flex; gap:0.4rem;" id="kycPaginationBtns"></div>
-        </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <div class="mu" id="kycPaginationSummary"></div>
+        <div style="display:flex; gap:6px;" id="kycPaginationBtns"></div>
     </div>
 </div>
 
@@ -172,17 +170,9 @@ function switchPayoutTab(tab) {
     tabK.style.display = tab === 'kyc' ? 'block' : 'none';
     tabW.style.display = tab === 'wallets' ? 'block' : 'none';
 
-    btnP.className = tab === 'payouts' ? 'btn-action primary' : 'btn-action';
-    btnP.style.background = tab === 'payouts' ? '' : 'transparent';
-    btnP.style.color = tab === 'payouts' ? '' : 'var(--text-secondary)';
-
-    btnK.className = tab === 'kyc' ? 'btn-action primary' : 'btn-action';
-    btnK.style.background = tab === 'kyc' ? '' : 'transparent';
-    btnK.style.color = tab === 'kyc' ? '' : 'var(--text-secondary)';
-
-    btnW.className = tab === 'wallets' ? 'btn-action primary' : 'btn-action';
-    btnW.style.background = tab === 'wallets' ? '' : 'transparent';
-    btnW.style.color = tab === 'wallets' ? '' : 'var(--text-secondary)';
+    btnP.className = tab === 'payouts' ? 'on' : '';
+    btnK.className = tab === 'kyc' ? 'on' : '';
+    btnW.className = tab === 'wallets' ? 'on' : '';
 }
 
 let currentPayoutPage = 1;

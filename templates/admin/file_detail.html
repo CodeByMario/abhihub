@@ -5,89 +5,98 @@
 {% block admin_content %}
 <div class="page-header-row">
     <div>
-        <a href="/admin/files" style="color:var(--text-secondary); text-decoration:none; font-size:0.85rem; display:inline-flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
-            <i class="fas fa-arrow-left"></i> Back to Files
+        <a href="/admin/files" class="mu" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <i class="fas fa-arrow-left"></i> Files
         </a>
-        <h1 class="page-title" id="fileTitleHeader"><i class="fas fa-file-pdf"></i> Loading File...</h1>
-        <p class="page-desc" style="font-family:var(--font-mono);">Document UUID: {{ doc_id }}</p>
+        <h1 id="fileTitleHeader">Loading file...</h1>
+        <div class="mu" style="font-family:var(--font-mono);">UUID: {{ doc_id }}</div>
     </div>
-    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="button" class="btn-action success" onclick="approveCurrentFile()"><i class="fas fa-check"></i> Approve</button>
-        <button type="button" class="btn-action danger" onclick="rejectCurrentFile()"><i class="fas fa-xmark"></i> Reject</button>
-        <button type="button" class="btn-action" style="background:rgba(245,158,11,0.2); color:#fbbf24;" onclick="quarantineCurrentFile()"><i class="fas fa-shield"></i> Quarantine</button>
-        <button type="button" class="btn-action danger" onclick="deleteCurrentFile()"><i class="fas fa-trash"></i> Delete</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="b" id="btnToggleFocusMode" onclick="toggleStudyKitFocus()">
+            <i class="fas fa-expand"></i> Focus viewer
+        </button>
+        <a href="/resources/{{ doc_id }}" target="_blank" class="b">
+            <i class="fas fa-arrow-up-right-from-square"></i> Public view
+        </a>
+        <button type="button" class="b p" onclick="approveCurrentFile()"><i class="fas fa-check"></i> Approve</button>
+        <button type="button" class="b d" onclick="rejectCurrentFile()"><i class="fas fa-xmark"></i> Reject</button>
+        <button type="button" class="b" style="color:var(--accent-amber);" onclick="quarantineCurrentFile()"><i class="fas fa-eye-slash"></i> Hide / Quarantine</button>
+        <button type="button" class="b d" onclick="deleteCurrentFile()"><i class="fas fa-trash"></i> Delete</button>
     </div>
 </div>
 
-<div class="detail-split-grid">
-    <!-- Metadata Panel -->
-    <div class="glass-panel" style="margin-bottom:0;">
-        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;"><i class="fas fa-circle-info text-indigo-400"></i> Document Metadata</h3>
-        <div style="display:flex; flex-direction:column; gap:0.75rem; font-size:0.88rem;">
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Title</span>
-                <strong id="metaTitle">—</strong>
+<!-- Study-Kit Split-Pane Shell -->
+<div id="adminStudyKitShell" style="display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(320px, 1fr); gap:16px; align-items:start;">
+    <!-- Left: Study-Kit Document Viewer (PDF.js / Image) -->
+    <div class="card" style="padding:0; overflow:hidden; position:sticky; top:72px;">
+        <div style="height:40px; padding:0 12px; border-bottom:1px solid var(--border-subtle); background:var(--bg-subtle); display:flex; align-items:center; justify-content:space-between;">
+            <span class="mu" style="font-weight:600;"><i class="fas fa-book-open" style="color:var(--accent-indigo);"></i> Study-Kit Preview</span>
+            <span class="chip si" id="metaStatus">loading</span>
+        </div>
+        <div style="height:76vh; min-height:480px; background:#111;">
+            <iframe id="filePreviewIframe" style="width:100%; height:100%; border:none;" src="{{ url_for('admin.admin_file_preview', doc_id=doc_id) }}" title="Study-Kit File Preview"></iframe>
+        </div>
+    </div>
+
+    <!-- Right: Apple Grouped Info, Moderation & Solution -->
+    <div id="adminStudyKitSidebar" style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+            <div class="gh">Document info</div>
+            <div class="gl">
+                <div class="li"><span class="l">Title</span><strong id="metaTitle" style="text-align:right; max-width:65%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</strong></div>
+                <div class="li"><span class="l">College</span><span class="v" id="metaCollege">—</span></div>
+                <div class="li"><span class="l">Subject</span><span class="v" id="metaSubject">—</span></div>
+                <div class="li"><span class="l">Pricing</span><span class="v" id="metaPrice">—</span></div>
+                <div class="li"><span class="l">Total views</span><strong style="font-family:var(--font-mono);" id="metaViews">0</strong></div>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">College</span>
-                <span id="metaCollege">—</span>
+        </div>
+
+        <div>
+            <div class="gh">Access &amp; visibility</div>
+            <div class="gl">
+                <div class="li">
+                    <span class="l">Include with active Premium<small>Non-Premium users still pay the listed price.</small></span>
+                    <label class="ios-switch">
+                        <input type="checkbox" id="premiumFreeAccessToggle" onchange="savePremiumFreeAccess()">
+                        <span class="ios-slider"></span>
+                    </label>
+                </div>
+                <div class="li" style="display:none;"><button type="button" id="savePremiumFreeAccess" onclick="savePremiumFreeAccess()">Save</button></div>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Subject</span>
-                <span id="metaSubject">—</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Pricing</span>
-                <span id="metaPrice">—</span>
-            </div>
-            <div style="border-bottom:1px solid var(--border-subtle); padding-bottom:0.75rem;">
-                <label for="premiumFreeAccessToggle" style="display:flex; align-items:center; gap:0.55rem; font-weight:600;">
-                    <input type="checkbox" id="premiumFreeAccessToggle">
-                    Include with active Premium
-                </label>
-                <p style="font-size:0.76rem; color:var(--text-secondary); margin:0.35rem 0 0 1.65rem;">
-                    Non-Premium users still pay the listed price.
-                </p>
-                <button type="button" class="btn-action primary" id="savePremiumFreeAccess" onclick="savePremiumFreeAccess()" style="margin-top:0.65rem;">
-                    Save Premium Access
+        </div>
+
+        <div>
+            <div class="gh">Question paper solution (Markdown)</div>
+            <div class="card" style="padding:12px;">
+                <div class="mu" style="margin-bottom:8px;">Powers the student "Solve It" split-screen view and Tarika AI context.</div>
+                <textarea id="solutionMarkdownInput" rows="10" class="filter-input" style="width:100%; height:auto; padding:10px 12px; font-family:var(--font-mono); font-size:13px; line-height:1.5; resize:vertical;" placeholder="## Q1. Answer&#10;Write step-by-step solution in Markdown..."></textarea>
+                <button type="button" class="b p" id="btnSaveSolution" onclick="saveFileSolution()" style="width:100%; margin-top:8px; justify-content:center;">
+                    <i class="fas fa-floppy-disk"></i> Save solution
                 </button>
             </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Status</span>
-                <span class="role-badge" id="metaStatus">approved</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-subtle); padding-bottom:0.5rem;">
-                <span style="color:var(--text-secondary);">Total Views</span>
-                <span style="font-family:var(--font-mono); font-weight:700;" id="metaViews">0</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- PDF Viewer Panel -->
-    <div class="glass-panel" style="margin-bottom:0; display:flex; flex-direction:column;">
-        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;"><i class="fas fa-eye text-sky-400"></i> Inline Preview</h3>
-        <div style="flex:1; min-height:420px; background:#000; border-radius:var(--radius-sm); overflow:hidden;">
-            <iframe id="filePreviewIframe" style="width:100%; height:100%; min-height:420px; border:none;" src="{{ url_for('admin.admin_file_preview', doc_id=doc_id) }}" title="File preview"></iframe>
         </div>
     </div>
 </div>
-
-<!-- Question Paper Solution (Markdown) -->
-<div class="glass-panel" style="margin-top:1.25rem;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
-        <div>
-            <h3 style="font-size:1.1rem; font-weight:700; margin:0;"><i class="fas fa-pen-to-square" style="color:var(--accent-indigo);"></i> Question Paper Solution (Markdown)</h3>
-            <p style="font-size:0.8rem; color:var(--text-secondary); margin:0.2rem 0 0;">Powers the student "Solve It" split-screen view and serves as Tarika AI's reference context.</p>
-        </div>
-        <button type="button" class="btn-action primary" id="btnSaveSolution" onclick="saveFileSolution()">
-            <i class="fas fa-floppy-disk"></i> Save Solution
-        </button>
-    </div>
-    <textarea id="solutionMarkdownInput" rows="12" style="width:100%; padding:0.85rem; border-radius:var(--radius-sm); border:1px solid var(--border-subtle); background:rgba(0,0,0,0.22); color:var(--text-primary); font-family:var(--font-mono); font-size:0.85rem; line-height:1.55; resize:vertical; box-sizing:border-box;" placeholder="## Q1. Answer&#10;Write step-by-step solution in Markdown..."></textarea>
-</div>
+<style>
+@media (max-width: 960px) {
+    #adminStudyKitShell { grid-template-columns: 1fr !important; }
+    #adminStudyKitShell > div:first-child { position: static !important; }
+}
+</style>
 
 <script>
 const currentDocId = "{{ doc_id }}";
+
+function toggleStudyKitFocus() {
+    const shell = document.getElementById('adminStudyKitShell');
+    const side = document.getElementById('adminStudyKitSidebar');
+    const btn = document.getElementById('btnToggleFocusMode');
+    if (!shell || !side) return;
+    const isFocus = side.style.display === 'none';
+    side.style.display = isFocus ? 'flex' : 'none';
+    shell.style.gridTemplateColumns = isFocus ? 'minmax(0, 1.65fr) minmax(320px, 1fr)' : '1fr';
+    if (btn) btn.innerHTML = isFocus ? '<i class="fas fa-expand"></i> Focus viewer' : '<i class="fas fa-compress"></i> Show panel';
+}
 
 async function loadFileDetail() {
     try {
@@ -96,14 +105,17 @@ async function loadFileDetail() {
         if (!res.ok || !data.success) throw new Error(data.error || 'Could not load file details');
         const file = data.document;
         if (file) {
-            document.getElementById('fileTitleHeader').innerHTML = `<i class="fas fa-file-pdf"></i> ${file.title || 'Document Detail'}`;
+            document.getElementById('fileTitleHeader').textContent = file.title || 'Document Detail';
             document.getElementById('metaTitle').textContent = file.title || 'Untitled';
             document.getElementById('metaCollege').textContent = file.college_id || 'General';
-            document.getElementById('metaSubject').textContent = 'Notes';
+            document.getElementById('metaSubject').textContent = file.subject || 'Notes';
             document.getElementById('metaPrice').textContent = file.is_paid
                 ? `₹${file.price}${file.premium_free_access ? ' · Premium included' : ''}`
                 : 'Free';
-            document.getElementById('metaStatus').textContent = file.status || 'approved';
+            const st = (file.status || 'approved').toLowerCase();
+            const stEl = document.getElementById('metaStatus');
+            stEl.textContent = st;
+            stEl.className = 'chip ' + (st === 'approved' ? 'ap' : (st === 'rejected' ? 're' : (st === 'quarantined' ? 'qu' : 'pe')));
             document.getElementById('metaViews').textContent = file.view_count || 0;
             document.getElementById('premiumFreeAccessToggle').checked =
                 Boolean(file.premium_free_access);
@@ -153,15 +165,22 @@ function approveCurrentFile() {
 }
 
 function rejectCurrentFile() {
-    const reason = prompt("Enter rejection reason:", "Quality standards not met");
-    if (reason === null) return;
-    fetch('/api/admin/reject-document', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
-        body: JSON.stringify({ document_id: currentDocId, reason })
-    }).then(r => r.json()).then(d => {
-        if (d.success) { showAdminToast('File rejected.', 'success'); loadFileDetail(); }
-        else showAdminToast(d.error || 'Failed', 'error');
+    openConfirmModal({
+        title: 'Reject Document',
+        message: 'Reject this document and notify the uploader with the reason below.',
+        confirmText: 'Reject File',
+        danger: true,
+        requireReason: true,
+        onConfirm: async (reason) => {
+            const res = await fetch('/api/admin/reject-document', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ document_id: currentDocId, reason })
+            });
+            const d = await res.json();
+            if (d.success) { showAdminToast('File rejected.', 'success'); loadFileDetail(); }
+            else showAdminToast(d.error || 'Failed', 'error');
+        }
     });
 }
 

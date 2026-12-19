@@ -5,15 +5,13 @@
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-  :root {
-    --bg: #080c14; --card: #101827; --card2: #151f30;
-    --border: rgba(255,255,255,0.07); --accent: #6366f1;
-    --green: #10b981; --yellow: #f59e0b; --red: #ef4444;
-    --blue: #3b82f6; --cyan: #06b6d4; --text: #f1f5f9; --muted: #64748b; --radius: 14px;
+  .dev-wrap {
+    --bg: var(--bg-base); --card: var(--bg-card); --card2: var(--bg-subtle);
+    --border: var(--border-subtle); --accent: var(--accent-indigo);
+    --green: var(--accent-emerald); --yellow: var(--accent-amber); --red: var(--accent-rose);
+    --blue: var(--accent-sky); --cyan: #06b6d4; --text: var(--text-primary); --muted: var(--text-secondary); --radius: 14px;
+    max-width: 1440px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; }
-  .dev-wrap { max-width: 1440px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
   .dev-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
   .dev-title { font-size: 1.6rem; font-weight: 600; display: flex; align-items: center; gap: .6rem; }
   .dev-title span { color: var(--accent); }
@@ -29,7 +27,7 @@
   .refresh-btn:hover { background: rgba(99,102,241,.2); }
   .refresh-btn.spinning svg { animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; }
+  .dev-wrap .card { padding: 1.4rem; }
   .card-title { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .75rem; }
   .cloud-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
   .cloud-chart-wrap { position: relative; width: 160px; height: 160px; margin: 0 auto 1rem; }

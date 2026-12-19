@@ -105,7 +105,7 @@
           ? { slot: '468x60', width: 468, height: 60 }
           : { slot: '320x50', width: 320, height: 50 };
       var iframe = document.createElement('iframe');
-      iframe.src = '/ad-frame.html?slot=' + spec.slot;
+      iframe.src = {{ AD_FRAME_ORIGIN | default('', true) | tojson }} + '/ad-frame.html?slot=' + spec.slot;
       iframe.title = 'Sponsored advertisement';
       iframe.width = String(spec.width);
       iframe.height = String(spec.height);
@@ -113,7 +113,7 @@
       iframe.scrolling = 'no';
       iframe.style.width = 'min(100%, ' + spec.width + 'px)';
       iframe.style.height = spec.height + 'px';
-      iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      iframe.setAttribute('sandbox', {{ AD_FRAME_SANDBOX | default('allow-scripts allow-popups allow-popups-to-escape-sandbox', true) | tojson }});
       container.appendChild(iframe);
 
       try {

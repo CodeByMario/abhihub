@@ -46,7 +46,7 @@
       <article class="ads-card">
         <span class="ads-label">Display</span><h3>{{ title }}</h3><p>{{ description }}</p>
         <div class="ads-slot {% if slot == '160x300' %}ads-slot--tower{% elif slot == '160x600' %}ads-slot--skyscraper{% endif %}">
-          <iframe src="/ad-frame.html?slot={{ slot }}" title="Advertisement preview: {{ title }}" width="{{ slot.split('x')[0] }}" height="{{ height }}" loading="lazy" scrolling="no" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+          <iframe src="{{ AD_FRAME_ORIGIN }}/ad-frame.html?slot={{ slot }}" title="Advertisement preview: {{ title }}" width="{{ slot.split('x')[0] }}" height="{{ height }}" loading="lazy" scrolling="no" sandbox="{{ AD_FRAME_SANDBOX }}"></iframe>
         </div>
       </article>
       {% endfor %}
@@ -67,6 +67,7 @@
     <p class="ads-note">These formats can open a destination or a new window. They are activated only after a button click.</p>
     <div class="ads-grid">
       <article class="ads-card"><span class="ads-label">Smart link</span><h3>Direct link</h3><p>Opens the configured smart-link destination.</p><a class="ads-action" href="https://araplhn.org/4/6fb79dd9f780432692f5cdf35bfb4dcf" target="_blank" rel="nofollow sponsored noopener">Open smart link</a></article>
+      <article class="ads-card"><span class="ads-label">Smart link</span><h3>Direct link 2</h3><p>Opens the secondary smart-link destination.</p><a class="ads-action" href="https://asiafilm.org/4/f62a949f2ea6f477bd62a68a6e4fa96c" target="_blank" rel="nofollow sponsored noopener">Open smart link</a></article>
       <article class="ads-card"><span class="ads-label">Pop-under</span><h3>Pop-under placement</h3><p>Loads the network pop-under script after an explicit click.</p><button class="ads-action" type="button" data-load-ad="popunder">Load pop-under</button></article>
       <article class="ads-card"><span class="ads-label">Social bar</span><h3>Social bar placement</h3><p>Loads the network social bar script for this preview.</p><button class="ads-action" type="button" data-load-ad="socialbar">Load social bar</button></article>
     </div>

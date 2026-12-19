@@ -3,106 +3,100 @@
 {% block title %}System Settings & Configuration{% endblock %}
 
 {% block admin_content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row" style="max-width:760px;">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Platform Settings</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Configure operational switches, maintenance guards, and financial payout rules.</p>
+        <h1>Settings</h1>
+        <div class="mu">Configure operational switches, maintenance guards, and financial payout rules.</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-        <button class="btn-action" onclick="loadSettings();" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i> Refresh</button>
-    </div>
+    <button class="b" onclick="loadSettings();"><i class="fas fa-sync-alt"></i> Refresh</button>
 </div>
 
-<div class="data-card" style="max-width:850px; margin-bottom:1.5rem;">
-    <h3 style="font-size:1.1rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0; border-bottom:1px solid var(--border-subtle); padding-bottom:0.6rem;">
-        <i class="fas fa-toggle-on" style="color:var(--accent-indigo);"></i> Global Platform Switches
-    </h3>
-
-    <div style="display:flex; flex-direction:column; gap:1.25rem;">
-        <!-- Maintenance Mode -->
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <strong style="color:var(--text-primary); font-size:0.92rem;">Maintenance Mode</strong>
-                <div style="font-size:0.8rem; color:var(--text-secondary);">Redirects public traffic to maintenance notice. Admins retain full access.</div>
+<div style="max-width:760px;">
+    <div class="gh">Global platform switches</div>
+    <div class="gl">
+        <div class="li">
+            <div class="l">
+                <strong>Maintenance mode</strong>
+                <small>Redirects public traffic to maintenance notice. Admins retain full access.</small>
             </div>
-            <input type="checkbox" id="set_maintenance_mode" onchange="toggleSetting('maintenance_mode', this.checked)" style="width:20px; height:20px; cursor:pointer;">
+            <label class="ios-switch">
+                <input type="checkbox" id="set_maintenance_mode" onchange="toggleSetting('maintenance_mode', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
         </div>
-
-        <!-- User Registration -->
-        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-subtle); padding-top:1rem;">
-            <div>
-                <strong style="color:var(--text-primary); font-size:0.92rem;">Allow User Signups</strong>
-                <div style="font-size:0.8rem; color:var(--text-secondary);">Permits new students and teachers to create accounts.</div>
+        <div class="li">
+            <div class="l">
+                <strong>Allow user signups</strong>
+                <small>Permits new students and teachers to create accounts.</small>
             </div>
-            <input type="checkbox" id="set_registration_enabled" onchange="toggleSetting('registration_enabled', this.checked)" style="width:20px; height:20px; cursor:pointer;">
+            <label class="ios-switch">
+                <input type="checkbox" id="set_registration_enabled" onchange="toggleSetting('registration_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
         </div>
-
-        <!-- Document Uploads -->
-        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-subtle); padding-top:1rem;">
-            <div>
-                <strong style="color:var(--text-primary); font-size:0.92rem;">Document Uploads Allowed</strong>
-                <div style="font-size:0.8rem; color:var(--text-secondary);">Toggle uploader pipeline. Disabling pauses new file submissions.</div>
+        <div class="li">
+            <div class="l">
+                <strong>Document uploads allowed</strong>
+                <small>Toggle uploader pipeline. Disabling pauses new file submissions.</small>
             </div>
-            <input type="checkbox" id="set_uploads_enabled" onchange="toggleSetting('uploads_enabled', this.checked)" style="width:20px; height:20px; cursor:pointer;">
+            <label class="ios-switch">
+                <input type="checkbox" id="set_uploads_enabled" onchange="toggleSetting('uploads_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
         </div>
-
-        <!-- Payouts Pipeline -->
-        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-subtle); padding-top:1rem;">
-            <div>
-                <strong style="color:var(--text-primary); font-size:0.92rem;">Creator Payout Withdrawals</strong>
-                <div style="font-size:0.8rem; color:var(--text-secondary);">Allow creators to request UPI and bank withdrawals from their creator wallet.</div>
+        <div class="li">
+            <div class="l">
+                <strong>Creator payout withdrawals</strong>
+                <small>Allow creators to request UPI and bank withdrawals from their creator wallet.</small>
             </div>
-            <input type="checkbox" id="set_payouts_enabled" onchange="toggleSetting('payouts_enabled', this.checked)" style="width:20px; height:20px; cursor:pointer;">
+            <label class="ios-switch">
+                <input type="checkbox" id="set_payouts_enabled" onchange="toggleSetting('payouts_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
         </div>
     </div>
-</div>
 
-<div class="data-card" style="max-width:850px;">
-    <h3 style="font-size:1.1rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0; border-bottom:1px solid var(--border-subtle); padding-bottom:0.6rem;">
-        <i class="fas fa-coins" style="color:var(--accent-amber);"></i> Financial & Banner Rules
-    </h3>
-
-    <div style="display:flex; flex-direction:column; gap:1.25rem;">
-        <!-- Min Withdrawal INR -->
-        <div>
-            <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Minimum Withdrawal Amount (INR)</label>
-            <div style="display:flex; gap:0.5rem; margin-top:0.35rem;">
-                <input type="number" id="set_min_withdrawal_inr" class="form-control" style="max-width:200px;" placeholder="100">
-                <button class="btn-action primary" onclick="saveNumberSetting('min_withdrawal_inr')">Save</button>
+    <div class="gh">Financial &amp; banner rules</div>
+    <div class="gl">
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Minimum withdrawal (INR)</strong>
+                <small>Minimum creator wallet balance required to request a payout.</small>
             </div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Minimum creator wallet balance required to request a payout.</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="number" id="set_min_withdrawal_inr" class="filter-input" style="width:120px;" placeholder="100">
+                <button class="b p" onclick="saveNumberSetting('min_withdrawal_inr')">Save</button>
+            </div>
         </div>
-
-        <!-- Standard Creator Royalty Share (%) -->
-        <div style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
-            <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Standard Creator Royalty Share (%)</label>
-            <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.35rem;">
-                <input type="number" id="set_creator_commission_pct" min="1" max="100" class="form-control" style="max-width:200px;" placeholder="70" oninput="updateCommPreview()">
-                <button class="btn-action primary" onclick="saveNumberSetting('creator_commission_pct')">Save</button>
-                <span id="stdPlatformFeeHint" style="font-size:0.78rem; color:var(--text-secondary);">Platform fee: 30%</span>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Standard creator royalty (%)</strong>
+                <small id="stdPlatformFeeHint">Platform fee: 30%</small>
             </div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Creator share on every paid document sale (applies app-wide).</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="number" id="set_creator_commission_pct" min="1" max="100" class="filter-input" style="width:120px;" placeholder="70" oninput="updateCommPreview()">
+                <button class="b p" onclick="saveNumberSetting('creator_commission_pct')">Save</button>
+            </div>
         </div>
-
-        <!-- Promo Creator Royalty Share (%) -->
-        <div style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
-            <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Promo Creator Royalty Share (%)</label>
-            <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.35rem;">
-                <input type="number" id="set_promo_creator_pct" min="1" max="100" class="form-control" style="max-width:200px;" placeholder="90" oninput="updateCommPreview()">
-                <button class="btn-action primary" onclick="saveNumberSetting('promo_creator_pct')">Save</button>
-                <span id="promoPlatformFeeHint" style="font-size:0.78rem; color:var(--text-secondary);">Platform fee: 10%</span>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Promo creator royalty (%)</strong>
+                <small id="promoPlatformFeeHint">Platform fee: 10%</small>
             </div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Creator share during active 90-day creator promo.</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="number" id="set_promo_creator_pct" min="1" max="100" class="filter-input" style="width:120px;" placeholder="90" oninput="updateCommPreview()">
+                <button class="b p" onclick="saveNumberSetting('promo_creator_pct')">Save</button>
+            </div>
         </div>
-
-        <!-- Site Announcement Banner -->
-        <div style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
-            <label style="font-size:0.85rem; font-weight:600; color:var(--text-primary);">Site-Wide Announcement Banner</label>
-            <div style="display:flex; gap:0.5rem; margin-top:0.35rem;">
-                <input type="text" id="set_site_announcement" class="form-control" placeholder="Announcement banner text (leave blank to hide)">
-                <button class="btn-action primary" onclick="saveTextSetting('site_announcement')">Publish</button>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Site-wide announcement banner</strong>
+                <small>Broadcast text displayed across the marketplace header (leave blank to hide).</small>
             </div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Broadcast text displayed across the marketplace header.</div>
+            <div style="display:flex; gap:8px; align-items:center; flex:1; min-width:240px; max-width:380px;">
+                <input type="text" id="set_site_announcement" class="filter-input" style="flex:1;" placeholder="Announcement text...">
+                <button class="b p" onclick="saveTextSetting('site_announcement')">Publish</button>
+            </div>
         </div>
     </div>
 </div>

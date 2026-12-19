@@ -787,20 +787,125 @@
     overflow: hidden;
   }
 
+  .skit-topbar-extra { display: flex; align-items: center; gap: 8px; flex: none; }
+  .skit-mobile-only { display: none; }
+  .skit-mobile-bar { display: none; }
+  .skit-mobile-reveal-btn {
+    display: none;
+    position: fixed;
+    right: 12px;
+    top: calc(var(--skit-top, 52px) + 10px);
+    z-index: 9990;
+    height: 34px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    opacity: 0.9;
+  }
+
   @media (max-width: 1100px) {
     .skit-shell {
       flex-direction: column !important;
-      height: auto !important;
-      overflow: visible !important;
+      height: calc(100dvh - var(--skit-top, 52px) - var(--nav-bottom-height, 68px)) !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      position: relative;
     }
     .skit-pane {
+      display: none !important;
       width: 100% !important;
-      flex: none !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
       box-sizing: border-box;
       border: none !important;
     }
-    .skit-list-scroll { max-height: 480px; }
-    .skit-reader-scroll { min-height: 620px; }
+    .skit-pane.skit-mobile-active {
+      display: flex !important;
+    }
+    .skit-list-scroll { max-height: none; }
+    .skit-reader-topbar {
+      padding: 6px 10px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .skit-reader-topbar .skit-focus-btn {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .skit-topbar-extra {
+      display: none;
+      width: 100%;
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .skit-reader-topbar.mobile-actions-open .skit-topbar-extra {
+      display: flex;
+    }
+    .skit-doc-header {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .skit-shell.mobile-show-meta .skit-doc-header {
+      display: flex;
+    }
+    .skit-reader-scroll {
+      padding: 10px 10px 14px;
+      min-height: 0;
+      gap: 10px;
+    }
+    .skit-viewer-surface,
+    .skit-viewer-surface iframe,
+    .skit-img-stage {
+      min-height: 0;
+      flex: 1;
+    }
+    .skit-mobile-only { display: inline-flex !important; }
+    .skit-mobile-bar {
+      display: flex !important;
+      order: -1;
+      align-items: center;
+      justify-content: space-around;
+      gap: 4px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      flex: none;
+      z-index: 60;
+    }
+    .skit-mobile-tab {
+      flex: 1;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .skit-mobile-tab.active {
+      background: var(--soft);
+      color: var(--accentInk);
+    }
+    .skit-shell.mobile-chrome-hidden .skit-reader-topbar,
+    .skit-shell.mobile-chrome-hidden .skit-mobile-bar {
+      display: none !important;
+    }
+    .skit-shell.mobile-chrome-hidden .skit-mobile-reveal-btn {
+      display: inline-flex !important;
+    }
   }
 </style>
 {% endblock %}
@@ -1037,21 +1142,29 @@
 
   <!-- ============ 3. READER ============ -->
   <main class="skit-pane skit-reader-pane">
-    <div class="skit-reader-topbar">
+    <div class="skit-reader-topbar" id="skitReaderTopbar">
       <div class="skit-scroll" id="skitTabsBar" style="display:flex; gap:6px; flex:1; min-width:0; overflow-x:auto;">
         <span style="font-size:13px; color:var(--sub); padding:8px 6px;">Select a file to read</span>
       </div>
       <button type="button" id="skitBackToDocBtn" class="skit-focus-btn" style="display:none;" onclick="closeYoutubeInReader()">
         ← Back to document
       </button>
-      <button type="button" id="skitCreateKitBtn" class="skit-focus-btn" onclick="createShareableStudyKit()" title="Create a shareable Study Kit link that restores all open tabs">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-        <span id="skitCreateKitLabel">Create Study Kit</span>
+      <button type="button" id="skitMobileMetaBtn" class="skit-focus-btn skit-mobile-only" onclick="toggleMobileExtras()" title="Show or hide details and actions" aria-expanded="false">
+        <span id="skitMobileMetaLabel">More</span>
       </button>
-      <button type="button" class="skit-focus-btn" onclick="toggleFocusMode()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
-        <span id="skitFocusLabel">Focus mode</span>
+      <button type="button" id="skitMobileHideBtn" class="skit-focus-btn skit-mobile-only" onclick="toggleMobileChrome(true)" title="Hide bars for full-screen reading">
+        Hide UI
       </button>
+      <div class="skit-topbar-extra">
+        <button type="button" id="skitCreateKitBtn" class="skit-focus-btn" onclick="createShareableStudyKit()" title="Create a shareable Study Kit link that restores all open tabs">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          <span id="skitCreateKitLabel">Create Study Kit</span>
+        </button>
+        <button type="button" class="skit-focus-btn" onclick="toggleFocusMode()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+          <span id="skitFocusLabel">Focus mode</span>
+        </button>
+      </div>
     </div>
 
     <div class="skit-scroll skit-reader-scroll">
@@ -1194,6 +1307,14 @@
       </div>
     </div>
   </aside>
+
+  <nav class="skit-mobile-bar" id="skitMobileBar" aria-label="Study Kit sections">
+    <button type="button" class="skit-mobile-tab" data-mobile-pane="sidebar" onclick="setMobilePane('sidebar')">Subject</button>
+    <button type="button" class="skit-mobile-tab" data-mobile-pane="list" onclick="setMobilePane('list')">Files</button>
+    <button type="button" class="skit-mobile-tab active" data-mobile-pane="reader" onclick="setMobilePane('reader')">Reader</button>
+    <button type="button" class="skit-mobile-tab" data-mobile-pane="tools" onclick="setMobilePane('tools')">Tools</button>
+  </nav>
+  <button type="button" class="skit-mobile-reveal-btn" id="skitMobileRevealBtn" onclick="toggleMobileChrome(false)">Show UI</button>
 
 </div>
 
@@ -1790,6 +1911,7 @@
     docId = String(docId);
     const meta = VIEWER_DOCS_MAP[docId];
     if (!meta) return;
+    if (window.innerWidth <= 1100) setMobilePane('reader');
     activeDocId = docId;
     if (!openTabIds.includes(docId)) {
       openTabIds.unshift(docId);
@@ -2064,11 +2186,21 @@
   }
 
   function syncSkitTopOffset() {
+    const shell = document.getElementById('skitShell');
     const nav = document.querySelector('header.apple-nav, header.p-nav, nav.p-nav, .apple-globalnav, header');
     const bottom = nav ? Math.max(0, Math.round(nav.getBoundingClientRect().bottom)) : 52;
     document.documentElement.style.setProperty('--skit-top', bottom + 'px');
+    if (shell && window.innerWidth <= 1100) {
+      const bNav = document.querySelector('.bottom-nav, .navbar--bottom, #appShellNav');
+      const bTop = (bNav && bNav.offsetParent !== null) ? Math.round(bNav.getBoundingClientRect().top) : window.innerHeight;
+      const sTop = Math.max(0, Math.round(shell.getBoundingClientRect().top));
+      shell.style.setProperty('height', Math.max(320, bTop - sTop) + 'px', 'important');
+    } else if (shell) {
+      shell.style.removeProperty('height');
+    }
   }
   window.addEventListener('resize', syncSkitTopOffset);
+  window.addEventListener('scroll', () => requestAnimationFrame(syncSkitTopOffset), { passive: true });
 
   function buildStudyKitUrl() {
     const params = new URLSearchParams(window.location.search);
@@ -2205,8 +2337,76 @@
     const firstRow = document.querySelector('#skitListContainer .skit-row');
     if (firstRow) {
       openFileInViewer(firstRow.getAttribute('data-doc-id'));
+    } else if (window.innerWidth <= 1100) {
+      setMobilePane('list');
     }
   });
+
+  /* ---- Mobile Pane Switcher, Swipe Gesture & UI Hide/Reveal ---- */
+  const SKIT_MOBILE_PANES = [
+    { key: 'sidebar', sel: '.skit-sidebar' },
+    { key: 'list', sel: '.skit-list-pane' },
+    { key: 'reader', sel: '.skit-reader-pane' },
+    { key: 'tools', sel: '.skit-tools-pane' }
+  ];
+  let _mobilePane = 'reader';
+
+  function setMobilePane(key) {
+    if (!SKIT_MOBILE_PANES.some(p => p.key === key)) return;
+    _mobilePane = key;
+    SKIT_MOBILE_PANES.forEach(p => {
+      document.querySelector(p.sel)?.classList.toggle('skit-mobile-active', p.key === key);
+    });
+    document.querySelectorAll('#skitMobileBar .skit-mobile-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-mobile-pane') === key);
+    });
+    if (key !== 'reader') toggleMobileChrome(false);
+  }
+
+  function toggleMobileExtras() {
+    const shell = document.getElementById('skitShell');
+    const topbar = document.getElementById('skitReaderTopbar');
+    const btn = document.getElementById('skitMobileMetaBtn');
+    const label = document.getElementById('skitMobileMetaLabel');
+    if (!shell || !topbar) return;
+    const open = !shell.classList.contains('mobile-show-meta');
+    shell.classList.toggle('mobile-show-meta', open);
+    topbar.classList.toggle('mobile-actions-open', open);
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (label) label.textContent = open ? 'Less' : 'More';
+  }
+
+  function toggleMobileChrome(hide) {
+    const shell = document.getElementById('skitShell');
+    if (!shell) return;
+    shell.classList.toggle('mobile-chrome-hidden', !!hide);
+  }
+
+  (function initMobileSwipe() {
+    const shell = document.getElementById('skitShell');
+    if (!shell) return;
+    let startX = 0, startY = 0, tracking = false;
+    shell.addEventListener('touchstart', (e) => {
+      if (window.innerWidth > 1100 || e.touches.length !== 1) return;
+      if (e.target.closest('#skitTabsBar, input, textarea, select, iframe, .skit-img-stage.zoomed')) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    shell.addEventListener('touchend', (e) => {
+      if (!tracking || window.innerWidth > 1100 || e.changedTouches.length !== 1) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const idx = SKIT_MOBILE_PANES.findIndex(p => p.key === _mobilePane);
+      const next = dx < 0 ? idx + 1 : idx - 1;
+      if (next >= 0 && next < SKIT_MOBILE_PANES.length) {
+        setMobilePane(SKIT_MOBILE_PANES[next].key);
+      }
+    }, { passive: true });
+    setMobilePane(_mobilePane);
+  })();
 </script>
 {% include 'includes/premium_trial_popup.html' %}
 {% endblock %}

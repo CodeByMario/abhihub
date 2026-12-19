@@ -5,23 +5,23 @@
 {% block admin_content %}
 <div class="page-header-row">
     <div>
-        <a href="/admin/files" style="color:var(--text-secondary); text-decoration:none; font-size:0.85rem; display:inline-flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
-            <i class="fas fa-arrow-left"></i> Back to Files
+        <a href="/admin/files" class="mu" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <i class="fas fa-arrow-left"></i> Files
         </a>
-        <h1 class="page-title"><i class="fas fa-clone" style="color:var(--accent-amber);"></i> Duplicate Files Explorer</h1>
-        <p class="page-desc">Automated detection of duplicate uploads based on cryptographic file hashes and title similarity.</p>
+        <h1>Duplicate files</h1>
+        <div class="mu">Automated detection of duplicate uploads based on cryptographic file hashes and title similarity.</div>
     </div>
-    <button type="button" class="btn-action primary" onclick="loadDuplicates()">
-        <i class="fas fa-arrows-rotate"></i> Scan for Duplicates
+    <button type="button" class="b p" onclick="loadDuplicates()">
+        <i class="fas fa-arrows-rotate"></i> Scan for duplicates
     </button>
 </div>
 
-<div id="duplicateClustersContainer" style="display:flex; flex-direction:column; gap:1.5rem;">
-    <div style="text-align:center; padding:3rem; color:var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Scanning catalog for duplicate files...</div>
+<div id="duplicateClustersContainer" style="display:flex; flex-direction:column; gap:16px;">
+    <div class="mu" style="text-align:center; padding:32px;"><i class="fas fa-spinner fa-spin"></i> Scanning catalog for duplicate files...</div>
 </div>
-<div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem;">
-    <div style="font-size:0.82rem; color:var(--text-secondary);" id="duplicatesPaginationSummary"></div>
-    <div style="display:flex; gap:0.4rem;" id="duplicatesPaginationBtns"></div>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+    <div class="mu" id="duplicatesPaginationSummary"></div>
+    <div style="display:flex; gap:6px;" id="duplicatesPaginationBtns"></div>
 </div>
 
 <script>

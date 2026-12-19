@@ -5,7 +5,7 @@
    ================================================ */
 
 /* --- Bootstrap Native Navbar Styling --- */
-.navbar {
+.navbar:not(.navbar--bottom) {
   --bs-bg-color: var(--background) !important;
   --bs-text-color: var(--text) !important;
   background: var(--background) !important;
@@ -153,6 +153,13 @@
   border:1px solid rgba(148,163,184,.28);
   border-radius:20px;
   box-shadow:0 14px 34px rgba(15,23,42,.14), 0 2px 7px rgba(15,23,42,.06) !important;
+  transition: transform .25s ease, opacity .25s ease;
+}
+
+.navbar--bottom.hide-navbar {
+  transform: translate(-50%, calc(100% + 2rem)) !important;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .navbar--bottom .navbar__item {
@@ -181,6 +188,7 @@
 }
 
 .navbar--bottom .navbar__icon {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,6 +201,9 @@
 .navbar--bottom .navbar__icon .icon {
   width:20px;
   height:20px;
+}
+
+.navbar--bottom .navbar__icon .icon:not([fill="none"]) {
   fill:currentColor;
 }
 
@@ -232,6 +243,12 @@
   .navbar--bottom .navbar__item--active { background:linear-gradient(135deg, rgba(37,99,235,.25), rgba(99,102,241,.22)); color:#bfdbfe !important; }
 }
 
+[data-theme="dark"] .navbar--bottom { background:rgba(22,33,62,.9) !important; border-color:rgba(148,163,184,.2); }
+[data-theme="dark"] .navbar--bottom .navbar__item { color:#94a3b8 !important; }
+[data-theme="dark"] .navbar--bottom .navbar__item:hover { background:rgba(96,165,250,.12); color:#60a5fa !important; }
+[data-theme="dark"] .navbar--bottom .navbar__item--active { background:linear-gradient(135deg, rgba(37,99,235,.25), rgba(99,102,241,.22)) !important; color:#bfdbfe !important; }
+[data-theme="dark"] .navbar--bottom .navbar__item--active .navbar__label { color:#bfdbfe; }
+
 @media (max-width:640px) {
   .navbar--bottom {
     left:0;
@@ -244,6 +261,9 @@
     border-top:1px solid rgba(148,163,184,.24);
     border-radius:18px 18px 0 0;
     box-shadow:0 -8px 24px rgba(15,23,42,.1) !important;
+  }
+  .navbar--bottom.hide-navbar {
+    transform: translateY(100%) !important;
   }
   .navbar--bottom .navbar__item { min-height:52px; padding:.3rem .15rem; border-radius:12px; }
   .navbar--bottom .navbar__icon { width:28px; height:25px; }
@@ -282,16 +302,15 @@
 }
 
 /* Notification dot */
-.notification-dot {
+.navbar--bottom .notification-dot {
   position: absolute;
-  top: 0.15rem;
-  right: -0.3rem;
-  background: var(--error);
-  color: #ffffff;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  background: var(--error, #ef4444);
   border-radius: 9999px;
-  padding: 0.15rem 0.3rem;
-  font-size: 0.65rem;
-  font-weight: bold;
 }
 
 /* Search form */

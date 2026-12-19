@@ -78,7 +78,7 @@
           format: 'iframe',
           height: 50,
           width: 320,
-          src: 'https://www.highperformanceformat.com/4a09ebf29b57311c630ddb644d974a85/invoke.js'
+          src: 'https://bauval.org/22/4a09ebf29b57311c630ddb644d974a85'
         },
         '160x300': {
           key: '6b2867c83f915d1440e164dfa89d0d57',
@@ -99,6 +99,55 @@
       var config = SLOTS[slot];
       if (!config) return;
 
+      try {
+        void document.cookie;
+      } catch (e) {
+        var cookieJar = {};
+        Object.defineProperty(document, 'cookie', {
+          configurable: true,
+          get: function() {
+            return Object.keys(cookieJar).map(function(k) {
+              return k + '=' + cookieJar[k];
+            }).join('; ');
+          },
+          set: function(val) {
+            var pair = String(val).split(';')[0];
+            var idx = pair.indexOf('=');
+            if (idx > 0) {
+              cookieJar[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
+            }
+          }
+        });
+      }
+
+      function makeStorage() {
+        var store = {};
+        return {
+          getItem: function(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+          setItem: function(k, v) { store[String(k)] = String(v); },
+          removeItem: function(k) { delete store[String(k)]; },
+          clear: function() { store = {}; },
+          key: function(i) { return Object.keys(store)[i] || null; },
+          get length() { return Object.keys(store).length; }
+        };
+      }
+      ['localStorage', 'sessionStorage'].forEach(function(name) {
+        try {
+          void window[name];
+        } catch (e) {
+          var mem = makeStorage();
+          Object.defineProperty(window, name, { configurable: true, get: function() { return mem; } });
+        }
+      });
+
+      try {
+        Object.defineProperty(XMLHttpRequest.prototype, 'withCredentials', {
+          configurable: true,
+          get: function() { return false; },
+          set: function() {}
+        });
+      } catch (e) {}
+
       window.atOptions = {
         'key': config.key,
         'format': config.format,
@@ -107,9 +156,10 @@
         'params': {}
       };
       var s = document.createElement('script');
-      s.async = true;
+      s.async = false;
+      s.dataset.cfasync = 'false';
       s.src = config.src;
-      document.body.appendChild(s);
+      (document.getElementById('ad-container') || document.body).appendChild(s);
     })();
   </script>
 </body>

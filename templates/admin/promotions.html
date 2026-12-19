@@ -10,22 +10,15 @@
   <template data-preview-kind="{{ pk }}">{{ render_mini_preview(pk) }}</template>
   {% endfor %}
 </div>
-<!-- Sub-Navigation Header -->
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
+<div class="page-header-row">
     <div>
-        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">Promotions & Targeted Campaigns</h1>
-        <p style="color:var(--text-secondary); font-size:0.88rem; margin:0;">Manage featured document slots and targeted advertising popups across departments, semesters, and routes.</p>
+        <h1>Promotions &amp; campaigns</h1>
+        <div class="mu">Manage featured document slots and targeted advertising popups across departments, semesters, and routes.</div>
     </div>
-    <div style="display:flex; gap:0.5rem; align-items:center;">
-        <button type="button" id="tabPromosBtn" class="btn-action primary" onclick="switchSection('promos')">
-            <i class="fas fa-file-lines"></i> Document Slots
-        </button>
-        <button type="button" id="tabPopupsBtn" class="btn-action" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);" onclick="switchSection('popups')">
-            <i class="fas fa-window-restore"></i> Targeted Ad Popups
-        </button>
-        <button type="button" id="tabFeaturePromosBtn" class="btn-action" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);" onclick="switchSection('features')">
-            <i class="fas fa-rocket"></i> Feature Promotions
-        </button>
+    <div class="seg">
+        <button type="button" id="tabPromosBtn" class="on" onclick="switchSection('promos')">Document slots</button>
+        <button type="button" id="tabPopupsBtn" onclick="switchSection('popups')">Targeted popups</button>
+        <button type="button" id="tabFeaturePromosBtn" onclick="switchSection('features')">Feature promotions</button>
     </div>
 </div>
 
@@ -33,27 +26,25 @@
 <!-- SECTION 1: DOCUMENT FEATURED SLOTS                       -->
 <!-- ======================================================== -->
 <div id="sectionPromos">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
-        <div class="filter-card" style="margin:0; padding:0.5rem 0.75rem;">
-            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                <select id="promoSlotFilter" class="form-control" style="width:auto;" onchange="loadPromotions()">
-                    <option value="">All Slots</option>
-                    <option value="homepage_banner">Homepage Banner</option>
-                    <option value="category_top">Category Top</option>
-                    <option value="search_boost">Search Boost</option>
-                    <option value="recommended">Recommended Strip</option>
-                </select>
-                <select id="promoStatusFilter" class="form-control" style="width:auto;" onchange="loadPromotions()">
-                    <option value="active">Active</option>
-                    <option value="paused">Paused</option>
-                    <option value="expired">Expired</option>
-                    <option value="">All Statuses</option>
-                </select>
-            </div>
+    <div class="bar" style="justify-content:space-between; margin-top:0;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="promoSlotFilter" class="fl" onchange="loadPromotions()">
+                <option value="">All Slots</option>
+                <option value="homepage_banner">Homepage Banner</option>
+                <option value="category_top">Category Top</option>
+                <option value="search_boost">Search Boost</option>
+                <option value="recommended">Recommended Strip</option>
+            </select>
+            <select id="promoStatusFilter" class="fl" onchange="loadPromotions()">
+                <option value="active">Active</option>
+                <option value="paused">Paused</option>
+                <option value="expired">Expired</option>
+                <option value="">All Statuses</option>
+            </select>
         </div>
-        <div style="display:flex; gap:0.5rem;">
-            <button class="btn-action primary" onclick="openCreatePromoModal()"><i class="fas fa-plus"></i> Promote File</button>
-            <button class="btn-action" onclick="loadPromotions()" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-subtle);"><i class="fas fa-sync-alt"></i></button>
+        <div style="display:flex; gap:8px;">
+            <button class="b p" onclick="openCreatePromoModal()"><i class="fas fa-plus"></i> Promote file</button>
+            <button class="b" onclick="loadPromotions()"><i class="fas fa-sync-alt"></i></button>
         </div>
     </div>
 
@@ -423,9 +414,7 @@ function switchSection(sec) {
 
     const setBtn = (b, active) => {
         if (!b) return;
-        b.className = active ? 'btn-action primary' : 'btn-action';
-        b.style.background = active ? '' : 'var(--bg-card)';
-        b.style.color = active ? '' : 'var(--text-primary)';
+        b.className = active ? 'on' : '';
     };
     setBtn(tabPromosBtn, sec === 'promos');
     setBtn(tabPopupsBtn, sec === 'popups');

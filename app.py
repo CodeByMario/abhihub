@@ -9,7 +9,7 @@ except ImportError:
 import sys
 sys.modules.setdefault('app', sys.modules[__name__])
 
-from flask import Flask, redirect, render_template, request, make_response, session, abort, jsonify, url_for, send_from_directory, g
+from flask import Flask, redirect, render_template, request, make_response, session, abort, jsonify, url_for, send_from_directory, g, has_request_context
 from flask_socketio import SocketIO, emit, join_room
 import secrets
 from push_api import init_push_api
@@ -32,9 +32,9 @@ from observability.request_context import install_request_context
 load_dotenv()
 
 # IndexNow must use one environment-managed key for both submission and ownership verification.
-BASE_DOMAIN = os.getenv('CANONICAL_HOST', os.getenv('BASE_DOMAIN', 'www.abhihub.edu.eu.org')).strip().lower()
-if BASE_DOMAIN == 'abhihub.edu.eu.org':
-    BASE_DOMAIN = 'www.abhihub.edu.eu.org'
+BASE_DOMAIN = os.getenv('CANONICAL_HOST', os.getenv('BASE_DOMAIN', 'abhihub.edu.eu.org')).strip().lower()
+if BASE_DOMAIN == 'www.abhihub.edu.eu.org':
+    BASE_DOMAIN = 'abhihub.edu.eu.org'
 INDEXNOW_KEY = os.getenv('INDEX_NOW_BING_API_KEY', '').strip()
 TURNSTILE_SITEKEY = os.getenv('TURNSTILE_SITEKEY', '')
 
@@ -532,11 +532,18 @@ def apply_security_and_cache_headers(response):
     # Global Security Headers
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     
+    host = (request.host or '').lower().split(':')[0]
+    is_local_host = host in ('localhost', '127.0.0.1')
+    upgrade_directive = "" if is_local_host else "; upgrade-insecure-requests"
+    local_frame_src = " http://localhost:* http://127.0.0.1:*" if is_local_host else ""
+    local_img_src = " http://cdn.storageimagedisplay.com" if is_local_host else ""
+
     # Allow iframe embedding for /ai/embed across all AbhiHub subdomains
-    if request.path.startswith('/ai/embed'):
+    if request.path.startswith('/ai/embed') or request.path in ('/ad-frame.html', '/public/ad-frame.html'):
+        ad_eval = " 'unsafe-eval'" if request.path in ('/ad-frame.html', '/public/ad-frame.html') else ""
         response.headers['Content-Security-Policy'] = (
             "default-src 'self'; "
-            "script-src 'self' https: 'unsafe-inline'; "
+            f"script-src 'self' https: 'unsafe-inline'{ad_eval}; "
             "style-src 'self' https: 'unsafe-inline'; "
             "img-src 'self' https: data: blob:; "
             "font-src 'self' https: data:; "
@@ -547,6 +554,7 @@ def apply_security_and_cache_headers(response):
             "base-uri 'self'; "
             "form-action 'self' https:; "
             "frame-ancestors 'self' https://*.abhihub.edu.eu.org https://abhihub.edu.eu.org http://localhost:* http://127.0.0.1:*"
+            + upgrade_directive
         )
         response.headers['Cross-Origin-Resource-Policy'] = 'cross-origin'
         if 'X-Frame-Options' in response.headers:
@@ -555,15 +563,14 @@ def apply_security_and_cache_headers(response):
         response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
         response.headers.setdefault(
             'Content-Security-Policy',
-            "default-src 'self'; script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'"
+            f"default-src 'self'; script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https:{local_img_src} data: blob:; font-src 'self' https: data:; connect-src 'self' https: wss:; frame-src 'self' https:{local_frame_src} blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'{upgrade_directive}"
         )
 
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.headers.setdefault('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), display-capture=()')
     
     # HSTS in production (skip local development hosts)
-    host = (request.host or '').lower().split(':')[0]
-    if os.getenv('FLASK_ENV', 'production').lower() != 'development' and host not in ('localhost', '127.0.0.1'):
+    if os.getenv('FLASK_ENV', 'production').lower() != 'development' and not is_local_host:
         response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
 
     # Security & Search Engine directives: noindex on private / app / admin areas
@@ -618,8 +625,8 @@ def handle_canonical_and_subdomain_routing():
         full_query = f"?{request.query_string.decode('utf-8')}" if request.query_string else ""
         return redirect(f"{clean_path}{full_query}", code=301)
 
-    # 2. Skip redirect for local development & internal health checks
-    if host in ('localhost', '127.0.0.1', '0.0.0.0', 'beta.abhihub.edu.eu.org') or host.endswith('.vercel.app') or host.startswith('192.168.') or host.startswith('10.'):
+    # 2. Skip redirect for local development, isolated ad frame subdomain & internal health checks
+    if host in ('localhost', '127.0.0.1', '0.0.0.0', 'beta.abhihub.edu.eu.org', 'ads.abhihub.edu.eu.org') or host.endswith('.vercel.app') or host.startswith('192.168.') or host.startswith('10.'):
         return None
     if request.path in ('/health', '/api/health'):
         return None
@@ -627,7 +634,7 @@ def handle_canonical_and_subdomain_routing():
     # 3. Protocol & Host Canonical Enforcement (301 Redirect)
     # Redirect non-www, Heroku, run.place, and http:// requests to canonical https://www.abhihub.edu.eu.org
     proto = request.headers.get('X-Forwarded-Proto', request.scheme or 'https').lower()
-    needs_host_redirect = host in ('abhihub.edu.eu.org', 'abhi-hub-06bba7f4101d.herokuapp.com', 'app.abhihub.run.place') or (host != BASE_DOMAIN and not host.startswith('ai.'))
+    needs_host_redirect = host != BASE_DOMAIN
     needs_proto_redirect = proto == 'http'
     
     if needs_host_redirect or needs_proto_redirect:
@@ -645,16 +652,43 @@ def _load_js_bundle_manifest():
         return {}
 
 
+def _get_ad_frame_origin():
+    """Return isolated origin for /ad-frame.html so allow-same-origin never shares parent cookies/DOM."""
+    configured = os.getenv('AD_FRAME_ORIGIN', '').strip().rstrip('/')
+    if configured:
+        return configured
+    if has_request_context():
+        raw_host = (request.host or '').strip().lower()
+        hostname = raw_host.split(':')[0]
+        port_part = f":{raw_host.split(':')[1]}" if ':' in raw_host else ''
+        scheme = request.headers.get('X-Forwarded-Proto', request.scheme or 'http').split(',')[0].strip().lower()
+        if hostname == 'localhost':
+            return f"{scheme}://127.0.0.1{port_part}"
+        if hostname == '127.0.0.1':
+            return f"{scheme}://localhost{port_part}"
+        if hostname.endswith('abhihub.edu.eu.org') and hostname != 'ads.abhihub.edu.eu.org':
+            return 'https://ads.abhihub.edu.eu.org'
+    return ''
+
+
 @app.context_processor
 def inject_seo_globals():
     prod_env = os.getenv('PRODUCTION_ENVIRONMENT', os.getenv('PRODUCTION_ENV', '')).lower()
     env_name = os.getenv('FLASK_ENV', os.getenv('APP_ENV', os.getenv('ENV', 'development'))).lower()
     is_developer = prod_env in ('developer', 'development', 'dev') or env_name in ('developer', 'development', 'dev')
     is_prod = env_name in ('production', 'prod') and not is_developer
+    ad_frame_origin = _get_ad_frame_origin()
+    ad_frame_sandbox = (
+        'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms'
+        if ad_frame_origin
+        else 'allow-scripts allow-popups allow-popups-to-escape-sandbox'
+    )
     return {
         'BASE_URL': f"https://{BASE_DOMAIN}",
         'BASE_DOMAIN': BASE_DOMAIN,
         'CANONICAL_DOMAIN': f"https://{BASE_DOMAIN}",
+        'AD_FRAME_ORIGIN': ad_frame_origin,
+        'AD_FRAME_SANDBOX': ad_frame_sandbox,
         'IS_PRODUCTION': is_prod,
         'IS_DEVELOPER': is_developer,
         'APP_ENV': env_name,

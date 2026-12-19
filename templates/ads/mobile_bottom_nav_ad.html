@@ -3,13 +3,13 @@
   <div class="mobile-bottom-ad__inner">
     <span class="mobile-bottom-ad__label">Ad</span>
     <div class="mobile-bottom-ad__slot" id="mobileBottomAdSlot">
-      <iframe src="/ad-frame.html?slot=320x50"
+      <iframe src="{{ AD_FRAME_ORIGIN }}/ad-frame.html?slot=320x50"
               title="Sponsored advertisement"
               width="320"
               height="50"
               loading="lazy"
               scrolling="no"
-              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+              sandbox="{{ AD_FRAME_SANDBOX }}"></iframe>
     </div>
   </div>
 </aside>

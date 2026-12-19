@@ -973,23 +973,7 @@ body > header .globalnav-burger {
   }
 }
 
-/* Mobile Floating Dock (.navbar--bottom) */
-.navbar.navbar--bottom {
-  background: var(--globalnav-background) !important;
-  backdrop-filter: var(--globalnav-backdrop-filter) !important;
-  -webkit-backdrop-filter: var(--globalnav-backdrop-filter) !important;
-  border: 1px solid var(--sk-fill-gray-tertiary-alpha) !important;
-  box-shadow: var(--sk-tile-box-shadow) !important;
-}
-.navbar.navbar--bottom .navbar__item {
-  font-family: var(--sk-font-text) !important;
-  color: var(--sk-glyph-gray-secondary) !important;
-}
-.navbar.navbar--bottom .navbar__item:hover,
-.navbar.navbar--bottom .navbar__item--active {
-  color: var(--sk-body-link-color) !important;
-  background: transparent !important;
-}
+/* Mobile Floating Dock (.navbar--bottom) styled by static/css/pipeline/navbar.css */
 
 /* ── Predefined Layout, Card, Text & Grid Classes ────────────────── */
 .sk-section {

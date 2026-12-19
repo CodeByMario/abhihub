@@ -333,6 +333,10 @@
     {% set user_profile_json = get_full_profile_json() | tojson %}
     {% include 'google_tag.html' %}
     <!-- Third-party ad placements use the sandboxed Adsterra frame only. -->
+    <script>
+      window.__AD_FRAME_ORIGIN__ = {{ AD_FRAME_ORIGIN | default('', true) | tojson }};
+      window.__AD_FRAME_SANDBOX__ = {{ AD_FRAME_SANDBOX | default('allow-scripts allow-popups allow-popups-to-escape-sandbox', true) | tojson }};
+    </script>
 
     <!-- PWA Manifest & App Icons -->
     <link rel="manifest" href="/static/manifest.json">

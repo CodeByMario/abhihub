@@ -264,7 +264,7 @@
 
       <aside class="ql-ad-unlock-banner" aria-label="Sponsored advertisement">
         <div class="ql-ad-unlock-banner__label">Sponsored · Supports free access</div>
-        <iframe src="/ad-frame.html?slot=728x90" title="Sponsored advertisement" width="728" height="90" loading="lazy" scrolling="no" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+        <iframe src="{{ AD_FRAME_ORIGIN }}/ad-frame.html?slot=728x90" title="Sponsored advertisement" width="728" height="90" loading="lazy" scrolling="no" sandbox="{{ AD_FRAME_SANDBOX }}"></iframe>
       </aside>
     </div>
   </div>
@@ -352,11 +352,11 @@
       placeholder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h3"/></svg><strong>Sponsored content</strong><span>Supports free access</span>';
       frameBox.appendChild(placeholder);
       var ifr = document.createElement('iframe');
-      ifr.src = '/ad-frame.html?slot=' + encodeURIComponent(slot);
+      ifr.src = {{ AD_FRAME_ORIGIN | default('', true) | tojson }} + '/ad-frame.html?slot=' + encodeURIComponent(slot);
       ifr.title = 'Sponsored advertisement';
       ifr.width = String(slotDimensions[slot].width);
       ifr.height = String(slotDimensions[slot].height);
-      ifr.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      ifr.setAttribute('sandbox', {{ AD_FRAME_SANDBOX | default('allow-scripts allow-popups allow-popups-to-escape-sandbox', true) | tojson }});
       ifr.loading = 'lazy';
       ifr.style.cssText = 'border:0; max-width:100%; height:' + slotDimensions[slot].height + 'px; width:min(100%, ' + slotDimensions[slot].width + 'px);';
       frameBox.appendChild(ifr);

@@ -103,8 +103,25 @@ def check_and_apply_auto_guard() -> bool:
     return False
 
 
+_DENSITY_TO_LEVEL = {
+    'off': 0,
+    'monthly': 1,
+    'minimum': 1,
+    'low': 1,
+    'medium': 2,
+    'moderate': 2,
+    'high': 3,
+}
+
+
+def _extract_user_identity(user: Any) -> tuple[Optional[str], Optional[str]]:
+    if isinstance(user, dict):
+        return user.get('uid') or user.get('id'), user.get('email')
+    return getattr(user, 'uid', None) or getattr(user, 'id', None), getattr(user, 'email', None)
+
+
 def get_effective_level(user: Any = None) -> int:
-    """Calculate effective ad level after user cap, throttle, and feature flag."""
+    """Calculate effective ad level after user account intensity, throttle, and feature flag."""
     if not is_ads_feature_enabled():
         return 0
 
@@ -114,6 +131,20 @@ def get_effective_level(user: Any = None) -> int:
 
     cfg = get_ad_config()
     level = cfg.get('level', 2)
+
+    # Apply per-user account ad intensity from scoring_engine.get_ad_decision
+    uid, email = _extract_user_identity(user)
+    if uid or email:
+        try:
+            from methods.scoring_engine import get_ad_decision
+            decision = get_ad_decision(user_id=uid, email=email)
+            if not decision.get('show_ads', True):
+                return 0
+            density = str(decision.get('density') or 'high').lower()
+            user_cap = _DENSITY_TO_LEVEL.get(density, 3)
+            level = min(level, user_cap)
+        except Exception as e:
+            logger.debug("[AD_MANAGER] Per-user ad intensity lookup skipped: %s", e)
 
     # Check auto-guard throttle
     r = get_redis_client()

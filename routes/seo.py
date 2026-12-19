@@ -11,9 +11,9 @@ from methods.seo_helper import is_resource_indexable
 
 seo_bp = Blueprint('seo', __name__)
 
-BASE_DOMAIN = os.getenv('CANONICAL_HOST', os.getenv('BASE_DOMAIN', 'www.abhihub.edu.eu.org')).strip().lower()
-if BASE_DOMAIN == 'abhihub.edu.eu.org':
-    BASE_DOMAIN = 'www.abhihub.edu.eu.org'
+BASE_DOMAIN = os.getenv('CANONICAL_HOST', os.getenv('BASE_DOMAIN', 'abhihub.edu.eu.org')).strip().lower()
+if BASE_DOMAIN == 'www.abhihub.edu.eu.org':
+    BASE_DOMAIN = 'abhihub.edu.eu.org'
 INDEXNOW_KEY = os.getenv('INDEX_NOW_BING_API_KEY', '').strip()
 
 _SITEMAP_REGISTRY = {}

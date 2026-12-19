@@ -5,57 +5,57 @@
 {% block admin_content %}
 <div class="page-header-row">
     <div>
-        <a href="/admin/files" style="color:var(--text-secondary); text-decoration:none; font-size:0.85rem; display:inline-flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
-            <i class="fas fa-arrow-left"></i> Back to Files
+        <a href="/admin/files" class="mu" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <i class="fas fa-arrow-left"></i> Files
         </a>
-        <h1 class="page-title"><i class="fas fa-sitemap" style="color:var(--accent-emerald);"></i> Academic Taxonomy</h1>
-        <p class="page-desc">Manage institutional colleges, departments, branches, and subjects across the academic directory.</p>
+        <h1>Taxonomy</h1>
+        <div class="mu">Manage institutional colleges, departments, branches, and subjects across the academic directory.</div>
     </div>
 </div>
 
-<div class="taxonomy-grid">
+<div class="taxonomy-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
     <!-- Colleges Column -->
-    <div class="glass-panel" style="margin-bottom:0;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-            <h3 style="font-size:1.1rem; font-weight:700; margin:0; display:flex; align-items:center; gap:0.5rem;">
-                <span><i class="fas fa-university text-indigo-400"></i> Colleges</span>
-                <span class="role-badge" id="badgeCollegesCount">0</span>
-            </h3>
-            <button type="button" class="btn-action primary" onclick="openTaxonomyModal('college')" style="font-size:0.75rem; padding:0.25rem 0.6rem;"><i class="fas fa-plus"></i> Add College</button>
+    <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; display:flex; align-items:center; gap:8px;">
+                <span>Colleges</span>
+                <span class="chip ac" id="badgeCollegesCount">0</span>
+            </h2>
+            <button type="button" class="b p" onclick="openTaxonomyModal('college')"><i class="fas fa-plus"></i> Add</button>
         </div>
-        <input type="text" id="filterCollegesInput" class="filter-input" style="width:100%; margin-bottom:0.75rem;" placeholder="Filter colleges..." onkeyup="filterTaxonomyList('collegesList', this.value)">
-        <div id="collegesList" style="max-height:550px; overflow-y:auto; display:flex; flex-direction:column; gap:0.4rem;">
-            <div style="color:var(--text-muted); font-size:0.85rem; padding:1rem; text-align:center;">Loading colleges...</div>
+        <input type="text" id="filterCollegesInput" class="filter-input" style="width:100%; margin-bottom:10px;" placeholder="Filter colleges..." onkeyup="filterTaxonomyList('collegesList', this.value)">
+        <div id="collegesList" style="max-height:550px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+            <div class="mu" style="padding:16px; text-align:center;">Loading colleges...</div>
         </div>
     </div>
 
     <!-- Departments Column -->
-    <div class="glass-panel" style="margin-bottom:0;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-            <h3 style="font-size:1.1rem; font-weight:700; margin:0; display:flex; align-items:center; gap:0.5rem;">
-                <span><i class="fas fa-graduation-cap text-sky-400"></i> Departments</span>
-                <span class="role-badge" id="badgeDepartmentsCount">0</span>
-            </h3>
-            <button type="button" class="btn-action primary" onclick="openTaxonomyModal('department')" style="font-size:0.75rem; padding:0.25rem 0.6rem;"><i class="fas fa-plus"></i> Add Dept</button>
+    <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; display:flex; align-items:center; gap:8px;">
+                <span>Departments</span>
+                <span class="chip ac" id="badgeDepartmentsCount">0</span>
+            </h2>
+            <button type="button" class="b p" onclick="openTaxonomyModal('department')"><i class="fas fa-plus"></i> Add</button>
         </div>
-        <input type="text" id="filterDeptInput" class="filter-input" style="width:100%; margin-bottom:0.75rem;" placeholder="Filter departments..." onkeyup="filterTaxonomyList('departmentsList', this.value)">
-        <div id="departmentsList" style="max-height:550px; overflow-y:auto; display:flex; flex-direction:column; gap:0.4rem;">
-            <div style="color:var(--text-muted); font-size:0.85rem; padding:1rem; text-align:center;">Loading departments...</div>
+        <input type="text" id="filterDeptInput" class="filter-input" style="width:100%; margin-bottom:10px;" placeholder="Filter departments..." onkeyup="filterTaxonomyList('departmentsList', this.value)">
+        <div id="departmentsList" style="max-height:550px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+            <div class="mu" style="padding:16px; text-align:center;">Loading departments...</div>
         </div>
     </div>
 
     <!-- Subjects Column -->
-    <div class="glass-panel" style="margin-bottom:0;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-            <h3 style="font-size:1.1rem; font-weight:700; margin:0; display:flex; align-items:center; gap:0.5rem;">
-                <span><i class="fas fa-book-bookmark text-emerald-400"></i> Subjects</span>
-                <span class="role-badge" id="badgeSubjectsCount">0</span>
-            </h3>
-            <button type="button" class="btn-action primary" onclick="openTaxonomyModal('subject')" style="font-size:0.75rem; padding:0.25rem 0.6rem;"><i class="fas fa-plus"></i> Add Subject</button>
+    <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; display:flex; align-items:center; gap:8px;">
+                <span>Subjects</span>
+                <span class="chip ac" id="badgeSubjectsCount">0</span>
+            </h2>
+            <button type="button" class="b p" onclick="openTaxonomyModal('subject')"><i class="fas fa-plus"></i> Add</button>
         </div>
-        <input type="text" id="filterSubjectsInput" class="filter-input" style="width:100%; margin-bottom:0.75rem;" placeholder="Filter subjects..." onkeyup="filterTaxonomyList('subjectsList', this.value)">
-        <div id="subjectsList" style="max-height:550px; overflow-y:auto; display:flex; flex-direction:column; gap:0.4rem;">
-            <div style="color:var(--text-muted); font-size:0.85rem; padding:1rem; text-align:center;">Loading subjects...</div>
+        <input type="text" id="filterSubjectsInput" class="filter-input" style="width:100%; margin-bottom:10px;" placeholder="Filter subjects..." onkeyup="filterTaxonomyList('subjectsList', this.value)">
+        <div id="subjectsList" style="max-height:550px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+            <div class="mu" style="padding:16px; text-align:center;">Loading subjects...</div>
         </div>
     </div>
 </div>

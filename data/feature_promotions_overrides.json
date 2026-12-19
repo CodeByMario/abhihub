@@ -3,7 +3,7 @@
     "state": "beta_testing"
   },
   "peer-chat-sync": {
-    "enabled": true,
-    "state": "under_development"
+    "enabled": false,
+    "state": "maintenance"
   }
 }

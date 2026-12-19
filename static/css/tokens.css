@@ -129,7 +129,7 @@ textarea:focus-visible {
 }
 
 /* ── Premium Brand Styling (AbhiHub Global Polish) ── */
-.navbar, .app-header, .shell-topbar, .site-header {
+.navbar:not(.navbar--bottom), .app-header, .shell-topbar, .site-header {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   background: var(--glass-bg);

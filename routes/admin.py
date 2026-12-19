@@ -777,6 +777,136 @@ def admin_get_orders_list():
     return jsonify(res)
 
 
+@admin_bp.route('/api/admin/payments/daily-summary', methods=['GET'])
+@auth_required
+@admin_required
+def admin_payments_daily_summary():
+    """Day-wise user payment status and amount rollup."""
+    days = min(max(1, request.args.get('days', 30, type=int)), 180)
+    gateway = (request.args.get('gateway') or '').strip()
+    user_id = (request.args.get('user_id') or '').strip()
+    client = init_supabase()
+    if not client:
+        return jsonify({'success': False, 'error': 'Database unavailable'}), 500
+    try:
+        from datetime import timedelta
+        since_iso = (datetime.utcnow() - timedelta(days=days)).isoformat() + 'Z'
+        q = client.table('payment_transactions').select('amount, status, gateway, created_at, user_id').gte('created_at', since_iso)
+        if gateway:
+            q = q.eq('gateway', gateway)
+        if user_id and validate_uuid(user_id):
+            q = q.eq('user_id', user_id)
+        rows = (q.order('created_at', desc=True).limit(2000).execute().data) or []
+
+        by_day = {}
+        for r in rows:
+            day = str(r.get('created_at') or '')[:10]
+            if not day:
+                continue
+            b = by_day.setdefault(day, {
+                'date': day,
+                'completed_amount': 0.0, 'completed_count': 0,
+                'pending_amount': 0.0, 'pending_count': 0,
+                'failed_amount': 0.0, 'failed_count': 0,
+                'refunded_amount': 0.0, 'refunded_count': 0,
+            })
+            amt = float(r.get('amount') or 0.0)
+            st = str(r.get('status') or '').lower()
+            if st in ('completed', 'success', 'paid'):
+                b['completed_amount'] += amt
+                b['completed_count'] += 1
+            elif st in ('submitted', 'pending', 'created'):
+                b['pending_amount'] += amt
+                b['pending_count'] += 1
+            elif st == 'refunded':
+                b['refunded_amount'] += amt
+                b['refunded_count'] += 1
+            else:
+                b['failed_amount'] += amt
+                b['failed_count'] += 1
+
+        daily = []
+        for day in sorted(by_day.keys(), reverse=True):
+            d = by_day[day]
+            d['net_amount'] = round(d['completed_amount'] - d['refunded_amount'], 2)
+            for k in ('completed_amount', 'pending_amount', 'failed_amount', 'refunded_amount'):
+                d[k] = round(d[k], 2)
+            daily.append(d)
+        return jsonify({'success': True, 'days': days, 'daily': daily})
+    except Exception as e:
+        logging.error(f"[admin_payments_daily_summary] Error: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Failed computing daily payment summary'}), 500
+
+
+@admin_bp.route('/api/admin/finance/summary', methods=['GET'])
+@auth_required
+@admin_required
+def admin_finance_summary():
+    """Unified income, expense, payouts, refunds, and AI cost P&L summary."""
+    days = min(max(1, request.args.get('days', 30, type=int)), 180)
+    client = init_supabase()
+    if not client:
+        return jsonify({'success': False, 'error': 'Database unavailable'}), 500
+    try:
+        from datetime import timedelta
+        since_iso = (datetime.utcnow() - timedelta(days=days)).isoformat() + 'Z'
+        tx_rows = (client.table('payment_transactions').select('amount, status, created_at').gte('created_at', since_iso).limit(3000).execute().data) or []
+
+        gross_income = 0.0
+        refunds_total = 0.0
+        pending_income = 0.0
+        for r in tx_rows:
+            amt = float(r.get('amount') or 0.0)
+            st = str(r.get('status') or '').lower()
+            if st in ('completed', 'success', 'paid'):
+                gross_income += amt
+            elif st == 'refunded':
+                refunds_total += amt
+            elif st in ('submitted', 'pending'):
+                pending_income += amt
+
+        payouts_completed = 0.0
+        payouts_pending = 0.0
+        try:
+            from methods.wallet_service import get_all_payout_requests
+            p_res = get_all_payout_requests(status=None)
+            for p in (p_res.get('payouts') or []):
+                p_amt = float(p.get('amount') or 0.0)
+                p_st = str(p.get('status') or '').lower()
+                if p_st == 'completed':
+                    payouts_completed += p_amt
+                elif p_st in ('pending', 'processing'):
+                    payouts_pending += p_amt
+        except Exception:
+            pass
+
+        ai_cost_usd = 0.0
+        try:
+            from methods.ai_usage import get_ai_metrics_dashboard
+            ai_m = get_ai_metrics_dashboard(hours=days * 24)
+            ai_cost_usd = float(ai_m.get('total_cost_usd') or ai_m.get('estimated_cost_usd') or 0.0)
+        except Exception:
+            pass
+
+        net_income = round(gross_income - refunds_total - payouts_completed, 2)
+        return jsonify({
+            'success': True,
+            'days': days,
+            'summary': {
+                'gross_income': round(gross_income, 2),
+                'pending_income': round(pending_income, 2),
+                'refunds_expense': round(refunds_total, 2),
+                'payouts_expense': round(payouts_completed, 2),
+                'payouts_pending': round(payouts_pending, 2),
+                'ai_cost_usd': round(ai_cost_usd, 4),
+                'net_retained': net_income,
+            }
+        })
+    except Exception as e:
+        logging.error(f"[admin_finance_summary] Error: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Failed computing finance summary'}), 500
+
+
 @admin_bp.route('/api/admin/premium/active', methods=['GET'])
 @auth_required
 @admin_required
@@ -1928,7 +2058,7 @@ def admin_get_user_stats(user_id):
         viewed_files = views_res.data or []
         
         # Fetch full user profile details
-        prof_res = client.table('profiles').select('id, full_name, email, role, degree, created_at, token_version, is_blocked, blocked_reason, blocked_until, is_banned, banned_reason, paper_quota_remaining, referral_credits, access_level, rank_title, abhihub_score, reputation_score').eq('id', user_id).limit(1).execute()
+        prof_res = client.table('profiles').select('id, full_name, email, role, degree, created_at, token_version, is_blocked, blocked_reason, blocked_until, is_banned, banned_reason, is_verified, paper_quota_remaining, referral_credits, access_level, rank_title, abhihub_score, reputation_score').eq('id', user_id).limit(1).execute()
         prof_data = prof_res.data[0] if prof_res.data else {}
         paper_quota = prof_data.get('paper_quota_remaining')
         if paper_quota is None:
@@ -1958,6 +2088,10 @@ def admin_get_user_stats(user_id):
             'created_at': prof_data.get('created_at') or '',
             'token_version': prof_data.get('token_version', 1),
             'paper_quota': paper_quota,
+            'referral_credits': referral_credits,
+            'access_level': access_level,
+            'rank_title': rank_title,
+            'is_verified': bool(prof_data.get('is_verified', False)),
             'wallet_balance': wallet_balance,
             'is_blocked': is_user_actively_blocked(prof_data),
             'is_banned': bool(prof_data.get('is_banned', False)),
@@ -1979,6 +2113,41 @@ def admin_get_user_stats(user_id):
     except Exception as e:
         logging.error(f"[admin_get_user_stats] Error: {e}", exc_info=True)
         return jsonify({'success': False, 'error': 'Failed loading user stats'}), 500
+
+
+@admin_bp.route('/api/admin/users/<user_id>/profile', methods=['POST'])
+@auth_required
+@admin_required
+def admin_update_user_profile(user_id):
+    """Update editable user profile fields (full_name, college/degree)."""
+    try:
+        if not validate_uuid(user_id):
+            return jsonify({'success': False, 'error': 'Valid user ID is required'}), 400
+        data = request.get_json() or {}
+        update_payload = {}
+        if 'full_name' in data and str(data['full_name']).strip():
+            update_payload['full_name'] = str(data['full_name']).strip()[:120]
+        if 'college' in data and str(data['college']).strip():
+            update_payload['degree'] = str(data['college']).strip()[:120]
+        if not update_payload:
+            return jsonify({'success': False, 'error': 'No profile fields provided'}), 400
+
+        client = init_supabase()
+        if not client:
+            return jsonify({'success': False, 'error': 'Database client not initialized'}), 500
+
+        res = client.table('profiles').update(update_payload).eq('id', user_id).execute()
+        if not res.data:
+            return jsonify({'success': False, 'error': 'User not found or update failed'}), 404
+
+        log_admin_action('update_user_profile', target=user_id, details={
+            **update_payload,
+            'reason': str(data.get('reason') or '').strip()[:300]
+        })
+        return jsonify({'success': True, 'updated': update_payload})
+    except Exception as e:
+        logging.error(f"[admin_update_user_profile] Error: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Failed updating user profile'}), 500
 
 
 @admin_bp.route('/api/admin/update-user-credits', methods=['POST'])
