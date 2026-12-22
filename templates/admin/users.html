@@ -35,6 +35,16 @@
         <option value="admin">Admin</option>
         <option value="superadmin">Superadmin</option>
     </select>
+    <select id="userPlanFilter" class="fl" onchange="loadUsers(1)" aria-label="Filter by plan">
+        <option value="">All Plans</option>
+        <option value="premium">Premium</option>
+        <option value="free">Free</option>
+    </select>
+    <select id="userPaidFilter" class="fl" onchange="loadUsers(1)" aria-label="Filter by payments">
+        <option value="">All Payments</option>
+        <option value="yes">Paid Users</option>
+        <option value="no">Unpaid Users</option>
+    </select>
     <select id="userStatusFilter" class="fl" onchange="loadUsers(1)">
         <option value="">All Statuses</option>
         <option value="active">Active</option>
@@ -66,6 +76,8 @@
                     <th style="width:36px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllUsers(this)"></th>
                     <th>User</th>
                     <th>Role</th>
+                    <th>Plan</th>
+                    <th>Payments</th>
                     <th>Status</th>
                     <th>Academic / College</th>
                     <th>Joined</th>
@@ -74,7 +86,7 @@
                 </tr>
             </thead>
             <tbody id="usersTableBody">
-                <tr><td colspan="8" style="text-align:center; padding:24px;" class="mu"><i class="fas fa-spinner fa-spin"></i> Loading users...</td></tr>
+                <tr><td colspan="10" style="text-align:center; padding:24px;" class="mu"><i class="fas fa-spinner fa-spin"></i> Loading users...</td></tr>
             </tbody>
         </table>
     </div>
@@ -95,16 +107,20 @@ async function loadUsers(page = 1) {
     const tbody = document.getElementById('usersTableBody');
     const q = document.getElementById('userSearchInput').value.trim();
     const role = document.getElementById('userRoleFilter').value;
+    const plan = document.getElementById('userPlanFilter')?.value || '';
+    const paid = document.getElementById('userPaidFilter')?.value || '';
     const status = document.getElementById('userStatusFilter').value;
     const sort = document.getElementById('userSortFilter').value;
     const limit = parseInt(document.getElementById('userLimitFilter')?.value || '25', 10);
 
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Fetching users...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:2rem; color:var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Fetching users...</td></tr>`;
 
     try {
         const params = new URLSearchParams({ page, limit });
         if (q) params.set('q', q);
         if (role) params.set('role', role);
+        if (plan) params.set('plan', plan);
+        if (paid) params.set('paid', paid);
         if (status) params.set('status', status);
         if (sort) params.set('sort', sort);
 
@@ -117,7 +133,7 @@ async function loadUsers(page = 1) {
         renderPagination(total, page, limit);
 
         if (!users.length) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:3rem; color:var(--text-muted);"><i class="fas fa-user-slash" style="font-size:2rem; display:block; margin-bottom:0.5rem;"></i> No users match the current filter criteria.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:3rem; color:var(--text-muted);"><i class="fas fa-user-slash" style="font-size:2rem; display:block; margin-bottom:0.5rem;"></i> No users match the current filter criteria.</td></tr>`;
             return;
         }
 
@@ -132,6 +148,14 @@ async function loadUsers(page = 1) {
 
             const userRole = (u.role || 'student').toLowerCase();
             const safeLabel = (u.full_name || u.email || 'User').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const planBadge = u.plan_active
+                ? `<span class="role-badge" style="background:rgba(0,113,227,0.14); color:#0071e3;">${(u.plan_tier || 'premium').toUpperCase()}</span>${u.plan_expires_at ? `<div style="font-size:0.7rem; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">till ${String(u.plan_expires_at).slice(0,10)}</div>` : ''}`
+                : `<span class="role-badge" style="background:rgba(148,163,184,0.15); color:var(--text-muted);">Free</span>`;
+            const payCount = u.payment_count || 0;
+            const totalPaid = Number(u.total_paid || 0).toFixed(2);
+            const payHtml = payCount > 0
+                ? `<a href="/admin/users/${u.id}#userFinPaymentsPanel" style="font-family:var(--font-mono); font-weight:700; color:var(--accent-indigo); text-decoration:none;">₹${totalPaid}</a><div style="font-size:0.7rem; color:var(--text-muted);">${payCount} order${payCount === 1 ? '' : 's'}</div>`
+                : `<span style="color:var(--text-muted); font-size:0.78rem;">₹0.00</span>`;
             return `
                 <tr>
                     <td><input type="checkbox" class="user-row-checkbox" value="${u.id}" onchange="toggleSelectUser('${u.id}', this)"></td>
@@ -145,14 +169,19 @@ async function loadUsers(page = 1) {
                         </div>
                     </td>
                     <td><span class="role-badge ${userRole}">${userRole}</span></td>
+                    <td>${planBadge}</td>
+                    <td>${payHtml}</td>
                     <td>${statusBadge}</td>
-                    <td><span style="font-size:0.8rem; color:var(--text-secondary);">${u.college || u.college_id || '—'}</span></td>
+                    <td><span style="font-size:0.8rem; color:var(--text-secondary);">${u.college_name || u.degree || u.college || u.college_id || '—'}</span></td>
                     <td><span style="font-size:0.78rem; font-family:var(--font-mono);">${(u.created_at || '').slice(0,10)}</span></td>
                     <td><span style="font-family:var(--font-mono); font-weight:700;">${u.paper_quota_remaining !== undefined ? u.paper_quota_remaining : '—'}</span></td>
                     <td>
                         <div style="display:flex; gap:0.35rem;">
-                            <a href="/admin/users/${u.id}" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" title="View Full Profile">
+                            <a href="/admin/users/${u.id}" class="btn-action" style="background:var(--border-subtle); color:var(--text-primary);" title="View Full Profile, Plan &amp; Payments">
                                 <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="/admin/payments?search=${encodeURIComponent(u.id)}" class="btn-action" style="background:var(--border-subtle); color:var(--accent-indigo);" title="View User Orders in Payments">
+                                <i class="fas fa-receipt"></i>
                             </a>
                             ${!isBlocked && !isBanned ? `
                             <button type="button" class="btn-action danger" onclick="quickBlockUser('${u.id}', '${safeLabel}')" title="Block User">
@@ -167,7 +196,7 @@ async function loadUsers(page = 1) {
             `;
         }).join('');
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--accent-rose);">Failed to load users: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:2rem; color:var(--accent-rose);">Failed to load users: ${e.message}</td></tr>`;
     }
 }
 

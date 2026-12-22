@@ -202,6 +202,7 @@
 
   const IC = {
     profile: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/>',
+    plan: '<polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.9 12 17.8 6.2 20.9 7.3 14.4 2.6 9.8 9.1 8.9"/>',
     credits: '<path d="M5 5a2 2 0 012-2h12v15H7a2 2 0 00-2 2zM5 20a2 2 0 012-2h12"/>',
     wallet: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/>',
     alerts: '<path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15zM10 21h4"/>',
@@ -270,10 +271,17 @@
       ]
     },
     {
+      id: 'plan', n: 'Plan & upgrade', c: '#0071e3', sum: () => U.isPremium ? 'Premium' : 'Free',
+      hero: () => `<div class="st-ios-hero"><span class="st-ios-pill ${U.isPremium ? 'ok' : ''}">${U.isPremium ? 'Active' : 'Free Plan'}</span><div class="big" style="margin-top:10px;font-size:28px">${esc(PLAN.name)}</div><p>${PLAN.until ? 'Valid till ' + esc(PLAN.until) + ' · extending adds to your expiry' : (U.isPremium ? 'Active subscription' : 'Skip ads and queues with Premium')}</p><a class="go" href="/premium" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">${U.isPremium ? 'Extend or compare plans' : 'Upgrade to Premium'}</a></div>`,
+      groups: () => [
+        { h: 'Subscription', rows: [val('Current plan', PLAN.name, U.isPremium ? ['Active', 'ok'] : ['Free', '']), ...(PLAN.until ? [val('Valid till', PLAN.until)] : []), act(U.isPremium ? 'Extend or compare plans' : 'Upgrade to Premium', 'Compare Free, Premium & Ultra plans', 'Opening Premium plans', { link: 1, href: '/premium' }), act('Free Premium offer', 'Check referral offer eligibility', 'Opening Free Premium offer', { link: 1, href: '/premium-offer' })] }
+      ]
+    },
+    {
       id: 'credits', n: 'Study credits', c: '#ff9500', sum: () => U.isPremium ? 'Premium' : `${U.credits} credits`,
       hero: () => `<div class="st-ios-hero"><div class="big">${esc(U.credits)}<small>credits available</small></div><p>${esc(PLAN.name)}${PLAN.until ? ' · valid till ' + esc(PLAN.until) : (U.isPremium ? ' · active' : '')}</p></div>`,
       groups: () => [
-        { h: 'Premium', rows: [val('Plan', PLAN.name, U.isPremium ? ['Active', 'ok'] : ['Free', '']), ...(PLAN.until ? [val('Valid till', PLAN.until)] : []), act(U.isPremium ? 'Manage subscription' : 'Upgrade to Premium', 'Skip waiting and open study files directly', 'Opening Premium', { href: '/premium-offer' })] },
+        { h: 'Premium', rows: [val('Plan', PLAN.name, U.isPremium ? ['Active', 'ok'] : ['Free', '']), ...(PLAN.until ? [val('Valid till', PLAN.until)] : []), act(U.isPremium ? 'Manage subscription' : 'Upgrade to Premium', 'Skip waiting and open study files directly', 'Opening Premium', { link: 1, href: '/premium' })] },
         { h: 'Earn free credits', rows: [act('Label papers', 'Help tag exam papers in Store Room', 'Opening Store Room', { href: '/store-room' }), act('Upload notes', 'Share notes with your campus', 'Opening Upload', { href: '/upload' }), act('Invite classmates', 'Copies your invite link', 'Invite link copied', { action: 'copyInvite' })] },
         { rows: [nav('credits-log', 'Credit activity', 'Every earning and spend, newest first')] }
       ]
@@ -689,6 +697,8 @@
       } else if (r.action === 'copyInvite') {
         navigator.clipboard?.writeText(location.origin + '/join').catch(() => {});
         toast(r.m);
+      } else if (r.action === 'openPremium') {
+        window.location.href = '/premium';
       } else if (r.href) {
         if (r.href === '/logout') {
           try { Object.keys(sessionStorage).filter(k => k.startsWith('abhihub_')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {}

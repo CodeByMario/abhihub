@@ -424,6 +424,20 @@ def payment_page():
     raw_amount = request.args.get('amount', '49')
     purpose = request.args.get('purpose', 'AbhiHub Support / Credits')
     doc_id = request.args.get('doc_id', '').strip()
+    plan_id = request.args.get('plan_id', '').strip()
+    plan_info = None
+
+    # If plan_id is provided, resolve amount and purpose from server-side plan registry
+    plan_info = None
+    if plan_id:
+        from methods.payment_plans import PREMIUM_PLANS
+        plan = PREMIUM_PLANS.get(plan_id)
+        if plan:
+            raw_amount = str(plan['amount_inr'])
+            purpose = f"Plan-{plan_id}"
+            doc_id = ''
+            plan_info = plan
+
     if 'Credits-' in purpose:
         doc_id = ''
     elif not doc_id and 'Document-' in purpose:
@@ -459,6 +473,8 @@ def payment_page():
         invoice_id=invoice_id,
         amount=amount,
         purpose=purpose,
+        plan_id=plan_id,
+        plan_info=plan_info,
         order_id=order_id,
         doc_id=doc_id,
         doc_info=doc_info,

@@ -122,7 +122,9 @@ def get_timetables(filters: dict) -> Dict:
         if dept_id:
             cq = cq.eq('department_id', dept_id)
         if sem:
-            cq = cq.eq('semester', sem)
+            cq = cq.eq('semester', str(sem))
+        if filters.get('section'):
+            cq = cq.eq('section', str(filters['section']).strip().upper())
         if term:
             cq = cq.eq('academic_term', term)
 

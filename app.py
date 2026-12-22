@@ -271,14 +271,8 @@ def is_current_user_premium():
 
     is_premium = False
     try:
-        from methods.supabase_helper import init_supabase, init_supabase_admin
-        client = init_supabase_admin() or init_supabase()
-        if not client:
-            raise RuntimeError("Supabase client unavailable")
-        result = client.table('profiles') \
-            .select('subscription_tier, subscription_expires_at') \
-            .eq('id', user_id).limit(1).execute()
-        is_premium = is_active_premium(result.data[0]) if result.data else False
+        from services.plans import get_user_plan
+        is_premium = bool(get_user_plan(str(user_id)).get('is_active'))
     except Exception as e:
         app.logger.warning(
             "[PremiumIdentity] Could not verify current entitlement (error_type=%s)",
@@ -625,8 +619,10 @@ def handle_canonical_and_subdomain_routing():
         full_query = f"?{request.query_string.decode('utf-8')}" if request.query_string else ""
         return redirect(f"{clean_path}{full_query}", code=301)
 
-    # 2. Skip redirect for local development, isolated ad frame subdomain & internal health checks
-    if host in ('localhost', '127.0.0.1', '0.0.0.0', 'beta.abhihub.edu.eu.org', 'ads.abhihub.edu.eu.org') or host.endswith('.vercel.app') or host.startswith('192.168.') or host.startswith('10.'):
+    # 2. Skip redirect for local development, isolated ad frame paths & internal health checks
+    if host in ('localhost', '127.0.0.1', '0.0.0.0', 'ads.abhihub.edu.eu.org') or host.endswith('.vercel.app') or host.startswith('192.168.') or host.startswith('10.'):
+        return None
+    if host == 'beta.abhihub.edu.eu.org' and request.path in ('/ad-frame.html', '/public/ad-frame.html'):
         return None
     if request.path in ('/health', '/api/health'):
         return None
@@ -666,8 +662,10 @@ def _get_ad_frame_origin():
             return f"{scheme}://127.0.0.1{port_part}"
         if hostname == '127.0.0.1':
             return f"{scheme}://localhost{port_part}"
+        if hostname == 'beta.abhihub.edu.eu.org':
+            return 'https://abhihub.edu.eu.org'
         if hostname.endswith('abhihub.edu.eu.org') and hostname != 'ads.abhihub.edu.eu.org':
-            return 'https://ads.abhihub.edu.eu.org'
+            return 'https://beta.abhihub.edu.eu.org'
     return ''
 
 

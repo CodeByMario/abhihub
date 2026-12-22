@@ -214,7 +214,9 @@ def api_save_channel():
     social_links = {
         'youtube': str(data.get('youtube', '')).strip(),
         'telegram': str(data.get('telegram', '')).strip(),
-        'instagram': str(data.get('instagram', '')).strip()
+        'instagram': str(data.get('instagram', '')).strip(),
+        'linkedin': str(data.get('linkedin', '')).strip(),
+        'website': str(data.get('website', '')).strip()
     }
 
     success, result = save_user_channel(

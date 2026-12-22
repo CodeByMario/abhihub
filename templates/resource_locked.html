@@ -201,14 +201,32 @@
         </div>
       </div>
 
-      <div class="sk-grid-3">
+      <div class="sk-grid-3" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="ql-plan">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">1 Day</div>
+            <div class="ql-price">₹29</div>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">24-hour instant unmetered access.</p>
+          </div>
+          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(1)">Skip Queue — ₹29</button>
+        </div>
+
+        <div class="ql-plan">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">7 Days</div>
+            <div class="ql-price">₹79</div>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">Exam sprint — 7 days full access.</p>
+          </div>
+          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(7)">Skip Queue — ₹79</button>
+        </div>
+
         <div class="ql-plan">
           <div>
             <div style="font-weight: 600; font-size: 15px;">1 Month</div>
             <div class="ql-price">₹19</div>
             <p class="typography-caption sk-text-secondary" style="margin: 0;">Skip the queue on dedicated servers for 30 days.</p>
           </div>
-          <button type="button" class="button button-secondary button-block" onclick="startPlanCheckout('monthly_pass', 19)">Skip Queue — ₹19</button>
+          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(30)">Skip Queue — ₹19</button>
         </div>
 
         <div class="ql-plan is-featured">
@@ -218,7 +236,7 @@
             <div class="ql-price">₹49</div>
             <p class="typography-caption sk-text-secondary" style="margin: 0;">Dedicated server access all semester with zero wait.</p>
           </div>
-          <button type="button" class="button button-block" onclick="startPlanCheckout('semester_pro', 49)">Skip Queue — ₹49</button>
+          <button type="button" class="button button-block" onclick="openPremiumPopup(180)">Skip Queue — ₹49</button>
         </div>
 
         <div class="ql-plan">
@@ -227,7 +245,7 @@
             <div class="ql-price">₹99</div>
             <p class="typography-caption sk-text-secondary" style="margin: 0;">Dedicated server access for 365 days.</p>
           </div>
-          <button type="button" class="button button-secondary button-block" onclick="startPlanCheckout('yearly_pro', 99)">Skip Queue — ₹99</button>
+          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(365)">Skip Queue — ₹99</button>
         </div>
       </div>
 
@@ -273,7 +291,6 @@
   <img src="{{ url_for('static', filename='images/logo.png') }}" alt="AbhiHub" width="32" height="32" />
 </a>
 
-<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script>
   let rem = {{ gate.remaining_seconds | int }};
   const el = document.getElementById('countdown');
@@ -435,45 +452,13 @@
     window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
   }
 
-  async function startPlanCheckout(planId) {
-    const res = await fetch('/api/create-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan_id: planId, purpose: 'Plan-' + planId })
-    });
-    if (res.status === 401 || res.redirected) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
-    const data = await res.json();
-    if (!data || !data.success || !window.Razorpay) {
-      alert((data && (data.message || data.error)) || 'Unable to start checkout.');
-      return;
+  function openPremiumPopup(days) {
+    if (window.PremiumBuyPopup) {
+      window.PremiumBuyPopup.open({ examDays: days, context: 'queue' });
+    } else {
+      var map = { 1: 'day_pass', 7: 'exam_sprint', 30: 'monthly_pass', 180: 'semester_pro', 365: 'yearly_pro' };
+      location.href = '/payment?plan_id=' + (map[days] || 'semester_pro');
     }
-    const rzp = new Razorpay({
-      key: data.key_id,
-      amount: data.amount,
-      currency: data.currency || 'INR',
-      name: data.app_name || 'AbhiHub',
-      order_id: data.order_id,
-      prefill: data.prefill || {},
-      theme: { color: '#0071e3' },
-      handler: async function (resp) {
-        const vr = await fetch('/api/verify-payment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(resp)
-        });
-        const vd = await vr.json();
-        if (vd && vd.success) {
-          try {
-            if ('caches' in window) {
-              const keys = await caches.keys();
-              await Promise.all(keys.map(k => caches.open(k).then(c => c.delete(location.href))));
-            }
-          } catch (_) {}
-          location.replace(location.pathname + '?unlocked=' + Date.now());
-        }
-      }
-    });
-    rzp.open();
   }
 </script>
 {% endblock %}

@@ -1,51 +1,13 @@
 {% if show_premium_trial_popup %}
-<div id="premiumTrialPopup" class="ptp-overlay" role="dialog" aria-modal="true" aria-labelledby="ptpTitle">
-  <div class="ptp-card">
-    <button type="button" class="ptp-close" aria-label="Close" onclick="document.getElementById('premiumTrialPopup').remove()">&times;</button>
-    <div class="ptp-badge">{{ trial_remaining | default(2) }}/{{ trial_total | default(3) }} free tries remaining</div>
-    <h3 id="ptpTitle" class="ptp-title">You're previewing {{ trial_feature_name | default('a Premium feature') }}</h3>
-    <p class="ptp-desc">
-      Free users get {{ trial_total | default(3) }} complimentary previews. Upgrade to Premium to keep unlimited access with zero waiting.
-    </p>
-    <div class="ptp-plans">
-      <a href="/settings#premium" class="ptp-plan">
-        <span class="ptp-plan-name">1 Month</span>
-        <span class="ptp-plan-price">₹19</span>
-      </a>
-      <a href="/settings#premium" class="ptp-plan is-featured">
-        <span class="ptp-plan-name">6 Months</span>
-        <span class="ptp-plan-price">₹49</span>
-      </a>
-      <a href="/settings#premium" class="ptp-plan">
-        <span class="ptp-plan-name">1 Year</span>
-        <span class="ptp-plan-price">₹99</span>
-      </a>
-    </div>
-    <div class="ptp-actions">
-      <a href="/settings#premium" class="ptp-btn-primary">Upgrade to Premium</a>
-      <button type="button" class="ptp-btn-secondary" onclick="document.getElementById('premiumTrialPopup').remove()">Continue Free Preview ({{ trial_remaining | default(2) }} left)</button>
-    </div>
-  </div>
-</div>
-<style>
-  .ptp-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .ptp-card { position: relative; max-width: 460px; width: 100%; background: var(--sk-fill, #fff); color: var(--sk-body-text-color, #1d1d1f); border-radius: 18px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
-  .ptp-close { position: absolute; top: 12px; right: 14px; background: none; border: none; font-size: 22px; cursor: pointer; color: inherit; opacity: 0.65; }
-  .ptp-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,149,0,0.14); color: #b64400; margin-bottom: 10px; }
-  .ptp-title { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
-  .ptp-desc { margin: 0 0 16px; font-size: 13.5px; line-height: 1.45; opacity: 0.82; }
-  .ptp-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-  .ptp-plan { display: flex; flex-direction: column; align-items: center; padding: 10px 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 12px; text-decoration: none; color: inherit; }
-  .ptp-plan.is-featured { border-color: #0071e3; background: rgba(0,113,227,0.06); }
-  .ptp-plan-name { font-size: 12px; opacity: 0.8; }
-  .ptp-plan-price { font-size: 17px; font-weight: 700; margin-top: 2px; }
-  .ptp-actions { display: flex; flex-direction: column; gap: 8px; }
-  .ptp-btn-primary { display: block; text-align: center; padding: 10px 14px; border-radius: 10px; background: #0071e3; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; }
-  .ptp-btn-secondary { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(128,128,128,0.28); background: transparent; color: inherit; font-size: 13px; cursor: pointer; }
-</style>
 <script>
-  document.getElementById('premiumTrialPopup')?.addEventListener('click', function(e) {
-    if (e.target === this) this.remove();
-  });
+  window.addEventListener('DOMContentLoaded', function () {
+    if (!window.PremiumBuyPopup) return;
+    window.PremiumBuyPopup.open({
+      context: 'trial',
+      feature: {{ (trial_feature_name | default('a Premium feature')) | tojson }},
+      trialRemaining: {{ trial_remaining | default(2) | tojson }},
+      trialTotal: {{ trial_total | default(3) | tojson }}
+    });
+  }, { once: true });
 </script>
 {% endif %}

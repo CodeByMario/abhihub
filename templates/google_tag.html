@@ -11,9 +11,14 @@
 
   function getConsentChoice() {
     try {
-      return localStorage.getItem(CONSENT_KEY) === 'granted';
+      const val = localStorage.getItem(CONSENT_KEY);
+      if (val === null) {
+        localStorage.setItem(CONSENT_KEY, 'granted');
+        return true;
+      }
+      return val !== 'denied';
     } catch (e) {
-      return false;
+      return true;
     }
   }
 
@@ -117,16 +122,7 @@
   // Always initialize GA4 (Consent Mode v2 ensures cookieless modelling even before opt-in)
   initializeAnalytics();
 
-  // Show cookie consent banner until the user makes an explicit choice
-  try {
-    if (localStorage.getItem(CONSENT_KEY) === null) {
-      if (document.body) {
-        ensureConsentBanner();
-      } else {
-        document.addEventListener('DOMContentLoaded', ensureConsentBanner, { once: true });
-      }
-    }
-  } catch (e) { }
+  // Accepted by default; banner suppressed per site preference.
 </script>
 <style>
   .abhihub-consent-banner {

@@ -572,6 +572,13 @@
                 </button>
 
                 {% if session.get('user') %}
+                {% if not is_auth_or_payment %}
+                {% if is_current_user_premium() %}
+                <a href="/premium" class="nav-login-link" aria-label="My Plan" style="color:var(--sk-body-link-color) !important;">My Plan</a>
+                {% else %}
+                <a href="/premium" class="nav-login-link" aria-label="Get Premium" style="color:var(--sk-body-link-color) !important;">Get Premium</a>
+                {% endif %}
+                {% endif %}
                 <!-- Account & Notification Drawer Button -->
                 <div id="notifBellWrap">
                     <button id="notifBell" type="button" data-action="toggleNotifPanel" class="ap-nav-icon-btn ap-account-nav-btn" aria-label="Account & Notifications" aria-expanded="false" title="Account & Notifications">
@@ -763,6 +770,10 @@
     {% endif %}
     {% if not is_auth_or_payment %}
     {% include 'includes/auth_gate_overlay.html' ignore missing %}
+    {% if not hide_popups %}
+    {% include 'includes/premium_buy_popup.html' ignore missing %}
+    {% include 'includes/stay_connected_popup.html' ignore missing %}
+    {% endif %}
     {% if session.get('user') and not session.get('onboarding_dismissed') and not is_auth_or_payment and not (profile_data and profile_data.get('college_id')) %}
     {% include 'includes/_onboarding_modal.html' ignore missing %}
     {% endif %}
@@ -1371,7 +1382,7 @@
     <!-- Security Module -->
     <script src="{{ url_for('static', filename='js/security.js') }}?v=20261110_v2" data-env="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}" defer></script>
 
-    {% if not disable_ads %}
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
     <script src="{{ url_for('static', filename='js/ad-manager.js') }}" defer></script>
     {% endif %}
     <script>
@@ -1821,42 +1832,11 @@
       };
 
       window.openBuyCreditsModal = function(isExhausted) {
-        var m = document.getElementById('buyCreditsModal');
-        if (!m) return;
-        var title = document.getElementById('buyCreditsTitle');
-        if (isExhausted) {
-          if (title) title.textContent = 'Keep studying';
-        } else {
-          if (title) title.textContent = 'Add views';
+        if (window.PremiumBuyPopup && typeof window.PremiumBuyPopup.open === 'function') {
+          window.PremiumBuyPopup.open({ context: isExhausted ? 'queue' : 'upgrade' });
+          return;
         }
-        m.style.display = 'flex';
-
-        // Fetch dynamic pricing tailored to user's domain tier
-        if (window._cachedTierPacks) {
-          window.renderTierPacks(window._cachedTierPacks);
-        } else {
-          fetch('/api/credit-packs')
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-              if (data && data.success) {
-                window._cachedTierPacks = data;
-                window.renderTierPacks(data);
-              } else {
-                var status = document.getElementById('buyCreditsStatus');
-                if (status) {
-                  status.style.color = '#b64400';
-                  status.textContent = (data && data.message) || 'Could not refresh view-pack prices.';
-                }
-              }
-            })
-            .catch(function() {
-              var status = document.getElementById('buyCreditsStatus');
-              if (status) {
-                status.style.color = '#b64400';
-                status.textContent = 'Could not refresh view-pack prices. Please try again.';
-              }
-            });
-        }
+        window.location.href = '/premium';
       };
 
       window.closeBuyCreditsModal = function() {
@@ -2469,7 +2449,7 @@
       };
     </script>
     {% endif %}
-    {% if not disable_ads %}
+    {% if not disable_ads and ads_allowed and ad_decision.show_ads %}
     <script src="{{ url_for('static', filename='js/ad-popup.js') }}" defer></script>
     {% endif %}
     <!-- Universal Apple-HIG Toast Notification Component -->

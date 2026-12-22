@@ -197,14 +197,6 @@ def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
             "tier": "premium"
         }
 
-    # Check if daily pool is exhausted
-    if get_daily_free_pool_used() >= DAILY_FREE_POOL_CAP:
-        return {
-            "status": "exhausted",
-            "message": "Daily free AI capacity is fully exhausted.",
-            "options": ["webllm", "byok", "premium"]
-        }
-
     r = get_redis_client()
     queue_key = f"queue:{op}"
 
@@ -221,7 +213,8 @@ def join_queue(user: Any, op: str = "ai") -> Dict[str, Any]:
                 return _waiting_payload(existing_rank, qid=existing_qid)
             r.delete(f"queue:user:{op}:{uid}")
 
-    # If CPU < 30% free cap, queue is empty, and rate capacity is available -> admit immediately
+    # Admit immediately only while all free-tier capacity budgets allow it.
+    # At daily cap, keep the user queued; capacity becomes available at UTC reset.
     if not is_free_cpu_exceeded() and r.zcard(queue_key) == 0 and _try_admit_capacity():
         ticket = create_single_use_ticket(uid=uid, qid='direct', op=op)
         return {

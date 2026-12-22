@@ -267,6 +267,11 @@ def razorpay_webhook():
         amount = (payment_entity.get('amount') or 0) / 100.0
         notes = payment_entity.get('notes') or {}
         plan_id = notes.get('plan_id') or ''
+        premium_tier = str(notes.get('premium_tier') or '').strip().lower()
+        try:
+            premium_months = int(notes.get('premium_months') or 0)
+        except (TypeError, ValueError):
+            premium_months = 0
         extension_plan = notes.get('extension_plan', '')
         user_id = notes.get('user_id')
 
@@ -281,6 +286,27 @@ def razorpay_webhook():
                     extension_plan = part.split('=', 1)[1].strip()
         if not user_id:
             user_id = rec.get('user_id', '')
+
+        if not premium_tier or not premium_months:
+            for part in str(rec.get('admin_notes', '')).split(';'):
+                if part.startswith('premium_tier='):
+                    premium_tier = part.split('=', 1)[1].strip().lower()
+                elif part.startswith('premium_months='):
+                    try:
+                        premium_months = int(part.split('=', 1)[1].strip())
+                    except ValueError:
+                        premium_months = 0
+
+        if premium_tier and premium_months and not extension_plan:
+            from services.plans import activate_subscription
+            if not user_id:
+                return jsonify({'error': 'Premium payment user is unavailable'}), 500
+            fulfilled, fulfillment_status = activate_subscription(
+                user_id, premium_tier, premium_months, payment_id, order_id,
+            )
+            if not fulfilled:
+                logging.error('[RZP WEBHOOK] Premium term fulfillment pending (status=%s)', fulfillment_status)
+                return jsonify({'error': 'Premium fulfillment pending'}), 500
 
         if plan_id and not extension_plan:
             if not user_id:

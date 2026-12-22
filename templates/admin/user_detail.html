@@ -144,6 +144,10 @@
             </div>
 
             <div class="li">
+                <span class="l">Current plan</span>
+                <span class="v" id="detailUserPlan">—</span>
+            </div>
+            <div class="li">
                 <i class="dt" id="verifiedChangedDot" style="display:none;"></i>
                 <span class="l">Verified profile<small>Shows the verified badge</small></span>
                 <label class="ios-switch"><input type="checkbox" id="toggleVerifiedProfile" onchange="stageVerifiedChange(this.checked)"><span class="ios-slider"></span></label>
@@ -915,6 +919,16 @@ async function loadUserFullDetail() {
         const vDot = document.getElementById('verifiedChangedDot');
         if (vDot) vDot.style.display = 'none';
         updateStagedBar();
+        const planEl = document.getElementById('detailUserPlan');
+        if (planEl) {
+            const p = data.plan || {};
+            if (p.is_active) {
+                const exp = p.ends_at ? ` · till ${String(p.ends_at).slice(0, 10)}` : '';
+                planEl.innerHTML = `<span class="chip ap">${String(p.tier || 'premium').toUpperCase()}${exp}</span>`;
+            } else {
+                planEl.innerHTML = '<span class="chip si">Free</span>';
+            }
+        }
         document.getElementById('statUploads').textContent = (data.uploaded_files || []).length;
         document.getElementById('statWallet').textContent = '₹' + parseFloat(data.wallet_balance || 0).toFixed(2);
         const kyc = (data.stats && data.stats.kyc) || null;

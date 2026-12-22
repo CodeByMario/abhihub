@@ -33,7 +33,8 @@
 
   function isFlowBlocked() {
     if (BLOCKED_PREFIXES.some(p => PATH.startsWith(p))) return true;
-    if (document.querySelector('.modal.show, .onboarding-backdrop.active, #abhihub-ad-popup-overlay')) return true;
+    if (window.OverlayManager && window.OverlayManager.isBlocking()) return true;
+    if (document.querySelector('.modal.show, .onboarding-backdrop.active, #abhihub-ad-popup-overlay, dialog[open]')) return true;
     return false;
   }
 
@@ -284,6 +285,14 @@
     trackEvent('promo_impression', { slug: feature.slug });
 
     function closePopup(reason) {
+      window.__ABHIHUB_PROMO_LOCK__ = false;
+      if (window.OverlayManager) {
+        if (reason === 'disabled' || reason === 'opened') {
+          window.OverlayManager.complete('feature-promo-' + feature.slug);
+        } else {
+          window.OverlayManager.dismiss('feature-promo-' + feature.slug);
+        }
+      }
       backdrop.classList.remove('is-open');
       setTimeout(() => backdrop.remove(), 220);
       document.removeEventListener('keydown', onKey);
@@ -449,7 +458,15 @@
 
     setTimeout(() => {
       if (!isFlowBlocked() && !window.__ABHIHUB_PROMO_LOCK__) {
-        showPromoPopup(candidate, feed.states);
+        if (window.OverlayManager) {
+          window.OverlayManager.request({
+            id: 'feature-promo-' + candidate.slug,
+            priority: 40,
+            show: () => showPromoPopup(candidate, feed.states)
+          });
+        } else {
+          showPromoPopup(candidate, feed.states);
+        }
       }
     }, 3500);
   }

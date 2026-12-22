@@ -87,6 +87,7 @@ PREMIUM_PLANS: Dict[str, Dict[str, Any]] = {
         'id': 'day_pass',
         'name': 'Day Pass',
         'amount_inr': 29,
+        'reg_amount_inr': 49,
         'duration_seconds': 86400,  # 24h
         'description': '24-hour instant unmetered access'
     },
@@ -94,6 +95,7 @@ PREMIUM_PLANS: Dict[str, Dict[str, Any]] = {
         'id': 'exam_sprint',
         'name': 'Exam Sprint',
         'amount_inr': 79,
+        'reg_amount_inr': 199,
         'duration_seconds': 86400 * 7,  # 7 days
         'description': '7-day exam crunch access'
     },

@@ -221,6 +221,8 @@ def list_users(
     role: Optional[str] = None,
     status: Optional[str] = None,
     degree: Optional[str] = None,
+    plan: Optional[str] = None,
+    paid: Optional[str] = None,
     sort_by: str = 'recent',
     page: int = 1,
     limit: int = 25
@@ -233,9 +235,9 @@ def list_users(
         offset = (max(1, page) - 1) * limit
         q = db.table('profiles').select(
             'id, full_name, email, created_at, role, is_verified, verified_at, verified_by, '
-            'reputation_score, abhihub_score, rank_title, access_level, degree, last_active_at, '
+            'reputation_score, abhihub_score, rank_title, access_level, degree, college_id, last_active_at, '
             'students_helped, paper_quota_remaining, referral_credits, is_blocked, blocked_reason, '
-            'is_banned, banned_reason, account_status',
+            'is_banned, banned_reason, account_status, subscription_tier, subscription_expires_at',
             count='exact'
         )
 
@@ -253,18 +255,106 @@ def list_users(
         elif status == 'unverified':
             q = q.eq('is_verified', False)
 
-        if sort_by == 'score':
+        plan_f = (plan or '').strip().lower()
+        if plan_f in ('premium', 'free'):
+            now_iso = datetime.now(timezone.utc).isoformat()
+            active_sub_ids = []
+            try:
+                sr = db.schema('abhihub').table('subscriptions').select('user_id').eq('status', 'active').gt('ends_at', now_iso).limit(500).execute()
+                active_sub_ids = list({str(r['user_id']) for r in (sr.data or []) if r.get('user_id')})
+            except Exception:
+                pass
+            if plan_f == 'premium':
+                if active_sub_ids:
+                    ids_csv = ','.join(active_sub_ids)
+                    q = q.or_(f"and(subscription_tier.eq.premium,or(subscription_expires_at.is.null,subscription_expires_at.gt.{now_iso})),id.in.({ids_csv})")
+                else:
+                    q = q.eq('subscription_tier', 'premium').or_(f"subscription_expires_at.is.null,subscription_expires_at.gt.{now_iso}")
+            else:
+                q = q.or_(f"subscription_tier.is.null,subscription_tier.neq.premium,subscription_expires_at.lte.{now_iso}")
+                if active_sub_ids:
+                    q = q.not_.in_('id', active_sub_ids)
+
+        paid_f = (paid or '').strip().lower()
+        if paid_f in ('yes', 'no'):
+            paid_uids = []
+            try:
+                tr = db.table('credit_transactions').select('user_id').eq('status', 'completed').limit(1000).execute()
+                paid_uids = list({str(r['user_id']) for r in (tr.data or []) if r.get('user_id')})
+            except Exception:
+                pass
+            if paid_f == 'yes':
+                if not paid_uids:
+                    return {'success': True, 'users': [], 'total': 0, 'page': page, 'limit': limit}
+                q = q.in_('id', paid_uids)
+            elif paid_uids:
+                q = q.not_.in_('id', paid_uids)
+
+        if sort_by in ('score', 'reputation'):
             q = q.order('abhihub_score', desc=True)
+        elif sort_by == 'name':
+            q = q.order('full_name', desc=False)
+        elif sort_by == 'quota':
+            q = q.order('paper_quota_remaining', desc=True)
         elif sort_by == 'active':
             q = q.order('last_active_at', desc=True)
         else:
             q = q.order('created_at', desc=True)
 
         res = q.range(offset, offset + limit - 1).execute()
+        users = res.data or []
+        user_ids = [str(u['id']) for u in users if u.get('id')]
+
+        # Batch-enrich plan (abhihub.subscriptions + profiles fallback) & completed payments
+        sub_map = {}
+        pay_map = {}
+        if user_ids:
+            try:
+                s_res = db.schema('abhihub').table('subscriptions') \
+                    .select('user_id, tier, status, ends_at') \
+                    .in_('user_id', user_ids) \
+                    .eq('status', 'active') \
+                    .order('ends_at', desc=True).execute()
+                for s in (s_res.data or []):
+                    uid = str(s.get('user_id'))
+                    if uid not in sub_map:
+                        sub_map[uid] = s
+            except Exception:
+                pass
+            try:
+                t_res = db.table('credit_transactions') \
+                    .select('user_id, amount') \
+                    .in_('user_id', user_ids) \
+                    .eq('status', 'completed').execute()
+                for t in (t_res.data or []):
+                    uid = str(t.get('user_id'))
+                    cur = pay_map.setdefault(uid, {'count': 0, 'total': 0.0})
+                    cur['count'] += 1
+                    cur['total'] = round(cur['total'] + float(t.get('amount') or 0.0), 2)
+            except Exception:
+                pass
+
+        from methods.payment_plans import is_user_premium
+        for u in users:
+            uid = str(u.get('id') or '')
+            sub = sub_map.get(uid)
+            if sub:
+                active, until_str = is_user_premium({'subscription_tier': sub.get('tier'), 'subscription_expires_at': sub.get('ends_at')})
+                tier = sub.get('tier') or 'premium'
+            else:
+                active, until_str = is_user_premium(u)
+                tier = (u.get('subscription_tier') or 'premium') if active else 'free'
+            u['plan_active'] = bool(active)
+            u['plan_tier'] = tier if active else 'free'
+            u['plan_expires_at'] = until_str if active else None
+            pstats = pay_map.get(uid, {'count': 0, 'total': 0.0})
+            u['payment_count'] = pstats['count']
+            u['total_paid'] = pstats['total']
+
         return {
             'success': True,
-            'users': res.data or [],
-            'total': res.count or len(res.data or []),
+            'users': users,
+            'total': res.count or len(users),
             'page': page,
             'limit': limit
         }

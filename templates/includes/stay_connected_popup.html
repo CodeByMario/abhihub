@@ -1,0 +1,221 @@
+{#
+  Stay Connected with AbhiHub — community & invite popup
+  Managed by OverlayManager (priority 20, 7-day snooze).
+  Manual trigger: window.openConnect()
+#}
+{% if not is_auth_or_payment %}
+<style>
+  .sc {
+    --bg: var(--sk-fill, #fff);
+    --row: var(--sk-fill-tertiary, #f5f5f7);
+    --ink: var(--sk-body-text-color, #1d1d1f);
+    --muted: var(--sk-glyph-gray-secondary, #6e6e73);
+    --blue: var(--sk-fill-blue, #0071e3);
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: 30px 20px 12px;
+    border: 1px solid var(--sk-fill-gray-quaternary-alpha, rgba(0, 0, 0, .08));
+    border-radius: 32px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 15px/1.4 var(--sk-font-text, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif);
+    letter-spacing: -.011em;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .45);
+  }
+  .sc * { box-sizing: border-box; margin: 0; }
+  .sc [hidden] { display: none !important; }
+  .sc[open] { animation: sc-up .5s cubic-bezier(.32, .72, 0, 1); }
+  .sc::backdrop {
+    background: rgba(0, 0, 0, .48);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+  @keyframes sc-up { from { opacity: 0; transform: translateY(40px); } }
+  .sc h2 { text-align: center; font-size: 2rem; font-weight: 800; letter-spacing: -.045em; line-height: 1.08; }
+  .sc h2 span {
+    display: block;
+    background: linear-gradient(100deg, #0071e3, #6e4ff6 52%, #c13bc4);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .sc .sub { text-align: center; color: var(--muted); margin: 10px 0 20px; }
+  .sc a, .sc button { font: inherit; letter-spacing: inherit; cursor: pointer; }
+  .sc :focus-visible { outline: 3px solid rgba(0, 113, 227, .6); outline-offset: 2px; }
+  .sc .row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 14px; margin-top: 8px;
+    border-radius: 18px; background: var(--row);
+    color: inherit; text-decoration: none;
+    transition: transform .2s;
+  }
+  .sc a.row:hover { transform: scale(1.015); }
+  .sc .ic {
+    flex: none; width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center; color: #fff; background: var(--c);
+  }
+  .sc svg {
+    width: 22px; height: 22px; fill: none; stroke: currentColor;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .sc .row b { display: block; font-size: 16px; }
+  .sc .row small { display: block; color: var(--muted); font-size: 13px; }
+  .sc .row > span:nth-child(2) { flex: 1; min-width: 0; }
+  .sc .go { color: var(--muted); font-size: 22px; }
+  .sc .cta {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 52px; margin-top: 18px;
+    border: 0; border-radius: 999px;
+    background: var(--blue); color: #fff; font-weight: 600; text-decoration: none;
+  }
+  .sc .later {
+    display: block; width: 100%; min-height: 44px; margin-top: 4px;
+    border: 0; background: none; color: var(--blue); font-weight: 500;
+  }
+  .sc .x {
+    position: absolute; top: 8px; right: 8px;
+    width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: none; color: var(--muted); font-size: 24px;
+    display: grid; place-items: center;
+    transition: background .15s ease, color .15s ease;
+  }
+  .sc .x:hover {
+    background: var(--sk-fill-gray-quaternary, rgba(0, 0, 0, .06));
+    color: var(--ink);
+  }
+  @media (max-width: 600px) { .sc { margin: auto auto 8px; } }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .sc {
+      --bg: #1c1c1e; --row: #2c2c2e; --ink: #f5f5f7; --muted: #a1a1a6;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sc, .sc * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<dialog class="sc" id="connect" aria-labelledby="scTitle">
+  <button type="button" class="x" data-close aria-label="Close">&times;</button>
+  <h2 id="scTitle">Study together.<span>Stay connected.</span></h2>
+  <p class="sub">Follow AbhiHub where you already are.</p>
+
+  <a class="row" href="https://whatsapp.com/channel/0029VbAixWgLCoWwQwX1D91I" target="_blank" rel="noopener noreferrer" style="--c:#1f9d55">
+    <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l9 5V5L7 10zM19 9a4 4 0 010 6"/></svg></span>
+    <span><b>WhatsApp Channel</b><small>Updates from AbhiHub</small></span><span class="go" aria-hidden="true">&rsaquo;</span></a>
+  <a class="row" href="https://chat.whatsapp.com/Id1kc04kp8xJr58s86ZUEh" target="_blank" rel="noopener noreferrer" style="--c:#128c7e">
+    <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg></span>
+    <span><b>WhatsApp Group</b><small>Chat with other students</small></span><span class="go" aria-hidden="true">&rsaquo;</span></a>
+  <a class="row" href="https://www.instagram.com/_abhihub_" target="_blank" rel="noopener noreferrer" style="--c:linear-gradient(135deg,#f58529,#dd2a7b,#8134af)">
+    <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M5 17l5-5 4 4 2-2 4 4"/></svg></span>
+    <span><b>Instagram</b><small>@_abhihub_</small></span><span class="go" aria-hidden="true">&rsaquo;</span></a>
+  <a class="row" href="https://www.linkedin.com/company/abhihub" target="_blank" rel="noopener noreferrer" style="--c:#0a66c2">
+    <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V5h8v3M3 13h18"/></svg></span>
+    <span><b>LinkedIn</b><small>Company news and openings</small></span><span class="go" aria-hidden="true">&rsaquo;</span></a>
+
+  <a class="cta" id="scJoin" target="_blank" rel="noopener noreferrer">Join AbhiHub</a>
+  <button type="button" class="cta" id="scInvite" hidden>Invite a classmate</button>
+  <button type="button" class="later" data-close>Maybe later</button>
+</dialog>
+
+<script>
+(() => {
+  const OVERLAY_ID = 'stay-connected';
+  const SNOOZE_DAYS = 7;
+  const SNOOZE_MS = SNOOZE_DAYS * 864e5;
+  const AUTO_AFTER_MS = 8000;
+  const SIGNED_IN = {{ 'true' if session.get('user') else 'false' }};
+  let inviteUrl = 'https://abhihub.edu.eu.org/signup?ref=ABHI-3B135F';
+
+  const dlg = document.getElementById('connect');
+  const join = document.getElementById('scJoin');
+  const invite = document.getElementById('scInvite');
+  if (!dlg || !join || !invite) return;
+
+  join.href = inviteUrl;
+  join.hidden = SIGNED_IN;
+  invite.hidden = !SIGNED_IN;
+
+  let refFetched = false;
+  async function loadUserReferral() {
+    if (!SIGNED_IN || refFetched) return;
+    refFetched = true;
+    try {
+      const res = await fetch('/api/referral/my-code', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.referral_code) {
+        inviteUrl = window.location.origin + '/signup?ref=' + encodeURIComponent(data.referral_code);
+        join.href = inviteUrl;
+      }
+    } catch (_) {}
+  }
+
+  const snoozed = () => {
+    try { return Date.now() < Number(localStorage.getItem('ah-connect-until')); }
+    catch (_) { return false; }
+  };
+
+  function showDialog(manual) {
+    if (dlg.open || document.querySelector('dialog[open]')) return;
+    if (!manual && window.OverlayManager && window.OverlayManager.isBlocking()) return;
+    if (manual && window.OverlayManager) window.OverlayManager.acquire(OVERLAY_ID);
+    loadUserReferral();
+    dlg.showModal();
+  }
+
+  dlg.addEventListener('close', () => {
+    try { localStorage.setItem('ah-connect-until', String(Date.now() + SNOOZE_MS)); } catch (_) {}
+    if (window.OverlayManager) window.OverlayManager.dismiss(OVERLAY_ID, SNOOZE_MS);
+  });
+
+  dlg.querySelectorAll('[data-close]').forEach((b) => {
+    b.addEventListener('click', () => dlg.close());
+  });
+
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+      dlg.close();
+    }
+  });
+
+  invite.addEventListener('click', async () => {
+    await loadUserReferral();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'AbhiHub', text: 'Join me on AbhiHub', url: inviteUrl });
+      } else {
+        await navigator.clipboard.writeText(inviteUrl);
+        invite.textContent = 'Invite link copied';
+        if (window.showToast) window.showToast('Invite link copied!', 'success');
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') prompt('Copy your invite link', inviteUrl);
+    }
+  });
+
+  window.openConnect = () => showDialog(true);
+
+  if (!snoozed()) {
+    setTimeout(() => {
+      if (snoozed()) return;
+      if (window.OverlayManager) {
+        window.OverlayManager.request({
+          id: OVERLAY_ID,
+          priority: 20,
+          cooldownMs: SNOOZE_MS,
+          show: () => showDialog(false)
+        });
+      } else {
+        showDialog(false);
+      }
+    }, AUTO_AFTER_MS);
+  }
+})();
+</script>
+{% endif %}

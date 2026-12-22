@@ -1,0 +1,524 @@
+{#
+  Premium Buy Popup — bottom-sheet checkout
+  Trigger from anywhere: window.PremiumBuyPopup.open()
+  Wires to existing routes: /api/payment/razorpay/initiate + /api/payment/razorpay/verify
+  Plan IDs match payment_plans.py: monthly_pass (₹19), semester_pro (₹49), yearly_pro (₹99)
+#}
+{% if not is_auth_or_payment %}
+<style>
+  /* ── Scrim ── */
+  #pbpScrim {
+    position: fixed; inset: 0; z-index: 9800;
+    background: rgba(0,0,0,.45);
+    display: grid; place-items: center;
+    padding: 24px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s ease;
+  }
+  #pbpScrim.pbp-on { opacity: 1; pointer-events: auto; }
+
+  /* ── Sheet ── */
+  #pbpSheet {
+    width: min(560px, 100%);
+    background: var(--sk-fill, #fff);
+    color: var(--sk-body-text-color, #1d1d1f);
+    border-radius: 26px;
+    padding: 0 0 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    transform: translateY(16px);
+    transition: transform .38s cubic-bezier(.32,.72,0,1);
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #pbpSheet, #pbpSheet * { box-sizing: border-box; }
+  #pbpSheet button { font: inherit; cursor: pointer; }
+  #pbpScrim.pbp-on #pbpSheet { transform: translateY(0); }
+
+  /* ── Handle ── */
+  #pbpScrim .pbp-handle {
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--sk-fill-gray-tertiary, rgba(0,0,0,.18));
+    margin: 10px auto 0;
+  }
+
+  /* ── Header ── */
+  #pbpScrim .pbp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px 0;
+  }
+  #pbpScrim .pbp-title { font-size: 18px; font-weight: 700; letter-spacing: -.025em; }
+  #pbpScrim .pbp-close {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--sk-fill-tertiary, rgba(0,0,0,.06));
+    border: 0; cursor: pointer; display: grid; place-items: center;
+    color: var(--sk-glyph-gray-secondary, #6e6e73);
+  }
+
+  #pbpScrim .pbp-context { margin: 8px 20px 0; color: var(--sk-glyph-gray-secondary, #6e6e73); font-size: 14px; line-height: 1.45; }
+  #pbpScrim .pbp-continue { display: block; width: calc(100% - 40px); margin: 10px 20px 0; min-height: 42px; border: 1px solid var(--sk-fill-gray-tertiary, rgba(0,0,0,.16)); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  /* ── Offer banner ── */
+  #pbpScrim .pbp-offer {
+    margin: 12px 20px 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(0,113,227,.08);
+    color: var(--sk-body-link-color, #0071e3);
+    font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  #pbpScrim .pbp-offer-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor;
+    animation: pbpPulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pbpPulse { 50% { opacity: .3; } }
+
+  /* ── Tabs ── */
+  #pbpScrim .pbp-tabs-wrap { padding: 14px 20px 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #pbpScrim .pbp-tabs-wrap::-webkit-scrollbar { display: none; }
+  #pbpScrim .pbp-tab {
+    flex: none; min-height: 34px; padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--sk-fill-gray-tertiary, rgba(0,0,0,.12));
+    background: transparent;
+    font-size: 13px; font-weight: 600;
+    color: var(--sk-glyph-gray-secondary, #6e6e73);
+    cursor: pointer; transition: background .18s, color .18s, border-color .18s;
+    white-space: nowrap;
+  }
+  #pbpScrim .pbp-tab.pbp-on {
+    background: var(--sk-body-text-color, #1d1d1f);
+    border-color: var(--sk-body-text-color, #1d1d1f);
+    color: var(--sk-fill, #fff);
+  }
+  #pbpScrim .pbp-seg-note {
+    margin-top: 8px; font-size: 12px;
+    color: var(--sk-glyph-gray-secondary, #6e6e73);
+    text-align: center; padding: 0 20px;
+  }
+  #pbpScrim .pbp-seg-note b { color: var(--sk-body-link-color, #0071e3); }
+
+  /* ── Plan card ── */
+  #pbpScrim .pbp-plans { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 14px 20px 0; }
+  #pbpScrim .pbp-plan {
+    border: 1.5px solid var(--sk-fill-gray-tertiary, rgba(0,0,0,.12));
+    border-radius: 16px; padding: 14px 10px;
+    cursor: pointer; transition: border-color .2s, box-shadow .2s;
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--sk-fill, #fff);
+  }
+  #pbpScrim .pbp-plan:hover { border-color: var(--sk-body-link-color, #0071e3); }
+  #pbpScrim .pbp-plan.pbp-selected {
+    border-color: var(--sk-body-link-color, #0071e3);
+    box-shadow: 0 0 0 3px rgba(0,113,227,.14);
+  }
+  #pbpScrim .pbp-plan-name { font-size: 12px; font-weight: 600; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  #pbpScrim .pbp-plan-price { font-size: 22px; font-weight: 700; letter-spacing: -.03em; }
+  #pbpScrim .pbp-plan-was { font-size: 11px; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+  #pbpScrim .pbp-plan-was s { opacity: .7; }
+  #pbpScrim .pbp-plan-pill {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(0,113,227,.1); color: var(--sk-body-link-color, #0071e3);
+  }
+  #pbpScrim .pbp-plan-day { font-size: 11px; color: var(--sk-glyph-gray-secondary, #6e6e73); }
+
+  /* ── CTA ── */
+  #pbpScrim .pbp-cta-wrap { padding: 16px 20px 0; }
+  #pbpScrim .pbp-cta {
+    width: 100%; min-height: 50px; border: 0; border-radius: 14px;
+    background: var(--sk-body-link-color, #0071e3);
+    color: #fff; font-size: 17px; font-weight: 600;
+    cursor: pointer; transition: filter .2s, transform .15s;
+  }
+  #pbpScrim .pbp-cta:hover { filter: brightness(1.08); }
+  #pbpScrim .pbp-cta:active { transform: scale(.97); }
+  #pbpScrim .pbp-cta:disabled { opacity: .45; cursor: not-allowed; filter: none; transform: none; }
+  #pbpScrim .pbp-micro {
+    margin-top: 8px; font-size: 12px;
+    color: var(--sk-glyph-gray-secondary, #6e6e73);
+    text-align: center;
+  }
+
+  /* ── Status ── */
+  #pbpScrim .pbp-status {
+    margin: 10px 20px 0; padding: 10px 14px;
+    border-radius: 10px; font-size: 13px; line-height: 1.4;
+    display: none;
+  }
+  #pbpScrim .pbp-status.pbp-err {
+    display: block;
+    background: rgba(215,0,21,.08);
+    color: #d70015;
+    border: 1px solid rgba(215,0,21,.2);
+  }
+  #pbpScrim .pbp-status.pbp-info {
+    display: block;
+    background: rgba(0,113,227,.08);
+    color: var(--sk-body-link-color, #0071e3);
+    border: 1px solid rgba(0,113,227,.2);
+  }
+
+  /* ── Features list ── */
+  #pbpScrim .pbp-feats {
+    margin: 14px 20px 0;
+    padding: 14px 0 0;
+    border-top: .5px solid var(--sk-fill-gray-tertiary-alpha, rgba(0,0,0,.1));
+    list-style: none; display: grid; gap: 10px;
+  }
+  #pbpScrim .pbp-feats li {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 14px; line-height: 1.35;
+  }
+  #pbpScrim .pbp-feats li svg {
+    width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;
+    color: var(--sk-body-link-color, #0071e3);
+  }
+
+  @media (max-width: 600px) {
+    #pbpScrim { place-items: end center; padding: 0 0 env(safe-area-inset-bottom,0px); }
+    #pbpSheet { width: 100%; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom,0px)); transform: translateY(100%); }
+    #pbpScrim.pbp-on #pbpSheet { transform: translateY(0); }
+  }
+  @media (max-width: 400px) {
+    #pbpScrim .pbp-plans { grid-template-columns: repeat(3,1fr); gap: 7px; }
+    #pbpScrim .pbp-plan { padding: 10px 7px; }
+    #pbpScrim .pbp-plan-price { font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #pbpScrim, #pbpScrim *, #pbpScrim .pbp-offer-dot { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<div id="pbpScrim" aria-hidden="true">
+  <div id="pbpSheet" role="dialog" aria-modal="true" aria-labelledby="pbpTitle">
+    <div class="pbp-handle" aria-hidden="true"></div>
+
+    <div class="pbp-head">
+      <span class="pbp-title" id="pbpTitle">Upgrade to Premium</span>
+      <button type="button" class="pbp-close" id="pbpCloseBtn" aria-label="Close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <p class="pbp-context" id="pbpContext" hidden></p>
+
+    <div class="pbp-offer" id="pbpOffer" hidden>
+      <span class="pbp-offer-dot"></span>
+      <span id="pbpOfferTxt"></span>
+    </div>
+
+    <div class="pbp-tabs-wrap" id="pbpTabs" role="tablist" aria-label="Plan duration"></div>
+    <p class="pbp-seg-note" id="pbpSegNote"></p>
+
+    <div class="pbp-plans" id="pbpPlans" aria-label="Choose a plan"></div>
+
+    <div class="pbp-cta-wrap">
+      <button type="button" class="pbp-cta" id="pbpCta" disabled>Select a plan to continue</button>
+      <p class="pbp-micro">Pay once · No auto-renew · Starts immediately</p>
+      <button type="button" class="pbp-continue" id="pbpContinue" hidden></button>
+    </div>
+
+    <div class="pbp-status" id="pbpStatus" role="status" aria-live="polite"></div>
+
+    <ul class="pbp-feats" aria-label="What you get">
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13h6l-.5 9 9.5-12h-6.2L13 2Z"/></svg>
+        <span><strong>Skip the queue</strong> — direct access every time, no waiting</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 13h18"/></svg>
+        <span><strong>Study Kit</strong> — all your notes, PYQs and practicals in one place</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93 19.07 19.07"/></svg>
+        <span><strong>Ad-free</strong> — nothing between you and the page</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+        <span><strong>AI study assistant</strong> <span style="font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:rgba(0,113,227,.1);color:var(--sk-body-link-color,#0071e3);">Beta</span> — up to 50 messages/month</span>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* ── Config — mirrors payment_plans.py ── */
+  var PLANS = [
+    { id: 'day_pass',      label: '1 Day',    days: 1,   reg: 49,  sale: 29 },
+    { id: 'exam_sprint',   label: '7 Days',   days: 7,   reg: 199, sale: 79 },
+    { id: 'monthly_pass',  label: '1 Month',  days: 30,  reg: 95,  sale: 19 },
+    { id: 'semester_pro',  label: '6 Months', days: 180, reg: 445, sale: 49 },
+    { id: 'yearly_pro',    label: '1 Year',   days: 365, reg: 745, sale: 99 },
+  ];
+  var FEATURED_IDX = 3; /* semester_pro */
+  var OFFER_ENDS = '2027-01-31';
+  var DISCOUNT   = 0.80;
+
+  /* ── Helpers ── */
+  var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN'); };
+  var today0 = function () { var d = new Date(); d.setHours(0,0,0,0); return d; };
+  var offerDays = Math.round((new Date(OFFER_ENDS + 'T00:00:00') - today0()) / 86400000);
+  var LIVE = offerDays >= 0;
+
+  var scrim  = document.getElementById('pbpScrim');
+  var cta    = document.getElementById('pbpCta');
+  var status = document.getElementById('pbpStatus');
+  var plansEl= document.getElementById('pbpPlans');
+  var noteEl = document.getElementById('pbpSegNote');
+  var offerEl= document.getElementById('pbpOffer');
+  var offerTxt=document.getElementById('pbpOfferTxt');
+  var contextEl=document.getElementById('pbpContext');
+  var titleEl=document.getElementById('pbpTitle');
+  var continueBtn=document.getElementById('pbpContinue');
+
+  var curIdx = FEATURED_IDX;
+  var selPlan = null;
+  var rzpPromise = null;
+  var tabsEl = document.getElementById('pbpTabs');
+
+  /* ── Offer banner ── */
+  if (LIVE) {
+    offerTxt.textContent = 'Launch offer: ' + Math.round(DISCOUNT * 100) + '% off · ' +
+      (offerDays === 0 ? 'Ends today' : offerDays + ' day' + (offerDays === 1 ? '' : 's') + ' left');
+    offerEl.hidden = false;
+  }
+
+  /* ── Tabs ── */
+  function buildTabs() {
+    tabsEl.innerHTML = PLANS.map(function (p, i) {
+      return '<button type="button" class="pbp-tab' + (i === curIdx ? ' pbp-on' : '') + '" role="tab" aria-selected="' + (i === curIdx) + '" data-ti="' + i + '">' + p.label + '</button>';
+    }).join('');
+    tabsEl.querySelectorAll('.pbp-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () { setDuration(Number(btn.dataset.ti)); });
+    });
+  }
+
+  function setDuration(i) {
+    curIdx = i;
+    tabsEl.querySelectorAll('.pbp-tab').forEach(function (btn) {
+      var on = Number(btn.dataset.ti) === i;
+      btn.classList.toggle('pbp-on', on);
+      btn.setAttribute('aria-selected', on);
+    });
+    renderPlans();
+    renderNote();
+  }
+
+  /* ── Plan cards ── */
+  function priceOf(plan) {
+    return LIVE ? plan.sale : plan.reg;
+  }
+
+  function renderPlans() {
+    selPlan = null;
+    cta.disabled = true;
+    cta.textContent = 'Select a plan to continue';
+    /* Show only the selected plan card (full-width) + its neighbours for context */
+    var visible = [curIdx];
+    plansEl.style.gridTemplateColumns = '1fr';
+    plansEl.innerHTML = PLANS.map(function (p, i) {
+      if (!visible.includes(i)) return '';
+      var price = priceOf(p);
+      var wasHtml = LIVE
+        ? '<s>' + inr(p.reg) + '</s> <span class="pbp-plan-pill">' + Math.round(DISCOUNT*100) + '% off</span>'
+        : (i === FEATURED_IDX ? '<span class="pbp-plan-pill">Best value</span>' : '&nbsp;');
+      return '<div class="pbp-plan pbp-selected" role="button" tabindex="0" ' +
+        'aria-label="' + p.label + ' ' + inr(price) + '" data-pi="' + i + '">' +
+        '<div class="pbp-plan-name">' + p.label + '</div>' +
+        '<div class="pbp-plan-price">' + inr(price) + '</div>' +
+        '<div class="pbp-plan-was">' + wasHtml + '</div>' +
+        '<div class="pbp-plan-day">' + inr((price / p.days).toFixed(2)) + '/day</div>' +
+        '</div>';
+    }).join('');
+
+    plansEl.querySelectorAll('.pbp-plan').forEach(function (card) {
+      function pick() {
+        var i = Number(card.dataset.pi);
+        plansEl.querySelectorAll('.pbp-plan').forEach(function (c) { c.classList.remove('pbp-selected'); });
+        card.classList.add('pbp-selected');
+        selPlan = PLANS[i];
+        cta.disabled = false;
+        cta.textContent = 'Get ' + selPlan.label + ' · ' + inr(priceOf(selPlan));
+        setStatus('', '');
+      }
+      card.addEventListener('click', pick);
+      card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
+
+    /* Auto-select */
+    var autoCard = plansEl.querySelector('[data-pi="' + curIdx + '"]');
+    if (autoCard) {
+      selPlan = PLANS[curIdx];
+      cta.disabled = false;
+      cta.textContent = 'Get ' + selPlan.label + ' · ' + inr(priceOf(selPlan));
+    }
+  }
+
+  function renderNote() {
+    if (!noteEl) return;
+    var best = PLANS[FEATURED_IDX];
+    noteEl.innerHTML = 'Best value: <b>' + best.label + ' · ' + inr(priceOf(best)) + '</b>';
+  }
+
+  /* ── Status helper ── */
+  function setStatus(msg, type) {
+    status.textContent = msg;
+    status.className = 'pbp-status' + (type ? ' pbp-' + type : '');
+  }
+
+  /* ── Razorpay loader ── */
+  function loadRzp() {
+    if (typeof window.Razorpay === 'function') return Promise.resolve();
+    if (rzpPromise) return rzpPromise;
+    rzpPromise = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.async = true;
+      s.onload = function () { typeof window.Razorpay === 'function' ? res() : rej(new Error('Razorpay unavailable')); };
+      s.onerror = function () { rzpPromise = null; rej(new Error('Could not load payment gateway. Check your connection.')); };
+      document.head.appendChild(s);
+    });
+    return rzpPromise;
+  }
+
+  /* ── Checkout ── */
+  cta.addEventListener('click', async function () {
+    if (!selPlan || cta.disabled) return;
+    cta.disabled = true;
+    cta.textContent = 'Connecting…';
+    setStatus('Preparing secure checkout…', 'info');
+
+    try {
+      await loadRzp();
+
+      var res = await fetch('/api/payment/razorpay/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_id: selPlan.id, purpose: 'Plan-' + selPlan.id })
+      });
+
+      if (res.status === 401 || res.redirected) {
+        window.location.assign('/login?next=' + encodeURIComponent(window.location.pathname + '#premium'));
+        return;
+      }
+
+      var order = await res.json();
+      if (!res.ok || !order.success || !order.order_id || !order.key_id) {
+        throw new Error((order && (order.error || order.message)) || 'Could not start checkout. Please try again.');
+      }
+
+      setStatus('', '');
+
+      var rzp = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency || 'INR',
+        name: order.app_name || 'AbhiHub',
+        description: selPlan.label + ' Premium',
+        order_id: order.order_id,
+        prefill: order.prefill || {},
+        theme: { color: '#0071e3' },
+        handler: async function (payment) {
+          setStatus('Payment received. Confirming…', 'info');
+          cta.textContent = 'Confirming…';
+          try {
+            var vr = await fetch('/api/payment/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payment)
+            });
+            var vd = await vr.json();
+            if (!vr.ok || !vd.success || !vd.redirect_url) {
+              throw new Error((vd && (vd.error || vd.message)) || 'Payment confirmation pending.');
+            }
+            window.location.assign(vd.redirect_url);
+          } catch (err) {
+            setStatus('Payment submitted (ID: ' + (payment.razorpay_payment_id || '?') + '). If not activated in 5 min, contact support.', 'err');
+            cta.disabled = false;
+            cta.textContent = 'Try again';
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            cta.disabled = false;
+            cta.textContent = 'Get ' + selPlan.label + ' · ' + inr(priceOf(selPlan));
+            setStatus('Checkout closed. You can try again.', 'info');
+          }
+        }
+      });
+
+      rzp.on('payment.failed', function (ev) {
+        cta.disabled = false;
+        cta.textContent = 'Get ' + selPlan.label + ' · ' + inr(priceOf(selPlan));
+        setStatus((ev && ev.error && ev.error.description) || 'Payment failed. Please try again.', 'err');
+      });
+
+      rzp.open();
+
+    } catch (err) {
+      cta.disabled = false;
+      cta.textContent = 'Get ' + selPlan.label + ' · ' + inr(priceOf(selPlan));
+      setStatus(err.message || 'Unable to start checkout. Please try again.', 'err');
+    }
+  });
+
+  /* ── Open / Close ── */
+  function open(opts) {
+    opts = opts || {};
+    var context = opts.context || '';
+    var feature = opts.feature || 'this Premium feature';
+    var copy = {
+      queue: ['Skip the free queue', 'Open this resource right away with Premium, without waiting in the free queue.'],
+      note: ['Keep reading with Premium', 'Premium gives you direct access to this note and the rest of your study materials.'],
+      trial: ['Keep using ' + feature, 'You have ' + (opts.trialRemaining ?? 0) + ' of ' + (opts.trialTotal ?? 3) + ' free previews left. Premium gives you direct access without waiting.']
+    }[context];
+    titleEl.textContent = opts.title || (copy ? copy[0] : 'Upgrade to Premium');
+    contextEl.textContent = opts.message || (copy ? copy[1] : 'Choose a plan for ad-free study materials, direct access and your Study Kit.');
+    contextEl.hidden = false;
+    continueBtn.hidden = context !== 'trial';
+    continueBtn.textContent = context === 'trial' ? 'Continue free preview (' + (opts.trialRemaining ?? 0) + ' left)' : '';
+    continueBtn.onclick = context === 'trial' ? close : null;
+    if (opts.examDays != null) {
+      var days = Number(opts.examDays);
+      var best = FEATURED_IDX;
+      PLANS.forEach(function (p, i) { if (days <= p.days && i < best) best = i; });
+      setDuration(best);
+    } else {
+      setDuration(curIdx);
+    }
+    renderNote();
+    setStatus('', '');
+    scrim.setAttribute('aria-hidden', 'false');
+    scrim.classList.add('pbp-on');
+    document.body.style.overflow = 'hidden';
+    if (window.OverlayManager) window.OverlayManager.acquire('premium-buy-popup');
+    setTimeout(function () { cta.focus(); }, 80);
+  }
+
+  function close() {
+    scrim.classList.remove('pbp-on');
+    scrim.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (window.OverlayManager) window.OverlayManager.release('premium-buy-popup');
+  }
+
+  document.getElementById('pbpCloseBtn').addEventListener('click', close);
+  scrim.addEventListener('click', function (e) { if (e.target === scrim) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && scrim.classList.contains('pbp-on')) close();
+  });
+
+  /* ── Public API ── */
+  window.PremiumBuyPopup = { open: open, close: close };
+
+  /* Initial render */
+  buildTabs();
+  setDuration(FEATURED_IDX);
+})();
+</script>
+{% endif %}

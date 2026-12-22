@@ -304,14 +304,20 @@ def list_all_orders(
     gateway: Optional[str] = None,
     search: Optional[str] = None,
     start_date: Optional[str] = None,
-    end_date: Optional[str] = None
+    end_date: Optional[str] = None,
+    sort_by: str = 'created_at',
+    sort_dir: str = 'desc',
 ) -> Dict[str, Any]:
-    """Fetch paginated platform orders with comprehensive filtering."""
+    """Fetch paginated platform orders with filtering and sorting."""
     db = get_db()
     if not db:
         return {'success': False, 'orders': [], 'total': 0, 'error': 'Database unavailable'}
 
     offset = (max(1, page) - 1) * limit
+    sort_by = (sort_by or 'created_at').strip().lower()
+    is_desc = (sort_dir or 'desc').strip().lower() != 'asc'
+    db_sort_cols = {'created_at', 'amount', 'user_id'}
+
     try:
         q = db.table('credit_transactions').select('*', count='exact')
         if status:
@@ -320,17 +326,62 @@ def list_all_orders(
             q = q.eq('gateway', gateway.strip().lower())
         if search:
             s = search.strip()
-            q = q.or_(f"order_id.ilike.%{s}%,user_id.ilike.%{s}%,utr.ilike.%{s}%")
+            import uuid
+            try:
+                uuid.UUID(s)
+                q = q.or_(f"order_id.ilike.%{s}%,user_id.eq.{s},utr.ilike.%{s}%")
+            except ValueError:
+                q = q.or_(f"order_id.ilike.%{s}%,utr.ilike.%{s}%")
         if start_date:
             q = q.gte('created_at', start_date)
         if end_date:
             q = q.lte('created_at', end_date)
 
-        res = q.order('created_at', desc=True).range(offset, offset + limit - 1).execute()
+        if sort_by in db_sort_cols:
+            res = q.order(sort_by, desc=is_desc).range(offset, offset + limit - 1).execute()
+            orders = res.data or []
+            total = res.count or len(orders)
+        else:
+            # ponytail: 500-row cap for profile-field sort (user_name/email); move to SQL view if volume grows
+            res = q.order('created_at', desc=True).range(0, 499).execute()
+            orders = res.data or []
+            total = res.count or len(orders)
+
+        user_ids = list({str(o['user_id']) for o in orders if o.get('user_id')})
+        prof_map = {}
+        if user_ids:
+            try:
+                p_res = db.table('profiles').select('id, full_name, email').in_('id', user_ids[:500]).execute()
+                prof_map = {
+                    str(p['id']): {
+                        'name': p.get('full_name') or '',
+                        'email': p.get('email') or '',
+                    }
+                    for p in (p_res.data or [])
+                }
+            except Exception:
+                pass
+        for o in orders:
+            pinfo = prof_map.get(str(o.get('user_id') or ''), {})
+            o['user_name'] = pinfo.get('name') or 'Student'
+            o['user_email'] = pinfo.get('email') or ''
+            notes = str(o.get('admin_notes') or '')
+            doc_id = ''
+            for part in notes.split(';'):
+                if part.strip().startswith('doc_id='):
+                    doc_id = part.strip().split('=', 1)[1]
+                    break
+            o['file_url'] = f"/resources/{doc_id}" if doc_id else ''
+
+        if sort_by in ('user_name', 'email'):
+            key_fn = (lambda r: (r.get('user_name') or '').lower()) if sort_by == 'user_name' else (lambda r: (r.get('user_email') or '').lower())
+            orders.sort(key=key_fn, reverse=is_desc)
+            orders = orders[offset:offset + limit]
+
         return {
             'success': True,
-            'orders': res.data or [],
-            'total': res.count or len(res.data or []),
+            'orders': orders,
+            'total': total,
             'page': page,
             'limit': limit
         }

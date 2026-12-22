@@ -1,0 +1,272 @@
+{% extends "p_struct.html" %}
+{% block title %}AbhiHub Premium{% endblock %}
+{% block content %}
+<style>
+  #premiumProductPage {
+    --pp-bg:#f5f5f7; --pp-card:#fff; --pp-ink:#1d1d1f; --pp-muted:#6e6e73; --pp-line:rgba(0,0,0,.12); --pp-fill:rgba(120,120,128,.12);
+    --pp-blue:#0071e3; --pp-tint:rgba(0,113,227,.1); --pp-good:#1d8a3f; --pp-ultra:#1d1d1f; --pp-ultra-muted:#a1a1a6;
+    --pp-shadow:0 2px 6px rgba(0,0,0,.04),0 18px 40px -16px rgba(0,0,0,.18); --pp-spring:cubic-bezier(.32,.72,0,1);
+    background:var(--pp-bg); color:var(--pp-ink); padding-bottom:40px; font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;
+    letter-spacing:-.011em; -webkit-font-smoothing:antialiased;
+  }
+  :root[data-theme="dark"] #premiumProductPage { --pp-bg:#000; --pp-card:#1c1c1e; --pp-ink:#f5f5f7; --pp-muted:#98989d; --pp-line:rgba(255,255,255,.14); --pp-fill:rgba(118,118,128,.24); --pp-blue:#2997ff; --pp-tint:rgba(41,151,255,.16); --pp-good:#32d74b; --pp-ultra:#2c2c2e; --pp-shadow:0 18px 40px -16px rgba(0,0,0,.8); }
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #premiumProductPage{--pp-bg:#000;--pp-card:#1c1c1e;--pp-ink:#f5f5f7;--pp-muted:#98989d;--pp-line:rgba(255,255,255,.14);--pp-fill:rgba(118,118,128,.24);--pp-blue:#2997ff;--pp-tint:rgba(41,151,255,.16);--pp-good:#32d74b;--pp-ultra:#2c2c2e;--pp-shadow:0 18px 40px -16px rgba(0,0,0,.8)}}
+  #premiumProductPage *,#premiumProductPage *::before,#premiumProductPage *::after{box-sizing:border-box}
+  #premiumProductPage .pp-g{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  #premiumProductPage .pp-in{max-width:980px;margin:0 auto}
+  #premiumProductPage h1,#premiumProductPage h2,#premiumProductPage h3,#premiumProductPage p{margin-top:0}
+  #premiumProductPage button,#premiumProductPage input{font:inherit;color:inherit;letter-spacing:inherit}
+  #premiumProductPage button:focus-visible,#premiumProductPage input:focus-visible{outline:3px solid color-mix(in srgb,var(--pp-blue) 60%,transparent);outline-offset:3px;border-radius:10px}
+  #premiumProductPage .pp-num{font-variant-numeric:tabular-nums}
+  #premiumProductPage .pp-count{display:none;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--pp-tint);color:var(--pp-blue);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #premiumProductPage .pp-count.show{display:inline-flex}
+  #premiumProductPage .pp-count i{width:7px;height:7px;border-radius:50%;background:var(--pp-blue);animation:ppPulse 2s ease-in-out infinite}
+  @keyframes ppPulse{50%{opacity:.35}}
+  #premiumProductPage .pp-offer{display:none;background:var(--pp-tint);color:var(--pp-blue);font-size:14px;font-weight:600;text-align:center}
+  #premiumProductPage .pp-offer.show{display:block}
+  #premiumProductPage .pp-offer .pp-in{padding:10px 0}
+  #premiumProductPage .pp-hero{text-align:center;padding:56px 0 28px}
+  #premiumProductPage .pp-hero h1{font-size:clamp(2.5rem,7.4vw,4.5rem);font-weight:700;line-height:1.04;letter-spacing:-.045em;text-wrap:balance;margin:0}
+  #premiumProductPage .pp-hero p{margin:18px auto 0;max-width:34ch;font-size:clamp(1.1rem,2.4vw,1.35rem);line-height:1.35;color:var(--pp-muted);letter-spacing:-.02em;text-wrap:balance}
+  #premiumProductPage .pp-exam{max-width:620px;margin:20px auto 0;background:var(--pp-card);border-radius:22px;padding:18px 20px;box-shadow:var(--pp-shadow)}
+  #premiumProductPage .pp-exam-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  #premiumProductPage .pp-exam label{font-weight:600}
+  #premiumProductPage .pp-exam input[type=date]{background:var(--pp-fill);border:0;border-radius:12px;padding:0 14px;min-height:44px;color-scheme:light dark}
+  #premiumProductPage .pp-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  #premiumProductPage .pp-chips button{background:var(--pp-fill);border:0;border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;font-size:15px;font-weight:500;transition:background .2s}
+  #premiumProductPage .pp-chips button:hover{background:var(--pp-tint);color:var(--pp-blue)}
+  #premiumProductPage .pp-advice{margin:12px 0 0;color:var(--pp-muted);font-size:15px;min-height:46px}
+  #premiumProductPage .pp-advice b{color:var(--pp-ink);font-weight:600}
+  #premiumProductPage .pp-seg-wrap{margin:36px auto 0;max-width:480px}
+  #premiumProductPage .pp-seg{position:relative;display:grid;grid-template-columns:repeat(var(--pp-n,4),1fr);background:var(--pp-fill);border-radius:13px;padding:3px;--pp-i:0}
+  #premiumProductPage .pp-seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--pp-n,4));background:var(--pp-card);border-radius:10px;box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.1);transform:translateX(calc(var(--pp-i)*100%));transition:transform .4s var(--pp-spring);pointer-events:none}
+  #premiumProductPage .pp-seg label{position:relative;z-index:1;min-height:44px;display:grid;place-items:center;text-align:center;font-size:14px;font-weight:600;color:var(--pp-muted);cursor:pointer;border-radius:10px;transition:color .2s}
+  #premiumProductPage .pp-seg label.on{color:var(--pp-ink)}
+  #premiumProductPage .pp-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  #premiumProductPage .pp-seg label:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--pp-blue) 60%,transparent);outline-offset:2px}
+  #premiumProductPage .pp-seg-note{margin:12px 0 0;text-align:center;color:var(--pp-muted);font-size:14px}
+  #premiumProductPage .pp-seg-note b{color:var(--pp-blue);font-weight:600}
+  #premiumProductPage .pp-tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+  #premiumProductPage .pp-tier{background:var(--pp-card);border-radius:28px;padding:32px;box-shadow:var(--pp-shadow);display:flex;flex-direction:column;min-width:0}
+  #premiumProductPage .pp-tier.pp-ultra{background:var(--pp-ultra);color:#f5f5f7}
+  #premiumProductPage .pp-eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--pp-muted)}
+  #premiumProductPage .pp-ultra .pp-eyebrow,#premiumProductPage .pp-ultra .pp-tag,#premiumProductPage .pp-ultra .pp-per,#premiumProductPage .pp-ultra .pp-micro,#premiumProductPage .pp-ultra .pp-feature-desc{color:var(--pp-ultra-muted)}
+  #premiumProductPage .pp-tier h2{font-size:2.1rem;font-weight:700;letter-spacing:-.04em;margin:4px 0 0}
+  #premiumProductPage .pp-tier.pp-ultra h2{color:#f5f5f7}
+  #premiumProductPage .pp-tag{margin:6px 0 0;color:var(--pp-muted);min-height:50px;font-size:16px;line-height:1.4}
+  #premiumProductPage .pp-price{display:flex;align-items:baseline;gap:8px;margin-top:20px}
+  #premiumProductPage .pp-price strong{font-size:3.6rem;font-weight:700;letter-spacing:-.05em;line-height:1}
+  #premiumProductPage .pp-price span{color:var(--pp-muted);font-size:15px}
+  #premiumProductPage .pp-ultra .pp-price span{color:var(--pp-ultra-muted)}
+  #premiumProductPage .pp-was{display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--pp-muted);min-height:26px}
+  #premiumProductPage .pp-ultra .pp-was{color:var(--pp-ultra-muted)}
+  #premiumProductPage .pp-pill{background:var(--pp-tint);color:var(--pp-blue);font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
+  #premiumProductPage .pp-ultra .pp-pill{background:rgba(255,255,255,.14);color:#fff}
+  #premiumProductPage .pp-per{margin:6px 0 0;font-size:14px;color:var(--pp-muted)}
+  #premiumProductPage .pp-per b{color:var(--pp-good);font-weight:600}
+  #premiumProductPage .pp-ultra .pp-per b{color:#32d74b}
+  #premiumProductPage .pp-btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:50px;border:0;border-radius:14px;background:var(--pp-blue);color:#fff;font-size:17px;font-weight:600;cursor:pointer;margin-top:22px;transition:transform .2s var(--pp-spring),filter .2s}
+  #premiumProductPage .pp-btn:hover{filter:brightness(1.08)}
+  #premiumProductPage .pp-btn:active{transform:scale(.97)}
+  #premiumProductPage .pp-ultra .pp-btn{background:#fff;color:#1d1d1f}
+  #premiumProductPage .pp-btn:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+  #premiumProductPage .pp-micro{margin:10px 0 0;font-size:13px;color:var(--pp-muted);text-align:center}
+  #premiumProductPage .pp-features{list-style:none;margin:26px 0 0;padding:22px 0 0;border-top:.5px solid var(--pp-line);display:grid;gap:16px}
+  #premiumProductPage .pp-ultra .pp-features{border-top-color:rgba(255,255,255,.16)}
+  #premiumProductPage .pp-features li{display:grid;grid-template-columns:22px 1fr;gap:12px}
+  #premiumProductPage .pp-features svg{width:22px;height:22px;color:var(--pp-blue);margin-top:1px}
+  #premiumProductPage .pp-ultra .pp-features svg{color:#fff}
+  #premiumProductPage .pp-feature-title{font-weight:600;font-size:16px;line-height:1.3}
+  #premiumProductPage .pp-feature-desc{display:block;color:var(--pp-muted);font-size:14px;line-height:1.4;margin-top:2px;font-weight:400}
+  #premiumProductPage .pp-ultra .pp-beta{background:rgba(255,255,255,.16);color:#fff}
+  #premiumProductPage .pp-beta{display:inline-block;font-size:11px;font-weight:600;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--pp-tint);color:var(--pp-blue);margin-left:8px;vertical-align:1px;letter-spacing:0}
+  #premiumProductPage .pp-viewonly{margin:22px 0 0;text-align:center;color:var(--pp-muted);font-size:14px}
+  #premiumProductPage .pp-compare{margin-top:72px}
+  #premiumProductPage .pp-compare h2,#premiumProductPage .pp-faq h2{font-size:clamp(1.8rem,4vw,2.5rem);font-weight:700;letter-spacing:-.04em;margin-bottom:20px}
+  #premiumProductPage .pp-table-wrap{overflow-x:auto;background:var(--pp-card);border-radius:22px;box-shadow:var(--pp-shadow)}
+  #premiumProductPage table{width:100%;min-width:560px;border-collapse:collapse;font-size:15px}
+  #premiumProductPage th,#premiumProductPage td{padding:14px 18px;text-align:center;border-bottom:.5px solid var(--pp-line)}
+  #premiumProductPage th:first-child,#premiumProductPage td:first-child{text-align:left;font-weight:500}
+  #premiumProductPage thead th{font-weight:600;position:sticky;top:0;background:var(--pp-card)}
+  #premiumProductPage tbody tr:last-child td{border-bottom:0}
+  #premiumProductPage .pp-yes{color:var(--pp-blue);font-weight:700}
+  #premiumProductPage .pp-no{color:var(--pp-muted)}
+  #premiumProductPage .pp-faq{margin-top:72px;max-width:720px}
+  #premiumProductPage .pp-faq details{border-bottom:.5px solid var(--pp-line)}
+  #premiumProductPage .pp-faq summary{cursor:pointer;list-style:none;min-height:56px;padding:14px 0;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  #premiumProductPage .pp-faq summary::-webkit-details-marker{display:none}
+  #premiumProductPage .pp-faq summary::after{content:"";width:10px;height:10px;border-right:2px solid var(--pp-muted);border-bottom:2px solid var(--pp-muted);transform:rotate(45deg);transition:transform .3s var(--pp-spring);flex:none;margin-right:4px}
+  #premiumProductPage .pp-faq details[open] summary::after{transform:rotate(-135deg)}
+  #premiumProductPage .pp-faq details p{padding:0 0 18px;color:var(--pp-muted);max-width:60ch;margin:0}
+  #premiumProductPage .pp-support{margin-top:44px;background:var(--pp-card);border-radius:22px;padding:24px;box-shadow:var(--pp-shadow);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+  #premiumProductPage .pp-support h2{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+  #premiumProductPage .pp-support p{margin:0;color:var(--pp-muted);font-size:15px}
+  #premiumProductPage .pp-support-links{display:flex;flex-wrap:wrap;gap:10px}
+  #premiumProductPage .pp-support-links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;background:var(--pp-fill);color:var(--pp-blue);font-size:14px;font-weight:600;text-decoration:none}
+  #premiumProductPage .pp-footer{margin:56px 0 0;color:var(--pp-muted);font-size:13px;text-align:center}
+  #premiumProductPage .pp-scrim{position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.42);display:grid;place-items:end center;padding:16px;opacity:0;pointer-events:none;transition:opacity .3s}
+  #premiumProductPage .pp-scrim.on{opacity:1;pointer-events:auto}
+  #premiumProductPage .pp-modal{width:min(440px,100%);background:var(--pp-card);color:var(--pp-ink);border-radius:28px;padding:26px 24px 20px;box-shadow:var(--pp-shadow);transform:translateY(32px);transition:transform .45s var(--pp-spring);max-height:calc(100dvh - 32px);overflow:auto}
+  #premiumProductPage .pp-scrim.on .pp-modal{transform:none}
+  #premiumProductPage .pp-modal h3{font-size:1.6rem;font-weight:700;letter-spacing:-.03em;margin:0 0 10px}
+  #premiumProductPage .pp-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:.5px solid var(--pp-line)}
+  #premiumProductPage .pp-row.total{border-bottom:0;font-weight:700;font-size:1.15rem}
+  #premiumProductPage .pp-field{display:grid;gap:6px;margin-top:14px}
+  #premiumProductPage .pp-field label{font-size:14px;font-weight:600}
+  #premiumProductPage .pp-field input{background:var(--pp-fill);border:0;border-radius:12px;padding:0 14px;min-height:48px;width:100%}
+  #premiumProductPage .pp-link{background:none;border:0;color:var(--pp-blue);min-height:44px;width:100%;margin-top:6px;cursor:pointer;font-weight:500}
+  #premiumProductPage .pp-status{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--pp-tint);font-size:14px}
+  #premiumProductPage .pp-status[hidden]{display:none}
+  #premiumProductPage [hidden]{display:none!important}
+  #premiumProductPage .pp-status.error{background:rgba(215,0,21,.1);color:#d70015}
+  @media(max-width:760px){ #premiumProductPage .pp-tiers{grid-template-columns:minmax(0,1fr)}#premiumProductPage .pp-tier{padding:26px 22px}#premiumProductPage .pp-tag{min-height:0}#premiumProductPage .pp-hero{padding-top:40px} }
+  @media(max-width:420px){ #premiumProductPage .pp-seg label{font-size:13px}#premiumProductPage .pp-count{padding:0 12px;font-size:13px} }
+  @media(prefers-reduced-transparency:reduce){ #premiumProductPage .pp-nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--pp-bg)} }
+  @media(prefers-reduced-motion:reduce){ #premiumProductPage *,#premiumProductPage *::before,#premiumProductPage *::after{transition-duration:.01ms!important;animation:none!important} }
+</style>
+
+{% set pp_lengths = plan_config.premium|selectattr('available')|list %}
+<div id="premiumProductPage" data-plan-config='{{ plan_config|tojson }}' data-preselect-months="{{ preselect_months or '' }}" data-user-name="{{ user_name or '' }}" data-user-email="{{ user_email }}" data-user-phone="{{ user_phone or '' }}" data-logged-in="{{ 'true' if is_logged_in else 'false' }}" data-is-premium="{{ 'true' if is_premium else 'false' }}">
+  <div class="pp-offer pp-g" id="ppOffer"><div class="pp-in" style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap"><span id="ppOfferText"></span><a class="pp-count" id="ppCount" href="#ppExam"><i></i><span id="ppCountText"></span></a></div></div>
+  <section class="pp-g"><div class="pp-in">
+    {% set on_pricing_page = true %}
+    {% include "components/plan_status_card.html" %}
+    <section class="pp-hero"><h1>Study without the wait.</h1><p id="ppHeroText"></p></section>
+    <section class="pp-exam" id="ppExam" aria-label="Your exam date">
+      <div class="pp-exam-top"><label for="ppExamDate">When is your exam?</label><input type="date" id="ppExamDate"></div>
+      <div class="pp-chips" role="group" aria-label="Quick exam dates">
+        <button type="button" data-days="14">In 2 weeks</button><button type="button" data-days="30">In a month</button><button type="button" data-days="90">In 3 months</button><button type="button" data-days="180">In 6 months</button>
+      </div>
+      <p class="pp-advice" id="ppAdvice" aria-live="polite"></p>
+    </section>
+    <div class="pp-seg-wrap"><div class="pp-seg" id="ppSeg" role="radiogroup" aria-label="How long do you need it?"><div class="pp-seg-thumb" aria-hidden="true"></div></div><p class="pp-seg-note" id="ppSegNote"></p></div>
+
+    <section class="pp-tiers" id="ppTiers" aria-label="Premium and Ultra plans"></section>
+    <p class="pp-viewonly">Everything opens inside AbhiHub. Downloads are not supported on any plan. AI features are in beta, so availability can change.</p>
+
+    <section class="pp-compare" aria-label="Compare plans"><h2>Compare</h2><div class="pp-table-wrap"><table id="ppCompare"></table></div></section>
+    <section class="pp-faq" aria-label="Questions"><h2>Good to know</h2>
+      <details><summary>Can I download notes?</summary><p>No. AbhiHub does not support downloads. You read everything inside AbhiHub, on any device, whenever you sign in.</p></details>
+      <details><summary>What is the Study Kit?</summary><p>One organised place for notes, question banks, and papers for your subjects, so you stop searching and start revising.</p></details>
+      <details><summary>What does Ultra add?</summary><p>Ultra is coming soon. It will include everything in Premium, plus a way to ask our team for support, request a file or notes you cannot find, and see which notes classmates are referring to.</p></details>
+      <details><summary>Can my classmates see what I read?</summary><p>No. Class trends show totals for the whole class. They never show who opened what.</p></details>
+      <details><summary>Will it renew automatically?</summary><p>No. You pay once for the length you pick. When it ends you return to the free plan, and your saved items stay in your account.</p></details>
+      <details><summary>How does the launch offer work?</summary><p id="ppFaqOffer"></p></details>
+      <details><summary>Can I use it on my phone and laptop together?</summary><p>You can stay signed in on up to <span data-limit="device_limit"></span> devices at the same time.</p></details>
+      <details><summary>What does beta mean for the AI features?</summary><p>The AI features are still being tested. They may be slow, change, or be unavailable at times. The rest of your plan works the same either way.</p></details>
+      <details><summary>How do the AI messages work?</summary><p>The study assistant has a monthly limit: up to <span data-limit="premium_messages"></span> messages on Premium and <span data-limit="ultra_messages"></span> on Ultra, when available. Asking Claude, Gemini, GPT or another model is separate.</p></details>
+      <details><summary>Are there limits on Ultra?</summary><p>Ultra includes up to <span data-limit="support_limit"></span> support questions and <span data-limit="request_limit"></span> file or notes requests each month.</p></details>
+    </section>
+    <section class="pp-support" id="ppSupport" aria-label="Support">
+      <div>
+        <h2>Need help with your plan?</h2>
+        <p>Reach our support team directly for billing, activation, or account questions.</p>
+      </div>
+      <div class="pp-support-links">
+        <a href="tel:+919049586422">Mobile: +91 9049586422</a>
+        <a href="mailto:abhihub.02@gmail.com">abhihub.02@gmail.com</a>
+        <a href="mailto:support@abhihub.edu.eu.org">support@abhihub.edu.eu.org</a>
+      </div>
+    </section>
+    <footer class="pp-footer">AbhiHub · Nagpur, India</footer>
+  </div></section>
+
+  <div class="pp-scrim" id="ppScrim" aria-hidden="true"><form class="pp-modal" id="ppCheckout" role="dialog" aria-modal="true" aria-labelledby="ppCheckoutTitle" novalidate>
+    <h3 id="ppCheckoutTitle">Confirm your plan</h3>
+    <div class="pp-row"><span id="ppCheckoutName"></span><span id="ppCheckoutWas" class="pp-num"></span></div>
+    <div class="pp-row" id="ppDiscountRow"><span>Launch discount</span><span id="ppCheckoutDiscount" class="pp-num"></span></div>
+    <div class="pp-row total"><span>You pay</span><span id="ppCheckoutTotal" class="pp-num"></span></div>
+    <div class="pp-row" id="ppProfileNameRow" hidden><span>Account</span><span id="ppCheckoutUserName"></span></div>
+    <div class="pp-field"><label for="ppEmail">Email for your receipt</label><input id="ppEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@college.edu" required></div>
+    <div class="pp-field"><label for="ppPhone">Mobile number</label><input id="ppPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}"></div>
+    <button class="pp-btn" type="submit" id="ppPayBtn"></button><button class="pp-link" type="button" id="ppClose">Not now</button>
+    <div class="pp-status" id="ppCheckoutStatus" role="status" aria-live="polite" hidden></div>
+  </form></div>
+</div>
+
+<script>
+(() => {
+  const root = document.getElementById('premiumProductPage');
+  const config = JSON.parse(root.dataset.planConfig);
+  const premiumPlans = config.premium;
+  const lengths = premiumPlans.filter(plan => plan.available).map(plan => ({...plan, label:plan.months + (plan.months === 1 ? ' month' : ' months')}));
+  const limits = config.limits;
+  const premiumRegular = premiumPlans.map(plan => plan.regular_price);
+  const ultraRegular = Object.keys(config.ultra_regular).map(month => Number(month)).sort((a,b)=>a-b).map(month => config.ultra_regular[month]);
+  const featureSvg = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const icons = {
+    ads:'<path d="M5 5l14 14M12 3a9 9 0 100 18 9 9 0 000-18z"/>', bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    kit:'<path d="M3 7h18v13H3zM8 7V4h8v3M3 13h18"/>', note:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+    device:'<rect x="3" y="4" width="13" height="10" rx="2"/><path d="M1 18h16M19 8h3v10h-3z"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+    chat:'<path d="M4 5h16v11H9l-5 4z"/>', plus:'<path d="M12 5v14M5 12h14"/>', help:'<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4M12 17h.01"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'
+  };
+  const featureData = {
+    premium:[['ads','Ad-free','Nothing between you and the page.'],['bolt','Direct access','Skip the free queue, every time.'],['kit','Study Kit','All your resources, organised in one place.'],['note','Premium notes included','Open every premium note at no extra cost.'],['device','Use it on every device',`Phone and laptop at the same time, up to ${limits.device_limit} devices.`],['search','Find any file in one click','Search all your notes, papers and kits at once.'],['spark','AI study assistant <span class="pp-beta">Beta</span>',`Practice exams and guidance. Up to ${limits.ai_messages.premium} messages a month, subject to availability.`],['chat','Ask your favourite AI <span class="pp-beta">Beta</span>','Claude, Gemini, GPT and more, as each becomes available. Unlimited on paid plans, 4 a day on free.']],
+    ultra:[['plus','Everything in Premium',null,'base'],['spark','More AI messages <span class="pp-beta">Beta</span>',`Up to ${limits.ai_messages.ultra} a month, up from ${limits.ai_messages.premium}, subject to availability.`],['help','Ask for support',`Up to ${limits.support_limit} questions a month.`],['plus','Request a file or notes',`Up to ${limits.request_limit} requests a month.`],['chart','See what your class is referring to','Class totals only. Never names.']]
+  };
+  const $ = id => document.getElementById(id);
+  const inr = amount => '₹' + Number(amount).toLocaleString('en-IN');
+  const today = () => { const date = new Date(); date.setHours(0,0,0,0); return date; };
+  const dateIso = date => new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const end = new Date(config.offer_ends + 'T00:00:00');
+  const offerDays = config.offer_active ? Math.max(0,Math.round((end-today())/86400000)) : -1;
+  const offerLive = config.offer_active && offerDays >= 0;
+  const endText = end.toLocaleDateString('en-IN',{day:'numeric',month:'long'});
+  const bestMonths = offerLive ? Math.max(...config.launch_months.filter(m => lengths.some(p=>p.months===m))) : 6;
+  let selected = lengths.findIndex(plan => plan.months === Number(root.dataset.preselectMonths));
+  if (selected < 0) selected = lengths.findIndex(plan=>plan.months === (offerLive ? 3 : 6));
+  if (selected < 0) selected = 0;
+  const isPremium = root.dataset.isPremium === 'true';
+  root.querySelectorAll('[data-plan-date]').forEach(el => {
+    const d = new Date(el.dataset.planDate);
+    if (!Number.isNaN(d.getTime())) el.textContent = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  });
+  let examDays = null, recommended = selected, userPicked = false, tierKey = 'premium', rzpPromise;
+
+  $('ppHeroText').textContent = offerLive ? `No ads. No queue. Everything in one place. Launch offer: ${Math.round(config.discount*100)}% off, from ${inr(lengths[0].price)}.` : `No ads. No queue. Everything in one place. Plans from ${inr(premiumPlans[0].regular_price)}.`;
+  if (offerLive) { $('ppOfferText').textContent = `Launch offer: ${Math.round(config.discount*100)}% off Premium ${config.launch_months.join(' and ')}-month plans. Ends ${endText}${offerDays===0?', today':' · '+offerDays+(offerDays===1?' day left':' days left')}.`; $('ppOffer').classList.add('show'); }
+  $('ppFaqOffer').textContent = offerLive ? `The launch offer takes ${Math.round(config.discount*100)}% off Premium's ${config.launch_months.join(' and ')}-month plans until ${endText}. After that, regular prices apply and 6 and 12-month plans open.` : 'You are seeing regular prices. Longer plans cost less per month.';
+  root.querySelectorAll('[data-limit]').forEach(el=>{const key=el.dataset.limit;const value=key==='premium_messages'?limits.ai_messages.premium:key==='ultra_messages'?limits.ai_messages.ultra:limits[key];el.textContent=value;});
+
+  const availableLengths = offerLive ? lengths.filter(plan=>config.launch_months.includes(plan.months)) : lengths;
+  $('ppSeg').style.setProperty('--pp-n',availableLengths.length);
+  $('ppSeg').insertAdjacentHTML('beforeend',availableLengths.map(plan=>{const i=lengths.indexOf(plan);return `<label data-i="${i}"><input type="radio" name="ppLength" value="${i}" aria-label="${plan.label}">${plan.label}</label>`;}).join(''));
+  function selectedPlan(){return lengths[selected];}
+  function tierPrice(key,index){return key==='premium'?lengths[index].price:ultraRegular[index];}
+  function setLength(index){selected=index;const visible=availableLengths.indexOf(lengths[index]);$('ppSeg').style.setProperty('--pp-i',Math.max(0,visible));$('ppSeg').querySelectorAll('label').forEach(label=>{const on=Number(label.dataset.i)===index;label.classList.toggle('on',on);label.querySelector('input').checked=on;});renderTiers();renderSegNote();}
+  function renderFeatureList(key){return featureData[key].map(([icon,title,desc,kind])=>`<li class="${kind||''}">${featureSvg(icons[icon])}<span><span class="pp-feature-title">${title}</span>${desc?`<span class="pp-feature-desc">${desc}</span>`:''}</span></li>`).join('');}
+  function renderTiers(){const plan=selectedPlan();const index=selected;const dayCount=plan.days;const premiumPrice=tierPrice('premium',index);const ultraPrice=tierPrice('ultra',index);const premiumMonthly=offerLive?lengths[0].price:premiumRegular[0];const premiumSaved=Math.max(0,premiumMonthly*plan.months-premiumPrice);
+    const premiumWas=offerLive?`<s>${inr(plan.regular_price)}</s><span class="pp-pill">${plan.discount_pct}% off</span>`:(index===0?'&nbsp;':`<span class="pp-pill">Save ${inr(Math.max(0,premiumRegular[0]*plan.months-premiumPrice))} vs monthly</span>`);
+    const ultraSaved=Math.max(0,ultraRegular[0]*plan.months-ultraPrice);
+    $('ppTiers').innerHTML=`<article class="pp-tier"><div class="pp-eyebrow">${isPremium ? 'Active plan' : 'For every student'}</div><h2>Premium</h2><p class="pp-tag">Skip the wait. Study without ads.</p><div class="pp-price pp-num"><strong>${inr(premiumPrice)}</strong><span>for ${plan.label}</span></div><div class="pp-was pp-num">${premiumWas}</div><p class="pp-per pp-num">₹${(premiumPrice/dayCount).toFixed(2)} a day${premiumSaved>0?` · <b>Save ${inr(premiumSaved)}</b> vs paying monthly`:''}</p><button class="pp-btn" type="button" data-tier="premium">${isPremium ? 'Extend Premium' : 'Get Premium'}</button><p class="pp-micro">${isPremium ? 'Pay once. Adds to your existing expiry date.' : 'Pay once. No auto-renew. Starts the moment you pay.'}</p><ul class="pp-features">${renderFeatureList('premium')}</ul></article>
+      <article class="pp-tier pp-ultra"><div class="pp-eyebrow">For serious prep <span class="pp-beta">Coming soon</span></div><h2>Ultra</h2><p class="pp-tag">Premium, plus a line to our team and a view of your class.</p><div class="pp-price pp-num"><strong>${inr(ultraPrice)}</strong><span>expected, for ${plan.label}</span></div><div class="pp-was pp-num">${ultraSaved?`<span class="pp-pill">Save ${inr(ultraSaved)} vs monthly</span>`:'&nbsp;'}</div><p class="pp-per pp-num">₹${(ultraPrice/dayCount).toFixed(2)} a day</p><button class="pp-btn" type="button" disabled>Coming soon</button><p class="pp-micro">Not open yet. Premium is available now.</p><ul class="pp-features">${renderFeatureList('ultra')}</ul></article>`;
+    $('ppTiers').querySelector('[data-tier="premium"]').addEventListener('click',()=>openCheckout('premium'));
+  }
+  function renderSegNote(){const best=lengths.find(plan=>plan.months===bestMonths)||lengths[0];const fit=examDays!==null&&examDays>=0?`Suggested for your exam: <b>${lengths[recommended].label}</b>`:'';$('ppSegNote').innerHTML=[fit,`Best value: <b>${best.label}</b>`].filter(Boolean).join(' · ');}
+  $('ppSeg').addEventListener('change',event=>{if(event.target.name==='ppLength'){userPicked=true;setLength(Number(event.target.value));}});
+
+  let savedDate=null;try{savedDate=localStorage.getItem('ah-exam');}catch(_){}
+  const now=new Date();$('ppExamDate').min=dateIso(now);const defaultDate=new Date();defaultDate.setDate(defaultDate.getDate()+75);$('ppExamDate').value=savedDate&&savedDate>=dateIso(now)?savedDate:dateIso(defaultDate);
+  function pickLength(days){return availableLengths.find(plan=>days<=plan.days)||availableLengths[availableLengths.length-1];}
+  function advise(){const value=$('ppExamDate').value;examDays=null;if(!value){$('ppAdvice').textContent='Pick your exam date and we will suggest the right length.';$('ppCount').classList.remove('show');renderSegNote();return;}const count=Math.round((new Date(value+'T00:00:00')-today())/86400000);if(count<0){$('ppAdvice').textContent='That date has passed. Choose your next exam date.';$('ppCount').classList.remove('show');renderSegNote();return;}examDays=count;const plan=pickLength(count);recommended=lengths.indexOf(plan);const spare=plan.days-count;$('ppCountText').textContent=count===0?'Your exam is today':count===1?'1 day to your exam':count+' days to your exam';$('ppCount').classList.add('show');$('ppAdvice').innerHTML=count===0?'Your exam is today. Premium starts the moment you pay.':spare<0?`You have <b>${count} days</b>. <b>${plan.label}</b> covers the first ${plan.days}. You can renew when it ends.`:`You have <b>${count} ${count===1?'day':'days'}</b>. <b>${plan.label}</b> covers them${spare>0?`, with ${spare} to spare`:''}. Starting today means every one of those days has the Study Kit and no queue.`;if(!userPicked)setLength(recommended);else renderSegNote();try{localStorage.setItem('ah-exam',value);}catch(_){} }
+  $('ppExamDate').addEventListener('input',()=>{userPicked=false;advise();});
+  root.querySelectorAll('.pp-chips button').forEach(button=>button.addEventListener('click',()=>{const date=new Date();date.setDate(date.getDate()+Number(button.dataset.days));$('ppExamDate').value=dateIso(date);userPicked=false;advise();}));
+
+  const yes='<span class="pp-yes">✓</span>',no='<span class="pp-no">—</span>';
+  const rows=[['Ads','Shown','None','None'],['Free queue','Wait in line','Direct access','Direct access'],['Study Kit',no,yes,yes],['Premium notes',no,'Included','Included'],['Use on phone and laptop together',no,`Up to ${limits.device_limit} devices`,`Up to ${limits.device_limit} devices`],['Find any file in one click',no,yes,yes],['AI study assistant (beta)',no,`Up to ${limits.ai_messages.premium} a month, as available`,`Up to ${limits.ai_messages.ultra} a month, as available`],['Ask Claude, Gemini, GPT and more (beta)',`${limits.free_ai_daily} a day`,'Unlimited, as available','Unlimited, as available'],['Ask for support',no,no,`${limits.support_limit} a month`],['Request files and notes',no,no,`${limits.request_limit} a month`],['See what your class refers to',no,no,yes]];
+  $('ppCompare').innerHTML='<thead><tr><th></th><th>Free</th><th>Premium</th><th>Ultra (soon)</th></tr></thead><tbody>'+rows.map(row=>`<tr><td>${row[0]}</td>${row.slice(1).map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')+'</tbody>';
+
+  let previousFocus=null;
+  function setCheckoutStatus(message,error=false){const el=$('ppCheckoutStatus');el.textContent=message;el.classList.toggle('error',error);el.hidden=!message;}
+  function openCheckout(key){tierKey=key;const plan=selectedPlan();const regular=key==='premium'?plan.regular_price:ultraRegular[selected];const amount=tierPrice(key,selected);$('ppCheckoutName').textContent=(key==='premium'?'Premium':'Ultra')+' · '+plan.label;$('ppCheckoutWas').textContent=inr(regular);$('ppDiscountRow').hidden=!(key==='premium'&&offerLive);$('ppCheckoutDiscount').textContent='−'+inr(regular-amount);$('ppCheckoutTotal').textContent=inr(amount);$('ppPayBtn').textContent='Pay '+inr(amount);const uname=root.dataset.userName||'';$('ppProfileNameRow').hidden=!uname;$('ppCheckoutUserName').textContent=uname;$('ppEmail').value=root.dataset.userEmail||'';$('ppPhone').value=root.dataset.userPhone||'';setCheckoutStatus('');previousFocus=document.activeElement;$('ppScrim').classList.add('on');$('ppScrim').setAttribute('aria-hidden','false');if(root.dataset.loggedIn==='true')setTimeout(()=>$('ppPayBtn').focus(),80);}
+  function closeCheckout(){$('ppScrim').classList.remove('on');$('ppScrim').setAttribute('aria-hidden','true');setCheckoutStatus('');previousFocus?.focus();}
+  $('ppClose').addEventListener('click',closeCheckout);$('ppScrim').addEventListener('click',event=>{if(event.target===$('ppScrim'))closeCheckout();});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('ppScrim').classList.contains('on'))closeCheckout();});
+  function loadRazorpay(){if(window.Razorpay)return Promise.resolve();if(!rzpPromise)rzpPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.async=true;script.onload=()=>window.Razorpay?resolve():reject(new Error('Payment gateway unavailable.'));script.onerror=()=>reject(new Error('Could not load the payment gateway.'));document.head.appendChild(script);});return rzpPromise;}
+  $('ppCheckout').addEventListener('submit',async event=>{event.preventDefault();const email=$('ppEmail');const phone=$('ppPhone');if(!email.checkValidity()){email.focus();email.reportValidity();return;}if(phone.value.trim()&&!phone.checkValidity()){phone.focus();phone.reportValidity();return;}const pay=$('ppPayBtn');pay.disabled=true;setCheckoutStatus('Connecting to secure checkout…');try{await loadRazorpay();const orderResponse=await fetch('/api/payment/razorpay/initiate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({premium_tier:tierKey,premium_months:selectedPlan().months,email:email.value.trim(),phone:phone.value.trim(),name:root.dataset.userName||''})});const order=await orderResponse.json();if(orderResponse.status===401){location.href={{ url_for('auth.login',next='/premium')|tojson }};return;}if(!orderResponse.ok||!order.success||!order.order_id||!order.key_id)throw new Error(order.error||'Could not start checkout.');setCheckoutStatus('');const checkout=new Razorpay({key:order.key_id,amount:order.amount,currency:order.currency||'INR',name:order.app_name||'AbhiHub',description:'Premium · '+selectedPlan().label,order_id:order.order_id,prefill:Object.assign({name:root.dataset.userName||'',email:email.value.trim(),contact:phone.value.trim()},order.prefill||{}),theme:{color:'#0071e3'},handler:async payment=>{setCheckoutStatus('Payment received. Confirming…');try{const verification=await fetch('/api/payment/razorpay/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payment)});const result=await verification.json();if(!verification.ok||!result.success||!result.redirect_url)throw new Error(result.error||'Payment confirmation is pending.');location.assign(result.redirect_url);}catch(error){pay.disabled=false;setCheckoutStatus(error.message||'Payment confirmation is pending. Do not pay again.',true);}},modal:{ondismiss:()=>{pay.disabled=false;setCheckoutStatus('Checkout closed. You can try again.');}}});checkout.on('payment.failed',event=>{pay.disabled=false;setCheckoutStatus(event?.error?.description||'Payment failed. Please try again.',true);});checkout.open();}catch(error){pay.disabled=false;setCheckoutStatus(error.message||'Unable to start checkout.',true);}});
+  $('ppPayBtn').addEventListener('click',()=>{if(root.dataset.loggedIn!=='true'){location.href={{ url_for('auth.login',next='/premium')|tojson }};}});
+
+  setLength(selected);advise();
+})();
+</script>
+{% endblock %}

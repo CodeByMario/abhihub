@@ -1131,7 +1131,9 @@ def save_file_record(
     subject_name: str, document_type: str, year: str = '',
     college_id=None, branch_id=None, subject_code: str = '',
     semesters: list = None, title: str = '', description: str = '',
-    subject_id: str = None, semester: int = None, exam_type: str = '', file_hash: str = None, program: str = 'b.tech'
+    subject_id: str = None, semester: int = None, exam_type: str = '', file_hash: str = None, program: str = 'b.tech',
+    session: str = '', material_date: str = '', units: list = None,
+    author: str = '', practical_kind: str = '', experiments: str = ''
 ) -> Dict:
     client = init_supabase()
     if not client: return {'success': False, 'message': 'No client'}
@@ -1268,30 +1270,58 @@ def save_file_record(
             if program and str(program).lower() == 'mba':
                 final_file_name = re.sub(r'\bABA\b', 'MBA', final_file_name)
 
-        # Construct description if not provided
-        if not description:
-            desc_data = {
-                "subject": subject_name,
-                "year": year,
-                "subject_code": resolved_code or subject_code,
-                "semesters": semesters or [],
-                "semester": semester,  # new: integer semester from cascade
-                "original_filename": final_file_name,
-                "abbreviations": {
-                    "college": col_abbr,
-                    "department": dept_abbr,
-                    "subject": subj_abbr,
-                    "subject_code": resolved_code
-                }
-            }
-            description = json.dumps(desc_data)
+        units_clean = sorted({int(u) for u in (units or []) if str(u).isdigit() and 1 <= int(u) <= 5})
+
+        # Construct / enrich description JSON (same storage pattern as semester/year)
+        desc_obj = {}
+        if description and description.strip().startswith('{'):
+            try:
+                parsed = json.loads(description.strip())
+                if isinstance(parsed, dict):
+                    desc_obj = parsed
+            except Exception:
+                pass
+        elif description:
+            desc_obj = {"text_description": description}
+
+        if not desc_obj or not description:
+            desc_obj.setdefault("subject", subject_name)
+            desc_obj.setdefault("year", year)
+            desc_obj.setdefault("subject_code", resolved_code or subject_code)
+            desc_obj.setdefault("semesters", semesters or [])
+            desc_obj.setdefault("semester", semester)
+            desc_obj.setdefault("original_filename", final_file_name)
+            desc_obj.setdefault("abbreviations", {
+                "college": col_abbr,
+                "department": dept_abbr,
+                "subject": subj_abbr,
+                "subject_code": resolved_code
+            })
+
+        if semester is not None:
+            desc_obj["semester"] = semester
+        if session:
+            desc_obj["session"] = str(session).strip()
+        if material_date:
+            desc_obj["material_date"] = str(material_date).strip()
+        if units_clean:
+            desc_obj["units"] = units_clean
+        if author:
+            desc_obj["author"] = str(author).strip()
+        if practical_kind:
+            desc_obj["practical_kind"] = str(practical_kind).strip()
+        if experiments:
+            desc_obj["experiments"] = str(experiments).strip()
+        description = json.dumps(desc_obj)
 
         # Keep the search index useful even when a database trigger is delayed
         # or unavailable. This includes the same academic fields used in the
         # standardized filename and title.
         search_text = ' '.join(str(value) for value in (
             final_title, final_file_name, subject_name, resolved_code,
-            exam_type, document_type, year, description
+            exam_type, session, author, practical_kind, experiments,
+            ' '.join(f'U{u}' for u in units_clean),
+            document_type, year, description
         ) if value).strip()
         
         # Extract structured pricing for Phase 2 columns

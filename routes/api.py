@@ -21,7 +21,7 @@ from flask import (
     redirect,
     abort,
     send_from_directory,
-    url_for,
+    url_for, g,
 )
 
 from routes.auth import auth_required, admin_required, is_admin_user
@@ -41,6 +41,72 @@ from methods.supabase_helper import (
 )
 
 api_bp = Blueprint('api', __name__)
+
+
+@api_bp.route('/api/access-queue/request', methods=['POST'])
+@auth_required
+def access_queue_request():
+    data = request.get_json(silent=True) or {}
+    user = session.get('user') or {}
+    uid = user.get('uid') or user.get('id')
+    content_type = str(data.get('content_type') or '').strip().lower()
+    content_id = str(data.get('content_id') or '').strip()
+    if content_type not in {'note', 'paper', 'study_kit'} or not content_id:
+        return jsonify({'success': False, 'error': 'Invalid content request'}), 400
+    try:
+        from services.access_queue import request_access
+        result = request_access(uid, content_type, content_id)
+        return jsonify({'success': True, **result})
+    except Exception as exc:
+        current_app.logger.warning('[AccessQueue] request failed (%s)', type(exc).__name__)
+        return jsonify({'success': False, 'error': 'Queue unavailable'}), 503
+
+
+@api_bp.route('/api/access-queue/claim', methods=['POST'])
+@auth_required
+def access_queue_claim():
+    data = request.get_json(silent=True) or {}
+    user = session.get('user') or {}
+    uid = user.get('uid') or user.get('id')
+    try:
+        from services.access_queue import claim_access
+        result = claim_access(uid)
+        if not result:
+            return jsonify({'success': False, 'error': 'Queue timer expired; request access again'}), 409
+        return jsonify({'success': True, **result})
+    except Exception as exc:
+        current_app.logger.warning('[AccessQueue] claim failed (%s)', type(exc).__name__)
+        return jsonify({'success': False, 'error': 'Queue unavailable'}), 503
+
+
+@api_bp.route('/access-queue/wait')
+@auth_required
+def access_queue_wait_page():
+    from flask import render_template
+    return render_template('access_queue_wait.html',
+        content_type=request.args.get('type', 'note'),
+        content_id=request.args.get('id', ''),
+        item_name=request.args.get('name', 'your study material'),
+        disable_ads=True)
+
+
+@api_bp.after_request
+def _meter_document_delivery(response):
+    source = getattr(g, 'usage_file_source', None)
+    if source and response.status_code in (200, 206):
+        try:
+            from methods.usage_meter import record_usage
+            size = response.headers.get('Content-Length', 0)
+            record_usage('file_delivery', source=source, bytes_sent=int(size or 0))
+        except Exception:
+            pass
+    if request.path == '/api/v2/search' and response.status_code == 200:
+        try:
+            from methods.usage_meter import record_usage
+            record_usage('search', source='search_drawer_v2')
+        except Exception:
+            pass
+    return response
 
 
 @api_bp.before_request
@@ -2768,6 +2834,21 @@ def authorize_document_access(doc_id, filename=None):
 
     current_uid = session.get('user', {}).get('uid') or session.get('user', {}).get('id')
     has_access = has_document_access(current_uid, doc_id, document)
+    user = session.get('user', {})
+    premium = bool(user.get('is_premium') or user.get('premium') or user.get('tier') in {'premium','ultra'})
+    if current_uid and not premium:
+        try:
+            from services.plans import get_user_plan
+            premium = bool(get_user_plan(current_uid).get('is_active'))
+        except Exception:
+            pass
+    category = str(document.get('document_category') or '').lower()
+    gated = category in {'note','notes','paper','papers','pyq','practical','practicals'}
+    grants = session.get('free_access_grants') or {}
+    grant_expiry = int(grants.get(str(doc_id), 0) or 0)
+    if current_uid and gated and not premium and grant_expiry <= int(time.time()):
+        return {'success': False, 'error': 'free_queue_required', 'message': 'Join the free access queue before opening this item.',
+                'queue_url': f"/access-queue/wait?type={'paper' if category in {'paper','papers','pyq'} else 'note'}&id={doc_id}"}, 429
     is_preview_mode = False
 
     pricing = extract_document_pricing(document)
@@ -2798,6 +2879,7 @@ def authorize_document_access(doc_id, filename=None):
     file_url = document.get('file_url', '')
     if isinstance(file_url, (list, tuple)):
         file_url = file_url[0] if file_url else ''
+    g.usage_file_source = 'local' if str(file_url).startswith(('/static/', 'static/')) else 'cloud'
     if not file_url or not isinstance(file_url, str):
         return {'success': False, 'error': 'not_found', 'message': 'File URL not found for document'}, 404
 
@@ -4708,6 +4790,16 @@ def api_exam_feedback():
 @api_bp.route('/api/ads/active-popups', methods=['GET'])
 def api_get_active_ad_popups():
     """Returns active targeted popup campaigns for client evaluation."""
+    user = session.get('user') or {}
+    user_id = user.get('uid') or user.get('id')
+    user_email = user.get('email')
+    if user_id or user_email:
+        try:
+            from methods.scoring_engine import get_ad_decision
+            if not get_ad_decision(user_id, email=user_email, page_path=request.path).get('show_ads', True):
+                return jsonify({'success': True, 'popups': []}), 200
+        except Exception:
+            pass
     from methods.supabase_helper import init_supabase
     client = init_supabase()
     if not client:

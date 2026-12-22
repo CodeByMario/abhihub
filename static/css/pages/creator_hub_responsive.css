@@ -229,7 +229,7 @@
 
   /* Responsive Table to Cards Transformation (Payouts & Supporters) */
   .ch-wrapper .table-responsive {
-    overflow-x: visible;
+    overflow-x: clip;
   }
   .ch-wrapper .table-responsive table {
     min-width: 100% !important;

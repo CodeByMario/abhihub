@@ -463,11 +463,31 @@ def get_creator_wallet(creator_id):
             except Exception:
                 pass
 
+        # Batch-resolve buyer names from credit_transactions -> profiles (no N+1)
+        order_ids = list({str(e['order_id']) for e in ledger if e.get('order_id') and not str(e['order_id']).startswith(('ADMIN-', 'REFUND-', 'PAYOUT-'))})
+        order_buyer_map = {}
+        if order_ids:
+            try:
+                tx_res = supabase.table('credit_transactions').select('order_id, user_id, admin_notes').in_('order_id', order_ids[:50]).execute()
+                tx_rows = tx_res.data or []
+                buyer_ids = list({str(t['user_id']) for t in tx_rows if t.get('user_id')})
+                prof_map = {}
+                if buyer_ids:
+                    p_res = supabase.table('profiles').select('id, full_name').in_('id', buyer_ids[:50]).execute()
+                    prof_map = {str(p['id']): (p.get('full_name') or 'Student') for p in (p_res.data or [])}
+                for t in tx_rows:
+                    order_buyer_map[str(t.get('order_id'))] = prof_map.get(str(t.get('user_id')), 'Student')
+            except Exception:
+                pass
+
         now_utc = datetime.now(timezone.utc)
         for item in ledger:
             doc = docs_map.get(item.get('doc_id'), {})
             item['doc_title'] = doc.get('title') or (f"Document #{item.get('doc_id')}" if item.get('doc_id') else 'Note Sale')
             item['doc_category'] = doc.get('document_category') or 'Study Material'
+            item['file_url'] = f"/resources/{item['doc_id']}" if item.get('doc_id') else ''
+            item['buyer_name'] = order_buyer_map.get(str(item.get('order_id') or ''), 'Student')
+            item['description'] = item.get('description') or f"File purchase · {item['doc_title']}"
             amt = float(item.get('amount') or 0.0)
             item['amount'] = amt
             item['creator_amount'] = amt

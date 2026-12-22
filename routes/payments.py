@@ -118,6 +118,8 @@ def initiate_payment():
     data = request.get_json(silent=True) or {}
     doc_id = str(data.get('doc_id', '')).strip()
     plan_id = str(data.get('plan_id', '')).strip()
+    premium_tier = str(data.get('premium_tier', '')).strip().lower()
+    premium_months = data.get('premium_months')
     extension_plan = str(data.get('extension_plan', '')).strip()
     purpose = str(data.get('purpose', '')).strip()
     pack_size = int(data.get('pack', 0) or 0)
@@ -155,7 +157,21 @@ def initiate_payment():
         doc_id = purpose.split('Document-')[-1].strip()
 
     # LNT extension plans use server-owned prices and remain separate from app premium plans.
-    if extension_plan:
+    if premium_tier or premium_months is not None:
+        from services.plans import sale_price, MONTH_DAYS, VALID_TIERS
+        try:
+            premium_months = int(premium_months)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'error': 'Choose a valid Premium duration'}), 400
+        if premium_tier not in VALID_TIERS or premium_months not in MONTH_DAYS:
+            return jsonify({'success': False, 'error': 'This Premium plan is unavailable'}), 400
+        price = sale_price(premium_tier, premium_months)
+        if price is None:
+            return jsonify({'success': False, 'error': 'This Premium plan is not available right now'}), 400
+        currency = 'INR'
+        purpose = f"Premium {premium_months} month subscription"
+        admin_notes_parts.extend([f"premium_tier={premium_tier}", f"premium_months={premium_months}"])
+    elif extension_plan:
         from methods.extension_licenses import EXTENSION_PLANS, LicenseStoreUnavailable, has_active_lifetime
         if extension_plan not in EXTENSION_PLANS:
             return jsonify({'success': False, 'error': 'Unknown extension plan'}), 400
@@ -247,6 +263,8 @@ def initiate_payment():
                 'doc_id': doc_id,
                 'plan_id': plan_id,
                 'extension_plan': extension_plan,
+                'premium_tier': premium_tier,
+                'premium_months': str(premium_months or ''),
                 'user_id': user_id or 'guest',
                 'purpose': purpose or (f"Document {doc_id}" if doc_id else "Payment")
             }
@@ -281,13 +299,13 @@ def initiate_payment():
         try:
             from cache_manager import invalidate_home_cache
             invalidate_home_cache(user_id, section='purchased')
-            if plan_id:
+            if plan_id or (premium_tier and premium_months):
                 invalidate_home_cache(user_id, section='premium')
         except Exception:
             pass
         try:
             from services.followup_service import record_event
-            _t_type = 'PREMIUM_PURCHASE' if plan_id else 'FILE_PURCHASE'
+            _t_type = 'PREMIUM_PURCHASE' if (plan_id or premium_tier) else 'FILE_PURCHASE'
             record_event(
                 'task.started',
                 user_id,
@@ -349,6 +367,8 @@ def verify_payment():
     doc_id = rec.get('doc_id', '')
     plan_id = ''
     extension_plan = ''
+    premium_tier = ''
+    premium_months = 0
     notes = rec.get('admin_notes', '')
     for part in notes.split(';'):
         if not doc_id and part.startswith('doc_id='):
@@ -357,6 +377,13 @@ def verify_payment():
             plan_id = part.replace('plan_id=', '').strip()
         elif part.startswith('extension_plan='):
             extension_plan = part.replace('extension_plan=', '').strip()
+        elif part.startswith('premium_tier='):
+            premium_tier = part.split('=', 1)[1].strip()
+        elif part.startswith('premium_months='):
+            try:
+                premium_months = int(part.split('=', 1)[1].strip())
+            except ValueError:
+                premium_months = 0
 
     if not verify_payment_signature(rzp_order_id, rzp_payment_id, rzp_signature):
         logging.error(f"[RZP] Signature mismatch: order={rzp_order_id} pay={rzp_payment_id}")
@@ -400,6 +427,13 @@ def verify_payment():
                 session['user']['is_premium'] = True
                 session['user']['tier'] = 'premium'
                 session.modified = True
+        if premium_tier and premium_months and uid:
+            from services.plans import activate_subscription
+            fulfilled, fulfillment_status = activate_subscription(
+                uid, premium_tier, premium_months, rzp_payment_id, rzp_order_id,
+            )
+            if not fulfilled:
+                return jsonify({'success': False, 'error': 'Payment is verified but Premium activation is pending. Do not pay again.'}), 503
         return jsonify({
             'success': True,
             'message': 'Payment already verified',
@@ -413,13 +447,13 @@ def verify_payment():
         try:
             from cache_manager import invalidate_home_cache
             invalidate_home_cache(user_id, section='purchased')
-            if plan_id:
+            if plan_id or (premium_tier and premium_months):
                 invalidate_home_cache(user_id, section='premium')
         except Exception:
             pass
         try:
             from services.followup_service import record_event
-            _t_type = 'PREMIUM_PURCHASE' if plan_id else 'FILE_PURCHASE'
+            _t_type = 'PREMIUM_PURCHASE' if (plan_id or premium_tier) else 'FILE_PURCHASE'
             record_event('task.completed', user_id, _t_type, reference_id=rzp_order_id)
         except Exception:
             pass
@@ -446,6 +480,18 @@ def verify_payment():
         if isinstance(session.get('user'), dict):
             session['user']['is_premium'] = True
             session['user']['tier'] = 'premium'
+            session.modified = True
+    if premium_tier and premium_months and user_id:
+        from services.plans import activate_subscription
+        fulfilled, fulfillment_status = activate_subscription(
+            user_id, premium_tier, premium_months, rzp_payment_id, rzp_order_id,
+        )
+        if not fulfilled:
+            logging.error("[RZP] Premium term activation failed (status=%s)", fulfillment_status)
+            return jsonify({'success': False, 'error': 'Payment is verified but Premium activation is pending. Do not pay again.'}), 503
+        if isinstance(session.get('user'), dict):
+            session['user']['is_premium'] = True
+            session['user']['tier'] = premium_tier
             session.modified = True
 
 

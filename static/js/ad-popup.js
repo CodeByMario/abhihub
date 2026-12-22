@@ -153,10 +153,18 @@
         if (imp.count >= maxViews) continue;
         if (imp.lastSeen && Date.now() - imp.lastSeen < cooldownHours * 3600 * 1000) continue;
 
-        // Passed all targeting filters! Schedule appearance
+        // Passed all targeting filters! Schedule appearance via OverlayManager
         const delaySeconds = Math.max(0, parseInt(delivery.delay_seconds || 5, 10));
         setTimeout(function () {
-          renderPopup(p);
+          if (window.OverlayManager) {
+            window.OverlayManager.request({
+              id: 'ad-popup-' + p.id,
+              priority: 30,
+              show: function () { renderPopup(p); }
+            });
+          } else {
+            renderPopup(p);
+          }
         }, delaySeconds * 1000);
 
         // Only schedule top priority matching popup per page visit
@@ -178,7 +186,7 @@
     // Overlay
     const overlay = document.createElement('div');
     overlay.id = 'abhihub-ad-popup-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;animation:adPopFadeIn 0.25s ease-out;';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.48);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;animation:adPopFadeIn 0.25s ease-out;';
 
     // Container Card
     const card = document.createElement('div');
@@ -203,6 +211,8 @@
 
     function dismissPopup() {
       sendAdEvent(cid, 'dismiss');
+      window.__ABHIHUB_PROMO_LOCK__ = false;
+      if (window.OverlayManager) window.OverlayManager.dismiss('ad-popup-' + cid);
       overlay.style.opacity = '0';
       overlay.style.transition = 'opacity 0.2s';
       setTimeout(function () {

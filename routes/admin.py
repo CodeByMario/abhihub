@@ -764,6 +764,8 @@ def admin_get_orders_list():
     search = request.args.get('search')
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
+    sort_by = request.args.get('sort_by', 'created_at')
+    sort_dir = request.args.get('sort_dir', 'desc')
 
     res = list_all_orders(
         page=page,
@@ -772,7 +774,9 @@ def admin_get_orders_list():
         gateway=gateway,
         search=search,
         start_date=start_date,
-        end_date=end_date
+        end_date=end_date,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
     )
     return jsonify(res)
 
@@ -850,7 +854,7 @@ def admin_finance_summary():
     try:
         from datetime import timedelta
         since_iso = (datetime.utcnow() - timedelta(days=days)).isoformat() + 'Z'
-        tx_rows = (client.table('payment_transactions').select('amount, status, created_at').gte('created_at', since_iso).limit(3000).execute().data) or []
+        tx_rows = (client.table('credit_transactions').select('amount, status, created_at').gte('created_at', since_iso).limit(3000).execute().data) or []
 
         gross_income = 0.0
         refunds_total = 0.0
@@ -1749,6 +1753,8 @@ def admin_get_users():
         role = request.args.get('role', '').strip()
         status = request.args.get('status', '').strip()
         degree = request.args.get('category', '').strip()
+        plan = request.args.get('plan', '').strip()
+        paid = request.args.get('paid', '').strip()
         sort_by = request.args.get('sort', 'recent').strip()
         page = max(1, request.args.get('page', 1, type=int))
         limit = min(max(1, request.args.get('limit', 25, type=int)), 100)
@@ -1758,6 +1764,8 @@ def admin_get_users():
             role=role,
             status=status,
             degree=degree,
+            plan=plan,
+            paid=paid,
             sort_by=sort_by,
             page=page,
             limit=limit
@@ -2077,6 +2085,8 @@ def admin_get_user_stats(user_id):
         kyc_info = kyc_res.data[0] if kyc_res.data else None
 
         from services.admin_service import is_user_actively_blocked
+        from services.plans import get_user_plan
+        user_plan = get_user_plan(user_id)
         return jsonify({
             'success': True,
             'id': user_id,
@@ -2092,6 +2102,7 @@ def admin_get_user_stats(user_id):
             'access_level': access_level,
             'rank_title': rank_title,
             'is_verified': bool(prof_data.get('is_verified', False)),
+            'plan': user_plan,
             'wallet_balance': wallet_balance,
             'is_blocked': is_user_actively_blocked(prof_data),
             'is_banned': bool(prof_data.get('is_banned', False)),

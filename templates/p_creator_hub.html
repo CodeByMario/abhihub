@@ -195,7 +195,9 @@
   .ch-nav-tab[aria-selected="true"] small {
     color: var(--tint-active-text);
   }
-
+  main {
+    overflow-x: clip;
+  }
   .ch-user-card {
     margin-top: auto;
     display: flex;
@@ -224,6 +226,7 @@
   .ch-main {
     flex: 1;
     min-width: 0;
+    overflow-x: clip;
     padding: 36px 40px 56px;
     display: flex;
     flex-direction: column;
@@ -680,228 +683,183 @@
     pointer-events: none;
   }
 
-  /* ── Uploads & Pricing Master-Detail (Main.dc.html) ── */
-  .ch-uploads-split {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    align-items: flex-start;
+  /* ── Uploads · Creator Studio UI ── */
+  #ch-panel-uploads{--u-bg:var(--bg);--u-card:var(--card);--u-ink:var(--label);--u-mute:var(--label2);--u-fill:var(--fill);--u-blue:var(--tint);--u-blue-t:var(--tint-active-bg);--u-green:#1d9a4b;--u-green-t:#e6f6ec;--u-amber:#b25e00;--u-amber-t:#fff3e0;--u-red:#d70015;--u-red-t:#fdecee;--u-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.05)}
+  :root[data-theme="dark"] #ch-panel-uploads{--u-green:#32d74b;--u-green-t:#12301c;--u-amber:#ffb340;--u-amber-t:#33260f;--u-red:#ff453a;--u-red-t:#3a1514;--u-shadow:none}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #ch-panel-uploads{--u-green:#32d74b;--u-green-t:#12301c;--u-amber:#ffb340;--u-amber-t:#33260f;--u-red:#ff453a;--u-red-t:#3a1514;--u-shadow:none}}
+  #ch-panel-uploads .ic{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
+  .ch-up-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .ch-up-top h1{font-size:clamp(28px,3.2vw,40px);line-height:1.05;letter-spacing:-.03em;margin:0 0 6px;font-weight:700;color:var(--u-ink)}
+  .ch-up-sub{color:var(--u-mute);margin:0;font-size:16px}
+  .ch-up-btn{padding:10px 18px;border-radius:980px;font-weight:600;background:var(--u-fill);color:var(--u-ink);border:0;cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;text-decoration:none;font:inherit}
+  .ch-up-btn.primary{background:var(--u-blue);color:#fff}
+  .ch-up-btn:disabled{opacity:.4;cursor:not-allowed}
+  .ch-up-goal{display:flex;gap:14px;align-items:center;background:var(--u-card);border:1px solid var(--sep);border-radius:22px;padding:16px 20px;box-shadow:var(--u-shadow);margin-bottom:16px}
+  .ch-up-goal .g{width:44px;height:44px;border-radius:14px;background:var(--u-green-t);color:var(--u-green);display:grid;place-items:center;font-size:22px;flex:none}
+  .ch-up-goal b{display:block;font-size:17px;color:var(--u-ink)}.ch-up-goal span{color:var(--u-mute);font-size:14px}
+  .ch-up-bar{height:8px;border-radius:8px;background:var(--u-fill);overflow:hidden;margin-top:8px}.ch-up-bar i{display:block;height:100%;background:var(--u-blue);border-radius:8px;transition:width .3s}
+  .ch-up-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .ch-up-tile{background:var(--u-card);border-radius:18px;padding:14px 16px;text-align:left;box-shadow:var(--u-shadow);border:2px solid var(--sep);cursor:pointer;font:inherit;color:var(--u-ink)}
+  .ch-up-tile[aria-pressed=true]{border-color:var(--u-blue)}
+  .ch-up-tile small{display:flex;gap:6px;align-items:center;color:var(--u-mute);font-size:13px}
+  .ch-up-tile b{display:block;font-size:28px;letter-spacing:-.02em;margin-top:2px}
+  .ch-up-tile.ok small{color:var(--u-green)}.ch-up-tile.rv small{color:var(--u-amber)}.ch-up-tile.ch small{color:var(--u-red)}
+  .ch-up-grid{display:grid;grid-template-columns:350px 1fr;gap:20px;align-items:start}
+  .ch-up-card{background:var(--u-card);border:1px solid var(--sep);border-radius:22px;box-shadow:var(--u-shadow);padding:22px;min-width:0}
+  .ch-up-list{padding:14px;position:sticky;top:12px}
+  .ch-up-search{width:100%;border:0;background:var(--u-fill);border-radius:12px;padding:10px 14px;color:var(--u-ink);font:inherit;margin-bottom:8px}
+  .ch-up-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:14px;min-height:60px;border:0;background:none;cursor:pointer;font:inherit}
+  .ch-up-item[aria-current=true]{background:var(--u-blue-t)}
+  .ch-up-ico{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,currentColor 14%,transparent)}
+  .t-pdf{color:#ff3b30}.t-doc{color:#0a84ff}.t-ppt{color:#ff9500}.t-xls{color:#30b04f}.t-img{color:#af52de}.t-zip{color:#8e8e93}
+  .ch-up-item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--u-ink)}
+  .ch-up-item .m{font-size:12.5px;color:var(--u-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch-up-item .tx{min-width:0;flex:1}
+  .ch-up-pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:980px;background:var(--u-fill);color:var(--u-mute);white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+  .ch-up-pill.g{background:var(--u-green-t);color:var(--u-green)}.ch-up-pill.a{background:var(--u-amber-t);color:var(--u-amber)}.ch-up-pill.b{background:var(--u-blue-t);color:var(--u-blue)}.ch-up-pill.r{background:var(--u-red-t);color:var(--u-red)}
+  .ch-up-pg{padding:10px 6px 0;color:var(--u-mute);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ch-up-detail{display:grid;gap:16px;min-width:0}
+  .ch-up-mbar{display:none;align-items:center;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--u-bg);padding:8px 0;font-weight:600}
+  .ch-up-mbar .ch-up-btn{padding:8px 12px 8px 8px;background:var(--u-blue-t);color:var(--u-blue)}
+  .ch-up-hero{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+  .ch-up-ring{position:relative;width:132px;height:132px}.ch-up-ring svg{transform:rotate(-90deg)}
+  .ch-up-ring .n{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .ch-up-ring .n b{font-size:38px;letter-spacing:-.03em;line-height:1;color:var(--u-ink)}.ch-up-ring .n span{font-size:12px;color:var(--u-mute)}
+  .ch-up-bigico{width:96px;height:96px;font-size:44px;border-radius:26px}
+  .ch-up-hero h2{font-size:24px;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px;overflow-wrap:anywhere;color:var(--u-ink)}
+  .ch-up-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .ch-up-hero p{margin:0;color:var(--u-mute);font-size:15.5px}
+  .ch-up-banner{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;font-weight:600}
+  .ch-up-banner span{font-weight:400;display:block;font-size:13.5px;opacity:.9}
+  .ch-up-banner.g{background:var(--u-green-t);color:var(--u-green)}.ch-up-banner.a{background:var(--u-amber-t);color:var(--u-amber)}.ch-up-banner.r{background:var(--u-red-t);color:var(--u-red)}
+  .ch-up-steps{display:flex;margin-top:6px}
+  .ch-up-step{flex:1;text-align:center;font-size:12.5px;color:var(--u-mute);position:relative}
+  .ch-up-step i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--u-fill);margin:0 auto 6px;position:relative;z-index:1;font-style:normal}
+  .ch-up-step::before{content:"";position:absolute;top:14px;left:-50%;width:100%;height:2px;background:var(--u-fill)}
+  .ch-up-step:first-child::before{display:none}
+  .ch-up-step.done{color:var(--u-ink)}.ch-up-step.done i,.ch-up-step.done::before{background:var(--u-green);color:#fff}
+  .ch-up-step.cur i{background:var(--u-amber);color:#fff}.ch-up-step.cur::before{background:var(--u-green)}
+  .ch-up-step.bad i{background:var(--u-red);color:#fff}.ch-up-step.bad::before{background:var(--u-green)}
+  .ch-up-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .ch-up-stat{background:var(--u-card);border:1px solid var(--sep);border-radius:18px;padding:14px 16px;box-shadow:var(--u-shadow)}
+  .ch-up-stat small{color:var(--u-mute);font-size:13px;display:flex;gap:6px;align-items:center}
+  .ch-up-stat b{display:block;font-size:30px;letter-spacing:-.02em;color:var(--u-ink)}.ch-up-stat em{font-style:normal;font-size:12.5px;color:var(--u-mute)}
+  .ch-up-card h3{font-size:19px;letter-spacing:-.01em;margin:0 0 4px;color:var(--u-ink)}
+  .ch-up-note{color:var(--u-mute);font-size:13.5px;margin:0 0 14px}
+  .ch-up-tips{display:grid;gap:10px}
+  .ch-up-tip{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--u-fill)}
+  .ch-up-tip.top{background:var(--u-blue-t)}
+  .ch-up-tip .e{font-size:22px;flex:none;color:var(--u-blue)}
+  .ch-up-tip b{display:block;color:var(--u-ink)}.ch-up-tip span{color:var(--u-mute);font-size:13.5px}
+  .ch-up-tip .ch-up-btn{flex:none;background:var(--u-card);padding:8px 14px;font-size:14px}
+  .ch-up-tip.top .ch-up-btn{background:var(--u-blue);color:#fff}
+  .ch-up-miles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .ch-up-mile{text-align:center;padding:14px 6px;border-radius:16px;background:var(--u-fill);font-size:13px;color:var(--u-mute)}
+  .ch-up-mile .ic{font-size:22px;display:block;margin:0 auto 4px;opacity:.5}
+  .ch-up-mile.done{background:var(--u-green-t);color:var(--u-green)}.ch-up-mile.done .ic{opacity:1}
+  .ch-up-mile b{display:block;color:var(--u-ink);font-size:13.5px}
+  .ch-up-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .ch-up-opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .ch-up-opt{padding:10px 16px;border-radius:12px;background:var(--u-fill);font-weight:600;min-height:44px;border:0;cursor:pointer;color:var(--u-ink);font:inherit}
+  .ch-up-opt[aria-pressed=true]{background:var(--u-blue);color:#fff}
+  .ch-up-field{width:100%;border:0;background:var(--u-fill);border-radius:12px;padding:12px 14px;font:inherit;color:var(--u-ink);min-height:44px}
+  .ch-up-earn{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--u-green-t);color:var(--u-green);font-weight:600}
+  .ch-up-earn small{display:block;font-weight:400;color:var(--u-mute);margin-top:2px}
+  .ch-up-share{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .ch-up-share button,.ch-up-share a{padding:14px 8px;border-radius:16px;background:var(--u-fill);font-weight:600;font-size:13.5px;display:grid;gap:4px;justify-items:center;min-height:44px;border:0;cursor:pointer;color:var(--u-ink);text-decoration:none;font:inherit}
+  .ch-up-share button:disabled{opacity:.4;cursor:not-allowed}
+  .ch-up-share .ic{font-size:20px;color:var(--u-blue)}
+  .ch-up-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .ch-up-danger{color:var(--u-red);background:var(--u-red-t)}
+  .ch-up-save{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 10px 10px 20px;border-radius:980px;background:var(--u-card);border:1px solid var(--sep);box-shadow:0 8px 30px rgba(0,0,0,.14);z-index:5}
+  @media(max-width:900px){
+   .ch-up-tiles{display:flex;overflow-x:auto;gap:10px;margin:0 -4px 16px;padding:2px 4px 8px;scroll-snap-type:x mandatory}
+   .ch-up-tile{flex:0 0 132px;scroll-snap-align:start}
+   .ch-up-grid{display:block}.ch-up-list{position:static}
+   #ch-panel-uploads.is-open .ch-up-home,#ch-panel-uploads.is-open .ch-up-list{display:none}
+   #ch-panel-uploads:not(.is-open) .ch-up-detail{display:none}
+   .ch-up-mbar{display:flex}
+   .ch-up-two{grid-template-columns:1fr}
   }
-  .ch-uploads-list-card {
-    flex: 1 1 380px;
-    max-width: 440px;
-    background: var(--card);
-    border: 1px solid var(--sep);
-    border-radius: 20px;
-    overflow: hidden;
+  @media(max-width:560px){
+   .ch-up-top .ch-up-btn{flex:1}
+   .ch-up-goal{flex-wrap:wrap}.ch-up-goal .ch-up-btn{width:100%}
+   .ch-up-hero{grid-template-columns:1fr;justify-items:start;gap:16px}
+   .ch-up-stats{gap:8px}.ch-up-stat{padding:12px}.ch-up-stat b{font-size:24px}
+   .ch-up-miles,.ch-up-share{grid-template-columns:1fr 1fr}
+   .ch-up-tip{flex-wrap:wrap}.ch-up-tip .ch-up-btn{width:100%}
+   .ch-up-card{padding:18px}
   }
-  .ch-uploads-detail-card {
-    flex: 999 1 520px;
-    min-width: 0;
-    background: var(--card);
-    border: 1px solid var(--sep);
-    border-radius: 20px;
-    padding: 24px 28px 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .ci-search {
-    position: relative;
-    display: block;
-  }
-  .ci-search svg {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--label2);
-    pointer-events: none;
-  }
-  .ci-search input {
-    width: 100%;
-    height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--sep);
-    background: var(--fill);
-    padding: 0 14px 0 42px;
-    font: inherit;
-    font-size: 14px;
-    color: var(--label);
-    outline: none;
-  }
-  .ch-u-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 14px;
-  }
-  .ch-u-table th {
-    padding: 10px 16px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--label2);
-    border-bottom: 1px solid var(--sep);
-  }
-  .ch-u-table td {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--sep-soft);
-    vertical-align: middle;
-    cursor: pointer;
-    transition: background 0.12s ease;
-  }
-  .ch-u-table tbody tr:hover td { background: var(--fill); }
-  .ch-u-table tbody tr[aria-selected="true"] td { background: var(--tint-active-bg); }
-  .ch-u-table tbody tr:last-child td { border-bottom: 0; }
-  .ci-ico {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--fill);
-    color: var(--label3);
-    font-size: 11px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-  }
-  .ch-u-table tbody tr[aria-selected="true"] .ci-ico {
-    background: var(--tint);
-    color: #ffffff;
-  }
-  .ci-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
-  }
-  .ci-facts > div {
-    background: var(--fill);
-    border-radius: 16px;
-    padding: 16px 18px;
-  }
-  .ci-facts .lbl { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--label2); }
-  .ci-facts b { display: block; margin-top: 6px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--label); font-variant-numeric: tabular-nums; }
-  .ch-u-box {
-    border: 1px solid var(--sep);
-    border-radius: 18px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .ch-u-presets { display: flex; gap: 8px; }
-  .ch-u-preset {
-    flex: 1;
-    min-height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--sep);
-    background: var(--card);
-    color: var(--label);
-    font: inherit;
-    font-size: 14.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .ch-u-preset[aria-pressed="true"] {
-    background: var(--tint);
-    border-color: var(--tint);
-    color: #ffffff;
-  }
-  .ch-u-disc {
-    flex: 1;
-    min-height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--sep);
-    background: var(--card);
-    color: var(--label);
-    font: inherit;
-    font-size: 14.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .ch-u-disc[aria-pressed="true"] {
-    background: var(--tint-active-bg);
-    border-color: var(--tint);
-    color: var(--tint-active-text);
-  }
-  .ch-u-input {
-    width: 100%;
-    height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--sep);
-    background: var(--card);
-    padding: 0 14px;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--label);
-    outline: none;
-  }
-  .ch-u-promo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px;
-  }
-  .ch-u-promo-btn {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 16px;
-    border-radius: 14px;
-    border: 1px solid var(--sep);
-    background: var(--card);
-    color: var(--label);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .ch-u-promo-btn:hover { background: var(--fill); }
 
-  /* ── Channel Preview & Layout ── */
-  .ch-channel-layout {
-    display: grid;
-    grid-template-columns: 340px 1fr;
-    gap: 20px;
-    align-items: start;
+  /* ── Channel · Creator Studio UI ── */
+  #ch-panel-channel{--c-card:var(--card);--c-ink:var(--label);--c-mute:var(--label2);--c-fill:var(--fill);--c-line:var(--sep);--c-blue:var(--tint);--c-blue-t:var(--tint-active-bg);--c-green:#1d9a4b;--c-green-t:#e6f6ec;--c-amber:#b25e00;--c-red:#d70015;--c-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.05)}
+  :root[data-theme="dark"] #ch-panel-channel{--c-green:#32d74b;--c-green-t:#12301c;--c-amber:#ffb340;--c-red:#ff453a;--c-shadow:none}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #ch-panel-channel{--c-green:#32d74b;--c-green-t:#12301c;--c-amber:#ffb340;--c-red:#ff453a;--c-shadow:none}}
+  #ch-panel-channel .ic{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
+  .ch-ch-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .ch-ch-top h1{font-size:clamp(28px,3.2vw,40px);line-height:1.05;letter-spacing:-.03em;margin:0 0 6px;font-weight:700;color:var(--c-ink)}
+  .ch-ch-sub{color:var(--c-mute);margin:0;font-size:16px}
+  .ch-ch-btn{padding:10px 18px;border-radius:980px;font-weight:600;background:var(--c-fill);color:var(--c-ink);display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:40px;border:0;cursor:pointer;text-decoration:none;font:inherit}
+  .ch-ch-btn.primary{background:var(--c-blue);color:#fff}.ch-ch-btn.soft{background:var(--c-blue-t);color:var(--c-blue)}
+  .ch-ch-btn:disabled{opacity:.4;cursor:not-allowed}
+  .ch-ch-card{background:var(--c-card);border:1px solid var(--c-line);border-radius:22px;box-shadow:var(--c-shadow);padding:22px}
+  .ch-ch-card h3{font-size:19px;letter-spacing:-.01em;margin:0 0 4px;color:var(--c-ink)}
+  .ch-ch-note{color:var(--c-mute);font-size:13.5px;margin:0 0 14px}
+  .ch-ch-tabs{display:none;background:var(--c-fill);border-radius:12px;padding:3px;margin-bottom:16px}
+  .ch-ch-tabs button{flex:1;padding:9px;border-radius:10px;font-weight:600;color:var(--c-mute);border:0;background:none;cursor:pointer;font:inherit}
+  .ch-ch-tabs button[aria-pressed=true]{background:var(--c-card);color:var(--c-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .ch-ch-grid{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+  .ch-ch-edit{display:grid;gap:16px;min-width:0}
+  .ch-ch-prog{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+  .ch-ch-ring{position:relative;width:84px;height:84px}.ch-ch-ring svg{transform:rotate(-90deg)}
+  .ch-ch-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:21px;letter-spacing:-.02em;color:var(--c-ink)}
+  .ch-ch-todo{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .ch-ch-chip{display:inline-flex;gap:6px;align-items:center;padding:8px 13px;border-radius:980px;font-weight:600;font-size:13.5px;background:var(--c-fill);min-height:36px;border:0;cursor:pointer;color:var(--c-ink);font:inherit}
+  .ch-ch-chip.ok{background:var(--c-green-t);color:var(--c-green)}
+  .ch-ch-chip.go{background:var(--c-blue-t);color:var(--c-blue)}
+  .ch-ch-rows{border-radius:16px;background:var(--c-fill);overflow:hidden}
+  .ch-ch-row{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;align-items:start;padding:12px 16px;border-top:1px solid var(--c-line)}
+  .ch-ch-row:first-child{border-top:0}
+  .ch-ch-row label{display:flex;gap:8px;align-items:center;color:var(--c-mute);font-weight:500;padding-top:10px}
+  .ch-ch-row .in{min-width:0}
+  .ch-ch-field{width:100%;border:0;background:transparent;color:var(--c-ink);font:inherit;padding:10px 0;min-height:44px;outline:none}
+  textarea.ch-ch-field{resize:vertical;min-height:84px;line-height:1.45}
+  .ch-ch-hint{font-size:12.5px;color:var(--c-mute);display:flex;justify-content:space-between;gap:8px;min-height:18px;margin-top:-2px}
+  .ch-ch-hint.ok{color:var(--c-green)}.ch-ch-hint.bad{color:var(--c-red)}
+  .ch-ch-yt{display:flex;gap:10px;align-items:center}
+  .ch-ch-yt .ch-ch-field{flex:1}
+  .ch-ch-pv{position:sticky;top:12px;padding:0;overflow:hidden}
+  .ch-ch-pv .cover{height:120px;background:linear-gradient(135deg,#0a84ff,#5e5ce6 60%,#bf5af2);background-size:cover;background-position:center}
+  .ch-ch-pv .body{padding:0 20px 20px}
+  .ch-ch-av{width:84px;height:84px;border-radius:50%;border:4px solid var(--c-card);margin-top:-42px;background:var(--c-blue);color:#fff;display:grid;place-items:center;font-size:32px;font-weight:700;overflow:hidden;position:relative}
+  .ch-ch-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ch-ch-pv h2{font-size:22px;letter-spacing:-.02em;margin:10px 0 0;line-height:1.2;overflow-wrap:anywhere;color:var(--c-ink)}
+  .ch-ch-pv .h{color:var(--c-blue);font-weight:500}
+  .ch-ch-pv .bio{color:var(--c-mute);margin:8px 0 0;overflow-wrap:anywhere}
+  .ch-ch-pv .bio.empty{font-style:italic;opacity:.7}
+  .ch-ch-stats{display:flex;gap:22px;margin:14px 0}
+  .ch-ch-stats b{display:block;font-size:20px;letter-spacing:-.01em;color:var(--c-ink)}.ch-ch-stats span{color:var(--c-mute);font-size:12.5px}
+  .ch-ch-socials{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .ch-ch-socials a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c-fill);color:var(--c-ink);font-size:18px;text-decoration:none}
+  .ch-ch-pvbtns{display:flex;gap:8px}.ch-ch-pvbtns .ch-ch-btn{flex:1}
+  .ch-ch-share{margin-top:14px;padding:14px;border-radius:16px;background:var(--c-fill);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .ch-ch-share code{font:inherit;font-weight:600;overflow-wrap:anywhere;color:var(--c-ink)}
+  .ch-ch-share small{display:block;color:var(--c-mute)}
+  .ch-ch-save{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 10px 10px 20px;border-radius:980px;background:var(--c-card);border:1px solid var(--c-line);box-shadow:0 8px 30px rgba(0,0,0,.16);z-index:5}
+  .ch-ch-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c-green);margin-right:8px}
+  .ch-ch-dot.d{background:var(--c-amber)}
+  @media(max-width:900px){
+   .ch-ch-tabs{display:flex}
+   .ch-ch-grid{display:block}
+   #ch-panel-channel.view-edit .ch-ch-pv,#ch-panel-channel.view-prev .ch-ch-edit{display:none}
+   .ch-ch-pv{position:static}
   }
-  .ch-channel-preview {
-    background: var(--card);
-    border: 1px solid var(--sep);
-    border-radius: 22px;
-    overflow: hidden;
-    box-shadow: var(--shadow);
-    position: sticky;
-    top: 76px;
-  }
-  .ch-ch-banner {
-    height: 112px;
-    background: linear-gradient(135deg, #0071e3 0%, #5e5ce6 100%);
-    background-size: cover;
-    background-position: center;
-  }
-  .ch-ch-av {
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    border: 4px solid var(--card);
-    background: var(--tint);
-    color: #ffffff;
-    font-size: 24px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: -34px;
-    overflow: hidden;
-    background-size: cover;
-    background-position: center;
+  @media(max-width:560px){
+   .ch-ch-top .ch-ch-btn{flex:1}
+   .ch-ch-card{padding:18px}
+   .ch-ch-row{grid-template-columns:1fr;gap:0;padding:10px 14px}.ch-ch-row label{padding-top:0}
+   .ch-ch-prog{grid-template-columns:1fr;justify-items:start;gap:12px}
+   .ch-ch-yt{flex-wrap:wrap}.ch-ch-yt .ch-ch-btn{width:100%}
   }
 
   /* ── Toast ── */
@@ -983,7 +941,7 @@
     </aside>
 
     <!-- Main Workspace -->
-    <main class="ch-main">
+    <main class="ch-main" >
 
       <!-- Mobile Quick Actions Bar -->
       <div class="ch-quick-actions" role="navigation" aria-label="Quick Studio Navigation">
@@ -1169,103 +1127,99 @@
       </div>
 
       <!-- ════════════════════ PANEL: CHANNEL ════════════════════ -->
-      <div class="ch-panel" id="ch-panel-channel" data-ch-panel="channel" role="tabpanel" aria-labelledby="ch-tab-channel" tabindex="0" hidden>
-        <header class="ch-head">
-          <div>
-            <div class="ch-eyebrow">Public Profile</div>
-            <h1 class="ch-title" style="font-size:36px;">Channel</h1>
-            <div class="ch-lead">Manage your public creator page, handle, branding, and social links.</div>
+      <div class="ch-panel view-edit" id="ch-panel-channel" data-ch-panel="channel" role="tabpanel" aria-labelledby="ch-tab-channel" tabindex="0" hidden>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+          <symbol id="c-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+          <symbol id="c-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+          <symbol id="c-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+          <symbol id="c-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+          <symbol id="c-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+          <symbol id="c-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+          <symbol id="c-type" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+          <symbol id="c-text" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h10"/></symbol>
+          <symbol id="c-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
+          <symbol id="c-yt" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+          <symbol id="c-cam" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.1"/></symbol>
+          <symbol id="c-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+          <symbol id="c-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></symbol>
+          <symbol id="c-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+          <symbol id="c-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+          <symbol id="c-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+        </defs></svg>
+
+        <header class="ch-ch-top">
+          <div><h1>Your channel</h1><p class="ch-ch-sub">This is how students see you. Make it feel like yours.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ch-ch-btn soft" data-ch-act="open"><svg class="ic" aria-hidden="true"><use href="#c-ext"/></svg>View page</button>
+            <button type="button" class="ch-ch-btn primary" data-ch-act="copy"><svg class="ic" aria-hidden="true"><use href="#c-link"/></svg>Copy link</button>
           </div>
-          {% if has_channel %}
-          <div class="ch-head-actions">
-            <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" rel="noopener" class="ch-btn soft"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open @{{ channel.handle }}</a>
-            <button type="button" class="ch-btn" onclick="navigator.clipboard?.writeText(location.origin + '/c/{{ channel.handle }}'); showToast('Channel link copied', false);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
-          </div>
-          {% endif %}
         </header>
 
-        <div class="ch-channel-layout">
-          <!-- Live Public Channel Preview -->
-          <aside class="ch-channel-preview" aria-label="Channel preview">
-            <div id="chPreviewBanner" class="ch-ch-banner" {% if channel and channel.banner_url %}style="background-image:url('{{ channel.banner_url }}');"{% endif %}></div>
-            <div style="padding:0 20px 20px;">
-              <div id="chPreviewAvatar" class="ch-ch-av" {% if channel and channel.avatar_url %}style="background-image:url('{{ channel.avatar_url }}');"{% endif %}>
-                {% if not (channel and channel.avatar_url) %}{{ initials }}{% endif %}
+        <div class="ch-ch-tabs" role="group" aria-label="View">
+          <button type="button" data-ch-view="edit" aria-pressed="true">Edit</button>
+          <button type="button" data-ch-view="prev" aria-pressed="false">Preview</button>
+        </div>
+
+        <div class="ch-ch-grid">
+          <div class="ch-ch-edit">
+            <section class="ch-ch-card ch-ch-prog">
+              <div class="ch-ch-ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="35" fill="none" stroke="var(--c-fill)" stroke-width="9"/><circle id="chProgRing" cx="42" cy="42" r="35" fill="none" stroke="var(--c-blue)" stroke-width="9" stroke-linecap="round" style="transition:stroke-dashoffset .5s"/></svg><b id="chProgPct">0%</b></div>
+              <div><h3 id="chProgHead">Your channel is taking shape</h3><p class="ch-ch-note" id="chProgNote" style="margin:0"></p><div class="ch-ch-todo" id="chProgTodo"></div></div>
+            </section>
+
+            <section class="ch-ch-card">
+              <h3>Quick start</h3><p class="ch-ch-note">Already on YouTube? Bring your name, photo and banner over in one tap.</p>
+              <div class="ch-ch-rows"><div class="ch-ch-row"><label for="chChannelYoutube"><svg class="ic" aria-hidden="true"><use href="#c-yt"/></svg>YouTube</label><div class="in ch-ch-yt"><input class="ch-ch-field" id="chChannelYoutube" inputmode="url" placeholder="https://www.youtube.com/@yourchannel" value="{{ (channel.social_links.youtube if channel and channel.social_links else '') or (channel.youtube if channel and channel.youtube else '') }}"><button type="button" class="ch-ch-btn soft" id="chBtnFetchYt" onclick="fetchCreatorYouTubeMeta()"><svg class="ic" aria-hidden="true"><use href="#c-spark"/></svg>Auto-fill</button></div><div class="ch-ch-hint" id="ch-h-yt" style="grid-column:2"></div></div></div>
+            </section>
+
+            <section class="ch-ch-card">
+              <h3>Identity</h3><p class="ch-ch-note">The basics students see first.</p>
+              <div class="ch-ch-rows">
+                <div class="ch-ch-row"><label for="chChannelHandle"><svg class="ic" aria-hidden="true"><use href="#c-at"/></svg>Handle</label><div class="in"><input class="ch-ch-field" id="chChannelHandle" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="your_name" value="{{ channel.handle if channel and channel.handle else '' }}"><div class="ch-ch-hint" id="ch-h-handle"></div></div></div>
+                <div class="ch-ch-row"><label for="chChannelTitle"><svg class="ic" aria-hidden="true"><use href="#c-type"/></svg>Name</label><div class="in"><input class="ch-ch-field" id="chChannelTitle" maxlength="40" placeholder="Channel display name" value="{{ channel.title if channel and channel.title else (user.name or '') }}"><div class="ch-ch-hint" id="ch-h-title"></div></div></div>
+                <div class="ch-ch-row"><label for="chChannelBio"><svg class="ic" aria-hidden="true"><use href="#c-text"/></svg>Bio</label><div class="in"><textarea class="ch-ch-field" id="chChannelBio" maxlength="160" placeholder="Who you help and what you share">{{ channel.bio if channel and channel.bio else '' }}</textarea><div class="ch-ch-hint" id="ch-h-bio"></div></div></div>
               </div>
-              <div style="margin-top:10px;">
-                <h2 id="chPreviewTitle" class="ch-h3" style="font-size:20px;">{{ channel.title if channel and channel.title else (user.name or 'Your Channel') }}</h2>
-                <div id="chPreviewHandle" class="ch-sub" style="margin-top:2px; font-weight:600; color:var(--tint);">@{{ channel.handle if has_channel else 'your_handle' }}</div>
+            </section>
+
+            <section class="ch-ch-card">
+              <h3>Photo and banner</h3><p class="ch-ch-note">A clear face or logo makes people trust a channel faster.</p>
+              <div class="ch-ch-rows">
+                <div class="ch-ch-row"><label for="chChannelAvatar"><svg class="ic" aria-hidden="true"><use href="#c-user"/></svg>Photo link</label><div class="in"><input class="ch-ch-field" id="chChannelAvatar" inputmode="url" placeholder="https://…" value="{{ channel.avatar_url if channel and channel.avatar_url else '' }}"><div class="ch-ch-hint" id="ch-h-avatar"></div></div></div>
+                <div class="ch-ch-row"><label for="chChannelBanner"><svg class="ic" aria-hidden="true"><use href="#c-img"/></svg>Banner link</label><div class="in"><input class="ch-ch-field" id="chChannelBanner" inputmode="url" placeholder="https://…" value="{{ channel.banner_url if channel and channel.banner_url else '' }}"><div class="ch-ch-hint" id="ch-h-banner"></div></div></div>
               </div>
-              <p id="chPreviewBio" class="ch-sub" style="margin:10px 0 14px; line-height:1.5; white-space:pre-line;">{{ channel.bio if channel and channel.bio else 'Share your notes, PYQs, and practicals with classmates.' }}</p>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                {% if has_channel %}
-                <a href="{{ url_for('channels.public_channel_view', handle=channel.handle) }}" target="_blank" rel="noopener" class="ch-btn soft sm" style="flex:1;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open</a>
-                <button type="button" class="ch-btn sm" style="flex:1;" onclick="navigator.clipboard?.writeText(location.origin + '/c/{{ channel.handle }}'); showToast('Channel link copied', false);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
-                {% else %}
-                <span class="ch-pill wait">Save a handle to publish</span>
-                {% endif %}
+            </section>
+
+            <section class="ch-ch-card">
+              <h3>Links</h3><p class="ch-ch-note">Let students follow you everywhere. Two or more is ideal.</p>
+              <div class="ch-ch-rows">
+                <div class="ch-ch-row"><label for="chChannelInstagram"><svg class="ic" aria-hidden="true"><use href="#c-cam"/></svg>Instagram</label><div class="in"><input class="ch-ch-field" id="chChannelInstagram" inputmode="url" autocapitalize="none" placeholder="https://instagram.com/yourname" value="{{ (channel.social_links.instagram if channel and channel.social_links else '') or (channel.instagram if channel and channel.instagram else '') }}"><div class="ch-ch-hint" id="ch-h-ig"></div></div></div>
+                <div class="ch-ch-row"><label for="chChannelTelegram"><svg class="ic" aria-hidden="true"><use href="#c-send"/></svg>Telegram</label><div class="in"><input class="ch-ch-field" id="chChannelTelegram" autocapitalize="none" placeholder="@channel or link" value="{{ (channel.social_links.telegram if channel and channel.social_links else '') or (channel.telegram if channel and channel.telegram else '') }}"><div class="ch-ch-hint" id="ch-h-tg"></div></div></div>
+                <div class="ch-ch-row"><label for="chChannelLinkedin"><svg class="ic" aria-hidden="true"><use href="#c-work"/></svg>LinkedIn</label><div class="in"><input class="ch-ch-field" id="chChannelLinkedin" inputmode="url" autocapitalize="none" placeholder="https://linkedin.com/in/yourname" value="{{ (channel.social_links.linkedin if channel and channel.social_links else '') }}"><div class="ch-ch-hint" id="ch-h-li"></div></div></div>
+                <div class="ch-ch-row"><label for="chChannelWebsite"><svg class="ic" aria-hidden="true"><use href="#c-globe"/></svg>Website</label><div class="in"><input class="ch-ch-field" id="chChannelWebsite" inputmode="url" autocapitalize="none" placeholder="https://" value="{{ (channel.social_links.website if channel and channel.social_links else '') }}"><div class="ch-ch-hint" id="ch-h-web"></div></div></div>
               </div>
+            </section>
+          </div>
+
+          <aside class="ch-ch-card ch-ch-pv" aria-label="Preview of your public page">
+            <div class="cover" id="chPreviewBanner"></div>
+            <div class="body">
+              <div class="ch-ch-av" id="chPreviewAvatar"><span id="chPreviewIni">{{ initials }}</span></div>
+              <h2 id="chPreviewTitle"></h2><div class="h" id="chPreviewHandle"></div>
+              <p class="bio" id="chPreviewBio"></p>
+              <div class="ch-ch-stats"><div><b>{{ all_products_count }}</b><span>Uploads</span></div><div><b>{{ supporters_count|default(0) }}</b><span>Supporters</span></div></div>
+              <div class="ch-ch-socials" id="chPreviewSocials"></div>
+              <div class="ch-ch-pvbtns"><button type="button" class="ch-ch-btn soft" data-ch-act="open"><svg class="ic" aria-hidden="true"><use href="#c-ext"/></svg>Open</button><button type="button" class="ch-ch-btn primary" data-ch-act="copy"><svg class="ic" aria-hidden="true"><use href="#c-link"/></svg>Copy link</button></div>
+              <div class="ch-ch-share"><div><small>Your public link</small><code id="chPreviewUrl"></code></div><button type="button" class="ch-ch-btn" data-ch-act="copy"><svg class="ic" aria-hidden="true"><use href="#c-copy"/></svg>Copy</button></div>
             </div>
           </aside>
+        </div>
 
-          <!-- Channel Settings Form -->
-          <form id="chChannelForm" onsubmit="saveCreatorChannelSettings(event)" style="min-width:0;">
-            <div class="ch-group-label" style="margin-top:0;">YouTube Auto-Fill</div>
-            <div class="ch-group">
-              <label class="ch-fr">
-                <span style="display:inline-flex; align-items:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>YouTube</span>
-                <input type="text" id="chChannelYoutube" placeholder="URL or @handle" value="{{ (channel.social_links.youtube if channel and channel.social_links else '') or (channel.youtube if channel and channel.youtube else '') }}">
-                <button type="button" class="ch-btn soft sm" id="chBtnFetchYt" onclick="fetchCreatorYouTubeMeta()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3m-3.2-6.8-2.1 2.1M8.3 15.7l-2.1 2.1m0-12.6 2.1 2.1m7.4 7.4 2.1 2.1"/></svg>Auto-Fill</button>
-              </label>
-            </div>
-
-            <div class="ch-group-label">Channel Identity</div>
-            <div class="ch-group">
-              <label class="ch-fr">
-                <span>Handle</span>
-                <div style="display:flex; align-items:center; flex:1; min-width:0;">
-                  <span class="ch-sub" style="font-weight:600; margin-right:2px;">@</span>
-                  <input type="text" id="chChannelHandle" placeholder="abhijit_notes" value="{{ channel.handle if channel and channel.handle else '' }}" required>
-                </div>
-              </label>
-              <label class="ch-fr">
-                <span>Title</span>
-                <input type="text" id="chChannelTitle" placeholder="Channel display name" value="{{ channel.title if channel and channel.title else (user.name or '') }}" required>
-              </label>
-              <label class="ch-fr" style="align-items:flex-start;">
-                <span style="padding-top:14px;">Bio</span>
-                <textarea id="chChannelBio" maxlength="240" placeholder="Tell students what notes &amp; papers you share...">{{ channel.bio if channel and channel.bio else '' }}</textarea>
-              </label>
-            </div>
-
-            <div class="ch-group-label">Branding &amp; Media</div>
-            <div class="ch-group">
-              <label class="ch-fr">
-                <span>Avatar URL</span>
-                <input type="url" id="chChannelAvatar" placeholder="https://..." value="{{ channel.avatar_url if channel and channel.avatar_url else '' }}">
-              </label>
-              <label class="ch-fr">
-                <span>Banner URL</span>
-                <input type="url" id="chChannelBanner" placeholder="https://..." value="{{ channel.banner_url if channel and channel.banner_url else '' }}">
-              </label>
-            </div>
-
-            <div class="ch-group-label">Social Links</div>
-            <div class="ch-group">
-              <label class="ch-fr">
-                <span style="display:inline-flex; align-items:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0306a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/></svg>Instagram</span>
-                <input type="text" id="chChannelInstagram" placeholder="@handle or URL" value="{{ (channel.social_links.instagram if channel and channel.social_links else '') or (channel.instagram if channel and channel.instagram else '') }}">
-              </label>
-              <label class="ch-fr">
-                <span style="display:inline-flex; align-items:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0088cc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Telegram</span>
-                <input type="text" id="chChannelTelegram" placeholder="@channel or URL" value="{{ (channel.social_links.telegram if channel and channel.social_links else '') or (channel.telegram if channel and channel.telegram else '') }}">
-              </label>
-            </div>
-
-            <div style="margin-top:20px; display:flex; justify-content:flex-end;">
-              <button type="submit" id="chChannelSaveBtn" class="ch-btn" style="width:100%;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Save Channel</button>
-            </div>
-          </form>
+        <div class="ch-ch-save">
+          <span><i class="ch-ch-dot" id="chSaveDot"></i><span id="chSaveStatus">All changes saved</span></span>
+          <span style="display:flex;gap:8px">
+            <button type="button" class="ch-ch-btn" id="chChannelRevBtn" disabled>Revert</button>
+            <button type="button" class="ch-ch-btn primary" id="chChannelSaveBtn" onclick="saveCreatorChannelSettings(event)" disabled>Save channel</button>
+          </span>
         </div>
       </div>
 
@@ -1317,6 +1271,52 @@
             <div class="ch-line"><span>Deductions (10% fee + 1% TDS)</span><strong style="color:var(--err-text);">−₹{{ '%.2f'|format(platform_fee + tds_tax) }}</strong></div>
             <div class="ch-line" style="font-weight:700; color:var(--label);"><span>Net earnings to account</span><strong style="color:var(--ok);">₹{{ '%.2f'|format(net_earnings) }}</strong></div>
           </div>
+        </section>
+
+        <section class="ch-card" id="salesBreakdownCard" style="margin-bottom:18px;">
+          <h2 class="ch-h3">Sales breakdown</h2>
+          <div class="ch-sub" style="margin:2px 0 14px;">User-wise file sale records credited to your creator wallet</div>
+          {% set sales_rows = [] %}
+          {% for item in (ledger or []) %}
+            {% set oid = (item.order_id or '')|string %}
+            {% if item.type == 'credit' and not oid.startswith(('ADMIN-', 'REFUND-', 'PAYOUT-')) %}
+              {% set _ = sales_rows.append(item) %}
+            {% endif %}
+          {% endfor %}
+          {% if sales_rows %}
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>File URL</th>
+                  <th class="r">Amount</th>
+                  <th>User name</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for s in sales_rows %}
+                <tr>
+                  <td data-label="Date">{{ (s.created_at or '')[:10] }}</td>
+                  <td data-label="File URL">
+                    {% if s.file_url %}
+                      <a href="{{ s.file_url }}" style="color:var(--tint); text-decoration:none; font-weight:500;">{{ s.file_url }}</a>
+                    {% else %}–{% endif %}
+                  </td>
+                  <td class="r" data-label="Amount" style="font-weight:600;">₹{{ '%.2f'|format(s.amount|float) }}</td>
+                  <td data-label="User name">{{ s.buyer_name or 'Student' }}</td>
+                  <td data-label="Description" style="color:var(--label2);">{{ s.description or s.doc_title or 'File purchase' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div style="text-align:center; padding:28px 16px;" class="ch-sub">
+            No file sales recorded yet. When students unlock your paid notes, each sale appears here.
+          </div>
+          {% endif %}
         </section>
 
         <section class="ch-card">
@@ -1483,61 +1483,76 @@
 
       <!-- ════════════════════ PANEL: UPLOADS & PRICING ════════════════════ -->
       <div class="ch-panel" id="ch-panel-uploads" data-ch-panel="uploads" role="tabpanel" aria-labelledby="ch-tab-uploads" tabindex="0" hidden>
-        <header class="ch-head">
-          <div>
-            <div class="ch-eyebrow">Materials &amp; Monetization</div>
-            <h1 class="ch-title" style="font-size:36px;">Uploads</h1>
-            <div class="ch-lead">Set prices, create classmate coupons, and track views for every upload.</div>
-          </div>
-          <div class="ch-head-actions">
-            <button type="button" id="refreshHistoryBtn" class="ch-btn soft"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4M20 19v-4h-4"/></svg>Refresh</button>
-            <a href="{{ url_for('app_pages.upload') }}" class="ch-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>Upload material</a>
-          </div>
-        </header>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+          <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+          <symbol id="i-pdf" viewBox="0 0 24 24"><use href="#i-file"/><path d="M9 14h6M9 17h4"/></symbol>
+          <symbol id="i-doc" viewBox="0 0 24 24"><use href="#i-file"/><path d="M9 12h6M9 15h6M9 18h4"/></symbol>
+          <symbol id="i-xls" viewBox="0 0 24 24"><use href="#i-file"/><path d="M9 13h6M9 16h6M12 12v6"/></symbol>
+          <symbol id="i-ppt" viewBox="0 0 24 24"><use href="#i-file"/><rect x="8.5" y="12" width="7" height="5" rx=".8"/></symbol>
+          <symbol id="i-img" viewBox="0 0 24 24"><use href="#i-file"/><circle cx="10" cy="12.5" r="1"/><path d="M7.5 19l4-4 2 2 1.5-1.5 2 2"/></symbol>
+          <symbol id="i-zip" viewBox="0 0 24 24"><use href="#i-file"/><path d="M12 5v2M12 9v2M11 13h2v4h-2z"/></symbol>
+          <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+          <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.8l8.8-8.8a5.2 5.2 0 0 0 0-7.4z"/></symbol>
+          <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+          <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.7 7L3 21l2-5.5A8 8 0 1 1 21 12z"/></symbol>
+          <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></symbol>
+          <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+          <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+          <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+          <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8z"/><path d="M14 6v12" stroke-dasharray="2 2"/></symbol>
+          <symbol id="i-books" viewBox="0 0 24 24"><path d="M4 4h5v16H4zM10 4h5v16h-5z"/><path d="M16.5 6l3.5-1 2 14-3.5 1z"/></symbol>
+          <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></symbol>
+          <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+          <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+          <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+          <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.1"/></symbol>
+          <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+          <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+          <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8h6M9 11h6M10 8c4 0 4 4 0 4l4 4"/></symbol>
+          <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+          <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+          <symbol id="i-all" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+        </defs></svg>
 
-        <section class="ch-uploads-split">
-          <div class="ch-uploads-list-card" aria-label="Your uploads">
-            <div style="padding:16px 16px 12px; display:flex; flex-direction:column; gap:12px;">
-              <label class="ci-search">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>
-                <input type="search" id="historySearchInput" name="ci_filter_query" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search uploads" />
-              </label>
-
-              <div class="ch-seg" id="historyFilterPills" role="group" aria-label="Filter uploads" style="width:100%; display:flex;">
-                <button type="button" class="ci-flt-btn" data-filter="all" aria-pressed="true" style="flex:1;">All</button>
-                <button type="button" class="ci-flt-btn" data-filter="most_viewed" aria-pressed="false" style="flex:1;">Popular</button>
-                <button type="button" class="ci-flt-btn" data-filter="approved" aria-pressed="false" style="flex:1;">Live</button>
-                <button type="button" class="ci-flt-btn" data-filter="pending" aria-pressed="false" style="flex:1;">Review</button>
-              </div>
+        <div class="ch-up-home">
+          <header class="ch-up-top">
+            <div><h1>Your uploads</h1><p class="ch-up-sub">Track every file from review to your first sale.</p></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="ch-up-btn" id="refreshHistoryBtn">Refresh</button>
+              <a href="{{ url_for('app_pages.upload') }}" class="ch-up-btn primary"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Upload</a>
             </div>
+          </header>
 
-            <div id="historyLoading" class="ch-sub" style="text-align:center; padding:28px 16px;">Loading your uploads…</div>
-            <div id="historyEmpty" class="ch-sub" style="display:none; text-align:center; padding:28px 16px;">No uploads found.</div>
-
-            <div id="historyList" style="display:none;">
-              <table class="ch-u-table">
-                <thead>
-                  <tr>
-                    <th scope="col" id="ciListCountHead" style="width:58%; text-align:left;">Uploads</th>
-                    <th scope="col" style="text-align:left;">Price</th>
-                    <th scope="col" style="text-align:right;">Views</th>
-                  </tr>
-                </thead>
-                <tbody id="historyTableBody"></tbody>
-              </table>
+          <section class="ch-up-goal" aria-label="Weekly goal">
+            <div class="g"><svg class="ic" aria-hidden="true"><use href="#i-sprout"/></svg></div>
+            <div style="flex:1;min-width:180px">
+              <b id="upGoalTitle">Share one new file this week</b>
+              <span id="upGoalSub">You’re 1 upload away from your weekly goal.</span>
+              <div class="ch-up-bar"><i id="upGoalBar" style="width:0%"></i></div>
             </div>
+            <a href="{{ url_for('app_pages.upload') }}" class="ch-up-btn primary">Upload now</a>
+          </section>
 
-            <div id="historyPagination" style="display:none; justify-content:space-between; align-items:center; padding:12px 16px; border-top:1px solid var(--sep-soft);">
-              <button type="button" id="histPrevBtn" class="ch-btn soft sm">Prev</button>
-              <span id="histPageInfo" class="ch-sub" style="font-weight:600;">Page 1</span>
-              <button type="button" id="histNextBtn" class="ch-btn soft sm">Next</button>
+          <div class="ch-up-tiles" id="historyFilterPills" role="group" aria-label="Filter uploads"></div>
+        </div>
+
+        <div class="ch-up-grid">
+          <aside class="ch-up-card ch-up-list" aria-label="Your uploads">
+            <input type="search" class="ch-up-search" id="historySearchInput" name="ci_filter_query" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search your uploads" aria-label="Search uploads">
+            <div id="historyLoading" class="ch-up-note" style="text-align:center;padding:24px 12px;">Loading your uploads…</div>
+            <div id="historyEmpty" class="ch-up-note" style="display:none;text-align:center;padding:24px 12px;">No uploads found.</div>
+            <div id="historyList" style="display:none;"></div>
+            <div id="historyPagination" class="ch-up-pg" style="display:none;">
+              <span id="histCountText"></span>
+              <span style="display:flex;gap:6px;align-items:center">
+                <button type="button" id="histPrevBtn" class="ch-up-btn" style="padding:6px 12px;font-size:13px">Prev</button>
+                <span id="histPageInfo">1</span>
+                <button type="button" id="histNextBtn" class="ch-up-btn" style="padding:6px 12px;font-size:13px">Next</button>
+              </span>
             </div>
-          </div>
-
-          <div class="ch-uploads-detail-card" id="ciDetailPane" aria-label="Upload details">
-            <div class="ch-sub" style="text-align:center; padding:48px 20px;">Select an upload to view performance &amp; set pricing.</div>
-          </div>
-        </section>
+          </aside>
+          <main class="ch-up-detail" id="ciDetailPane" aria-label="Upload details"></main>
+        </div>
       </div>
 
       <!-- ════════════════════ PANEL: HELP & ACCOUNT ════════════════════ -->
@@ -1705,30 +1720,150 @@
 
     activateFromLocation();
 
-    /* Live Channel Preview Binding */
-    const syncChannelPreview = () => {
-      const h = (document.getElementById('chChannelHandle')?.value || '').trim().replace(/^@+/, '');
-      const t = (document.getElementById('chChannelTitle')?.value || '').trim();
-      const b = (document.getElementById('chChannelBio')?.value || '').trim();
-      const av = (document.getElementById('chChannelAvatar')?.value || '').trim();
-      const bn = (document.getElementById('chChannelBanner')?.value || '').trim();
+    /* Live Channel Preview + Completeness Ring + Validation */
+    const CH_KEYS = [
+      ['yt', 'chChannelYoutube'],
+      ['handle', 'chChannelHandle'],
+      ['title', 'chChannelTitle'],
+      ['bio', 'chChannelBio'],
+      ['avatar', 'chChannelAvatar'],
+      ['banner', 'chChannelBanner'],
+      ['ig', 'chChannelInstagram'],
+      ['tg', 'chChannelTelegram'],
+      ['li', 'chChannelLinkedin'],
+      ['web', 'chChannelWebsite']
+    ];
+    const chRead = () => {
+      const o = {};
+      CH_KEYS.forEach(([k, id]) => { o[k] = (document.getElementById(id)?.value || '').trim(); });
+      o.handle = o.handle.toLowerCase().replace(/^@+/, '');
+      return o;
+    };
+    let chSaved = chRead();
+    const chUrlOk = v => !v || /^https?:\/\/[^\s.]+\.[^\s]+$/.test(v);
+    const chTaken = ['admin', 'abhihub', 'support', 'official'];
+    const chErrors = s => {
+      const e = {};
+      if (!s.handle) e.handle = 'Pick a handle so people can find you.';
+      else if (!/^[a-z0-9_.]{3,30}$/.test(s.handle)) e.handle = 'Use 3 to 30 letters, numbers, dots or underscores.';
+      else if (chTaken.includes(s.handle)) e.handle = 'That handle is taken. Try adding your batch or subject.';
+      if (!s.title) e.title = 'Add a name students will recognise.';
+      ['yt', 'avatar', 'banner', 'li', 'web'].forEach(k => { if (!chUrlOk(s[k])) e[k] = 'Start with https:// and paste the full link.'; });
+      if (s.ig && !/^@[A-Za-z0-9_.]{2,}$/.test(s.ig) && !chUrlOk(s.ig)) e.ig = 'Use @handle or a full https:// link.';
+      if (s.tg && !/^@[A-Za-z0-9_]{4,}$/.test(s.tg) && !chUrlOk(s.tg)) e.tg = 'Use @channel or a full https:// link.';
+      return e;
+    };
+    const chHint = (id, msg, cls) => {
+      const el = document.getElementById('ch-h-' + id);
+      if (el) { el.className = 'ch-ch-hint ' + (cls || ''); el.textContent = msg || ''; }
+    };
+    const chChecks = [
+      ['chChannelAvatar', 'Add a photo', s => !!s.avatar],
+      ['chChannelBanner', 'Add a banner', s => !!s.banner],
+      ['chChannelBio', 'Write a bio of 40+ characters', s => s.bio.length >= 40],
+      ['chChannelYoutube', 'Connect YouTube', s => !!s.yt],
+      ['chChannelInstagram', 'Add a link', s => [s.ig, s.tg, s.li, s.web].filter(Boolean).length >= 1],
+      ['chChannelTelegram', 'Add a second link', s => [s.ig, s.tg, s.li, s.web].filter(Boolean).length >= 2]
+    ];
+    window.syncChannelPreview = () => {
+      const s = chRead(), er = chErrors(s);
+      const done = chChecks.filter(c => c[2](s)).length, pct = Math.round((done / chChecks.length) * 100), C = 2 * Math.PI * 35;
+      const ring = document.getElementById('chProgRing');
+      if (ring) { ring.setAttribute('stroke-dasharray', C); ring.setAttribute('stroke-dashoffset', C * (1 - pct / 100)); }
+      const pctEl = document.getElementById('chProgPct'); if (pctEl) pctEl.textContent = pct + '%';
+      const ph = document.getElementById('chProgHead');
+      if (ph) ph.textContent = pct === 100 ? 'Your channel is complete' : pct >= 70 ? 'Almost there. Finish strong' : 'Your channel is taking shape';
+      const pn = document.getElementById('chProgNote');
+      if (pn) pn.textContent = pct === 100 ? 'Students can see everything. Share your link next.' : `${chChecks.length - done} quick ${chChecks.length - done === 1 ? 'step' : 'steps'} left. Each one makes your page easier to trust.`;
+      const todo = document.getElementById('chProgTodo');
+      if (todo) todo.innerHTML = chChecks.map(c => {
+        const ok = c[2](s);
+        return `<button type="button" class="ch-ch-chip ${ok ? 'ok' : 'go'}" data-ch-focus="${c[0]}"><svg class="ic" aria-hidden="true"><use href="#c-${ok ? 'check' : 'plus'}"/></svg>${c[1]}</button>`;
+      }).join('');
+
+      chHint('handle', er.handle || (s.handle ? `${location.host}/c/${s.handle}` : 'Short and easy to say aloud.'), er.handle ? 'bad' : s.handle ? 'ok' : '');
+      chHint('title', er.title || `${s.title.length}/40`, er.title ? 'bad' : '');
+      chHint('bio', s.bio.length >= 40 ? `Great bio. ${s.bio.length}/160` : (s.bio ? `Add ${40 - s.bio.length} more characters. ` : 'Say who you help and what they get. ') + `${s.bio.length}/160`, s.bio.length >= 40 ? 'ok' : '');
+      ['yt', 'avatar', 'banner', 'ig', 'tg', 'li', 'web'].forEach(k => chHint(k, er[k] || '', er[k] ? 'bad' : ''));
+
       const pHandle = document.getElementById('chPreviewHandle');
       const pTitle = document.getElementById('chPreviewTitle');
       const pBio = document.getElementById('chPreviewBio');
       const pAv = document.getElementById('chPreviewAvatar');
+      const pIni = document.getElementById('chPreviewIni');
       const pBn = document.getElementById('chPreviewBanner');
-      if (pHandle) pHandle.textContent = '@' + (h || 'your_handle');
-      if (pTitle) pTitle.textContent = t || 'Your Channel';
-      if (pBio) pBio.textContent = b || 'Share your notes, PYQs, and practicals with classmates.';
+      const pUrl = document.getElementById('chPreviewUrl');
+      const pSoc = document.getElementById('chPreviewSocials');
+      if (pHandle) pHandle.textContent = '@' + (s.handle || 'handle');
+      if (pTitle) pTitle.textContent = s.title || 'Your name';
+      if (pBio) { pBio.textContent = s.bio || 'Your bio will show here.'; pBio.className = 'bio' + (s.bio ? '' : ' empty'); }
+      if (pUrl) pUrl.textContent = `${location.host}/c/${s.handle || 'handle'}`;
+      if (pIni) pIni.textContent = (s.title || '?').charAt(0).toUpperCase();
       if (pAv) {
-        pAv.style.backgroundImage = av ? `url('${av}')` : '';
-        pAv.textContent = av ? '' : (t || 'C').slice(0, 1).toUpperCase();
+        const old = pAv.querySelector('img'); if (old) old.remove();
+        if (s.avatar && chUrlOk(s.avatar)) {
+          const im = new Image(); im.alt = ''; im.onerror = () => im.remove(); im.src = s.avatar; pAv.appendChild(im);
+        }
       }
-      if (pBn) pBn.style.backgroundImage = bn ? `url('${bn}')` : '';
+      if (pBn) pBn.style.backgroundImage = s.banner && chUrlOk(s.banner) ? `url("${s.banner.replace(/["\\]/g, '')}")` : '';
+      if (pSoc) {
+        pSoc.innerHTML = [['yt', 'yt'], ['ig', 'cam'], ['tg', 'send'], ['li', 'work'], ['web', 'globe']]
+          .filter(([k]) => s[k] && !er[k])
+          .map(([k, icn]) => `<a href="#" aria-label="${k}" onclick="return false"><svg class="ic" aria-hidden="true"><use href="#c-${icn}"/></svg></a>`).join('');
+      }
+
+      const dirty = CH_KEYS.some(([k]) => s[k] !== chSaved[k]);
+      const bad = Object.keys(er).length > 0;
+      const sv = document.getElementById('chChannelSaveBtn'), rv = document.getElementById('chChannelRevBtn');
+      const dot = document.getElementById('chSaveDot'), st = document.getElementById('chSaveStatus');
+      if (sv) sv.disabled = !dirty || bad;
+      if (rv) rv.disabled = !dirty;
+      if (dot) dot.className = 'ch-ch-dot' + (dirty ? ' d' : '');
+      if (st) st.textContent = bad && dirty ? 'Fix the highlighted fields to save' : dirty ? 'Unsaved changes' : 'All changes saved';
     };
-    ['chChannelHandle', 'chChannelTitle', 'chChannelBio', 'chChannelAvatar', 'chChannelBanner'].forEach(id => {
-      document.getElementById(id)?.addEventListener('input', syncChannelPreview);
+
+    CH_KEYS.forEach(([k, id]) => {
+      document.getElementById(id)?.addEventListener('input', e => {
+        if (k === 'handle') {
+          const clean = e.target.value.toLowerCase().replace(/^@+/, '').trim();
+          if (e.target.value !== clean) e.target.value = clean;
+        }
+        window.syncChannelPreview();
+      });
     });
+    document.getElementById('chChannelRevBtn')?.addEventListener('click', () => {
+      CH_KEYS.forEach(([k, id]) => { const el = document.getElementById(id); if (el) el.value = chSaved[k] || ''; });
+      window.syncChannelPreview();
+      showToast('Changes reverted', false);
+    });
+    document.getElementById('ch-panel-channel')?.addEventListener('click', e => {
+      const f = e.target.closest('[data-ch-focus]');
+      if (f) {
+        const panel = document.getElementById('ch-panel-channel');
+        panel?.classList.remove('view-prev'); panel?.classList.add('view-edit');
+        const inp = document.getElementById(f.getAttribute('data-ch-focus'));
+        if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus({ preventScroll: true }); }
+        return;
+      }
+      const v = e.target.closest('[data-ch-view]');
+      if (v) {
+        const mode = v.getAttribute('data-ch-view');
+        const panel = document.getElementById('ch-panel-channel');
+        if (panel) { panel.classList.remove('view-edit', 'view-prev'); panel.classList.add('view-' + mode); }
+        document.querySelectorAll('[data-ch-view]').forEach(x => x.setAttribute('aria-pressed', x === v ? 'true' : 'false'));
+        window.scrollTo(0, 0);
+        return;
+      }
+      const a = e.target.closest('[data-ch-act]');
+      if (a) {
+        const act = a.getAttribute('data-ch-act'), h = chRead().handle;
+        if (!h) { showToast('Save a handle first', true); return; }
+        const url = location.origin + '/c/' + h;
+        if (act === 'copy') { navigator.clipboard?.writeText(url); showToast('Channel link copied', false); }
+        else if (act === 'open') window.open(url, '_blank', 'noopener');
+      }
+    });
+    window.syncChannelPreview();
   })();
 
   function showToast(msg, isError = false) {
@@ -1752,7 +1887,9 @@
       banner_url: (document.getElementById('chChannelBanner')?.value || '').trim(),
       youtube: (document.getElementById('chChannelYoutube')?.value || '').trim(),
       telegram: (document.getElementById('chChannelTelegram')?.value || '').trim(),
-      instagram: (document.getElementById('chChannelInstagram')?.value || '').trim()
+      instagram: (document.getElementById('chChannelInstagram')?.value || '').trim(),
+      linkedin: (document.getElementById('chChannelLinkedin')?.value || '').trim(),
+      website: (document.getElementById('chChannelWebsite')?.value || '').trim()
     };
     if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
     try {
@@ -1798,6 +1935,7 @@
         if (d.avatar_url) document.getElementById('chChannelAvatar').value = d.avatar_url;
         if (d.banner_url) document.getElementById('chChannelBanner').value = d.banner_url;
         if (d.handle && !document.getElementById('chChannelHandle').value.trim()) document.getElementById('chChannelHandle').value = d.handle;
+        window.syncChannelPreview?.();
         showToast('YouTube channel details imported', false);
       } else {
         showToast(data.error || 'Could not fetch YouTube details', true);
@@ -1859,33 +1997,103 @@
     renderHistoryList();
   };
 
+  const upIc = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const upEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function upFileKind(ft) {
+    const t = String(ft || 'PDF').toLowerCase();
+    if (/pdf/.test(t)) return ['pdf', 'PDF'];
+    if (/doc|word|txt/.test(t)) return ['doc', 'Word'];
+    if (/ppt|slide|pres/.test(t)) return ['ppt', 'Slides'];
+    if (/xls|sheet|csv/.test(t)) return ['xls', 'Sheet'];
+    if (/img|png|jpe?g|webp|gif|image/.test(t)) return ['img', 'Images'];
+    if (/zip|rar|7z|arch/.test(t)) return ['zip', 'Zip'];
+    return ['pdf', t.toUpperCase()];
+  }
+  function upScore(item, d) {
+    const price = d ? Number(d.price || 0) : Number(item.price || 0);
+    const coupon = d ? (d.coupon_code || '').trim() : (item.coupon_code || '');
+    return Math.min(100, (item.views || 0) * 2 + (item.likes || 0) * 8 + (coupon ? 6 : 0) + (price > 0 && price <= 49 ? 6 : 0));
+  }
+  function upScoreLabel(s) { return s < 25 ? 'Warming up' : s < 60 ? 'Gaining ground' : 'Doing great'; }
+  function upStatusKey(item) {
+    const s = String(item.status || 'pending').toLowerCase();
+    if (s === 'approved') return 'ok';
+    if (s === 'rejected' || s === 'needs_changes' || s === 'changes_requested') return 'ch';
+    return 'rv';
+  }
+  function upPill(item, sc) {
+    const st = upStatusKey(item);
+    if (st === 'rv') return `<span class="ch-up-pill a">${upIc('clock')}In review</span>`;
+    if (st === 'ch') return `<span class="ch-up-pill r">${upIc('alert')}Needs changes</span>`;
+    return sc < 25
+      ? `<span class="ch-up-pill a">${upIc('trend')}Needs a boost</span>`
+      : sc >= 60
+        ? `<span class="ch-up-pill g">${upIc('shield')}Doing great</span>`
+        : `<span class="ch-up-pill b">${upIc('trend')}Growing</span>`;
+  }
+  function upTimeAgo(iso) {
+    if (!iso) return 'recently';
+    const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+    const mins = Math.floor(diff / 60000);
+    if (mins < 5) return 'Just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
+  function renderUpTiles() {
+    const box = document.getElementById('historyFilterPills');
+    if (!box) return;
+    const all = window._allUploadsData || [];
+    const c = { all: all.length, ok: 0, rv: 0, ch: 0 };
+    const weekAgo = Date.now() - 7 * 86400000;
+    let weekCount = 0;
+    all.forEach(d => {
+      c[upStatusKey(d)]++;
+      if (d.created_at && new Date(d.created_at).getTime() >= weekAgo) weekCount++;
+    });
+    const goalBar = document.getElementById('upGoalBar');
+    const goalTitle = document.getElementById('upGoalTitle');
+    const goalSub = document.getElementById('upGoalSub');
+    if (goalBar) goalBar.style.width = (weekCount >= 1 ? 100 : 0) + '%';
+    if (goalTitle) goalTitle.textContent = weekCount >= 1 ? 'Weekly goal complete!' : 'Share one new file this week';
+    if (goalSub) goalSub.textContent = weekCount >= 1 ? `You shared ${weekCount} ${weekCount === 1 ? 'file' : 'files'} this week.` : 'You’re 1 upload away from your weekly goal.';
+
+    const tiles = [
+      ['all', 'All files', 'all', '', c.all],
+      ['approved', 'Approved', 'shield', 'ok', c.ok],
+      ['pending', 'In review', 'clock', 'rv', c.rv],
+      ['changes', 'Needs changes', 'alert', 'ch', c.ch]
+    ];
+    box.innerHTML = tiles.map(x => `<button type="button" class="ch-up-tile ${x[3]}" data-filter="${x[0]}" aria-pressed="${(window._histFilter || 'all') === x[0]}"><small>${upIc(x[2])}${x[1]}</small><b>${x[4]}</b></button>`).join('');
+  }
+
   window.renderHistoryList = function() {
+    renderUpTiles();
     const list = document.getElementById('historyList');
     const empty = document.getElementById('historyEmpty');
     const pag = document.getElementById('historyPagination');
     const prevBtn = document.getElementById('histPrevBtn');
     const nextBtn = document.getElementById('histNextBtn');
     const pageInfo = document.getElementById('histPageInfo');
-    const headEl = document.getElementById('ciListCountHead');
+    const countText = document.getElementById('histCountText');
     if (!list) return;
 
     const q = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
     let filtered = [...(window._allUploadsData || [])];
-    if (window._histFilter === 'approved') filtered = filtered.filter(i => i.status === 'approved');
-    else if (window._histFilter === 'pending') filtered = filtered.filter(i => i.status !== 'approved');
-    else if (window._histFilter === 'most_viewed') filtered = filtered.filter(i => (i.views || 0) >= 100).sort((a, b) => (b.views || 0) - (a.views || 0));
+    if (window._histFilter === 'approved') filtered = filtered.filter(i => upStatusKey(i) === 'ok');
+    else if (window._histFilter === 'pending') filtered = filtered.filter(i => upStatusKey(i) === 'rv');
+    else if (window._histFilter === 'changes') filtered = filtered.filter(i => upStatusKey(i) === 'ch');
 
     if (q) {
       filtered = filtered.filter(i => (i.title || '').toLowerCase().includes(q) || (i.subject || '').toLowerCase().includes(q));
     }
 
-    if (headEl) headEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'upload' : 'uploads'}`;
     const totalPages = Math.max(1, Math.ceil(filtered.length / HIST_PER_PAGE));
     if (window._histPage > totalPages) window._histPage = totalPages;
     const start = (window._histPage - 1) * HIST_PER_PAGE;
     const pageItems = filtered.slice(start, start + HIST_PER_PAGE);
 
-    const tbody = document.getElementById('historyTableBody');
     if (pageItems.length === 0) {
       list.style.display = 'none';
       if (pag) pag.style.display = 'none';
@@ -1898,34 +2106,26 @@
       window._ciSelectedId = pageItems[0].id;
     }
 
-    if (tbody) {
-      tbody.innerHTML = pageItems.map(item => {
-        const sel = item.id === window._ciSelectedId;
-        const p = Number(item.price || 0);
-        const pPill = p > 0
-          ? `<span class="ch-pill sch">₹${p}</span>`
-          : `<span class="ch-pill ok">Free</span>`;
-        return `
-          <tr class="ci-item" data-ci-id="${item.id}" aria-selected="${sel ? 'true' : 'false'}" tabindex="0">
-            <td>
-              <div style="display:flex; align-items:center; gap:12px;">
-                <span class="ci-ico" aria-hidden="true">${(item.file_type || 'PDF').slice(0, 3).toUpperCase()}</span>
-                <div style="min-width:0;">
-                  <div style="font-weight:${sel ? '700' : '600'}; color:var(--label); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:190px;">${item.title}</div>
-                  <div class="ch-sub" style="margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:190px;">${item.subject || (item.status === 'approved' ? 'Live' : 'In Review')}</div>
-                </div>
-              </div>
-            </td>
-            <td>${pPill}</td>
-            <td style="text-align:right; font-weight:${sel ? '700' : '600'}; font-variant-numeric:tabular-nums;">${(item.views || 0).toLocaleString()}</td>
-          </tr>`;
-      }).join('');
-    }
+    list.innerHTML = pageItems.map(item => {
+      const sel = item.id === window._ciSelectedId;
+      const [fk, fn] = upFileKind(item.file_type);
+      const st = upStatusKey(item);
+      const meta = st === 'ok'
+        ? `${fn} · ${(item.views || 0)} views${item.price > 0 ? ' · ₹' + Math.round(item.price) : ''}`
+        : st === 'rv'
+          ? `Submitted ${upTimeAgo(item.created_at)}`
+          : 'Fix and resubmit';
+      return `<button type="button" class="ch-up-item ci-item" data-ci-id="${item.id}" aria-current="${sel ? 'true' : 'false'}">
+        <span class="ch-up-ico t-${fk}">${upIc(fk)}</span>
+        <span class="tx"><div class="t">${upEsc(item.title)}</div><div class="m">${upEsc(item.subject || fn)} · ${meta}</div></span>
+      </button>`;
+    }).join('');
     list.style.display = 'block';
 
     if (pag) {
-      pag.style.display = totalPages > 1 ? 'flex' : 'none';
-      if (pageInfo) pageInfo.textContent = `Page ${window._histPage} of ${totalPages}`;
+      pag.style.display = 'flex';
+      if (countText) countText.textContent = `${filtered.length} of ${(window._allUploadsData || []).length} uploads`;
+      if (pageInfo) pageInfo.textContent = `${window._histPage} / ${totalPages}`;
       if (prevBtn) prevBtn.disabled = window._histPage <= 1;
       if (nextBtn) nextBtn.disabled = window._histPage >= totalPages;
     }
@@ -1942,12 +2142,37 @@
       || Number(d.coupon_discount || 50) !== Number(item.coupon_discount || 50);
   }
 
+  function upStepper(st) {
+    const names = ['Submitted', 'In review', 'Approved'];
+    const states = st === 'ch' ? ['done', 'done', 'bad'] : st === 'rv' ? ['done', 'cur', ''] : ['done', 'done', 'done'];
+    return `<div class="ch-up-steps">${names.map((n, i) => {
+      const k = states[i];
+      const icon = k === 'done' ? 'check' : k === 'bad' ? 'x' : k === 'cur' ? 'clock' : 'shield';
+      return `<div class="ch-up-step ${k}"><i>${upIc(icon)}</i>${i === 2 && st === 'ch' ? 'Needs changes' : n}</div>`;
+    }).join('')}</div>`;
+  }
+
+  function upTipList(item, priceNum, hasCoupon) {
+    const t = [];
+    if ((item.views || 0) < 10) t.push({ e: 'chat', h: 'Share it in one WhatsApp group', s: 'The first 10 views are the hardest. Classmates are the fastest way to get there.', b: 'Share', a: 'share_wa' });
+    if ((item.likes || 0) === 0 && (item.views || 0) > 0) t.push({ e: 'heart', h: 'Ask 3 friends for a like', s: 'Likes help new students trust a file. Even one changes how it looks.', b: 'Copy link', a: 'copy' });
+    if (priceNum > 49 && (item.likes || 0) < 3) t.push({ e: 'tag', h: 'Try ₹29 until you get a few likes', s: 'Students buy faster when the price feels easy. You can raise it later.', b: 'Set ₹29', a: 'set_29' });
+    if (!hasCoupon && priceNum > 0) t.push({ e: 'ticket', h: 'Give classmates a coupon', s: 'A code like EXAM50 makes sharing feel like a favour, not an ad.', b: 'Add EXAM50', a: 'gen_coupon' });
+    if ((item.views || 0) >= 20 && priceNum === 0) t.push({ e: 'coin', h: 'This one is popular. Think about ₹19.', s: 'Your best free file already has an audience. A small price can start your earnings.', b: 'Set ₹19', a: 'set_19' });
+    t.push({ e: 'books', h: 'Upload a related file next', s: 'Students who like one file look for the next unit. Give them a reason to stay.', b: 'Upload', a: 'go_upload' });
+    return t.slice(0, 3);
+  }
+
+  function upTipsHtml(list) {
+    return `<div class="ch-up-tips">${list.map((x, i) => `<div class="ch-up-tip${i === 0 ? ' top' : ''}"><span class="e">${upIc(x.e)}</span><div style="flex:1;min-width:160px"><b>${x.h}</b><span>${x.s}</span></div><button type="button" class="ch-up-btn" data-ci-action="${x.a}">${x.b}</button></div>`).join('')}</div>`;
+  }
+
   function renderCiDetail() {
     const pane = document.getElementById('ciDetailPane');
     if (!pane) return;
     const item = (window._allUploadsData || []).find(i => i.id === window._ciSelectedId);
     if (!item) {
-      pane.innerHTML = `<div class="ch-sub" style="padding:48px 20px; text-align:center;">Select an upload to view performance &amp; set pricing.</div>`;
+      pane.innerHTML = `<section class="ch-up-card"><p class="ch-up-note" style="text-align:center;margin:28px 0;">Select an upload to view performance &amp; set pricing.</p></section>`;
       return;
     }
     if (!window._ciDraft || window._ciDraft.id !== item.id) {
@@ -1956,121 +2181,80 @@
         title: item.title || '',
         price: String(item.price || 0),
         coupon_code: item.coupon_code || '',
-        coupon_discount: String(item.coupon_discount || 50),
-        _samplePrice: 29
+        coupon_discount: String(item.coupon_discount || 50)
       };
     }
     const d = window._ciDraft;
+    const st = upStatusKey(item);
+    const [fk, fn] = upFileKind(item.file_type);
     const views = item.views || 0;
+    const likes = item.likes || 0;
     const priceNum = Math.max(0, parseFloat(d.price || '0') || 0);
-    const shareRate = (Number({{ wallet.get('creator_commission_pct') or 90 }}) || 90) / 100.0;
+    const sharePct = Number({{ wallet.get('creator_commission_pct') or 90 }}) || 90;
+    const cut = Math.round(priceNum * (sharePct / 100));
     const isFree = priceNum <= 0;
-    const sampleP = d._samplePrice || 29;
-    const shownPrice = isFree ? sampleP : priceNum;
-    const estEarn = Math.round(views * shownPrice * shareRate);
-    const rate = views ? Math.round(((item.likes || 0) / views) * 100) + '%' : '–';
+    const sc = upScore(item, d);
+    const rate = views ? Math.round((likes / views) * 100) : 0;
     const isDirty = getCiDirtyState();
+    const C = 2 * Math.PI * 56, off = C * (1 - sc / 100);
     const presets = [0, 19, 29, 49];
     const discs = [10, 25, 50];
+    const chips = `<div class="ch-up-chips"><span class="ch-up-pill">${upIc(fk)}${fn}</span><span class="ch-up-pill">${upEsc(item.category || 'Notes')}</span>${upPill(item, sc)}</div>`;
 
-    pane.innerHTML = `
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
-        <div id="ciDirtyStatus" style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:500;">
-          ${isDirty
-            ? `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--warn-text);"><span aria-hidden="true" style="width:8px; height:8px; border-radius:999px; background:#c77700;"></span>Unsaved changes</span>`
-            : `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--label2);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>All changes saved</span>`}
-        </div>
-        <div style="display:flex; gap:10px;">
-          <button type="button" class="ch-btn soft sm" data-ci-action="revert" ${isDirty ? '' : 'disabled'}>Revert</button>
-          <button type="button" class="ch-btn sm" data-ci-action="save" ${isDirty && d.title.trim() ? '' : 'disabled'}>Save changes</button>
-        </div>
-      </div>
+    const pricingHtml = `<div class="ch-up-two">
+      <section class="ch-up-card">
+        <h3>Price</h3>
+        <p class="ch-up-note">Free files build your name. Priced files can earn.</p>
+        <div class="ch-up-opts">${presets.map(p => `<button type="button" class="ch-up-opt" data-ci-preset="${p}" aria-pressed="${priceNum === p}">${p ? '₹' + p : 'Free'}</button>`).join('')}</div>
+        <input class="ch-up-field" type="number" inputmode="numeric" min="0" max="5000" data-ci-field="price" value="${isFree ? 0 : priceNum}" aria-label="Custom price in rupees">
+        <div class="ch-up-earn">${priceNum ? `You keep ₹${cut} from every sale` : 'Free files earn nothing yet'}<small>${priceNum ? `${sharePct}% share for creators. Earnings arrive only after real purchases.` : 'They still bring views, likes and trust.'}</small></div>
+      </section>
+      <section class="ch-up-card">
+        <h3>Classmate coupon</h3>
+        <p class="ch-up-note">${isFree ? 'Set a price above to turn on coupons.' : 'A discount makes sharing easier.'}</p>
+        <div class="ch-up-opts">${discs.map(dv => `<button type="button" class="ch-up-opt" data-ci-disc="${dv}" aria-pressed="${Number(d.coupon_discount) === dv}" ${isFree ? 'disabled' : ''}>${dv}%</button>`).join('')}</div>
+        <input class="ch-up-field" type="text" maxlength="12" data-ci-field="coupon_code" value="${upEsc(d.coupon_code)}" placeholder="e.g. EXAM50" style="text-transform:uppercase" aria-label="Coupon code" ${isFree ? 'disabled' : ''}>
+      </section>
+    </div>`;
 
-      <div>
-        <input type="text" data-ci-field="title" aria-label="Upload title" value="${d.title.replace(/"/g, '&quot;')}" style="width:100%; border:0; background:transparent; font:inherit; font-size:26px; line-height:1.2; font-weight:700; letter-spacing:-0.015em; color:var(--label); outline:none; padding:0;">
-        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <span class="ch-pill" style="background:var(--fill); color:var(--label3);">${item.category || 'Notes'}</span>
-          <span class="ch-pill" style="background:var(--fill); color:var(--label3);">${item.file_type || 'PDF'}</span>
-          <span class="ch-pill ${item.status === 'approved' ? 'ok' : 'wait'}">${item.status === 'approved' ? '● Published' : '● In Review'}</span>
-        </div>
-      </div>
+    let body = `<div class="ch-up-mbar"><button type="button" class="ch-up-btn" data-ci-action="back">${upIc('back')}Uploads</button></div>`;
+    if (st === 'ok') {
+      const ms = [['eye', '10 views', views >= 10], ['heart', 'First like', likes >= 1], ['trend', '25 views', views >= 25], ['flag', '100 views', views >= 100]];
+      const nxt = !ms[0][2] ? `You’re ${10 - views} views from 10 classmates` : !ms[1][2] ? 'One like away from social proof' : !ms[2][2] ? `${25 - views} views to 25 classmates` : !ms[3][2] ? `${100 - views} views to your next milestone` : 'You’ve hit every milestone. Nice work.';
+      body += `<div class="ch-up-banner g">${upIc('shield')}<div>Approved. Students can view this file now.<span>It’s live in the library. Share it to get your first views.</span></div></div>
+      <section class="ch-up-card"><div class="ch-up-hero"><div class="ch-up-ring"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--u-fill)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="var(--u-blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><div class="n"><b>${sc}</b><span>Score</span></div></div><div>${chips}<h2><input type="text" data-ci-field="title" aria-label="Upload title" value="${upEsc(d.title)}" style="width:100%;border:0;background:transparent;font:inherit;color:inherit;padding:0;outline:none"></h2><p>${upScoreLabel(sc)}. ${sc < 25 ? 'Every file starts here. A few shares will move it fast.' : sc < 60 ? 'People are finding this file. Keep the momentum going.' : 'Classmates love this one. Share it again to keep it rising.'}</p></div></div></section>
+      <section class="ch-up-stats"><div class="ch-up-stat"><small>${upIc('eye')}Views</small><b>${views.toLocaleString()}</b><em>total</em></div><div class="ch-up-stat"><small>${upIc('heart')}Likes</small><b>${likes.toLocaleString()}</b><em>${likes ? 'Students approve' : 'Ask for the first'}</em></div><div class="ch-up-stat"><small>${upIc('trend')}Like rate</small><b>${rate}%</b><em>of viewers</em></div></section>
+      <section class="ch-up-card"><h3>Your next best steps</h3><p class="ch-up-note">Based on how this file is doing right now.</p>${upTipsHtml(upTipList(item, priceNum, !!d.coupon_code.trim()))}</section>
+      <section class="ch-up-card"><h3>Milestones</h3><p class="ch-up-note">${nxt}</p><div class="ch-up-miles">${ms.map(m => `<div class="ch-up-mile${m[2] ? ' done' : ''}">${upIc(m[0])}<b>${m[1]}</b>${m[2] ? 'Done' : 'To go'}</div>`).join('')}</div></section>
+      ${pricingHtml}`;
+    } else if (st === 'rv') {
+      body += `<section class="ch-up-card"><div class="ch-up-hero"><span class="ch-up-ico ch-up-bigico t-${fk}">${upIc(fk)}</span><div>${chips}<h2>${upEsc(d.title)}</h2><p>Submitted ${upTimeAgo(item.created_at)}. We’ll notify you as soon as it’s reviewed.</p></div></div></section>
+      <section class="ch-up-card"><h3>Approval progress</h3><p class="ch-up-note">Students can view the file once it’s approved.</p>${upStepper('rv')}</section>
+      <div class="ch-up-banner a">${upIc('clock')}<div>Not visible to students yet<span>Use the wait to get ready. You’ll be set to share the moment it’s approved.</span></div></div>
+      <section class="ch-up-card"><h3>While you wait</h3><p class="ch-up-note">Small steps that give this file a head start.</p>${upTipsHtml([
+        { e: 'tag', h: 'Pick a price now', s: 'Set it before approval so your file launches the way you want.', b: 'Set ₹19', a: 'set_19' },
+        { e: 'books', h: 'Upload the next unit', s: 'Files that come as a set are easier for students to find.', b: 'Upload', a: 'go_upload' }
+      ])}</section>
+      ${pricingHtml}`;
+    } else {
+      body += `<section class="ch-up-card"><div class="ch-up-hero"><span class="ch-up-ico ch-up-bigico t-${fk}">${upIc(fk)}</span><div>${chips}<h2>${upEsc(d.title)}</h2><p>You’re close. One quick fix and it’s ready for review again.</p></div></div></section>
+      <div class="ch-up-banner r">${upIc('alert')}<div>What to fix<span>Please check file clarity and re-upload.</span></div></div>
+      <section class="ch-up-card"><h3>Approval progress</h3><p class="ch-up-note">Your file was reviewed and needs a small change.</p>${upStepper('ch')}<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="ch-up-btn primary" href="{{ url_for('app_pages.upload') }}">${upIc('up')}Fix and resubmit</a><a class="ch-up-btn" href="/resources/${item.id}" target="_blank" rel="noopener">View file</a></div></section>`;
+    }
 
-      <div class="ci-facts">
-        <div><span class="lbl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Views</span><b>${views.toLocaleString()}</b></div>
-        <div><span class="lbl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Likes</span><b>${(item.likes || 0).toLocaleString()}</b></div>
-        <div><span class="lbl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/></svg>Like rate</span><b>${rate}</b></div>
-      </div>
+    body += `<section class="ch-up-card"><h3>Share it</h3><p class="ch-up-note">${st === 'ok' ? 'Files shared in a group get seen the same day.' : 'Sharing unlocks as soon as this file is approved.'}</p><div class="ch-up-share">
+      <button type="button" data-ci-action="share_wa" ${st !== 'ok' ? 'disabled' : ''}>${upIc('chat')}WhatsApp</button>
+      <button type="button" data-ci-action="share_ig" ${st !== 'ok' ? 'disabled' : ''}>${upIc('cam')}Instagram story</button>
+      <button type="button" data-ci-action="copy" ${st !== 'ok' ? 'disabled' : ''}>${upIc('link')}Copy link</button>
+      <a href="/resources/${item.id}" target="_blank" rel="noopener">${upIc('ext')}Open file</a>
+    </div></section>`;
 
-      <div class="ch-u-box">
-        <div>
-          <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--label);">Pricing &amp; earnings</h3>
-          <p class="ch-sub" style="margin:4px 0 0;">Free uploads earn nothing, so pick a price and see what it could bring in.</p>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:stretch;">
-          <div style="flex:1 1 260px; display:flex; flex-direction:column; gap:12px;">
-            <div class="ch-u-presets" role="group" aria-label="Price presets">
-              ${presets.map(p => `<button type="button" class="ch-u-preset" aria-pressed="${priceNum === p}" data-ci-preset="${p}">${p === 0 ? 'Free' : '₹' + p}</button>`).join('')}
-            </div>
-            <label style="display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:500; color:var(--label2);">Custom price (₹)
-              <input type="number" class="ch-u-input" min="0" max="5000" inputmode="numeric" placeholder="0 (Free)" data-ci-field="price" value="${isFree ? '' : priceNum}">
-            </label>
-          </div>
-          <div style="flex:1 1 240px; background:transparent; border:1.5px dashed #cbd5e1; border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:6px;">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:10.5px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; padding:2px 7px; border-radius:999px; background:#fef3c7; color:#92400e;">Hypothetical · Not Real Balance</span>
-            </div>
-            <div style="font-size:13px; font-weight:600; color:var(--label2);">${isFree ? 'If priced at ₹' + sampleP + ' (what-if)' : 'Hypothetical projection at ₹' + priceNum}</div>
-            <div style="font-size:32px; line-height:1.1; font-weight:600; letter-spacing:-0.02em; color:var(--label2); font-variant-numeric:tabular-nums;">~₹${estEarn.toLocaleString('en-IN')}</div>
-            <div class="ch-sub">₹${shownPrice} × ${views.toLocaleString()} views × ${Math.round(shareRate * 100)}% share (if 100% buy)</div>
-            ${isFree ? `<button type="button" class="ch-btn sm" style="margin-top:8px; align-self:flex-start;" data-ci-action="apply_sample" data-sample-price="${sampleP}">Set ₹${sampleP}</button>` : ''}
-          </div>
-        </div>
-        <div class="ch-sub" style="display:flex; gap:8px; align-items:flex-start; line-height:1.5;">
-          <svg style="flex:none; margin-top:2px;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".5"/></svg>
-          <span>Imaginary projection only — assumes every past viewer purchases. Real money is credited only from completed Razorpay/gateway purchases (${Math.round(shareRate * 100)}% share, T+9 settlement).</span>
-        </div>
-      </div>
+    if (st === 'ok') {
+      body += `<section class="ch-up-card ch-up-foot"><div><h3>Published</h3><p class="ch-up-note" style="margin:0">Unlisting hides this upload from the library.</p></div><button type="button" class="ch-up-btn ch-up-danger" data-ci-action="unlist">Unlist upload</button></section>`;
+    }
 
-      <div class="ch-u-box">
-        <div>
-          <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--label);">Classmate coupon</h3>
-          <p class="ch-sub" style="margin:4px 0 0;">${isFree ? 'Coupons apply to paid uploads. Set a price above to turn this on.' : 'Give classmates a discount code for this upload.'}</p>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; ${isFree ? 'opacity:0.5;' : ''}">
-          <div style="flex:1 1 240px; display:flex; flex-direction:column; gap:6px;">
-            <label for="ciCouponInput" style="font-size:13px; font-weight:500; color:var(--label2);">Coupon code</label>
-            <div style="display:flex; gap:8px;">
-              <input id="ciCouponInput" type="text" class="ch-u-input" maxlength="12" placeholder="e.g. EXAM50" style="text-transform:uppercase; letter-spacing:0.04em;" data-ci-field="coupon_code" value="${d.coupon_code}" ${isFree ? 'disabled' : ''}>
-              <button type="button" class="ch-btn soft sm" style="height:44px; border-radius:12px;" data-ci-action="gen_coupon" ${isFree ? 'disabled' : ''}>Auto</button>
-            </div>
-          </div>
-          <div style="flex:1 1 200px; display:flex; flex-direction:column; gap:6px;">
-            <span style="font-size:13px; font-weight:500; color:var(--label2);">Discount</span>
-            <div role="group" aria-label="Discount percentage" style="display:flex; gap:8px;">
-              ${discs.map(dv => `<button type="button" class="ch-u-disc" aria-pressed="${Number(d.coupon_discount) === dv}" data-ci-disc="${dv}" ${isFree ? 'disabled' : ''}>${dv}%</button>`).join('')}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style="display:flex; flex-direction:column; gap:12px;">
-        <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--label);">Promote this upload</h3>
-        <div class="ch-u-promo-grid">
-          <button type="button" class="ch-u-promo-btn" data-ci-action="share_wa"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8z"/></svg>Share in WhatsApp group</button>
-          <button type="button" class="ch-u-promo-btn" data-ci-action="share_ig"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B0306A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/></svg>Copy Instagram story (@_abhihub_)</button>
-          <button type="button" class="ch-u-promo-btn" data-ci-action="copy"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
-          <a class="ch-u-promo-btn" href="/resources/${item.id}" target="_blank" rel="noopener"><svg style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open file</a>
-        </div>
-      </div>
-
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-top:18px; border-top:1px solid var(--sep-soft);">
-        <div>
-          <div style="font-size:15px; font-weight:600; color:var(--label);">${item.status === 'approved' ? 'Published' : 'In Review'}</div>
-          <div class="ch-sub" style="margin-top:2px;">Unlisting hides this upload from the library.</div>
-        </div>
-        <button type="button" class="ch-btn soft sm" style="color:var(--err-text) !important; background:var(--err-bg);" data-ci-action="unlist">Unlist upload</button>
-      </div>
-    `;
+    body += `<div class="ch-up-save"><span id="ciDirtyStatus" style="color:var(--u-mute);font-size:14px">${isDirty ? 'Unsaved changes' : 'All changes saved'}</span><span style="display:flex;gap:8px"><button type="button" class="ch-up-btn" data-ci-action="revert" ${isDirty ? '' : 'disabled'}>Revert</button><button type="button" class="ch-up-btn primary" data-ci-action="save" ${isDirty && d.title.trim() ? '' : 'disabled'}>Save changes</button></span></div>`;
+    pane.innerHTML = body;
   }
 
   async function saveCiDetail() {
@@ -2110,6 +2294,7 @@
       if (data.success) {
         window._ciSelectedId = null;
         window._ciDraft = null;
+        document.getElementById('ch-panel-uploads')?.classList.remove('is-open');
         showToast('Upload unlisted', false);
         loadUploadHistory();
       } else {
@@ -2153,6 +2338,7 @@
         window._allUploadsData = [];
         if (countEl) countEl.textContent = '0';
         if (empty) empty.style.display = 'block';
+        renderUpTiles();
         renderCiDetail();
       }
     } catch (err) {
@@ -2172,11 +2358,7 @@
       const st = document.getElementById('ciDirtyStatus');
       if (rv) rv.disabled = !isDirty;
       if (sv) sv.disabled = !isDirty || !(window._ciDraft?.title || '').trim();
-      if (st) {
-        st.innerHTML = isDirty
-          ? `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--warn-text);"><span aria-hidden="true" style="width:8px; height:8px; border-radius:999px; background:#c77700;"></span>Unsaved changes</span>`
-          : `<span style="display:inline-flex; align-items:center; gap:8px; color:var(--label2);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>All changes saved</span>`;
-      }
+      if (st) st.textContent = isDirty ? 'Unsaved changes' : 'All changes saved';
     };
 
     document.addEventListener('input', (e) => {
@@ -2195,11 +2377,20 @@
     });
 
     document.addEventListener('click', (e) => {
+      const tileBtn = e.target.closest('#historyFilterPills [data-filter]');
+      if (tileBtn) {
+        window._histFilter = tileBtn.getAttribute('data-filter') || 'all';
+        window._histPage = 1;
+        renderHistoryList();
+        return;
+      }
       const itemBtn = e.target.closest('.ci-item[data-ci-id]');
       if (itemBtn) {
         window._ciSelectedId = itemBtn.getAttribute('data-ci-id');
         window._ciDraft = null;
+        document.getElementById('ch-panel-uploads')?.classList.add('is-open');
         renderHistoryList();
+        window.scrollTo(0, 0);
         return;
       }
       const presetBtn = e.target.closest('[data-ci-preset]');
@@ -2218,17 +2409,14 @@
       if (actBtn) {
         const act = actBtn.getAttribute('data-ci-action');
         const d = window._ciDraft;
-        if (act === 'save') saveCiDetail();
+        if (act === 'back') { document.getElementById('ch-panel-uploads')?.classList.remove('is-open'); window.scrollTo(0, 0); }
+        else if (act === 'go_upload') { location.href = "{{ url_for('app_pages.upload') }}"; }
+        else if (act === 'save') saveCiDetail();
         else if (act === 'revert') { window._ciDraft = null; renderCiDetail(); showToast('Changes reverted', false); }
         else if (act === 'unlist' && window._ciSelectedId) unlistUploadedDoc(window._ciSelectedId);
-        else if (act === 'apply_sample' && d) {
-          d.price = actBtn.getAttribute('data-sample-price') || '29';
-          renderCiDetail();
-        }
-        else if (act === 'gen_coupon' && d) {
-          d.coupon_code = 'EXAM' + (d.coupon_discount || '50');
-          renderCiDetail();
-        }
+        else if (act === 'set_19' && d) { d.price = '19'; renderCiDetail(); }
+        else if (act === 'set_29' && d) { d.price = '29'; renderCiDetail(); }
+        else if (act === 'gen_coupon' && d) { d.coupon_code = 'EXAM' + (d.coupon_discount || '50'); renderCiDetail(); }
         else if (act === 'share_wa' && d) {
           const url = location.origin + '/resources/' + d.id;
           const cTxt = d.coupon_code ? ` Use code ${d.coupon_code} for ${d.coupon_discount}% off!` : '';
@@ -2241,8 +2429,7 @@
           showToast('Instagram Story caption copied! Tag @_abhihub_', false);
         }
         else if (act === 'copy' && window._ciSelectedId) {
-          const url = location.origin + '/resources/' + window._ciSelectedId;
-          navigator.clipboard?.writeText(url);
+          navigator.clipboard?.writeText(location.origin + '/resources/' + window._ciSelectedId);
           showToast('Link copied', false);
         }
       }
@@ -2254,16 +2441,6 @@
     const nextBtn = document.getElementById('histNextBtn');
     if (prevBtn) prevBtn.addEventListener('click', () => changeHistoryPage(-1));
     if (nextBtn) nextBtn.addEventListener('click', () => changeHistoryPage(1));
-
-    document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(pill => {
-      pill.addEventListener('click', () => {
-        document.querySelectorAll('#historyFilterPills .ci-flt-btn').forEach(p => p.setAttribute('aria-pressed', 'false'));
-        pill.setAttribute('aria-pressed', 'true');
-        window._histFilter = pill.getAttribute('data-filter') || 'all';
-        window._histPage = 1;
-        renderHistoryList();
-      });
-    });
 
     const hSearch = document.getElementById('historySearchInput');
     if (hSearch) {

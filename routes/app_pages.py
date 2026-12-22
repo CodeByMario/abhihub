@@ -442,23 +442,14 @@ def home():
             user_data['subscription_expires_at'] = exp_val
         else:
             try:
-                from methods.payment_plans import is_user_premium
-                premium_client = init_supabase_admin() or init_supabase()
-                if premium_client:
-                    premium_profile = premium_client.table('profiles').select(
-                        'subscription_tier, subscription_expires_at'
-                    ).eq('id', user_id).limit(1).execute()
-                    if premium_profile.data:
-                        prof_sub = premium_profile.data[0]
-                        is_premium, premium_until = is_user_premium(prof_sub)
-                        user_data['subscription_tier'] = (prof_sub.get('subscription_tier') or 'premium') if is_premium else 'free'
-                        user_data['subscription_expires_at'] = prof_sub.get('subscription_expires_at') if is_premium else None
-                    else:
-                        is_premium, premium_until = is_user_premium(user_data)
-                        if not is_premium:
-                            user_data['subscription_tier'] = 'free'
-                    if cache:
-                        cache.l1.set(prem_c_key, (is_premium, premium_until, user_data.get('subscription_tier', 'free'), user_data.get('subscription_expires_at')), ttl=120)
+                from services.plans import get_user_plan
+                plan_info = get_user_plan(user_id)
+                is_premium = bool(plan_info.get('is_active'))
+                premium_until = plan_info.get('ends_at')
+                user_data['subscription_tier'] = (plan_info.get('tier') or 'premium') if is_premium else 'free'
+                user_data['subscription_expires_at'] = premium_until if is_premium else None
+                if cache:
+                    cache.l1.set(prem_c_key, (is_premium, premium_until, user_data.get('subscription_tier', 'free'), user_data.get('subscription_expires_at')), ttl=120)
             except Exception as e:
                 logging.warning(
                     "[Dashboard] Premium entitlement lookup failed (%s)",
@@ -911,8 +902,10 @@ def settings():
                     merged_user_data.update(sub_res.data[0])
         except Exception:
             pass
-    from methods.payment_plans import is_user_premium
-    is_premium, premium_until = is_user_premium(merged_user_data)
+    from services.plans import get_user_plan
+    plan = get_user_plan(user_id) if user_id else {"is_active": False, "ends_at": None}
+    is_premium = bool(plan.get("is_active"))
+    premium_until = plan.get("ends_at")
 
     try:
         import app
@@ -1533,15 +1526,61 @@ def upload():
             except Exception:
                 pass
         semester_raw = request.form.get('semester', '').strip()
-        semester = int(semester_raw) if semester_raw.isdigit() and 1 <= int(semester_raw) <= 8 else 1
+        from routes.library import _normalize_study_kit_sem, _normalize_study_kit_exam, _STUDY_KIT_PRACTICAL_KINDS
+        sem_roman = _normalize_study_kit_sem(semester_raw)
+        semester = int(semester_raw) if semester_raw.isdigit() and 1 <= int(semester_raw) <= 8 else (
+            {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8}.get(sem_roman)
+        )
         title_val = (request.form.get('title') or subject or '').strip()
         description_val = request.form.get('description', '').strip()
         program = request.form.get('program', 'b.tech').strip() or 'b.tech'
         unit = request.form.get('unit', '').strip()
         exam_type = request.form.get('exam_type', '').strip()
+        session_val = (request.form.get('session') or '').strip()
+        material_date = (request.form.get('material_date') or request.form.get('date') or request.form.get('exam_date') or '').strip()
+        author_val = (request.form.get('author') or '').strip()
+        practical_kind = (request.form.get('practical_kind') or request.form.get('kind') or '').strip()
+        experiments_val = (request.form.get('experiments') or request.form.get('exps') or '').strip()
+        raw_units = request.form.getlist('units') or ([u.strip() for u in (request.form.get('units') or unit).split(',') if u.strip()])
+        units_list = sorted({int(u) for u in raw_units if str(u).isdigit() and 1 <= int(u) <= 5})
         subject_code = request.form.get('subject_code', '').strip().upper()
         file_hash = request.form.get('file_hash', '').strip() or computed_file_hash
         material_request_id = request.form.get('material_request_id')
+
+        # Enforce required Study Kit metadata on upload (exam date & experiments are optional)
+        doc_cat_l = (document_type or doc_type or '').strip().lower()
+        if doc_cat_l in ('papers', 'pyq', 'question_paper', 'notes', 'practical', 'practical_manual', 'lab'):
+            if not college_id:
+                return jsonify({'success': False, 'message': 'College is required.'}), 400
+            if not branch_id:
+                return jsonify({'success': False, 'message': 'Department is required.'}), 400
+            if not sem_roman:
+                return jsonify({'success': False, 'message': 'Semester (I-VIII) is required.'}), 400
+            if material_date:
+                try:
+                    from datetime import datetime as _dt
+                    _dt.strptime(material_date, '%Y-%m-%d')
+                except ValueError:
+                    return jsonify({'success': False, 'message': 'Date must be in YYYY-MM-DD format.'}), 400
+            if doc_cat_l in ('papers', 'pyq', 'question_paper'):
+                norm_exam = _normalize_study_kit_exam(exam_type)
+                if norm_exam not in ('END', 'MID', 'RE'):
+                    return jsonify({'success': False, 'message': 'Exam type (End Sem, Mid Sem, Re-Exam) is required for question papers.'}), 400
+                if not re.fullmatch(r'(Summer|Winter) 20\d{2}', session_val):
+                    return jsonify({'success': False, 'message': 'Session (e.g. Summer 2025) is required for question papers.'}), 400
+                exam_type = norm_exam
+            elif doc_cat_l == 'notes':
+                if not units_list:
+                    return jsonify({'success': False, 'message': 'At least one unit (U1-U5) is required for notes.'}), 400
+                if not author_val:
+                    return jsonify({'success': False, 'message': 'Author name is required for notes.'}), 400
+                if not material_date:
+                    return jsonify({'success': False, 'message': 'Date is required for notes.'}), 400
+            elif doc_cat_l in ('practical', 'practical_manual', 'lab'):
+                if practical_kind not in _STUDY_KIT_PRACTICAL_KINDS:
+                    return jsonify({'success': False, 'message': 'Practical kind (Lab manual, Record, Viva questions, Solutions) is required.'}), 400
+                if not material_date:
+                    return jsonify({'success': False, 'message': 'Date is required for practicals.'}), 400
 
         # Duplicate Document Prevention
         client_sb = init_supabase()
@@ -1756,7 +1795,13 @@ def upload():
             program=program,
             exam_type=exam_type,
             subject_code=subject_code,
-            file_hash=file_hash
+            file_hash=file_hash,
+            session=session_val,
+            material_date=material_date,
+            units=units_list,
+            author=author_val,
+            practical_kind=practical_kind,
+            experiments=experiments_val
         )
 
         record_saved = bool(file_record_result.get('success'))
@@ -2864,8 +2909,91 @@ def api_get_student_timetables():
         filters['college_id'] = prof.get('college_id')
         filters['department_id'] = prof.get('branch_id') or prof.get('department_id')
         filters['semester'] = prof.get('semester')
+        filters['section'] = prof.get('section')
 
     return jsonify(get_timetables(filters))
+
+
+@app_pages_bp.route('/api/timetables/academic-profile', methods=['POST'])
+@auth_required
+def api_save_timetable_academic_profile():
+    """Save student's college, department, joining-year-derived semester, and section for timetable grouping."""
+    from datetime import datetime, timezone
+    from methods.supabase_helper import init_supabase_admin, init_supabase, get_student_profile
+    user_info = session.get('user', {})
+    uid = user_info.get('uid') or user_info.get('id')
+    if not uid:
+        return jsonify({'success': False, 'message': 'Authentication required.'}), 401
+
+    data = request.get_json(silent=True) or {}
+    college_id = str(data.get('college_id') or '').strip()
+    department_id = str(data.get('department_id') or '').strip()
+    section = str(data.get('section') or '').strip().upper()[:16]
+    joining_year = data.get('joining_year')
+    semester_raw = data.get('semester')
+
+    if joining_year:
+        try:
+            jy = int(joining_year)
+            now = datetime.now(timezone.utc)
+            sem_num = (now.year - jy) * 2 + (1 if now.month >= 7 else 0)
+            sem_num = max(1, min(8, sem_num))
+        except (ValueError, TypeError):
+            sem_num = 1
+    else:
+        try:
+            sem_num = max(1, min(8, int(semester_raw or 1)))
+        except (ValueError, TypeError):
+            sem_num = 1
+
+    if not college_id or not department_id:
+        return jsonify({'success': False, 'message': 'College and department are required.'}), 400
+
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'message': 'Database unavailable.'}), 503
+
+    try:
+        client.table('profiles').update({
+            'college_id': college_id,
+            'department_id': department_id,
+            'semester': sem_num,
+            'section': section or None,
+        }).eq('id', str(uid)).execute()
+
+        # Refresh session profile & invalidate caches
+        try:
+            from methods.redis_client import cache_delete
+            cache_delete(f"user:profile:{uid}")
+            cache_delete(f"user:{uid}")
+        except Exception:
+            pass
+        fresh = get_student_profile(uid)
+        if fresh and fresh.get('success') and fresh.get('data'):
+            session['profile'] = fresh['data']
+            session.modified = True
+        elif isinstance(session.get('profile'), dict):
+            session['profile'].update({
+                'college_id': college_id,
+                'department_id': department_id,
+                'branch_id': department_id,
+                'semester': sem_num,
+                'section': section or None,
+            })
+            session.modified = True
+
+        return jsonify({
+            'success': True,
+            'profile': {
+                'college_id': college_id,
+                'department_id': department_id,
+                'semester': sem_num,
+                'section': section,
+            }
+        })
+    except Exception as exc:
+        logging.error("[TimetableProfile] update failed (%s)", type(exc).__name__)
+        return jsonify({'success': False, 'message': 'Could not save academic group.'}), 500
 
 
 @app_pages_bp.route('/api/timetables/submit', methods=['POST'])

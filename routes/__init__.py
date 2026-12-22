@@ -11,6 +11,7 @@ from .webhooks import webhooks_bp
 from .seo import seo_bp
 from .store_room import store_room_bp
 from .payments import payments_bp
+from .premium import premium_bp
 from .ai import ai_bp
 from .channels import channels_bp
 from .observability import observability_bp
@@ -31,6 +32,7 @@ def register_blueprints(app):
     app.register_blueprint(webhooks_bp)
     app.register_blueprint(store_room_bp)
     app.register_blueprint(payments_bp)
+    app.register_blueprint(premium_bp)
     app.register_blueprint(ai_bp)
     app.register_blueprint(channels_bp)
     app.register_blueprint(extensions_bp)

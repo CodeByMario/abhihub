@@ -3,6 +3,8 @@
 {% extends 'p_struct.html' %}
 
 {% block page_styles %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github.min.css">
 <style>
   .skit-shell {
     --bg: #f5f5f7;
@@ -213,6 +215,29 @@
     gap: 12px;
     align-items: center;
   }
+  .skit-tt-wrap { display: flex; flex-direction: column; gap: 4px; padding: 0 6px; }
+  .skit-tt-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border-radius: 10px;
+    text-decoration: none; color: var(--text); font-size: 13px;
+    background: var(--fill); transition: background .15s ease;
+  }
+  .skit-tt-item:hover { background: var(--soft); text-decoration: none; }
+  .skit-tt-item.active { background: var(--soft); color: var(--accentInk); font-weight: 600; }
+  .skit-tt-badge {
+    flex: none; font-size: 11px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px;
+    background: var(--warnBg); color: var(--warnInk); white-space: nowrap;
+  }
+  .skit-search-matches {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px;
+  }
+  .skit-search-match-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    background: var(--soft); color: var(--accentInk); text-decoration: none;
+  }
+  .skit-search-match-pill:hover { opacity: .85; text-decoration: none; }
   .skit-nav { display: flex; flex-direction: column; gap: 2px; }
   .skit-nav-btn {
     height: 42px;
@@ -321,6 +346,74 @@
     text-decoration: none;
   }
   .skit-icon-btn:hover { background: var(--fill); color: var(--text); }
+  .skit-scope-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .skit-scope-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .skit-scope-label {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .skit-scope-sub {
+    font-size: 11px;
+    color: var(--sub);
+  }
+  .skit-switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    flex: none;
+    cursor: pointer;
+  }
+  .skit-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .skit-switch-slider {
+    position: absolute;
+    inset: 0;
+    background: rgba(120, 120, 128, 0.32);
+    border-radius: 999px;
+    transition: background 0.18s ease;
+  }
+  .skit-switch-slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 2px;
+    top: 2px;
+    background: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 0.18s ease;
+  }
+  .skit-switch input:checked + .skit-switch-slider {
+    background: var(--accent);
+  }
+  .skit-switch input:checked + .skit-switch-slider::before {
+    transform: translateX(18px);
+  }
+  .skit-switch input:disabled + .skit-switch-slider {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
   .skit-search-input {
     width: 100%;
     height: 42px;
@@ -389,6 +482,141 @@
   .skit-row-icon.notes { background: var(--notesBg); color: var(--notes); }
   .skit-row-icon.lab { background: var(--labBg); color: var(--lab); }
   .skit-row-icon.syl { background: var(--sylBg); color: var(--syl); }
+  .skit-subchips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .skit-subchip {
+    min-height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: transparent; border: 1px solid var(--line); color: var(--text);
+  }
+  .skit-subchip.active { background: var(--text); border-color: var(--text); color: var(--surface); }
+  .skit-sec-head { font-size: 12px; color: var(--sub); margin: 14px 4px 4px; font-weight: 600; }
+  .skit-row { padding: 6px 4px; min-height: 0; align-items: flex-start; gap: 4px; }
+  .skit-row-open {
+    flex: 1; min-width: 0; display: flex; gap: 11px; align-items: flex-start;
+    text-align: left; border: 0; background: none; padding: 8px 6px; border-radius: 12px; color: inherit; font: inherit;
+  }
+  .skit-tile {
+    flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    font-weight: 700; font-size: 12px; line-height: 1.1; text-align: center;
+  }
+  .skit-tile.pyq { background: var(--pyqBg); color: var(--pyq); }
+  .skit-tile.notes { background: var(--notesBg); color: var(--notes); }
+  .skit-tile.lab { background: var(--labBg); color: var(--lab); }
+  .skit-tile.syl, .skit-tile.qb { background: var(--sylBg); color: var(--syl); }
+  .skit-t { display: block; font-weight: 700; font-size: 14.5px; letter-spacing: -0.015em; line-height: 1.3; }
+  .skit-d, .skit-by { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; line-height: 1.35; }
+  .skit-d { color: var(--text); opacity: 0.84; }
+  .skit-col {
+    display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 7px;
+    margin-right: 6px; background: var(--fill); color: var(--text); vertical-align: 1px;
+  }
+  .skit-col.mine { background: var(--pyqBg); color: var(--pyq); }
+  .skit-units { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+  .skit-units i {
+    font-style: normal; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px;
+    background: var(--fill); color: var(--sub); opacity: 0.65;
+  }
+  .skit-units i.has { background: var(--notes); color: #ffffff; opacity: 1; }
+  .skit-miss { color: var(--warnInk); font-weight: 600; }
+  .skit-pend { color: var(--accent); font-weight: 600; }
+  .skit-edit-btn {
+    flex: none; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600;
+    min-height: 40px; padding: 0 6px; margin-top: 4px; border-radius: 8px;
+  }
+  .skit-edit-btn:hover { background: var(--fill); }
+  .skit-doc-header { flex-wrap: wrap; }
+  .skit-inline-edit {
+    flex-basis: 100%; margin-top: 10px; padding: 12px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line); display: grid; gap: 10px;
+  }
+  .skit-inline-edit[hidden] { display: none; }
+  .skit-inline-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; align-items: end;
+  }
+  .skit-inline-edit label { display: grid; gap: 3px; font-weight: 600; font-size: 11.5px; color: var(--sub); }
+  .skit-inline-edit input, .skit-inline-edit select {
+    min-height: 36px; border: 0; border-radius: 9px; background: var(--fill); color: var(--text);
+    padding: 0 10px; width: 100%; font: inherit; font-size: 13px;
+  }
+  .skit-inline-units { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .skit-inline-units label {
+    display: inline-flex; gap: 4px; align-items: center; margin: 0; padding: 4px 8px;
+    border-radius: 8px; background: var(--fill); color: var(--text); cursor: pointer; font-size: 12px;
+  }
+  .skit-inline-units input { width: 15px; min-height: 15px; margin: 0; }
+  .skit-inline-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .skit-dlg-err { color: var(--danger); font-size: 12px; font-weight: 600; }
+  .skit-inline-acts { display: flex; gap: 6px; margin-left: auto; }
+  .skit-inline-acts button {
+    min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--fill);
+    color: var(--text); font-weight: 600; font-size: 12.5px; font: inherit;
+  }
+  .skit-inline-acts .save { background: var(--accent); color: #ffffff; }
+  .skit-mode-bar {
+    display: flex; gap: 6px; padding: 8px 16px; background: var(--surface);
+    border-bottom: 1px solid var(--line); align-items: center;
+  }
+  .skit-mode-bar[hidden] { display: none; }
+  .skit-mode-btn {
+    min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px;
+    background: var(--fill); color: var(--text); font-weight: 600; font-size: 12.5px; cursor: pointer;
+  }
+  .skit-mode-btn[aria-selected="true"] { background: var(--accent); color: #ffffff; }
+  .skit-mode-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .skit-sol-pane, .skit-quiz-pane {
+    padding: 18px 20px 40px; max-width: 820px; width: 100%; margin: 0 auto; display: grid; gap: 14px;
+  }
+  .skit-sol-pane[hidden], .skit-quiz-pane[hidden] { display: none; }
+  .skit-sol-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-radius: 12px; background: var(--fill); font-size: 12.5px; color: var(--sub);
+  }
+  .skit-sol-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px;
+  }
+  .skit-md-body { font-size: 14.5px; line-height: 1.65; color: var(--text); overflow-wrap: anywhere; }
+  .skit-md-body h1, .skit-md-body h2, .skit-md-body h3 { margin: 1.1em 0 0.45em; font-weight: 700; letter-spacing: -0.015em; }
+  .skit-md-body p { margin: 0.55em 0; }
+  .skit-md-body pre { background: var(--fill); padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 13px; }
+  .skit-md-body code { background: var(--fill); padding: 2px 5px; border-radius: 5px; font-size: 13px; }
+  .skit-md-body pre code { background: none; padding: 0; }
+  .skit-md-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+  .skit-md-body th, .skit-md-body td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+  .skit-md-body th { background: var(--fill); font-weight: 600; }
+  .skit-sol-empty {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px 20px; text-align: center; display: grid; gap: 10px; justify-items: center;
+  }
+  .skit-sol-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .skit-btn-pri {
+    min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: var(--accent); color: #ffffff; font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .skit-btn-sec {
+    min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .skit-sol-editor textarea {
+    width: 100%; min-height: 240px; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: var(--fill); color: var(--text); resize: vertical;
+  }
+  .skit-quiz-q {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 18px; display: grid; gap: 10px;
+  }
+  .skit-quiz-opt {
+    display: flex; gap: 8px; align-items: flex-start; text-align: left; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+    color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer;
+  }
+  .skit-quiz-opt.selected { background: var(--soft); border-color: var(--accent); color: var(--accentInk); font-weight: 600; }
+  .skit-quiz-opt.ok { background: var(--okBg); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+  .skit-quiz-opt.bad { background: #fdecec; border-color: var(--danger); color: var(--danger); }
+  .skit-quiz-pane.skit-quiz-fullscreen {
+    position: fixed; inset: 0; z-index: 9995; max-width: none; width: 100%; height: 100dvh;
+    background: var(--bg); overflow-y: auto; align-content: start;
+    padding: 20px max(16px, calc((100vw - 820px) / 2)) 48px; box-sizing: border-box;
+  }
 
   /* 3. Center Reader Pane */
   .skit-reader-pane {
@@ -965,8 +1193,27 @@
         <span style="font-weight:600; color:var(--warnInk);">
           {% if exam_info.days_until_exam == 0 %}Exam today{% elif exam_info.days_until_exam == 1 %}Exam tomorrow{% elif exam_info.days_until_exam is defined %}Exam in {{ exam_info.days_until_exam }} days{% else %}Exam scheduled{% endif %}
         </span>
-        <span style="font-size:12px; color:var(--warnInk);">{{ exam_info.exam_date }}</span>
+        <span style="font-size:12px; color:var(--warnInk);">{{ exam_info.exam_date }}{% if exam_info.exam_type %} · {{ exam_info.exam_type }}{% endif %}</span>
       </div>
+    </div>
+    {% endif %}
+
+    {% if upcoming_exams %}
+    <div class="skit-tt-wrap" aria-label="Upcoming exam timetable">
+      <div class="skit-eyebrow" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Exam timetable</span>
+        <span style="font-weight:500;">{{ upcoming_exams|length }}</span>
+      </div>
+      {% for ex in upcoming_exams[:6] %}
+      {% set ex_href = '/study-kit/' ~ ex.subject_id if ex.subject_id else '/study-kit?search=' ~ (ex.subject_name|urlencode) %}
+      {% set is_cur_ex = (subject_info and ex.subject_id and ex.subject_id == subject_info.id) %}
+      <a href="{{ ex_href }}" class="skit-tt-item {{ 'active' if is_cur_ex else '' }}" title="{{ ex.subject_name }} · {{ ex.exam_date }}">
+        <span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ ex.subject_name }}</span>
+        <span class="skit-tt-badge">
+          {% if ex.days_until_exam == 0 %}Today{% elif ex.days_until_exam == 1 %}1d{% elif ex.days_until_exam is not none %}{{ ex.days_until_exam }}d{% else %}{{ ex.exam_date }}{% endif %}
+        </span>
+      </a>
+      {% endfor %}
     </div>
     {% endif %}
 
@@ -1040,104 +1287,35 @@
 
       <label for="skitSearchInput" style="position:relative; display:block; margin:0;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute; left:12px; top:12px;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input id="skitSearchInput" name="skit_mat_filter" autocomplete="new-password" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" type="search" class="skit-search-input" placeholder="Search papers, notes, practicals" oninput="applyListFilters()">
+        <input id="skitSearchInput" name="skit_mat_filter" autocomplete="new-password" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" type="search" class="skit-search-input" value="{{ search_q|default('', true)|e }}" placeholder="Search unit, exam, year or author" oninput="handleKitSearchInput()">
       </label>
+      <div id="skitSearchMatches" class="skit-search-matches" hidden></div>
+
+      {% if college_id %}
+      <div class="skit-scope-bar">
+        <div class="skit-scope-meta">
+          <span class="skit-scope-label" id="skitScopeLabel">{{ (college_abbr ~ ' only') if college_only else 'All colleges' }}</span>
+          <span class="skit-scope-sub" id="skitScopeSub">{{ 'Showing files from your college' if college_only else 'Each file shows its college' }}</span>
+        </div>
+        <label class="skit-switch" title="Toggle between your college only and all colleges">
+          <input type="checkbox" id="skitCollegeToggle" {{ 'checked' if college_only }} onchange="toggleCollegeScope(this.checked)" aria-label="Show files from my college only">
+          <span class="skit-switch-slider"></span>
+        </label>
+      </div>
+      {% endif %}
 
       <div class="skit-chips" role="tablist" aria-label="Filter materials">
-        <button type="button" class="skit-chip active" data-filter="all" onclick="filterMaterials('all', this)"><span>All</span><span style="opacity:0.8">{{ all_files|length }}</span></button>
-        <button type="button" class="skit-chip" data-filter="pyq" onclick="filterMaterials('pyq', this)"><span>PYQs</span><span style="opacity:0.8">{{ pyqs|length }}</span></button>
-        <button type="button" class="skit-chip" data-filter="notes" onclick="filterMaterials('notes', this)"><span>Notes</span><span style="opacity:0.8">{{ notes|length }}</span></button>
-        <button type="button" class="skit-chip" data-filter="lab" onclick="filterMaterials('lab', this)"><span>Practicals</span><span style="opacity:0.8">{{ practicals|length }}</span></button>
-        {% if syllabus_files|length > 0 %}
-        <button type="button" class="skit-chip" data-filter="syl" onclick="filterMaterials('syl', this)"><span>Syllabus</span><span style="opacity:0.8">{{ syllabus_files|length }}</span></button>
-        {% endif %}
-        {% if assignments_qb|length > 0 %}
-        <button type="button" class="skit-chip" data-filter="qb" onclick="filterMaterials('qb', this)"><span>QB</span><span style="opacity:0.8">{{ assignments_qb|length }}</span></button>
-        {% endif %}
+        <button type="button" class="skit-chip active" data-filter="all" onclick="filterMaterials('all', this)"><span>All</span><span data-chip-count="all" style="opacity:0.8">{{ all_files|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="pyq" onclick="filterMaterials('pyq', this)"><span>PYQs</span><span data-chip-count="pyq" style="opacity:0.8">{{ pyqs|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="notes" onclick="filterMaterials('notes', this)"><span>Notes</span><span data-chip-count="notes" style="opacity:0.8">{{ notes|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="lab" onclick="filterMaterials('lab', this)"><span>Practicals</span><span data-chip-count="lab" style="opacity:0.8">{{ practicals|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="syl" onclick="filterMaterials('syl', this)" style="{{ '' if syllabus_files|length > 0 else 'display:none;' }}"><span>Syllabus</span><span data-chip-count="syl" style="opacity:0.8">{{ syllabus_files|length }}</span></button>
+        <button type="button" class="skit-chip" data-filter="qb" onclick="filterMaterials('qb', this)" style="{{ '' if assignments_qb|length > 0 else 'display:none;' }}"><span>QB</span><span data-chip-count="qb" style="opacity:0.8">{{ assignments_qb|length }}</span></button>
       </div>
+      <div class="skit-subchips" id="skitSubChips" hidden></div>
     </div>
 
-    <div class="skit-scroll skit-list-scroll" id="skitListContainer">
-      {% for doc in all_files %}
-        {% set cat_raw = (doc.document_category or doc.file_type or doc.type or 'notes')|lower %}
-        {% set title_l = (doc.title or '')|lower %}
-        {% if 'pyq' in cat_raw or 'paper' in cat_raw or 'ese' in title_l or 'cae' in title_l %}
-          {% set dtype = 'pyq' %}{% set dlabel = 'PYQ' %}
-        {% elif 'practical' in cat_raw or 'lab' in cat_raw or 'manual' in cat_raw %}
-          {% set dtype = 'lab' %}{% set dlabel = 'Practical' %}
-        {% elif 'syllab' in cat_raw or 'curriculum' in cat_raw %}
-          {% set dtype = 'syl' %}{% set dlabel = 'Syllabus' %}
-        {% elif 'assignment' in cat_raw or 'question' in cat_raw or 'qb' in cat_raw %}
-          {% set dtype = 'qb' %}{% set dlabel = 'QB' %}
-        {% else %}
-          {% set dtype = 'notes' %}{% set dlabel = 'Notes' %}
-        {% endif %}
-        {% set prof = doc.profiles if doc.profiles is mapping else {} %}
-        {% set uploader_name = prof.full_name if prof.full_name else 'Contributor' %}
-        {% set doc_views = doc.view_count or doc.views or 0 %}
-        {% set doc_subj = doc.subjects.name if doc.subjects is mapping and doc.subjects.name else (subject_info.name if subject_info else 'Study Material') %}
-        {% set doc_code = doc.subjects.subject_code if doc.subjects is mapping and doc.subjects.subject_code else '' %}
-        {% set doc_subline = doc_subj ~ (' · ' ~ doc_code if doc_code else '') %}
-        {% set is_prem = doc.is_premium or doc.premium %}
-        {% set doc_likes = doc.like_count or doc.upvotes or 0 %}
-        {% set doc_meta = viewer_docs_map.get(doc.id|string, {}) %}
-        {% set is_liked = doc_meta.get('is_liked', false) %}
-        {% set is_saved = doc_meta.get('is_bookmarked', false) %}
-        <div role="button"
-             tabindex="0"
-             class="skit-row"
-             data-doc-id="{{ doc.id }}"
-             data-cat="{{ dtype }}"
-             data-title="{{ (doc.title or doc.file_name or 'Document')|lower }}"
-             data-sub="{{ doc_subline|lower }}"
-             data-views="{{ doc_views }}"
-             data-order="{{ loop.index0 }}"
-             onclick="openFileInViewer('{{ doc.id }}')"
-             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFileInViewer('{{ doc.id }}');}">
-          <div class="skit-row-icon {{ 'syl' if dtype == 'qb' else dtype }}">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
-          </div>
-          <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:2px;">
-            <div style="font-size:11px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--{{ 'syl' if dtype == 'qb' else dtype }});">{{ dlabel }}</div>
-            <div style="font-size:15px; font-weight:600; letter-spacing:-0.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ doc.title or doc.file_name or 'Document' }}</div>
-            <div style="font-size:12px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ doc_subline }}</div>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:4px; font-size:12px; color:var(--sub);">
-              <span>{{ uploader_name }} · {{ doc_views }} views</span>
-              {% if is_prem %}
-              <span class="skit-pill warn" style="padding:1px 8px; font-size:11px;">Premium</span>
-              {% endif %}
-            </div>
-          </div>
-          <div class="skit-more-wrap" onclick="event.stopPropagation();">
-            <button type="button" class="skit-more-btn" onclick="toggleMoreMenu(this, event)" aria-label="File actions" title="More actions">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
-            </button>
-            <div class="skit-more-menu" role="menu">
-              <button type="button" class="skit-more-item {{ 'liked' if is_liked }}" data-doc-like="{{ doc.id }}" onclick="closeAllMoreMenus(); toggleDocLike('{{ doc.id }}')" role="menuitem">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="{{ 'currentColor' if is_liked else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                <span>Like (<span data-doc-like-count="{{ doc.id }}">{{ doc_likes }}</span>)</span>
-              </button>
-              <button type="button" class="skit-more-item {{ 'saved' if is_saved }}" data-doc-save="{{ doc.id }}" onclick="closeAllMoreMenus(); toggleDocSave('{{ doc.id }}')" role="menuitem">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="{{ 'currentColor' if is_saved else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-                <span data-doc-save-label="{{ doc.id }}">{{ 'Saved' if is_saved else 'Save' }}</span>
-              </button>
-              <button type="button" class="skit-more-item" onclick="closeAllMoreMenus(); shareDocFile('{{ doc.id }}')" role="menuitem">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                <span>Share</span>
-              </button>
-              <button type="button" class="skit-more-item danger" onclick="closeAllMoreMenus(); openReportModal('{{ doc.id }}')" role="menuitem">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                <span>Report file</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      {% else %}
-        <div style="padding:24px 12px; text-align:center; color:var(--sub); font-size:13.5px;">
-          No study files uploaded yet for this subject.
-        </div>
-      {% endfor %}
-    </div>
+    <div class="skit-scroll skit-list-scroll" id="skitListContainer"></div>
   </section>
 
   <!-- ============ 3. READER ============ -->
@@ -1178,6 +1356,7 @@
           </div>
         </div>
         <div style="display:flex; gap:6px; align-items:center; flex:none;" id="skitReaderActions">
+          <button type="button" id="skitToggleEditBtn" class="skit-focus-btn" style="display:none; background:var(--surface);" onclick="toggleInlineEdit()"></button>
           <a id="skitOpenFullBtn" href="#" target="_blank" rel="noopener" class="skit-icon-btn" style="background:var(--surface); display:none;" title="Open Full Page">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
           </a>
@@ -1205,6 +1384,13 @@
             </div>
           </div>
         </div>
+        <form id="skitInlineEdit" class="skit-inline-edit" hidden></form>
+      </div>
+
+      <div class="skit-mode-bar" id="skitModeBar" role="tablist" aria-label="Paper view mode" hidden>
+        <button type="button" class="skit-mode-btn" role="tab" data-mode="paper" aria-selected="true" onclick="switchReaderMode('paper')">Paper</button>
+        <button type="button" class="skit-mode-btn" role="tab" data-mode="solution" aria-selected="false" onclick="switchReaderMode('solution')">Solution</button>
+        <button type="button" class="skit-mode-btn" role="tab" id="skitQuizTabBtn" data-mode="quiz" aria-selected="false" onclick="switchReaderMode('quiz')">Quiz</button>
       </div>
 
       <div class="skit-viewer-surface" id="skitViewerSurface">
@@ -1225,6 +1411,8 @@
         </div>
         <iframe id="skitYtFrame" style="display:none; background:#000;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="YouTube Player"></iframe>
       </div>
+      <section id="skitSolutionPane" class="skit-sol-pane" hidden></section>
+      <section id="skitQuizPane" class="skit-quiz-pane" hidden></section>
     </div>
   </main>
 
@@ -1388,10 +1576,14 @@
   const SUBJECT_NAME = {{ (subject_info.name if subject_info else 'Study Kit')|tojson }};
   const COLLEGE_ID = {{ (college_id or '')|tojson }};
   const COLLEGE_ABBR = {{ (college_abbr or '')|tojson }};
+  let collegeOnlyMode = {{ 'true' if college_only else 'false' }};
   const DEPT_NAME = {{ (dept_name or '')|tojson }};
   const SAVED_KIT = {{ (saved_kit or none)|tojson }};
   const FACULTY_LIST = {{ (faculty_list or [])|tojson }};
   const SYLLABUS_TEXT = {{ (syllabus_text or '')|tojson }};
+  const UPCOMING_EXAMS = {{ (upcoming_exams or [])|tojson }};
+  const SUBJECT_OPTIONS = {{ (subject_options or [])|tojson }};
+  let STUDY_KIT_FILES = {{ (study_kit_files or [])|tojson }};
   const SKIT_CACHE_DB = 'abhihub_studykit_file_cache';
   const SKIT_CACHE_STORE = 'files';
   const SKIT_CACHE_TTL_MS = 2 * 24 * 60 * 60 * 1000;
@@ -1399,7 +1591,8 @@
   let activeObjectUrl = null;
   let activeDocId = null;
   let activeFilter = 'all';
-  let sortByViewsDesc = true;
+  let activeSubFilter = '';
+  let sortByViewsDesc = false;
   let openTabIds = [];
 
   /* ---- Nav & Filter ---- */
@@ -1411,35 +1604,481 @@
 
   function filterMaterials(cat, btn) {
     activeFilter = cat;
+    activeSubFilter = '';
     document.querySelectorAll('.skit-chip').forEach(c => {
       c.classList.toggle('active', c.getAttribute('data-filter') === cat);
     });
+    renderMaterialsList(STUDY_KIT_FILES);
+  }
+
+  function setSubFilter(val) {
+    activeSubFilter = activeSubFilter === String(val) ? '' : String(val);
+    renderMaterialsList(STUDY_KIT_FILES);
+  }
+
+  let _kitSearchTimer = null;
+  let _lastRemoteQuery = {{ (search_q or '')|tojson }};
+
+  function renderSearchJumpPills(q) {
+    const box = document.getElementById('skitSearchMatches');
+    if (!box) return;
+    if (!q || q.length < 2) {
+      box.innerHTML = '';
+      box.hidden = true;
+      return;
+    }
+    const ql = q.toLowerCase();
+    const pills = [];
+    const seenIds = new Set();
+
+    UPCOMING_EXAMS.forEach(ex => {
+      const name = (ex.subject_name || '');
+      const code = (ex.subject_code || '');
+      if ((name.toLowerCase().includes(ql) || code.toLowerCase().includes(ql)) && ex.subject_id !== SUBJECT_KEY) {
+        seenIds.add(ex.subject_id || name);
+        const href = ex.subject_id ? ('/study-kit/' + encodeURIComponent(ex.subject_id)) : ('/study-kit?search=' + encodeURIComponent(name));
+        const badge = ex.days_until_exam === 0 ? 'Today' : (ex.days_until_exam != null ? ex.days_until_exam + 'd' : 'Exam');
+        pills.push(`<a class="skit-search-match-pill" href="${href}">${_escHtml(name)} · ${badge}</a>`);
+      }
+    });
+
+    SUBJECT_OPTIONS.forEach(s => {
+      if (pills.length >= 4) return;
+      if (s.id === SUBJECT_KEY || seenIds.has(s.id)) return;
+      const name = (s.name || '');
+      const code = (s.subject_code || '');
+      if (name.toLowerCase().includes(ql) || code.toLowerCase().includes(ql)) {
+        seenIds.add(s.id);
+        pills.push(`<a class="skit-search-match-pill" href="/study-kit/${encodeURIComponent(s.id)}">${_escHtml(name)}</a>`);
+      }
+    });
+
+    box.innerHTML = pills.slice(0, 4).join('');
+    box.hidden = pills.length === 0;
+  }
+
+  function handleKitSearchInput() {
     applyListFilters();
+    const q = (document.getElementById('skitSearchInput')?.value || '').trim();
+    renderSearchJumpPills(q);
+    clearTimeout(_kitSearchTimer);
+    if (q.length === 0 && _lastRemoteQuery !== '') {
+      _lastRemoteQuery = '';
+      fetchStudyKitMaterials('');
+      return;
+    }
+    if (q.length >= 2 && q !== _lastRemoteQuery) {
+      _kitSearchTimer = setTimeout(() => {
+        _lastRemoteQuery = q;
+        fetchStudyKitMaterials(q);
+      }, 320);
+    }
+  }
+
+  async function fetchStudyKitMaterials(searchQuery) {
+    try {
+      const params = new URLSearchParams();
+      if (!searchQuery && SUBJECT_KEY && SUBJECT_KEY !== 'default') {
+        params.set('subject_id', SUBJECT_KEY);
+      }
+      if (searchQuery) params.set('search', searchQuery);
+      params.set('college_only', collegeOnlyMode ? '1' : '0');
+      const res = await fetch('/api/study-kit/materials?' + params.toString());
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) return;
+      if (data.viewer_docs_map && typeof data.viewer_docs_map === 'object') {
+        Object.assign(VIEWER_DOCS_MAP, data.viewer_docs_map);
+      }
+      const counts = data.counts || {};
+      ['all', 'pyq', 'notes', 'lab', 'syl', 'qb'].forEach(k => {
+        const cntEl = document.querySelector(`[data-chip-count="${k}"]`);
+        if (cntEl) cntEl.textContent = String(counts[k] ?? 0);
+        if (k === 'syl' || k === 'qb') {
+          const chip = document.querySelector(`.skit-chip[data-filter="${k}"]`);
+          if (chip) chip.style.display = (counts[k] || 0) > 0 ? '' : 'none';
+        }
+      });
+      STUDY_KIT_FILES = Array.isArray(data.files) ? data.files : [];
+      renderMaterialsList(STUDY_KIT_FILES);
+    } catch (_) {}
   }
 
   function applyListFilters() {
-    const q = (document.getElementById('skitSearchInput')?.value || '').trim().toLowerCase();
-    document.querySelectorAll('#skitListContainer .skit-row').forEach(row => {
-      const cat = row.getAttribute('data-cat');
-      const title = row.getAttribute('data-title') || '';
-      const sub = row.getAttribute('data-sub') || '';
-      const matchCat = activeFilter === 'all' || cat === activeFilter;
-      const matchSearch = !q || title.includes(q) || sub.includes(q);
-      row.style.display = (matchCat && matchSearch) ? 'flex' : 'none';
-    });
+    renderMaterialsList(STUDY_KIT_FILES);
   }
 
   function toggleSortOrder() {
     sortByViewsDesc = !sortByViewsDesc;
+    renderMaterialsList(STUDY_KIT_FILES);
+  }
+
+  function _escHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  const SKIT_EXAMS = { END: 'End Sem', MID: 'Mid Sem', RE: 'Re-Exam' };
+  const _skitJoin = (...p) => p.filter(Boolean).join(' · ');
+  const _skitDay = (d) => {
+    if (!d) return '';
+    try {
+      return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (_) { return d; }
+  };
+  const _skitUnitText = (u) => (!u?.length ? '' : u.length === 1 ? `Unit ${u[0]}` : u.every((n, i) => !i || n === u[i - 1] + 1) ? `Units ${u[0]} to ${u.at(-1)}` : `Units ${u.join(', ')}`);
+
+  function describeStudyKitFile(f) {
+    const cls = _skitJoin(f.sem && `Sem ${f.sem}`, f.dept);
+    if (f.dtype === 'pyq') {
+      return {
+        tile: f.exam ? ({ END: 'END', MID: 'MID', RE: 'RE' }[f.exam] || 'PYQ') : 'PYQ',
+        title: _skitJoin(SKIT_EXAMS[f.exam], f.session) || 'Question paper',
+        line: _skitJoin(cls, _skitDay(f.date)),
+      };
+    }
+    if (f.dtype === 'notes') {
+      return {
+        tile: 'Notes',
+        title: _skitUnitText(f.units) || 'Notes',
+        line: _skitJoin(f.author && `By ${f.author}`, _skitDay(f.date), cls),
+        units: f.units,
+      };
+    }
+    if (f.dtype === 'lab') {
+      return {
+        tile: 'LAB',
+        title: _skitJoin(f.kind || 'Practical', f.exps && `Exp ${f.exps}`),
+        line: _skitJoin(cls, _skitDay(f.date)),
+      };
+    }
+    return {
+      tile: f.dtype === 'syl' ? 'SYL' : (f.dtype === 'qb' ? 'QB' : 'FILE'),
+      title: f.title || 'File',
+      line: _skitJoin(cls, _skitDay(f.date)),
+    };
+  }
+
+  function _renderSubChips() {
+    const box = document.getElementById('skitSubChips');
+    if (!box) return;
+    const subs = activeFilter === 'pyq'
+      ? Object.entries(SKIT_EXAMS)
+      : activeFilter === 'notes'
+        ? [1, 2, 3, 4, 5].map(n => [String(n), `U${n}`])
+        : [];
+    if (!subs.length) {
+      box.innerHTML = '';
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = subs.map(([k, v]) =>
+      `<button type="button" class="skit-subchip${activeSubFilter === String(k) ? ' active' : ''}" data-sub="${_escHtml(k)}" aria-pressed="${activeSubFilter === String(k)}" onclick="setSubFilter('${_escHtml(k)}')">${_escHtml(v)}</button>`
+    ).join('');
+  }
+
+  function _renderStudyKitRow(f) {
+    const id = _escHtml(f.id);
+    const dtype = _escHtml(f.dtype || 'notes');
+    const d = describeStudyKitFile(f);
+    const isActive = String(activeDocId || '') === String(f.id || '') ? ' active' : '';
+    const isMine = COLLEGE_ABBR && f.college_abbr && f.college_abbr.toUpperCase() === COLLEGE_ABBR.toUpperCase();
+    const collegeBadge = collegeOnlyMode ? '' : `<span class="skit-col${isMine ? ' mine' : ''}">${_escHtml(f.college_abbr || 'College?')}</span>`;
+    const unitsHtml = (d.units && d.units.length)
+      ? `<span class="skit-units" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${d.units.includes(n) ? 'has' : ''}">U${n}</i>`).join('')}</span>`
+      : '';
+    const missHtml = f.missing ? '<span class="skit-miss">Details missing</span> · ' : '';
+    const pendHtml = f.has_pending_edit ? '<span class="skit-pend">Pending approval</span> · ' : '';
+    const premHtml = f.is_premium ? ' · <span class="skit-pill warn" style="padding:1px 7px;font-size:10.5px;">Premium</span>' : '';
+    const likes = Number(f.likes || 0);
+    const views = Number(f.views || 0);
+    const editLabel = f.missing ? 'Add' : 'Edit';
+
+    return `
+      <div class="skit-row${isActive}" data-doc-id="${id}" data-cat="${dtype}" data-views="${views}" data-order="${Number(f.order || 0)}">
+        <button type="button" class="skit-row-open" onclick="openFileInViewer('${id}')">
+          <span class="skit-tile ${dtype}">${_escHtml(d.tile)}</span>
+          <span style="min-width:0;flex:1;display:block;">
+            <span class="skit-t">${collegeBadge}${_escHtml(d.title)}</span>
+            ${d.line ? `<span class="skit-d">${_escHtml(d.line)}</span>` : ''}
+            ${unitsHtml}
+            <span class="skit-by">${missHtml}${pendHtml}${_escHtml(f.by || f.uploader_name || 'Contributor')} · ${views} views${premHtml}</span>
+          </span>
+        </button>
+        <button type="button" class="skit-edit-btn" onclick="event.stopPropagation();openEditDetailsModal('${id}')" aria-label="${editLabel} details">${editLabel}</button>
+        <div class="skit-more-wrap" onclick="event.stopPropagation();">
+          <button type="button" class="skit-more-btn" onclick="toggleMoreMenu(this, event)" aria-label="File actions" title="More actions">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+          </button>
+          <div class="skit-more-menu" role="menu">
+            <button type="button" class="skit-more-item ${f.is_liked ? 'liked' : ''}" data-doc-like="${id}" onclick="closeAllMoreMenus(); toggleDocLike('${id}')" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${f.is_liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>Like (<span data-doc-like-count="${id}">${likes}</span>)</span>
+            </button>
+            <button type="button" class="skit-more-item ${f.is_saved ? 'saved' : ''}" data-doc-save="${id}" onclick="closeAllMoreMenus(); toggleDocSave('${id}')" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${f.is_saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+              <span data-doc-save-label="${id}">${f.is_saved ? 'Saved' : 'Save'}</span>
+            </button>
+            <button type="button" class="skit-more-item" onclick="closeAllMoreMenus(); shareDocFile('${id}')" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+              <span>Share</span>
+            </button>
+            <button type="button" class="skit-more-item danger" onclick="closeAllMoreMenus(); openReportModal('${id}')" role="menuitem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+              <span>Report file</span>
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderMaterialsList(files) {
     const list = document.getElementById('skitListContainer');
-    const rows = Array.from(list.querySelectorAll('.skit-row'));
-    rows.sort((a, b) => {
-      if (sortByViewsDesc) {
-        return Number(b.getAttribute('data-views') || 0) - Number(a.getAttribute('data-views') || 0);
+    if (!list) return;
+    const labelEl = document.getElementById('skitScopeLabel');
+    const subEl = document.getElementById('skitScopeSub');
+    if (labelEl) labelEl.textContent = collegeOnlyMode ? `${COLLEGE_ABBR || 'My College'} only` : 'All colleges';
+    if (subEl) subEl.textContent = collegeOnlyMode ? 'Showing files from your college' : 'Each file shows its college';
+
+    _renderSubChips();
+
+    const source = Array.isArray(files) ? files : [];
+    const q = (document.getElementById('skitSearchInput')?.value || '').trim().toLowerCase();
+    const filtered = source.filter(f => {
+      if (activeFilter !== 'all' && f.dtype !== activeFilter) return false;
+      if (activeSubFilter) {
+        if (activeFilter === 'pyq' && f.exam !== activeSubFilter) return false;
+        if (activeFilter === 'notes' && !(f.units || []).includes(Number(activeSubFilter))) return false;
       }
-      return Number(a.getAttribute('data-order') || 0) - Number(b.getAttribute('data-order') || 0);
+      if (!q) return true;
+      const d = describeStudyKitFile(f);
+      const hay = [
+        d.title, d.line, f.title, f.subline, f.by, f.author, f.college_abbr,
+        f.session, f.exam, SKIT_EXAMS[f.exam], f.kind, f.exps, f.dept, f.sem,
+        (f.units || []).map(n => `u${n} unit ${n}`).join(' ')
+      ].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
     });
-    rows.forEach(r => list.appendChild(r));
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div style="padding:24px 12px; text-align:center; color:var(--sub); font-size:13.5px;">${
+        source.length === 0
+          ? (collegeOnlyMode
+              ? 'No files from your college for this subject yet. Turn off the college toggle to see relevant files from all colleges.'
+              : 'No study files uploaded yet for this subject.')
+          : 'No files match. Try another filter.'
+      }</div>`;
+      return;
+    }
+
+    const sections = [
+      ['pyq', 'Question papers, newest first'],
+      ['notes', 'Notes, by unit'],
+      ['lab', 'Practicals'],
+      ['syl', 'Syllabus'],
+      ['qb', 'Question bank'],
+    ];
+    const yearOf = f => Number((f.session || '').match(/\d{4}/)?.[0] || 0);
+    list.innerHTML = sections.map(([type, head]) => {
+      const items = filtered.filter(f => f.dtype === type);
+      if (!items.length) return '';
+      items.sort((a, b) => {
+        if (sortByViewsDesc) return Number(b.views || 0) - Number(a.views || 0);
+        if (type === 'pyq') return (yearOf(b) - yearOf(a)) || String(b.date || '').localeCompare(String(a.date || ''));
+        if (type === 'notes') return ((a.units?.[0] ?? 9) - (b.units?.[0] ?? 9));
+        return Number(b.views || 0) - Number(a.views || 0);
+      });
+      return `<h2 class="skit-sec-head">${head}</h2>${items.map(_renderStudyKitRow).join('')}`;
+    }).join('');
+  }
+
+  function openEditDetailsModal(docId) {
+    if (String(activeDocId || '') !== String(docId)) {
+      openFileInViewer(docId);
+    }
+    renderInlineEdit(docId, true, true);
+  }
+
+  function toggleInlineEdit() {
+    const form = document.getElementById('skitInlineEdit');
+    if (!activeDocId || !form) return;
+    if (form.hidden) {
+      renderInlineEdit(activeDocId, true, true);
+    } else {
+      form.hidden = true;
+    }
+  }
+
+  function renderInlineEdit(docId, showForm, focusFirst) {
+    const f = STUDY_KIT_FILES.find(x => String(x.id) === String(docId));
+    const form = document.getElementById('skitInlineEdit');
+    const toggleBtn = document.getElementById('skitToggleEditBtn');
+    if (!form) return;
+    if (!f) {
+      form.hidden = true;
+      if (toggleBtn) toggleBtn.style.display = 'none';
+      return;
+    }
+
+    if (toggleBtn) {
+      toggleBtn.style.display = 'inline-flex';
+      toggleBtn.textContent = f.missing ? 'Add details' : 'Edit details';
+    }
+
+    const shouldShow = showForm !== undefined ? !!showForm : !!f.missing;
+    if (!shouldShow) {
+      form.hidden = true;
+      return;
+    }
+
+    const inp = (label, name, val, type = 'text', extra = '') =>
+      `<label>${label}<input type="${type}" name="${name}" value="${_escHtml(val ?? '')}" ${extra}></label>`;
+    const sel = (label, name, opts, val) =>
+      `<label>${label}<select name="${name}" required><option value="">Choose</option>${opts.map(([v, t]) => `<option value="${_escHtml(v)}"${v === val ? ' selected' : ''}>${_escHtml(t)}</option>`).join('')}</select></label>`;
+
+    let fields = '';
+    if (f.dtype === 'pyq') {
+      fields = sel('Exam', 'exam', Object.entries(SKIT_EXAMS), f.exam)
+        + inp('Session', 'session', f.session, 'text', 'required pattern="(Summer|Winter) 20\\d\\d" placeholder="Summer 2025"')
+        + inp('Exam date (optional)', 'date', f.date, 'date');
+    } else if (f.dtype === 'notes') {
+      fields = inp('Written by', 'author', f.author, 'text', 'required maxlength="80" placeholder="Author name"')
+        + inp('Date', 'date', f.date, 'date', 'required');
+    } else {
+      fields = sel('Kind', 'kind', ['Lab manual', 'Record', 'Viva questions', 'Solutions'].map(s => [s, s]), f.kind)
+        + inp('Experiments (optional)', 'exps', f.exps, 'text', 'maxlength="40" placeholder="1 to 10"')
+        + inp('Date', 'date', f.date, 'date', 'required');
+    }
+
+    const common = inp('College', 'college', f.college_abbr, 'text', 'required maxlength="10" placeholder="GHRCE"')
+      + sel('Semester', 'sem', ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].map(s => [s, s]), f.sem)
+      + inp('Department', 'dept', f.dept || DEPT_NAME || '', 'text', 'required maxlength="40"');
+
+    const unitsRow = f.dtype === 'notes'
+      ? `<div class="skit-inline-units" role="group" aria-label="Units">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="units" value="${n}"${(f.units || []).includes(n) ? ' checked' : ''}>U${n}</label>`).join('')}</div>`
+      : '';
+
+    const note = f.missing ? 'Fill in any details you can see on this file below:' : 'Update file details (edits are reviewed before other students see them):';
+    form.innerHTML = `<div style="font-size:12px;font-weight:600;color:var(--${f.missing ? 'warnInk' : 'sub'});">${note}</div><div class="skit-inline-grid">${fields}${common}</div>${unitsRow}<div class="skit-inline-foot"><span id="skitEditErr" class="skit-dlg-err" hidden></span><div class="skit-inline-acts"><button type="button" id="skitEditCancel">Hide</button><button type="submit" class="save">Save</button></div></div>`;
+    form.dataset.docId = String(f.id);
+    form.hidden = false;
+    document.getElementById('skitEditCancel').onclick = () => { form.hidden = true; };
+    if (focusFirst) {
+      const firstEmpty = Array.from(form.querySelectorAll('input, select')).find(el => !el.value);
+      (firstEmpty || form.querySelector('input, select'))?.focus();
+    }
+  }
+
+  document.getElementById('skitInlineEdit')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const docId = form.dataset.docId;
+    const f = STUDY_KIT_FILES.find(x => String(x.id) === String(docId));
+    const errEl = document.getElementById('skitEditErr');
+    if (!f) return;
+
+    const fd = new FormData(form);
+    const payload = Object.fromEntries(fd.entries());
+    payload.college = (payload.college || '').trim().toUpperCase();
+    if (f.dtype === 'notes') {
+      payload.units = fd.getAll('units').map(Number);
+      if (!payload.units.length) {
+        if (errEl) { errEl.textContent = 'Select at least one unit (U1-U5).'; errEl.hidden = false; }
+        return;
+      }
+    }
+
+    try {
+      const res = await fetch(`/api/study-kit/documents/${encodeURIComponent(docId)}/edit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        if (errEl) { errEl.textContent = (data && data.error) || 'Could not save details'; errEl.hidden = false; }
+        return;
+      }
+      if (data.applied) {
+        Object.assign(f, {
+          college_abbr: payload.college,
+          sem: payload.sem,
+          dept: payload.dept,
+          exam: payload.exam || f.exam,
+          session: payload.session || f.session,
+          date: payload.date || '',
+          units: payload.units || f.units,
+          author: payload.author || f.author,
+          kind: payload.kind || f.kind,
+          exps: payload.exps || '',
+          missing: false,
+        });
+        showSkitToast('File details updated');
+      } else {
+        f.has_pending_edit = true;
+        showSkitToast(data.message || 'Edit submitted for approval');
+      }
+      form.hidden = true;
+      renderInlineEdit(docId, false, false);
+      renderMaterialsList(STUDY_KIT_FILES);
+    } catch (_) {
+      if (errEl) { errEl.textContent = 'Network error saving details'; errEl.hidden = false; }
+    }
+  });
+
+  renderMaterialsList(STUDY_KIT_FILES);
+
+  async function toggleCollegeScope(isCollegeOnly) {
+    const toggle = document.getElementById('skitCollegeToggle');
+    const subEl = document.getElementById('skitScopeSub');
+    collegeOnlyMode = !!isCollegeOnly;
+    if (subEl) subEl.textContent = collegeOnlyMode ? 'Showing files from your college' : 'All colleges · Most relevant';
+    if (toggle) toggle.disabled = true;
+
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const q = new URLSearchParams();
+      if (SUBJECT_KEY && SUBJECT_KEY !== 'default') q.set('subject_id', SUBJECT_KEY);
+      if (urlParams.get('search')) q.set('search', urlParams.get('search'));
+      q.set('college_only', collegeOnlyMode ? '1' : '0');
+
+      const res = await fetch('/api/study-kit/materials?' + q.toString());
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        showSkitToast((data && data.error) || 'Could not update material scope');
+        return;
+      }
+
+      if (data.viewer_docs_map && typeof data.viewer_docs_map === 'object') {
+        Object.assign(VIEWER_DOCS_MAP, data.viewer_docs_map);
+      }
+
+      const counts = data.counts || {};
+      ['all', 'pyq', 'notes', 'lab', 'syl', 'qb'].forEach(k => {
+        const cntEl = document.querySelector(`[data-chip-count="${k}"]`);
+        if (cntEl) cntEl.textContent = String(counts[k] ?? 0);
+        if (k === 'syl' || k === 'qb') {
+          const chip = document.querySelector(`.skit-chip[data-filter="${k}"]`);
+          if (chip) chip.style.display = (counts[k] || 0) > 0 ? '' : 'none';
+        }
+      });
+
+      if ((activeFilter === 'syl' || activeFilter === 'qb') && !(counts[activeFilter] > 0)) {
+        activeFilter = 'all';
+        document.querySelectorAll('.skit-chip').forEach(c => {
+          c.classList.toggle('active', c.getAttribute('data-filter') === 'all');
+        });
+      }
+
+      STUDY_KIT_FILES = Array.isArray(data.files) ? data.files : [];
+      renderMaterialsList(STUDY_KIT_FILES);
+
+      urlParams.set('college_only', collegeOnlyMode ? '1' : '0');
+      window.history.replaceState(null, '', window.location.pathname + '?' + urlParams.toString());
+    } catch (e) {
+      showSkitToast('Network error updating college filter');
+    } finally {
+      if (toggle) toggle.disabled = false;
+    }
   }
 
   function handleSyllabusNav() {
@@ -1936,6 +2575,10 @@
     const fullBtn = document.getElementById('skitOpenFullBtn');
     fullBtn.href = '/resources/' + (meta.slug || docId);
     fullBtn.style.display = 'flex';
+    renderInlineEdit(docId);
+    document.getElementById('skitModeBar').hidden = false;
+    switchReaderMode('paper');
+    loadSolutionForDoc(docId);
 
     const badge = document.getElementById('skitCacheBadge');
     const frame = document.getElementById('skitViewerFrame');
@@ -2407,6 +3050,415 @@
     }, { passive: true });
     setMobilePane(_mobilePane);
   })();
+
+  /* ---- Paper | Solution | Quiz + Generate with AI ---- */
+  let _solState = { docId: null, approved: null, my_pending: null, pending_queue: [], quiz: [], ocr_text: '', paper_meta: {}, can_approve: false, editing: false, draft: '', preview: false, lastPrompt: '' };
+  let _solLoadPromise = null;
+  let _quizState = { docId: null, answers: {}, submitted: false };
+
+  function startQuizFullscreen() {
+    const pane = document.getElementById('skitQuizPane');
+    if (!pane) return;
+    pane.classList.add('skit-quiz-fullscreen');
+    if (!document.fullscreenElement && pane.requestFullscreen) {
+      pane.requestFullscreen().catch(() => {});
+    }
+    renderQuizPane();
+  }
+
+  function exitQuizFullscreen() {
+    const pane = document.getElementById('skitQuizPane');
+    if (pane) pane.classList.remove('skit-quiz-fullscreen');
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    renderQuizPane();
+  }
+  document.addEventListener('fullscreenchange', () => {
+    const pane = document.getElementById('skitQuizPane');
+    if (pane && !document.fullscreenElement && pane.classList.contains('skit-quiz-fullscreen')) {
+      pane.classList.remove('skit-quiz-fullscreen');
+      if (!pane.hidden) renderQuizPane();
+    }
+  });
+
+  function switchReaderMode(mode) {
+    document.querySelectorAll('#skitModeBar .skit-mode-btn').forEach(b => {
+      b.setAttribute('aria-selected', b.getAttribute('data-mode') === mode ? 'true' : 'false');
+    });
+    const surf = document.getElementById('skitViewerSurface');
+    const solPane = document.getElementById('skitSolutionPane');
+    const quizPane = document.getElementById('skitQuizPane');
+    if (surf) surf.hidden = mode !== 'paper';
+    if (solPane) solPane.hidden = mode !== 'solution';
+    if (quizPane) quizPane.hidden = mode !== 'quiz';
+    if (mode !== 'quiz') {
+      if (quizPane) quizPane.classList.remove('skit-quiz-fullscreen');
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+    if (mode === 'solution') renderSolutionPane();
+    if (mode === 'quiz') {
+      if ((_solState.quiz || []).length > 0) startQuizFullscreen();
+      else renderQuizPane();
+    }
+  }
+
+  async function loadSolutionForDoc(docId) {
+    _solState = { docId, approved: null, my_pending: null, pending_queue: [], quiz: [], ocr_text: '', paper_meta: {}, can_approve: false, editing: false, draft: '', preview: false, lastPrompt: '' };
+    _quizState = { docId, answers: {}, submitted: false };
+    const qBtn = document.getElementById('skitQuizTabBtn');
+    if (qBtn) qBtn.textContent = 'Quiz';
+    _solLoadPromise = (async () => {
+      try {
+        const res = await fetch(`/api/study-kit/documents/${encodeURIComponent(docId)}/solution`);
+        const data = await res.json();
+        if (!res.ok || !data || !data.success || String(_solState.docId) !== String(docId)) return;
+        _solState.approved = data.approved || null;
+        _solState.my_pending = data.my_pending || null;
+        _solState.pending_queue = data.pending_queue || [];
+        _solState.quiz = Array.isArray(data.quiz) ? data.quiz : [];
+        _solState.ocr_text = data.ocr_text || '';
+        _solState.paper_meta = data.paper_meta || {};
+        _solState.can_approve = !!data.can_approve;
+        if (qBtn) qBtn.textContent = _solState.quiz.length ? `Quiz (${_solState.quiz.length})` : 'Quiz';
+        if (!document.getElementById('skitSolutionPane')?.hidden) renderSolutionPane();
+        if (!document.getElementById('skitQuizPane')?.hidden) renderQuizPane();
+      } catch (_) {}
+    })();
+    return _solLoadPromise;
+  }
+
+  function renderSafeMarkdown(md, targetEl) {
+    if (!targetEl) return;
+    const raw = String(md || '');
+    let html = '';
+    if (typeof marked !== 'undefined') {
+      const renderer = new marked.Renderer();
+      renderer.html = () => '';
+      html = marked.parse(raw, { renderer, gfm: true, breaks: true });
+    } else {
+      html = `<pre style="white-space:pre-wrap">${_escHtml(raw)}</pre>`;
+    }
+    if (typeof DOMPurify !== 'undefined') {
+      html = DOMPurify.sanitize(html, { FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style', 'form'], FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'] });
+    }
+    targetEl.innerHTML = html;
+
+    if (typeof renderMathInElement === 'function') {
+      try {
+        renderMathInElement(targetEl, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      } catch (_) {}
+    }
+
+    targetEl.querySelectorAll('pre code').forEach(block => {
+      if (block.classList.contains('language-mermaid') && typeof mermaid !== 'undefined') {
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = block.textContent;
+        block.parentElement.replaceWith(div);
+      } else if (typeof hljs !== 'undefined') {
+        try { hljs.highlightElement(block); } catch (_) {}
+      }
+    });
+
+    if (typeof mermaid !== 'undefined' && targetEl.querySelector('.mermaid')) {
+      try {
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
+        mermaid.run({ nodes: targetEl.querySelectorAll('.mermaid') });
+      } catch (_) {}
+    }
+  }
+
+  function buildAIPrompt() {
+    const f = STUDY_KIT_FILES.find(x => String(x.id) === String(_solState.docId));
+    const meta = VIEWER_DOCS_MAP[String(_solState.docId)] || {};
+    const pm = _solState.paper_meta || {};
+    const subjName = pm.subject_name || SUBJECT_NAME || 'Subject';
+    const subjCode = pm.subject_code || (f?.subline || '').split('·')[1]?.trim() || '';
+    const title = pm.title || meta.title || f?.title || 'Question Paper';
+    const examMeta = [f?.exam && SKIT_EXAMS[f.exam], f?.session, f?.sem && `Sem ${f.sem}`, f?.dept].filter(Boolean).join(' · ');
+    const qText = _solState.ocr_text
+      ? `Extracted Question Paper Text (OCR):\n"""\n${_solState.ocr_text}\n"""`
+      : 'No extracted OCR text was found in the database — please attach the question paper image/PDF in Claude and read every question carefully.';
+    return [
+      `You are an expert Indian engineering professor. Solve this university question paper cleanly and accurately.`,
+      `Subject: ${subjName}${subjCode ? ` (${subjCode})` : ''}`,
+      `Paper Title: ${title}`,
+      examMeta ? `Exam Details: ${examMeta}` : '',
+      '',
+      qText,
+      '',
+      'Strict Formatting & Content Requirements:',
+      '1. Answer EVERY question and sub-question in exact order, matching answer depth and length to the marks allotted.',
+      '2. Use clear Markdown headings (e.g. `## Q1 (a)`), bullet points, and Markdown tables for comparisons.',
+      '3. Use LaTeX (`$...$` inline, `$$...$$` display) for all equations, formulas, and derivations.',
+      '4. Use fenced, language-labelled code blocks (e.g. ```python, ```sql, ```c) for all code.',
+      '5. Use Mermaid fenced blocks (```mermaid) for diagrams, architecture, trees, or flowcharts.',
+      '6. If any question, value, or diagram in the OCR text is unclear or incomplete, flag it explicitly with `> **Note:** ...` instead of guessing.',
+      '7. At the very end, include a `## Quiz` section with exactly 5 exam-style MCQs in this EXACT parseable format:',
+      'Q1. Question text',
+      'A) Option A',
+      'B) Option B',
+      'C) Option C',
+      'D) Option D',
+      'Answer: A',
+      'Explanation: Short 1-2 line explanation.',
+      '8. Wrap your ENTIRE response inside a single copyable Markdown code block (````markdown ... ````) so it can be pasted in one click.'
+    ].filter(Boolean).join('\n');
+  }
+
+  async function generateSolutionWithAI() {
+    if (_solLoadPromise) await _solLoadPromise;
+    const prompt = buildAIPrompt();
+    _solState.lastPrompt = prompt;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      copied = true;
+    } catch (_) {}
+    showSkitToast(
+      copied
+        ? (_solState.ocr_text ? 'OCR + prompt copied! Paste into Claude, then paste the answer back here.' : 'Prompt copied! Attach the paper in Claude, then paste the answer back here.')
+        : 'Opening Claude — use "Copy prompt" below if auto-copy was blocked.'
+    );
+    window.open('https://claude.ai/new', '_blank', 'noopener');
+    _solState.editing = true;
+    _solState.preview = false;
+    switchReaderMode('solution');
+  }
+
+  function renderSolutionPane() {
+    const pane = document.getElementById('skitSolutionPane');
+    if (!pane) return;
+
+    if (_solState.editing) {
+      pane.innerHTML = `
+        <div class="skit-sol-banner">
+          <span>Paste Markdown (with LaTeX, code blocks, Mermaid, and optional <code>## Quiz</code>)</span>
+          <div style="display:flex;gap:6px;">
+            ${_solState.lastPrompt ? `<button type="button" class="skit-btn-sec" onclick="navigator.clipboard.writeText(_solState.lastPrompt).then(()=>showSkitToast('Prompt copied'))">Copy prompt</button>` : ''}
+            <button type="button" class="skit-btn-sec" onclick="_solState.preview=!_solState.preview;renderSolutionPane()">${_solState.preview ? 'Edit' : 'Preview'}</button>
+            <button type="button" class="skit-btn-sec" onclick="_solState.editing=false;renderSolutionPane()">Cancel</button>
+          </div>
+        </div>
+        <div class="skit-sol-card skit-sol-editor">
+          ${_solState.preview ? '<div id="skitSolPreviewBody" class="skit-md-body"></div>' : `<textarea id="skitSolTextarea" placeholder="Paste Claude's Markdown solution here...">${_escHtml(_solState.draft)}</textarea>`}
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button type="button" class="skit-btn-pri" onclick="submitSolution()">Submit solution</button>
+          </div>
+        </div>`;
+      if (_solState.preview) {
+        renderSafeMarkdown(_solState.draft, document.getElementById('skitSolPreviewBody'));
+      } else {
+        document.getElementById('skitSolTextarea')?.addEventListener('input', e => { _solState.draft = e.target.value; });
+      }
+      return;
+    }
+
+    const parts = [];
+    if (_solState.can_approve && _solState.pending_queue.length) {
+      parts.push(_solState.pending_queue.map(p => `
+        <div class="skit-sol-card" style="border-color:var(--accent);">
+          <div class="skit-sol-banner" style="margin-bottom:10px;">
+            <span><strong>Pending review</strong> · By ${_escHtml(p.author_name)}</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="skit-btn-pri" onclick="reviewSolution('${_escHtml(p.id)}','approve')">Approve</button>
+              <button type="button" class="skit-btn-sec" onclick="reviewSolution('${_escHtml(p.id)}','reject')">Reject</button>
+            </div>
+          </div>
+          <div class="skit-md-body" data-pending-md="${_escHtml(p.id)}"></div>
+        </div>`).join(''));
+    }
+
+    const shown = _solState.approved || _solState.my_pending;
+    if (!shown) {
+      parts.push(`
+        <div class="skit-sol-empty">
+          <div style="font-size:17px;font-weight:700;">No solution yet for this paper</div>
+          <div style="color:var(--sub);font-size:13.5px;max-width:420px;">Add your own Markdown solution or copy a ready-made prompt to generate one with your Claude account.</div>
+          <div class="skit-sol-acts">
+            <button type="button" class="skit-btn-pri" onclick="generateSolutionWithAI()">Generate with AI</button>
+            <button type="button" class="skit-btn-sec" onclick="_solState.editing=true;_solState.draft='';renderSolutionPane()">Add solution</button>
+          </div>
+        </div>`);
+      pane.innerHTML = parts.join('');
+    } else {
+      const isPending = shown.status === 'pending';
+      parts.push(`
+        <div class="skit-sol-banner">
+          <span>${isPending ? '<strong style="color:var(--warnInk);">Pending</strong> · Only visible to you until approved · ' : ''}Student-submitted, verify with your notes · By ${_escHtml(shown.author_name || 'Student')}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${shown.id && !isPending ? `<button type="button" class="skit-btn-sec" onclick="toggleSolutionReportBox()">Report a mistake</button>` : ''}
+            <button type="button" class="skit-btn-sec" onclick="_solState.editing=true;_solState.draft='';renderSolutionPane()">Suggest a better one</button>
+          </div>
+        </div>
+        <div id="skitSolReportBox" class="skit-sol-card" hidden>
+          <div style="display:grid;gap:8px;">
+            <input type="text" id="skitSolReportReason" placeholder="Which question has a mistake and why?" maxlength="500" style="min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--fill);color:var(--text);">
+            <div style="display:flex;justify-content:flex-end;gap:6px;">
+              <button type="button" class="skit-btn-sec" onclick="toggleSolutionReportBox(false)">Cancel</button>
+              <button type="button" class="skit-btn-pri" onclick="submitSolutionReport('${_escHtml(shown.id || '')}')">Send report</button>
+            </div>
+          </div>
+        </div>
+        <div class="skit-sol-card"><div id="skitSolBody" class="skit-md-body"></div></div>`);
+      pane.innerHTML = parts.join('');
+      renderSafeMarkdown(shown.markdown, document.getElementById('skitSolBody'));
+    }
+
+    _solState.pending_queue.forEach(p => {
+      const el = pane.querySelector(`[data-pending-md="${p.id}"]`);
+      if (el) renderSafeMarkdown(p.markdown, el);
+    });
+  }
+
+  function toggleSolutionReportBox(force) {
+    const box = document.getElementById('skitSolReportBox');
+    if (box) box.hidden = force !== undefined ? !force : !box.hidden;
+  }
+
+  async function submitSolution() {
+    const md = (_solState.draft || '').trim();
+    if (md.length < 20) { showSkitToast('Solution must be at least 20 characters'); return; }
+    try {
+      const res = await fetch(`/api/study-kit/documents/${encodeURIComponent(_solState.docId)}/solution`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markdown: md })
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        showSkitToast((data && data.error) || 'Could not submit solution');
+        return;
+      }
+      _solState.editing = false;
+      showSkitToast(data.message || 'Solution submitted');
+      await loadSolutionForDoc(_solState.docId);
+      renderSolutionPane();
+    } catch (_) {
+      showSkitToast('Network error submitting solution');
+    }
+  }
+
+  async function reviewSolution(solId, action) {
+    try {
+      const res = await fetch(`/api/study-kit/solutions/${encodeURIComponent(solId)}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        showSkitToast((data && data.error) || 'Review failed');
+        return;
+      }
+      showSkitToast(action === 'approve' ? 'Solution approved' : 'Solution rejected');
+      await loadSolutionForDoc(_solState.docId);
+      renderSolutionPane();
+    } catch (_) {
+      showSkitToast('Network error reviewing solution');
+    }
+  }
+
+  async function submitSolutionReport(solId) {
+    const reason = (document.getElementById('skitSolReportReason')?.value || '').trim();
+    if (reason.length < 5) { showSkitToast('Please enter at least 5 characters'); return; }
+    try {
+      const res = await fetch(`/api/study-kit/solutions/${encodeURIComponent(solId)}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason })
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        showSkitToast((data && data.error) || 'Could not submit report');
+        return;
+      }
+      toggleSolutionReportBox(false);
+      showSkitToast(data.message || 'Mistake reported');
+    } catch (_) {
+      showSkitToast('Network error sending report');
+    }
+  }
+
+  function renderQuizPane() {
+    const pane = document.getElementById('skitQuizPane');
+    if (!pane) return;
+    const qs = _solState.quiz || [];
+    if (!qs.length) {
+      pane.innerHTML = `
+        <div class="skit-sol-empty">
+          <div style="font-size:17px;font-weight:700;">No quiz questions yet for this paper</div>
+          <div style="color:var(--sub);font-size:13.5px;max-width:420px;">Generate a solution with an embedded <code>## Quiz</code> section using AI or add one manually.</div>
+          <div class="skit-sol-acts">
+            <button type="button" class="skit-btn-pri" onclick="generateSolutionWithAI()">Generate with AI</button>
+            <button type="button" class="skit-btn-sec" onclick="_solState.editing=true;_solState.draft='';switchReaderMode('solution')">Add solution &amp; quiz</button>
+          </div>
+        </div>`;
+      return;
+    }
+    const answered = Object.keys(_quizState.answers).length;
+    const submitted = !!_quizState.submitted;
+    const correct = submitted ? qs.filter((q, i) => _quizState.answers[i] === q.answer).length : 0;
+    const pct = submitted && qs.length ? Math.round((correct / qs.length) * 100) : 0;
+    const isFs = pane.classList.contains('skit-quiz-fullscreen') || !!document.fullscreenElement;
+    pane.innerHTML = `
+      <div class="skit-sol-banner">
+        <span>${submitted
+          ? `<strong>Quiz Finished</strong> · Score: <strong>${correct}/${qs.length} (${pct}%)</strong>`
+          : `<strong>Practice Quiz</strong> · ${answered}/${qs.length} answered`}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${!submitted
+            ? `<button type="button" class="skit-btn-pri" ${answered === 0 ? 'disabled' : ''} onclick="_quizState.submitted=true;renderQuizPane()">Finish Quiz</button>`
+            : `<button type="button" class="skit-btn-pri" onclick="_quizState.answers={};_quizState.submitted=false;renderQuizPane()">Retake</button>`}
+          ${isFs
+            ? `<button type="button" class="skit-btn-sec" onclick="exitQuizFullscreen()">Exit Full Screen</button>`
+            : `<button type="button" class="skit-btn-sec" onclick="startQuizFullscreen()">Full Screen</button>`}
+        </div>
+      </div>
+      ${qs.map((q, idx) => {
+        const picked = _quizState.answers[idx];
+        return `
+          <div class="skit-quiz-q">
+            <div style="font-weight:700;font-size:14.5px;">Q${idx + 1}. ${_escHtml(q.question)}</div>
+            <div style="display:grid;gap:6px;">
+              ${(q.options || []).map(opt => {
+                let cls = 'skit-quiz-opt';
+                if (submitted) {
+                  if (opt.key === q.answer) cls += ' ok';
+                  else if (opt.key === picked) cls += ' bad';
+                } else if (opt.key === picked) {
+                  cls += ' selected';
+                }
+                return `<button type="button" class="${cls}" ${submitted ? 'disabled' : ''} onclick="_quizState.answers[${idx}]='${_escHtml(opt.key)}';renderQuizPane()"><strong>${_escHtml(opt.key)})</strong><span>${_escHtml(opt.text)}</span></button>`;
+              }).join('')}
+            </div>
+            ${submitted && q.explanation ? `<div style="font-size:12.5px;color:var(--sub);padding-top:4px;"><strong>Explanation:</strong> ${_escHtml(q.explanation)}</div>` : ''}
+          </div>`;
+      }).join('')}`;
+    if (typeof renderMathInElement === 'function') {
+      try {
+        renderMathInElement(pane, {
+          delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }],
+          throwOnError: false
+        });
+      } catch (_) {}
+    }
+  }
 </script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/common.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 {% include 'includes/premium_trial_popup.html' %}
 {% endblock %}

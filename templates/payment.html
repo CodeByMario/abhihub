@@ -4,126 +4,57 @@
 {% block content %}
 <style>
   .navbar--bottom, .bottom-nav, #shellBottomNav, .site-footer, .app-footer { display: none !important; }
-  .pay-wrap {
-    max-width: 480px;
-    margin: 40px auto 64px;
-    padding: 0 16px;
+  .pay-page {
+    --pay-bg: #f5f5f7; --pay-card: #fff; --pay-ink: #1d1d1f; --pay-muted: #6e6e73;
+    --pay-line: rgba(0, 0, 0, .1); --pay-fill: #f2f2f7; --pay-blue: #0071e3;
+    --pay-tint: #e8f2ff; --pay-shadow: 0 2px 6px rgba(0,0,0,.04), 0 18px 40px -16px rgba(0,0,0,.18);
+    min-height: 100vh; padding: 1px 0 40px; background: var(--pay-bg); color: var(--pay-ink);
+    font: 16px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif;
+    letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
   }
-  .pay-card {
-    padding: 28px;
-    box-shadow: var(--sk-tile-box-shadow);
-  }
-  .pay-head {
-    text-align: center;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--sk-fill-gray-tertiary-alpha);
-    margin-bottom: 20px;
-  }
-  .pay-amount {
-    font-family: var(--sk-font-display);
-    font-size: 40px;
-    line-height: 1.1;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--sk-headline-text-color);
-    margin: 8px 0;
-  }
-  .pay-timer {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--sk-glyph-gray-secondary);
-    background: var(--sk-fill-tertiary);
-    padding: 4px 10px;
-    border-radius: var(--sk-button-border-radius);
-  }
-  .pay-timer strong { color: var(--sk-body-text-color); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .pay-status {
-    display: none;
-    padding: 12px 14px;
-    border-radius: 10px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    line-height: 1.4286;
-    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
-    background: var(--sk-fill-tertiary);
-    color: var(--sk-body-text-color);
-  }
-  .pay-status.is-error { border-color: var(--sk-glyph-red); color: var(--sk-glyph-red); }
-  .pay-status.is-success { border-color: var(--sk-glyph-green); color: var(--sk-glyph-green); }
-  .pay-box {
-    background: var(--sk-fill-tertiary);
-    border: 1px solid var(--sk-fill-gray-tertiary-alpha);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 16px;
-  }
-  .pay-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    font-size: 13px;
-    padding: 4px 0;
-    color: var(--sk-glyph-gray-secondary);
-  }
-  .pay-row strong { color: var(--sk-body-text-color); font-weight: 600; }
-  .pay-row-total {
-    border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
-    margin-top: 8px;
-    padding-top: 10px;
-    font-size: 15px;
-    color: var(--sk-body-text-color);
-  }
-  .pay-field { margin-bottom: 10px; }
-  .pay-field:last-child { margin-bottom: 0; }
-  .pay-field label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--sk-glyph-gray-secondary);
-    margin-bottom: 4px;
-  }
-  .pay-field input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--sk-fill-gray-tertiary);
-    border-radius: 8px;
-    background: var(--sk-fill);
-    color: var(--sk-body-text-color);
-    font: 400 15px/1.4 var(--sk-font-text);
-    box-sizing: border-box;
-    outline: 0;
-  }
-  .pay-field input[readonly] {
-    background: var(--sk-fill-secondary);
-    color: var(--sk-glyph-gray-secondary);
-  }
-  .pay-field input:focus-visible {
-    outline: 2px solid var(--sk-focus-color);
-    outline-offset: 1px;
-  }
-  .pay-foot {
-    text-align: center;
-    margin-top: 16px;
-    font-size: 12px;
-    color: var(--sk-glyph-gray-secondary);
-  }
+  :root[data-theme="dark"] .pay-page { --pay-bg:#000; --pay-card:#1c1c1e; --pay-ink:#f5f5f7; --pay-muted:#98989d; --pay-line:rgba(255,255,255,.14); --pay-fill:#2c2c2e; --pay-blue:#2997ff; --pay-tint:#10243a; --pay-shadow:0 18px 40px -16px rgba(0,0,0,.8); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pay-page { --pay-bg:#000; --pay-card:#1c1c1e; --pay-ink:#f5f5f7; --pay-muted:#98989d; --pay-line:rgba(255,255,255,.14); --pay-fill:#2c2c2e; --pay-blue:#2997ff; --pay-tint:#10243a; --pay-shadow:0 18px 40px -16px rgba(0,0,0,.8); } }
+  .pay-page .pay-wrap { max-width: 560px; margin: 36px auto 0; padding: 0 16px; }
+  .pay-page .pay-card { padding: 30px; border: 1px solid var(--pay-line); border-radius: 28px; background: var(--pay-card); box-shadow: var(--pay-shadow); }
+  .pay-page .pay-head { text-align: center; padding-bottom: 22px; border-bottom: 1px solid var(--pay-line); margin-bottom: 20px; }
+  .pay-page .pay-head .sk-badge { color: var(--pay-blue) !important; }
+  .pay-page .pay-amount { font-size: clamp(2.5rem, 8vw, 3.25rem); line-height: 1.05; font-weight: 700; letter-spacing: -.05em; color: var(--pay-ink); margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .pay-page .pay-timer { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; font-size: 13px; color: var(--pay-blue); background: var(--pay-tint); padding: 4px 12px; border-radius: 999px; }
+  .pay-page .pay-timer strong { color: inherit; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pay-page .pay-status { display: none; padding: 13px 15px; border-radius: 14px; margin-bottom: 16px; font-size: 14px; line-height: 1.45; border: 1px solid var(--pay-line); background: var(--pay-fill); color: var(--pay-ink); }
+  .pay-page .pay-status.is-error { border-color: #d93025; color: #b3261e; background: #fff4f2; }
+  .pay-page .pay-status.is-success { border-color: #1d8a3f; color: #147333; background: #effaf2; }
+  .pay-page .pay-box { background: var(--pay-fill); border: 1px solid var(--pay-line); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
+  .pay-page .pay-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; font-size: 14px; padding: 6px 0; color: var(--pay-muted); }
+  .pay-page .pay-row strong { max-width: 65%; color: var(--pay-ink); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .pay-page .pay-row-total { border-top: 1px solid var(--pay-line); margin-top: 8px; padding-top: 13px; font-size: 16px; color: var(--pay-ink); }
+  .pay-page .pay-field { margin-bottom: 12px; }
+  .pay-page .pay-field:last-child { margin-bottom: 0; }
+  .pay-page .pay-field label { display: block; font-size: 13px; font-weight: 600; color: var(--pay-muted); margin-bottom: 6px; }
+  .pay-page .pay-field input { width: 100%; min-height: 46px; padding: 10px 13px; border: 1px solid var(--pay-line); border-radius: 12px; background: var(--pay-card); color: var(--pay-ink); font: inherit; box-sizing: border-box; }
+  .pay-page .pay-field input[readonly] { background: var(--pay-fill); color: var(--pay-muted); }
+  .pay-page .pay-field input:focus-visible { outline: 3px solid color-mix(in srgb, var(--pay-blue) 55%, transparent); outline-offset: 2px; }
+  .pay-page #mainPayBtn { width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--pay-blue); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: filter .2s, transform .2s; }
+  .pay-page #mainPayBtn:hover { filter: brightness(1.08); }
+  .pay-page #mainPayBtn:active { transform: scale(.985); }
+  .pay-page #mainPayBtn:disabled { opacity: .55; cursor: not-allowed; }
+  .pay-page .pay-foot { text-align: center; margin-top: 16px; font-size: 13px; color: var(--pay-muted); }
+  .pay-page .pay-return { text-align: center; margin-top: 16px; }
+  .pay-page .pay-return a { color: var(--pay-blue); font-size: 14px; font-weight: 600; text-decoration: none; }
   @media (max-width: 734px) {
-    .pay-wrap { margin: 20px auto 48px; }
-    .pay-card { padding: 20px; }
-    .pay-amount { font-size: 32px; }
+    .pay-page .pay-wrap { margin: 20px auto 0; }
+    .pay-page .pay-card { padding: 22px 18px; border-radius: 22px; }
   }
 </style>
 
-<div class="sk-page">
+<div class="sk-page pay-page">
   <div class="pay-wrap">
     <div class="sk-card pay-card">
       <div class="pay-head">
         <div class="sk-badge" style="color: var(--sk-body-link-color); margin-bottom: 4px;">Razorpay Checkout</div>
         <h1 class="typography-feature-card-headline" style="margin: 0 0 4px;">
-          {% if doc_info %}{{ doc_info.title }}
+          {% if plan_info %}{{ plan_info.name }} Premium
+          {% elif doc_info %}{{ doc_info.title }}
           {% elif 'Credits' in purpose or 'Views' in purpose or 'pack=' in purpose %}Study Pass Credits
           {% elif 'Tea' in purpose or 'Support' in purpose or 'Chai' in purpose %}Community Support
           {% else %}{{ purpose }}{% endif %}
@@ -138,7 +69,16 @@
       <div id="statusBox" class="pay-status" role="status" aria-live="polite"></div>
 
       <div class="pay-box">
-        {% if doc_info and (doc_info.subject or doc_info.file_type) %}
+        {% if plan_info %}
+        <div class="pay-row">
+          <span>Plan</span>
+          <strong>{{ plan_info.name }}</strong>
+        </div>
+        <div class="pay-row">
+          <span>Access</span>
+          <strong>{{ plan_info.description }}</strong>
+        </div>
+        {% elif doc_info and (doc_info.subject or doc_info.file_type) %}
         <div class="pay-row">
           <span>Resource</span>
           <strong>{{ doc_info.subject.name if doc_info.subject else '' }}{% if doc_info.subject and doc_info.file_type %} · {% endif %}{{ (doc_info.file_type or '')|upper }}</strong>
@@ -182,8 +122,8 @@
       </div>
     </div>
 
-    <div style="text-align: center; margin-top: 16px;">
-      <a href="{{ '/resources/' ~ doc_id if doc_id else '/home' }}" class="link" style="font-size: 14px; font-weight: 600;">
+    <div class="pay-return">
+      <a href="{{ '/resources/' ~ doc_id if doc_id else '/home' }}" class="link">
         Cancel and return
       </a>
     </div>
@@ -247,10 +187,15 @@
     window.setStatus('Connecting to Razorpay…', 'info');
 
     try {
-      const initRes = await fetch('/api/payment/initiate', {
+      var planId = {{ (plan_id or '') | tojson }};
+      var initiateUrl = planId ? '/api/payment/razorpay/initiate' : '/api/payment/initiate';
+      var initiateBody = planId
+        ? { plan_id: planId, purpose: purpose }
+        : { doc_id: docId, amount: amount, purpose: purpose, order_id: orderId, phone: phoneVal };
+      const initRes = await fetch(initiateUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doc_id: docId, amount: amount, purpose: purpose, order_id: orderId, phone: phoneVal })
+        body: JSON.stringify(initiateBody)
       });
       const initData = await initRes.json();
       if (!initData.success || !initData.order_id) {
@@ -272,7 +217,8 @@
         handler: async function (response) {
           window.setStatus('Verifying payment…', 'info');
           try {
-            const verifyRes = await fetch('/api/payment/verify', {
+            var verifyUrl = planId ? '/api/payment/razorpay/verify' : '/api/payment/verify';
+            const verifyRes = await fetch(verifyUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({

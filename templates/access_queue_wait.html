@@ -1,0 +1,25 @@
+{% extends 'p_struct.html' %}
+{% set seo_title = 'Free access queue · AbhiHub' %}
+{% set noindex = true %}
+{% block page_styles %}
+<style>
+.aq-wrap{max-width:680px;margin:40px auto;padding:16px}.aq-card{background:var(--sk-fill,#fff);color:var(--sk-body-text-color,#1d1d1f);border:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,.12));border-radius:22px;padding:clamp(22px,5vw,38px);box-shadow:var(--sk-tile-box-shadow,0 12px 42px #0001)}.aq-title{font-size:clamp(25px,5vw,34px);margin:0 0 12px}.aq-copy{line-height:1.55;color:var(--sk-glyph-gray-secondary,#6e6e73)}.aq-item{font-weight:650;margin:20px 0}.aq-meter{height:10px;background:var(--sk-fill-tertiary,#eee);border-radius:8px;overflow:hidden;margin:22px 0}.aq-meter i{display:block;width:0;height:100%;background:#0071e3;transition:width .4s linear}.aq-time{font-size:34px;font-variant-numeric:tabular-nums;color:#0071e3;font-weight:700}.aq-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.aq-btn{min-height:48px;padding:0 18px;border-radius:12px;border:0;font:inherit;font-weight:650;cursor:pointer}.aq-primary{background:#0071e3;color:white}.aq-secondary{background:var(--sk-fill-tertiary,#eee);color:inherit}.aq-btn:disabled{opacity:.55;cursor:wait}@media(prefers-reduced-motion:reduce){.aq-meter i{transition:none}}
+</style>{% endblock %}
+{% block content %}
+<main class="aq-wrap"><section class="aq-card" aria-labelledby="aqTitle">
+<h1 class="aq-title" id="aqTitle">You’re in the free queue</h1>
+<p class="aq-copy">You’re seeing this because you’re using AbhiHub Free and server load is high. To keep study access responsive, some free requests wait for their turn.</p>
+<p class="aq-item" id="aqItem">{{ item_name }}</p>
+<div class="aq-time" id="aqTime" role="timer" aria-live="polite">Loading…</div>
+<div class="aq-meter" role="progressbar" aria-label="Queue wait progress"><i id="aqProgress"></i></div>
+<p class="aq-copy" id="aqReason">Your wait is based on your recent successful opens. The server keeps the timer, so leaving this page won’t restart it.</p>
+<div class="aq-actions"><button class="aq-btn aq-primary" id="aqOpen" disabled>Open now</button><a class="aq-btn aq-secondary" href="/premium">Skip the wait with Premium</a></div>
+<p class="aq-copy" id="aqError" role="status"></p>
+</section></main>
+<script>
+(function(){const type={{ content_type|tojson }}, id={{ content_id|tojson }}, name={{ item_name|tojson }};const time=document.getElementById('aqTime'),bar=document.getElementById('aqProgress'),open=document.getElementById('aqOpen'),error=document.getElementById('aqError');let readyAt=null,total=300,queueId=null;
+function tick(){if(!readyAt)return;const left=Math.max(0,Math.ceil((new Date(readyAt).getTime()-Date.now())/1000));time.textContent=left?`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`:'Ready when you are';bar.style.width=Math.min(100,Math.max(0,(1-left/total)*100))+'%';open.disabled=left>0;if(left>0)setTimeout(tick,1000)}
+async function init(){try{const r=await fetch('/api/access-queue/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content_type:type,content_id:id})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||'Could not load queue status');if(d.status==='premium'){location.assign('/resources/'+encodeURIComponent(id));return}queueId=d.queue_id;readyAt=d.ready_at;total=Math.max(1,Math.ceil((new Date(readyAt)-Date.now())/1000));document.getElementById('aqReason').textContent=`Your recent successful opens: ${d.opens_24h||0}. This wait helps keep the free server responsive.`;tick()}catch(e){error.textContent=e.message;open.disabled=true}}
+open.addEventListener('click',async()=>{open.disabled=true;try{const r=await fetch('/api/access-queue/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||'Queue ticket expired. Request access again.');const target=d.content_type==='study_kit'?'/study-kit':'/resources/'+encodeURIComponent(d.content_id);location.assign(target+'?access_ticket='+encodeURIComponent(d.ticket))}catch(e){error.textContent=e.message;open.disabled=false}});init()})();
+</script>
+{% endblock %}

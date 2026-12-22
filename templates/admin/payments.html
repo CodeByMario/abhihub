@@ -52,6 +52,17 @@
             <option value="phonepe">PhonePe</option>
             <option value="manual_upi">Manual UPI</option>
         </select>
+        <select id="orderSortBy" class="fl" onchange="loadOrders(1);" aria-label="Sort orders by">
+            <option value="created_at">Sort: Order Date</option>
+            <option value="amount">Sort: Order Amount</option>
+            <option value="user_name">Sort: User Name</option>
+            <option value="email">Sort: Email</option>
+            <option value="user_id">Sort: User ID</option>
+        </select>
+        <select id="orderSortDir" class="fl" onchange="loadOrders(1);" aria-label="Sort direction">
+            <option value="desc">Desc</option>
+            <option value="asc">Asc</option>
+        </select>
         <button class="b p" onclick="loadOrders(1);"><i class="fas fa-filter"></i> Apply</button>
     </div>
 
@@ -60,13 +71,13 @@
             <table class="t">
                 <thead>
                     <tr>
-                        <th>Order ID</th>
-                        <th>Purchase</th>
-                        <th>User ID</th>
+                        <th>Date</th>
+                        <th>File URL</th>
                         <th>Amount</th>
+                        <th>User name</th>
+                        <th>Description</th>
                         <th>Gateway</th>
                         <th>Status</th>
-                        <th>Date</th>
                         <th style="text-align:right;">Actions</th>
                     </tr>
                 </thead>
@@ -239,8 +250,10 @@ async function loadOrders(page = 1) {
     const search = document.getElementById('orderSearch').value.trim();
     const status = document.getElementById('orderStatusFilter').value;
     const gateway = document.getElementById('orderGatewayFilter').value;
+    const sortBy = document.getElementById('orderSortBy')?.value || 'created_at';
+    const sortDir = document.getElementById('orderSortDir')?.value || 'desc';
 
-    const params = new URLSearchParams({ page, limit: 12 });
+    const params = new URLSearchParams({ page, limit: 12, sort_by: sortBy, sort_dir: sortDir });
     if (search) params.append('search', search);
     if (status) params.append('status', status);
     if (gateway) params.append('gateway', gateway);
@@ -267,22 +280,26 @@ async function loadOrders(page = 1) {
             else if (o.status === 'failed' || o.status === 'rejected') badgeClass = 'superadmin';
 
             const info = parseOrderNotes(o.admin_notes);
-            const purchaseLines = [
+            const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const fileCell = o.file_url
+                ? `<a href="${esc(o.file_url)}" target="_blank" style="color:var(--accent-indigo); font-family:var(--font-mono); font-size:0.75rem;">${esc(o.file_url)}</a>`
+                : '<span class="mu">—</span>';
+            const descLines = [
                 `<strong style="color:var(--text-primary);">${info.type}</strong>`,
                 info.detail ? `<span style="font-size:0.74rem; color:var(--text-muted);">${info.detail}</span>` : '',
-                info.docId ? `<span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">doc: ${info.docId}</span>` : '',
-                o.utr && o.utr !== o.order_id ? `<span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">utr: ${o.utr}</span>` : '',
+                `<span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">order: ${esc(o.order_id || '—')}</span>`,
+                o.utr && o.utr !== o.order_id ? `<span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">utr: ${esc(o.utr)}</span>` : '',
             ].filter(Boolean).join('<br>');
 
             return `
                 <tr>
-                    <td><strong style="font-family:var(--font-mono); font-size:0.82rem; color:var(--text-primary);">${o.order_id || '—'}</strong></td>
-                    <td style="font-size:0.8rem; line-height:1.35;">${purchaseLines}</td>
-                    <td><a href="/admin/users/${o.user_id}" style="color:var(--accent-indigo); text-decoration:none; font-family:var(--font-mono); font-size:0.75rem;">${(o.user_id || '').slice(0, 13)}...</a></td>
-                    <td><strong style="color:var(--text-primary);">₹${parseFloat(o.amount || 0).toFixed(2)}</strong></td>
-                    <td><span style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">${o.gateway || 'UPI'}</span></td>
-                    <td><span class="role-badge ${badgeClass}">${o.status}</span></td>
                     <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${(o.created_at || '').slice(0, 16).replace('T', ' ')}</span></td>
+                    <td>${fileCell}</td>
+                    <td><strong style="color:var(--text-primary);">₹${parseFloat(o.amount || 0).toFixed(2)}</strong></td>
+                    <td><a href="/admin/users/${o.user_id}" style="color:var(--accent-indigo); text-decoration:none; font-weight:600; font-size:0.82rem;">${esc(o.user_name || 'Student')}</a>${o.user_email ? `<br><span style="font-size:0.72rem; color:var(--text-secondary);">${esc(o.user_email)}</span>` : ''}<br><span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">${esc((o.user_id || '').slice(0, 12))}</span></td>
+                    <td style="font-size:0.8rem; line-height:1.35;">${descLines}</td>
+                    <td><span style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">${esc(o.gateway || 'UPI')}</span></td>
+                    <td><span class="role-badge ${badgeClass}">${esc(o.status)}</span></td>
                     <td style="text-align:right;">
                         ${isCompleted ? `
                             <button class="btn-action danger" onclick="openRefundModal('${o.order_id}', ${o.amount})" style="font-size:0.75rem; padding:0.25rem 0.55rem;"><i class="fas fa-undo"></i> Refund</button>
@@ -459,6 +476,10 @@ function openRefundModal(orderId, amount) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const qSearch = new URLSearchParams(window.location.search).get('search');
+    if (qSearch && document.getElementById('orderSearch')) {
+        document.getElementById('orderSearch').value = qSearch;
+    }
     loadFinanceSummary();
     loadOrders(1);
     loadPendingManual();

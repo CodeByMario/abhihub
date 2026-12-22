@@ -81,6 +81,7 @@
 
   function _processQueue() {
     if (_activeOverlay) return; // something already showing
+    if (document.querySelector('dialog[open]')) return; // native modal already open
     if (_queue.length === 0) return;
 
     const isAuthOrPayment = /^\/(login|signup|register|payment|checkout|auth|forgot-password|reset-password)/i.test(window.location.pathname);
@@ -185,7 +186,24 @@
    * Returns true if there is currently a blocking overlay visible.
    */
   function isBlocking() {
-    return _activeOverlay !== null;
+    return _activeOverlay !== null || !!document.querySelector('dialog[open]');
+  }
+
+  /**
+   * Acquire lock for an imperative/user-triggered modal so auto-popups wait.
+   */
+  function acquire(id) {
+    if (id) _activeOverlay = id;
+  }
+
+  /**
+   * Release lock for an imperative modal and resume queued popups.
+   */
+  function release(id) {
+    if (!id || _activeOverlay === id) {
+      _activeOverlay = null;
+      setTimeout(_processQueue, 300);
+    }
   }
 
   /**
@@ -201,6 +219,8 @@
     request,
     dismiss,
     complete,
+    acquire,
+    release,
     isBlocking,
     getDismissCount,
     enterStudyingMode,

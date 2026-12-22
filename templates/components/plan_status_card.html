@@ -1,0 +1,82 @@
+{# Reusable Current Plan & Upgrade card. Expects: user_plan, is_premium, is_logged_in (optional). #}
+{% set _plan = user_plan or {} %}
+{% set _active = is_premium or _plan.get('is_active') %}
+{% set _ends_at = _plan.get('ends_at') %}
+{% set _days_left = _plan.get('days_left') %}
+<style>
+  .ah-plan-card {
+    background: var(--pp-card, var(--sk-fill, #fff));
+    color: var(--pp-ink, var(--sk-body-text-color, #1d1d1f));
+    border: .5px solid var(--pp-line, rgba(0, 0, 0, .12));
+    border-radius: 22px;
+    padding: 20px 22px;
+    box-shadow: var(--pp-shadow, 0 2px 10px rgba(0, 0, 0, .06));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 20px auto 0;
+  }
+  .ah-plan-card__meta { display: grid; gap: 4px; min-width: 220px; flex: 1; }
+  .ah-plan-card__eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--pp-muted, #6e6e73);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .ah-plan-card__pill {
+    display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none;
+    background: var(--pp-fill, rgba(120, 120, 128, .12)); color: var(--pp-muted, #6e6e73);
+  }
+  .ah-plan-card__pill--active {
+    background: rgba(29, 138, 63, .14); color: var(--pp-good, #1d8a3f);
+  }
+  .ah-plan-card__title {
+    font-size: 1.35rem; font-weight: 700; letter-spacing: -.025em; margin: 0;
+  }
+  .ah-plan-card__sub {
+    font-size: 14px; color: var(--pp-muted, #6e6e73); margin: 0;
+  }
+  .ah-plan-card__cta {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 20px; border-radius: 12px; border: 0;
+    background: var(--pp-blue, #0071e3); color: #fff;
+    font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+    white-space: nowrap;
+  }
+  .ah-plan-card__cta:hover { filter: brightness(1.08); }
+</style>
+<section class="ah-plan-card" id="ppCurrentPlan" aria-label="Your current plan">
+  <div class="ah-plan-card__meta">
+    <div class="ah-plan-card__eyebrow">
+      <span>Current plan</span>
+      <span class="ah-plan-card__pill {{ 'ah-plan-card__pill--active' if _active else '' }}">
+        {{ 'Active' if _active else ('Free' if is_logged_in else 'Guest') }}
+      </span>
+    </div>
+    <h2 class="ah-plan-card__title">
+      {% if _active %}AbhiHub {{ (_plan.get('tier') or 'premium') | capitalize }}{% else %}Free Plan{% endif %}
+    </h2>
+    <p class="ah-plan-card__sub">
+      {% if not is_logged_in %}
+        Sign in to view your current plan or upgrade to Premium.
+      {% elif _active %}
+        {% if _ends_at %}
+          Valid until <span data-plan-date="{{ _ends_at }}">{{ _ends_at[:10] }}</span>{% if _days_left is not none %} · {{ _days_left }} {{ 'day' if _days_left == 1 else 'days' }} left{% endif %}. Extending adds to your current expiry.
+        {% else %}
+          Active subscription. Extending adds to your current plan.
+        {% endif %}
+      {% else %}
+        Includes queue access and 4 AI messages/day. Upgrade to remove ads and queues.
+      {% endif %}
+    </p>
+  </div>
+  {% if not is_logged_in %}
+    <a class="ah-plan-card__cta" href="{{ url_for('auth.login', next=request.path) }}">Sign in</a>
+  {% elif on_pricing_page %}
+    <a class="ah-plan-card__cta" href="#ppTiers">{{ 'Extend Premium' if _active else 'Upgrade plan' }}</a>
+  {% else %}
+    <a class="ah-plan-card__cta" href="/premium">{{ 'Extend or Manage' if _active else 'Upgrade to Premium' }}</a>
+  {% endif %}
+</section>

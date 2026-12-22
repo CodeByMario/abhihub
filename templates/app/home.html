@@ -688,59 +688,86 @@
     {% endif %}
 
     <!-- 8. Premium & Sell Notes Split -->
-    <section class="hm-grid hm-g2" id="section-premium-library">
-      <div class="hm-card" style="padding:28px;display:flex;flex-direction:column;gap:18px;">
-        <div class="hm-sec" style="margin:0;">
-          <div>
-            <h2>Premium</h2>
-            <span class="hm-mut">
-              Current plan: <strong>{% if is_premium %}{{ (user_data.get('subscription_tier') or 'Premium')|replace('_', ' ')|title }}{% else %}Free{% endif %}</strong>
-              {% if active_premium_offer and not is_premium %}
-                · {{ active_premium_offer.offer_days or 6 }} days free ({{ active_premium_offer.claims_remaining }} spots left · min 1 referral) · 6-month plan: full ({{ active_premium_offer.max_claims or 20 }}/{{ active_premium_offer.max_claims or 20 }} claimed)
-              {% endif %}
-            </span>
-          </div>
-          {% if active_premium_offer and not is_premium %}
-            <a href="/premium-offer" class="hm-btn s">Claim offer</a>
-          {% else %}
-            <a href="/settings#subscription" class="hm-btn o s">Manage plan</a>
-          {% endif %}
+    <style>
+      .ah{--card:#fff;--soft:#f5f5f7;--ink:#1d1d1f;--muted:#6e6e73;--line:rgba(0,0,0,.1);--blue:#0071e3;--tint:rgba(0,113,227,.09);--good:#1d8a3f;--grad:linear-gradient(100deg,#0071e3 0%,#6e4ff6 52%,#c13bc4 100%);color:var(--ink);font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+      :root[data-theme="dark"] .ah{--card:#1c1c1e;--soft:#2c2c2e;--ink:#f5f5f7;--muted:#98989d;--line:rgba(255,255,255,.14);--blue:#2997ff;--tint:rgba(41,151,255,.16);--good:#32d74b}
+      .ah *{box-sizing:border-box;margin:0;padding:0}
+      .ah button{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit}
+      .ah :focus-visible{outline:3px solid rgba(0,113,227,.6);outline-offset:3px}
+      .ah .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;transition:transform .2s,filter .2s}
+      .ah .btn:hover{filter:brightness(1.08)}.ah .btn:active{transform:scale(.97)}
+      .ah .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+      .ah svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .ah [hidden]{display:none!important}
+      @media (prefers-reduced-motion:reduce){.ah *{transition:none!important;animation:none!important}}
+      .ah.panel{container-type:inline-size;width:100%;max-width:900px;margin:0 auto;background:var(--card);border-radius:32px;padding:clamp(22px,4vw,44px);box-shadow:0 2px 6px rgba(0,0,0,.04),0 24px 60px -24px rgba(0,0,0,.18)}
+      .ah.panel .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+      .ah.panel .status{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted)}
+      .ah.panel .status i{width:8px;height:8px;border-radius:50%;background:#aeaeb2}
+      .ah.panel .status.on i{background:#30d158}
+      .ah.panel .offer{font-size:13px;font-weight:600;color:#0062c4;background:var(--tint);border-radius:999px;padding:6px 14px}
+      .ah.panel h2{font-size:clamp(2.1rem,7cqi,3.5rem);font-weight:800;letter-spacing:-.05em;line-height:1.05;margin:28px 0 0;text-wrap:balance}
+      .ah.panel .lead{color:var(--muted);font-size:1.15rem;margin-top:12px}
+      .ah.panel .gift{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:28px;padding:20px 24px;border-radius:24px;background:linear-gradient(100deg,rgba(0,113,227,.09),rgba(193,59,196,.09))}
+      .ah.panel .gift b{display:block;font-size:1.2rem;letter-spacing:-.02em}
+      .ah.panel .gift span{color:var(--muted);font-size:14px}
+      .ah.panel .gift .btn{background:var(--ink);color:var(--card);min-height:44px}
+      .ah.panel .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px;border:0}
+      .ah.panel .plan{position:relative;display:block;border-radius:24px;padding:22px;border:2px solid var(--line);cursor:pointer;transition:border-color .25s,background .25s}
+      .ah.panel .plan input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+      .ah.panel .plan:has(input:checked){border-color:var(--blue);background:rgba(0,113,227,.04)}
+      .ah.panel .plan:has(input:focus-visible){outline:3px solid rgba(0,113,227,.6);outline-offset:3px}
+      .ah.panel .plan .len{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
+      .ah.panel .plan .best{font-size:12px;color:#0062c4}
+      .ah.panel .plan strong{display:block;font-size:clamp(2.4rem,9cqi,3.4rem);font-weight:800;letter-spacing:-.05em;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums}
+      .ah.panel .plan small{display:block;color:var(--muted);font-size:14px}
+      .ah.panel .cta{width:100%;margin-top:16px}
+      .ah.panel .fine{text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
+      .ah.panel .all{font-size:1.6rem;font-weight:700;letter-spacing:-.035em;line-height:1.2;margin-top:40px;padding-top:32px;border-top:1px solid var(--line)}
+      .ah.panel .perks{display:grid;grid-template-columns:1fr 1fr;gap:24px 28px;margin-top:24px;list-style:none}
+      .ah.panel .perks li{display:grid;grid-template-columns:24px 1fr;gap:14px;align-content:start}
+      .ah.panel .perks em{font-style:normal;font-size:11px;font-weight:600;color:#0062c4;background:var(--tint);border-radius:999px;padding:1px 8px;margin-left:8px}
+      .ah.panel .more{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:32px;border-radius:999px;background:var(--tint);color:#0062c4;font-weight:600;text-decoration:none}
+      .ah.panel .perks svg{color:var(--blue)}.ah.panel .perks b{display:block;font-size:15px}.ah.panel .perks span{color:var(--muted);font-size:14px}
+      .ah.panel .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:32px}
+      .ah.panel .tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:210px;border:0;border-radius:24px;background:var(--soft);padding:24px;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+      .ah.panel .tile:hover{transform:translateY(-4px)}
+      .ah.panel .tile svg{width:32px;height:32px;color:var(--blue);margin-bottom:auto}
+      .ah.panel .tile b{font-size:1.25rem;letter-spacing:-.025em;margin-top:24px}
+      .ah.panel .tile span{color:var(--muted);font-size:14px;margin-top:4px}
+      .ah.panel .tile em{font-style:normal;font-weight:600;color:#0062c4;font-size:14px;margin-top:14px}
+      .ah.panel .link{border:0;background:none;color:#0062c4!important;font-weight:600;min-height:44px;padding:0 4px}
+      @container (max-width:560px){.ah.panel .perks,.ah.panel .tiles{grid-template-columns:1fr}.ah.panel .tile{min-height:0}.ah.panel .tile svg{margin:0}.ah.panel .plans{gap:8px}.ah.panel .plan{padding:16px}.ah.panel .gift .btn{width:100%}}
+    </style>
+    <section class="hm-grid" id="section-premium-library" style="gap:20px;">
+      <section class="ah panel" aria-label="Premium">
+        <div id="hmPlanFree" {% if is_premium %}hidden{% endif %}>
+          <div class="top"><span class="status"><i></i>You are on Free</span><span class="offer" id="hmPlanOffer" hidden></span></div>
+          <h2>Make every study<br><span class="grad">day count.</span></h2>
+          <p class="lead">No ads. No queue. Just you and your notes.</p>
+          <div class="gift" id="hmPlanGift" {% if not active_premium_offer %}hidden{% endif %}><div><b id="hmPlanGiftTitle"></b><span>Try Premium before you pay.</span></div><button class="btn" id="hmPlanClaim" type="button">Claim free days</button></div>
+          <fieldset class="plans" id="hmPlanOptions" aria-label="Choose a length"></fieldset>
+          <button class="btn cta" id="hmPlanBuy" type="button"></button>
+          <p class="fine">Pay once · No auto-renew · Starts immediately</p>
+          <h3 class="all">Everything you get with Premium.</h3>
+          <ul class="perks"></ul>
+          <a class="more" data-more href="/premium#ppTiers">Know more and see all plans ›</a>
         </div>
 
-        {% if is_premium %}
-        <div class="hm-grid hm-g3" style="gap:12px;">
-          <div style="border:1px solid var(--hm-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;">
-            <strong style="font-size:15px;">No waiting in free queue</strong>
-            <div class="hm-mut" style="font-size:13px;line-height:1.45;">Instant access to papers &amp; notes with zero cooling wait.</div>
-            <a href="/library" class="hm-btn s o" style="width:100%;margin-top:auto;">Browse library</a>
+        <div id="hmPlanPremium" {% if not is_premium %}hidden{% endif %}>
+          <div class="top"><span class="status on"><i></i>Premium is active</span><button class="link" id="hmPlanManage" type="button">Manage plan</button></div>
+          <h2>You are all set.<br><span class="grad">Go learn something.</span></h2>
+          <p class="lead">Everything is open. Pick up where you want.</p>
+          <div class="tiles">
+            <button class="tile" type="button" data-go="library"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>No queue wait</b><span>Instant access to papers and notes, every time.</span><em>Browse library ›</em></button>
+            <button class="tile" type="button" data-go="kit"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 13h18"/></svg><b>Study Kit</b><span>Full subject kits with no limits.</span><em>Open Study Kit ›</em></button>
+            <button class="tile" type="button" data-go="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><b>Premium notes</b><span>Paid notes and solved papers included.</span><em>Explore ›</em></button>
           </div>
-          <div style="border:1px solid var(--hm-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;">
-            <strong style="font-size:15px;">StudyKit</strong>
-            <div class="hm-mut" style="font-size:13px;line-height:1.45;">Create and unlock full subject study kits without limits.</div>
-            <a href="/study-kit" class="hm-btn s o" style="width:100%;margin-top:auto;">Open StudyKit</a>
-          </div>
-          <div style="border:1px solid var(--hm-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;">
-            <strong style="font-size:15px;">Access to premium materials</strong>
-            <div class="hm-mut" style="font-size:13px;line-height:1.45;">Unlock paid notes, solved papers &amp; premium resources.</div>
-            <a href="/library?tier=premium" class="hm-btn s" style="width:100%;margin-top:auto;">Explore premium</a>
-          </div>
+          <h3 class="all">Everything in your plan.</h3>
+          <ul class="perks"></ul>
+          <a class="more" data-more href="/premium#ppTiers">Know more about your plan ›</a>
         </div>
-        {% elif premium_plans_list %}
-        <div class="hm-grid hm-g3" style="gap:12px;">
-          {% for p in premium_plans_list[:3] %}
-          {% set is_curr = is_premium and (user_data.get('subscription_tier') == p.id) %}
-          {% set is_pop = (p.id == 'semester_pro') %}
-          <div style="border:{{ '2px solid var(--hm-primary)' if (is_pop or is_curr) else '1px solid var(--hm-border)' }};border-radius:12px;padding:16px;display:flex;flex-direction:column;">
-            <div class="hm-mut">{{ p.name }}{% if is_pop %} · Popular{% endif %}</div>
-            <div class="hm-d" style="font-size:28px;font-weight:700;margin:4px 0 12px;">₹{{ p.amount_inr }}</div>
-            <a href="/settings?plan={{ p.id }}#subscription" class="hm-btn s {{ '' if (is_pop or is_curr) else 'o' }}" style="width:100%;margin-top:auto;">
-              {{ 'Current' if is_curr else 'Buy' }}
-            </a>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
-      </div>
+      </section>
 
       <div class="hm-card" id="section-sell" style="padding:28px;display:flex;flex-direction:column;gap:12px;justify-content:center;">
         <span class="hm-eye">For students</span>
@@ -748,7 +775,7 @@
         <p style="margin:0;color:var(--hm-muted);font-size:14px;line-height:1.5;">Upload handwritten notes, lab manuals or solved papers once and earn every time a classmate unlocks them.</p>
         <div class="hm-row" style="margin-top:4px;">
           <a href="/upload" class="hm-btn">Upload notes</a>
-          <a href="/earnings" class="hm-btn o">View earnings</a>
+          <a href="/creator-hub#payouts" class="hm-btn o">View earnings</a>
         </div>
       </div>
     </section>
@@ -904,5 +931,55 @@
       document.getElementById('homeSearchInput')?.focus();
     }
   });
+
+  /* ── Home Premium panel ── */
+  (function () {
+    const USER = {
+      plan: {{ ('premium' if is_premium else 'free') | tojson }},
+      freeDays: {{ ((active_premium_offer.offer_days or 6) if (active_premium_offer and not is_premium) else 0) | tojson }}
+    };
+    const OFFER_ENDS = '2027-01-31', DISCOUNT = 0.8;
+    const PLANS = [
+      { m: 1, d: 30, label: '1 month', regular: 95 },
+      { m: 3, d: 90, label: '3 months', regular: 245, best: true }
+    ];
+    const PREMIUM_PAGE = '/premium';
+    const GO_MAP = { library: '/library', kit: '/study-kit', notes: '/library?tier=premium' };
+    const BENEFITS = [
+      ['<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', 'Ad-free', 'Nothing between you and the page.'],
+      ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Direct access', 'Skip the free queue, every time.'],
+      ['<path d="M3 7h18v13H3zM8 7V4h8v3M3 13h18"/>', 'Study Kit', 'All your resources, organised in one place.'],
+      ['<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', 'Premium notes included', 'Open every premium note at no extra cost.'],
+      ['<rect x="3" y="4" width="13" height="10" rx="2"/><path d="M1 18h16M19 8h3v10h-3z"/>', 'Use it on every device', 'Phone and laptop at the same time, up to 3 devices.'],
+      ['<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 'Find any file in one click', 'Search all your notes, papers and kits at once.'],
+      ['<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'AI study assistant<em>Beta</em>', 'Practice exams and guidance. Up to 50 messages a month, subject to availability.'],
+      ['<path d="M4 5h16v11H9l-5 4z"/>', 'Ask your favourite AI<em>Beta</em>', 'Claude, Gemini, GPT and more, as each becomes available. Unlimited on paid plans, 4 a day on free.']
+    ];
+    const $ = id => document.getElementById(id);
+    if (!$('hmPlanOptions')) return;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const left = Math.round((new Date(OFFER_ENDS + 'T00:00:00') - today) / 86400000), live = left >= 0;
+    const price = p => live ? Math.round(p.regular * (1 - DISCOUNT)) : p.regular;
+    let chosen = PLANS.find(p => p.best);
+    if (live && $('hmPlanOffer')) {
+      $('hmPlanOffer').hidden = false;
+      $('hmPlanOffer').textContent = `${Math.round(DISCOUNT * 100)}% off · ${left === 0 ? 'ends today' : left + (left === 1 ? ' day left' : ' days left')}`;
+    }
+    $('hmPlanOptions').innerHTML = PLANS.map((p, i) => `<label class="plan"><input type="radio" name="hmPlanLen" value="${i}" ${p === chosen ? 'checked' : ''}><span class="len">${p.label}${p.best ? '<span class="best">Best value</span>' : ''}</span><strong>₹${price(p)}</strong><small>${live ? `<s>₹${p.regular}</s> · ` : ''}₹${(price(p) / p.d).toFixed(2)} a day</small></label>`).join('');
+    const setBuyLabel = () => { if ($('hmPlanBuy')) $('hmPlanBuy').textContent = `Get ${chosen.label} · ₹${price(chosen)}`; };
+    $('hmPlanOptions').addEventListener('change', e => { chosen = PLANS[Number(e.target.value)]; setBuyLabel(); });
+    if ($('hmPlanBuy')) $('hmPlanBuy').onclick = () => location.assign(`${PREMIUM_PAGE}?months=${chosen.m}&src=home`);
+    if ($('hmPlanClaim')) $('hmPlanClaim').onclick = () => location.assign('/premium-offer');
+    if ($('hmPlanManage')) $('hmPlanManage').onclick = () => location.assign(PREMIUM_PAGE);
+    document.querySelectorAll('#section-premium-library [data-go]').forEach(b => (b.onclick = () => location.assign(GO_MAP[b.dataset.go] || '/library')));
+    if ($('hmPlanGift')) $('hmPlanGift').hidden = !USER.freeDays;
+    if ($('hmPlanGiftTitle')) $('hmPlanGiftTitle').textContent = `${USER.freeDays} free ${USER.freeDays === 1 ? 'day is' : 'days are'} yours.`;
+    document.querySelectorAll('#section-premium-library .perks').forEach(u => {
+      u.innerHTML = BENEFITS.map(([i, t, d]) => `<li><svg viewBox="0 0 24 24">${i}</svg><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+    });
+    document.querySelectorAll('#section-premium-library [data-more]').forEach(a => (a.href = `${PREMIUM_PAGE}#ppTiers`));
+    setBuyLabel();
+  })();
+
 </script>
 {% endblock %}
