@@ -70,7 +70,9 @@ def access_queue_claim():
     uid = user.get('uid') or user.get('id')
     try:
         from services.access_queue import claim_access
-        result = claim_access(uid)
+        content_type = str(data.get('content_type') or '').strip().lower() or None
+        content_id = str(data.get('content_id') or '').strip() or None
+        result = claim_access(uid, content_type, content_id)
         if not result:
             return jsonify({'success': False, 'error': 'Queue timer expired; request access again'}), 409
         return jsonify({'success': True, **result})
@@ -2847,8 +2849,10 @@ def authorize_document_access(doc_id, filename=None):
     grants = session.get('free_access_grants') or {}
     grant_expiry = int(grants.get(str(doc_id), 0) or 0)
     if current_uid and gated and not premium and grant_expiry <= int(time.time()):
-        return {'success': False, 'error': 'free_queue_required', 'message': 'Join the free access queue before opening this item.',
-                'queue_url': f"/access-queue/wait?type={'paper' if category in {'paper','papers','pyq'} else 'note'}&id={doc_id}"}, 429
+        from services.access_queue import is_server_under_load
+        if is_server_under_load():
+            return {'success': False, 'error': 'free_queue_required', 'message': 'Join the free access queue before opening this item.',
+                    'queue_url': f"/access-queue/wait?type={'paper' if category in {'paper','papers','pyq'} else 'note'}&id={doc_id}"}, 429
     is_preview_mode = False
 
     pricing = extract_document_pricing(document)

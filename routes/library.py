@@ -993,23 +993,27 @@ def resource_landing(slug):
         except Exception:
             paid_user = False
     if current_user_id and not (can_manage or paid_user):
-        ticket = request.args.get('access_ticket', '')
-        try:
-            from services.access_queue import verify_ticket, request_access
-            grant = verify_ticket(current_user_id, ticket) if ticket else False
-            if grant and str(grant.get('content_id')) == str(doc_id):
-                # Persist a short-lived signed-session entitlement so the viewer's
-                # subsequent /api/view-doc requests remain authorized after the
-                # one-time queue token has been consumed here.
-                session.setdefault('free_access_grants', {})[str(doc_id)] = int(time.time()) + 600
-            else:
-                status = request_access(current_user_id, gated_type, doc_id)
-                from urllib.parse import quote
-                wait_url = '/access-queue/wait?type=' + quote(gated_type) + '&id=' + quote(str(doc_id)) + '&name=' + quote(document.get('title') or 'Study material')
-                return redirect(wait_url)
-        except Exception as queue_error:
-            logging.warning('[AccessQueue] resource gate unavailable (%s)', type(queue_error).__name__)
-            return render_template('p_error.html', error_code=503, error_message='Free access queue is temporarily unavailable. Please try again.'), 503
+        grants = session.get('free_access_grants') or {}
+        has_active_grant = int(grants.get(str(doc_id), 0) or 0) > int(time.time())
+        if not has_active_grant:
+            ticket = request.args.get('access_ticket', '')
+            try:
+                from services.access_queue import verify_ticket, request_access, is_server_under_load
+                grant = verify_ticket(current_user_id, ticket, gated_type, doc_id) if ticket else False
+                if (grant and str(grant.get('content_id')) == str(doc_id)) or not is_server_under_load():
+                    # Persist a short-lived signed-session entitlement so the viewer's
+                    # subsequent /api/view-doc requests remain authorized after the
+                    # one-time queue token has been consumed here (or when server is idle).
+                    session.setdefault('free_access_grants', {})[str(doc_id)] = int(time.time()) + 600
+                    session.modified = True
+                else:
+                    status = request_access(current_user_id, gated_type, doc_id)
+                    from urllib.parse import quote
+                    wait_url = '/access-queue/wait?type=' + quote(gated_type) + '&id=' + quote(str(doc_id)) + '&name=' + quote(document.get('title') or 'Study material')
+                    return redirect(wait_url)
+            except Exception as queue_error:
+                logging.warning('[AccessQueue] resource gate unavailable (%s)', type(queue_error).__name__)
+                return render_template('p_error.html', error_code=503, error_message='Free access queue is temporarily unavailable. Please try again.'), 503
 
     ai_chat_allowed = False
     if current_user_id:
@@ -1073,12 +1077,8 @@ def resource_landing(slug):
             resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
         cooling_res = record_resource_view_and_start_cooling(viewer_key, profile=user_profile)
-        if cooling_res.get('reason') == 'free_trial':
-            show_resource_trial_popup = True
-            resource_trial_remaining = cooling_res.get('trial_views_remaining', 0)
-        else:
-            show_resource_trial_popup = False
-            resource_trial_remaining = 0
+        show_resource_trial_popup = False
+        resource_trial_remaining = 0
     else:
         show_resource_trial_popup = False
         resource_trial_remaining = 0
@@ -2481,13 +2481,15 @@ def study_kit_page(subject_id=None):
     trial_remaining = 0
     if not _is_study_kit_premium(client, session_user, user_profile):
         try:
-            from services.access_queue import verify_ticket, request_access
-            ticket = request.args.get('access_ticket', '')
-            grant = verify_ticket(user_id, ticket) if ticket else False
-            if not (grant and grant.get('content_type') == 'study_kit'):
-                request_access(user_id, 'study_kit', subject_id or 'main')
-                from urllib.parse import quote
-                return redirect('/access-queue/wait?type=study_kit&id=' + quote(subject_id or 'main') + '&name=Study%20Kit')
+            from services.access_queue import verify_ticket, request_access, is_server_under_load
+            kit_key = subject_id or 'main'
+            if is_server_under_load():
+                ticket = request.args.get('access_ticket', '')
+                grant = verify_ticket(user_id, ticket, 'study_kit', kit_key) if ticket else False
+                if not (grant and grant.get('content_type') == 'study_kit'):
+                    request_access(user_id, 'study_kit', kit_key)
+                    from urllib.parse import quote
+                    return redirect('/access-queue/wait?type=study_kit&id=' + quote(kit_key) + '&name=Study%20Kit')
         except Exception as queue_error:
             logging.warning('[AccessQueue] Study Kit gate unavailable (%s)', type(queue_error).__name__)
             return render_template('study_kit_locked.html', is_logged_in=True), 503

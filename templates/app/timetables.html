@@ -114,7 +114,9 @@
      data-college-id="{{ selected_college_id or '' }}"
      data-dept-id="{{ user_branch_id or '' }}"
      data-sem="{{ user_sem or '' }}"
-     data-section="{{ _section }}">
+     data-section="{{ _section }}"
+     data-can-teacher="{{ 'true' if (is_admin or is_faculty) else 'false' }}"
+     data-user-name="{{ (current_user.get('name') or current_user.get('full_name') or student_profile.get('full_name') or '') | e }}">
   <main class="tt-main">
     <header class="tt-head">
       <div>
@@ -122,10 +124,35 @@
         <p id="ttGroupSubtitle">{{ _col.get('name') or 'Select your college' }}{% if _dept.get('abbreviation') or _dept.get('name') %} · {{ _dept.get('abbreviation') or _dept.get('name') }}{% endif %}{% if user_sem %} · Semester {{ user_sem }}{% endif %}{% if _section %} · Section {{ _section }}{% endif %} · Winter 2026</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        {% if is_admin or is_faculty %}
+        <button class="btn soft" type="button" id="ttRoleSwitchBtn">Switch to Teacher</button>
+        {% endif %}
+        <button class="btn soft" type="button" id="ttMoreBtn" aria-expanded="false">More options</button>
         <button class="btn soft" type="button" id="ttGroupBtn">{{ 'Edit group' if (selected_college_id and user_branch_id and user_sem and _section) else 'Set college & section' }}</button>
         <button class="btn" type="button" id="ttAdd">+ Add</button>
       </div>
     </header>
+
+    <section id="ttMorePanel" class="card" hidden style="grid-column:1/-1;margin-bottom:16px;padding:14px 16px;">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div>
+          <strong style="font-size:14px;">Section timetables available</strong>
+          <p class="meta" id="ttAvailSecText" style="margin:2px 0 0;">Checking available sections…</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="ttSemPick" aria-label="Choose semester">
+            {% for s in range(1, 9) %}
+            <option value="{{ s }}" {% if user_sem|string == s|string %}selected{% endif %}>Semester {{ s }}</option>
+            {% endfor %}
+          </select>
+          <select id="ttSectionPick" aria-label="Choose section timetable">
+            <option value="">All sections</option>
+          </select>
+          <button class="btn soft" type="button" id="ttSetDefaultSec" disabled>Set as default</button>
+        </div>
+      </div>
+      <p class="meta" id="ttMoreMsg" style="margin:8px 0 0;"></p>
+    </section>
 
     <aside>
       <section class="card next" aria-live="polite"><small id="ttNK"></small><h2 id="ttNT"></h2><p id="ttNS"></p></section>
@@ -154,6 +181,18 @@
       </section>
 
       <section id="classes" hidden>
+        <div id="ttTeacherBar" class="tools" hidden style="margin-bottom:10px;align-items:center;">
+          <label class="f" style="flex:1;min-width:200px;">Teacher
+            <select id="ttTeacherPick" aria-label="Select teacher">
+              <option value="">All teachers</option>
+            </select>
+          </label>
+          <label class="f" style="min-width:160px;">Section
+            <select id="ttTeacherSecPick" aria-label="Filter teacher classes by section">
+              <option value="all">All sections</option>
+            </select>
+          </label>
+        </div>
         <div class="week" id="ttWeek"></div>
         <div id="ttClassList"></div>
       </section>
@@ -220,17 +259,38 @@
         <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Joining year
           <select id="ttGrpJoinYear" name="joining_year" required style="width:100%;background:var(--fill);border:0;"></select>
         </label>
-        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Calculated semester
-          <input id="ttGrpSemPreview" type="text" readonly style="width:100%;background:var(--fill);border:0;opacity:.8;">
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Semester
+          <select id="ttGrpSem" name="semester" required style="width:100%;background:var(--fill);border:0;">
+            {% for s in range(1, 9) %}
+            <option value="{{ s }}" {% if user_sem|string == s|string %}selected{% endif %}>Semester {{ s }}</option>
+            {% endfor %}
+          </select>
         </label>
       </div>
       <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Section
-        <input id="ttGrpSection" name="section" type="text" maxlength="16" required placeholder="e.g. A, B, CSE-A" value="{{ _section }}" style="width:100%;background:var(--fill);border:0;">
+        <input id="ttGrpSection" name="section" type="text" maxlength="16" list="ttAvailSections" required placeholder="e.g. A, B, CSE-A" value="{{ _section }}" style="width:100%;background:var(--fill);border:0;">
+        <datalist id="ttAvailSections"></datalist>
       </label>
       <p class="err" id="ttGrpErr" role="alert"></p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
         <button class="btn soft" type="button" id="ttGrpCancel">Cancel</button>
         <button class="btn" type="submit" id="ttGrpSave">Save group</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ttReportSheet" aria-labelledby="ttReportT">
+    <h2 id="ttReportT">Report or update schedule</h2>
+    <p class="meta" id="ttReportSub" style="margin:-8px 0 12px;"></p>
+    <form id="ttReportForm" style="display:grid;gap:10px;" novalidate>
+      <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">What is wrong?
+        <input id="ttRepReason" name="reason" type="text" required placeholder="e.g. Wrong timing, room, or date" style="width:100%;background:var(--fill);border:0;">
+      </label>
+      <div id="ttRepFields" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+      <p class="err" id="ttRepErr" role="alert"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+        <button class="btn soft" type="button" id="ttRepCancel">Cancel</button>
+        <button class="btn" type="submit" id="ttRepSubmit">Submit</button>
       </div>
     </form>
   </dialog>
@@ -252,6 +312,8 @@
   const daysTo = d => Math.round((at(d) - at(TODAY)) / 86400000);
   const UID = ROOT.dataset.uid || 'me';
   const IS_REP = ROOT.dataset.isRep === 'true';
+  const CAN_TEACHER = ROOT.dataset.canTeacher === 'true';
+  const USER_NAME = (ROOT.dataset.userName || '').trim();
   const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
   const TERM_RAW = {{ (academic_schedule.get('milestones', []) if academic_schedule else []) | tojson }};
@@ -263,11 +325,23 @@
 
   let serverExams = [];
   let serverClasses = [];
+  let availableSections = [];
+  let availableTeachers = [];
+  let teacherMode = false;
+  let activeTeacher = '';
+  let activeSection = (ROOT.dataset.section || '').trim().toUpperCase();
+  let activeSem = (ROOT.dataset.sem || '').trim();
+  let defaultSection = activeSection;
+  let canEditServer = false;
   let skipped = new Set(load('tt-skip', []));
   let sample = false, sampleClasses = [];
   let day = Math.min(Math.max(new Date().getDay(), 1), 6);
   let editGoal = null, entries = load('tt-entries', []), goals = load('tt-goals', []);
   let editing = null;
+  let reportingItem = null;
+
+  const DAY_NUM = { monday: 1, mon: 1, tuesday: 2, tue: 2, wednesday: 3, wed: 3, thursday: 4, thu: 4, friday: 5, fri: 5, saturday: 6, sat: 6 };
+  const parseDay = v => { const n = Number(v); if (n >= 1 && n <= 6) return n; return DAY_NUM[String(v || '').trim().toLowerCase()] || 1; };
 
   const statusOf = e => e.approved ? 'verified' : e.reports.length >= 2 ? 'review' : e.confirms.length >= (e.threshold || 3) ? 'verified' : 'pending';
   const LABEL = { verified: 'Verified', pending: 'Pending', review: 'Under review' };
@@ -282,7 +356,7 @@
     const batch = e.is_reregistration ? 'R' : 'V';
     const isOfficial = !!e.is_official || e.verification_status === 'verified';
     return {
-      id: e.id, code: String(code), name, batch,
+      id: e.id, subjectId: e.subject_id || (e.subjects && e.subjects.id) || '', code: String(code), name, batch,
       date: (e.exam_date || '').slice(0, 10),
       start: (e.start_time || '12:30').slice(0, 5),
       end: (e.end_time || '15:30').slice(0, 5),
@@ -300,7 +374,15 @@
     ...live('exam').map(e => ({ code: e.code || e.id, name: e.name, batch: e.batch || 'V', date: e.date, start: e.start, end: e.end, type: 'Theory', entry: e }))
   ];
   const allClasses = () => sample ? sampleClasses : [
-    ...serverClasses.map(c => ({ day: Number(c.day_of_week || 1), s: (c.subjects && c.subjects.name) || c.subject_name || 'Class', a: (c.start_time || '09:00').slice(0, 5), b: (c.end_time || '10:00').slice(0, 5), r: c.room_number || '' })),
+    ...serverClasses.map(c => ({
+      id: c.id, subjectId: c.subject_id || (c.subjects && c.subjects.id) || '', day: parseDay(c.day_of_week),
+      s: (c.subjects && c.subjects.name) || c.subject_name || 'Class',
+      a: (c.start_time || '09:00').slice(0, 5), b: (c.end_time || '10:00').slice(0, 5),
+      r: c.room_number || '', sec: c.section || '', fac: c.faculty_name || '',
+      dept: (c.departments && (c.departments.abbreviation || c.departments.name)) || '',
+      sem: c.semester || '',
+      stype: c.session_type || '', isServer: true, author: c.created_by || ''
+    })),
     ...live('class').map(e => ({ day: +e.day, s: e.name, a: e.start, b: e.end, r: e.room, entry: e }))
   ];
   const allEvents = () => [
@@ -341,16 +423,21 @@
       let pill = '<span class="ok">✓ Verified</span>';
       if (e.entry) pill = badge(e.entry);
       else if (e.status !== 'verified') pill = `<span class="pill ${e.status === 'disputed' ? 'review' : 'pending'}">${e.status === 'disputed' ? 'Under review' : `Pending ${e.confirms}/${e.threshold}`}</span>`;
-      return `<li class="${skipped.has(e.code) ? 'li-off' : ''}"><input class="mine" type="checkbox" data-code="${esc(e.code)}" ${skipped.has(e.code) ? '' : 'checked'} aria-label="I am taking ${esc(e.name)}"><div class="m"><b>${esc(e.name)}</b><span class="meta">${esc(e.code)} · ${e.start} to ${e.end}</span></div><span class="tag">${e.type}</span>${pill}</li>`;
+      const kitHref = e.subjectId ? `/study-kit/${encodeURIComponent(e.subjectId)}` : `/study-kit?search=${encodeURIComponent(e.name)}`;
+      return `<li class="${skipped.has(e.code) ? 'li-off' : ''}"><input class="mine" type="checkbox" data-code="${esc(e.code)}" ${skipped.has(e.code) ? '' : 'checked'} aria-label="I am taking ${esc(e.name)}"><div class="m"><b>${esc(e.name)}</b><span class="meta">${esc(e.code)} · ${e.start} to ${e.end}</span></div><span class="tag">${e.type}</span>${pill}<a class="btn soft" href="${kitHref}" style="min-height:30px;padding:0 10px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;">Study Kit</a>${e.isServer ? `<button class="btn soft" type="button" style="min-height:30px;padding:0 10px;font-size:12px;" data-report="exam" data-id="${esc(e.id)}">${canEditServer || e.author === UID ? 'Update' : 'Report'}</button>` : ''}</li>`;
     }).join('')}</ul></div>`).join('') || empty('Nothing found.', 'Try another subject, code or type.');
   }
 
   function classView() {
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    $('ttWeek').innerHTML = names.map((n, i) => `<button type="button" data-day="${i + 1}" aria-pressed="${day === i + 1}">${n}<span>${allClasses().filter(c => c.day === i + 1).length || '–'}</span></button>`).join('');
-    const l = allClasses().filter(c => c.day === day).sort((a, b) => a.a.localeCompare(b.a));
+    const baseClasses = allClasses().filter(c =>
+      (!teacherMode || !activeTeacher || (c.fac || '').toLowerCase().includes(activeTeacher.toLowerCase()))
+      && (!teacherMode || !activeSection || (c.sec || '').toUpperCase().split(/[/,&+\s]+/).includes(activeSection))
+    );
+    $('ttWeek').innerHTML = names.map((n, i) => `<button type="button" data-day="${i + 1}" aria-pressed="${day === i + 1}">${n}<span>${baseClasses.filter(c => c.day === i + 1).length || '–'}</span></button>`).join('');
+    const l = baseClasses.filter(c => c.day === day).sort((a, b) => a.a.localeCompare(b.a));
     $('ttClassList').innerHTML = (sample ? '<p class="note warn">Sample week for preview only. This is not your college timetable.</p>' : '') + (l.length
-      ? `<ul class="list">${l.map(c => `<li><b>${c.a}</b><div class="m"><b>${esc(c.s)}</b><span class="meta">Until ${c.b}${c.r ? ' · ' + esc(c.r) : ''}</span></div>${c.entry ? badge(c.entry) : ''}</li>`).join('')}</ul>`
+      ? `<ul class="list">${l.map(c => { const kitHref = c.subjectId ? `/study-kit/${encodeURIComponent(c.subjectId)}` : `/study-kit?search=${encodeURIComponent(c.s)}`; const metaParts = [`Until ${c.b}`, c.r ? esc(c.r) : '', teacherMode && c.dept ? esc(c.dept) : '', teacherMode && c.sem ? `Sem ${esc(c.sem)}` : '', c.sec ? `Sec ${esc(c.sec)}` : '', c.fac ? esc(c.fac) : ''].filter(Boolean).join(' · '); return `<li><b>${c.a}</b><div class="m"><b>${esc(c.s)}</b><span class="meta">${metaParts}</span></div>${c.stype ? `<span class="tag">${esc(c.stype)}</span>` : ''}${c.entry ? badge(c.entry) : ''}<a class="btn soft" href="${kitHref}" style="min-height:30px;padding:0 10px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;">Study Kit</a>${c.isServer ? `<button class="btn soft" type="button" style="min-height:30px;padding:0 10px;font-size:12px;" data-report="class" data-id="${esc(c.id)}">${canEditServer || c.author === UID ? 'Update' : 'Report'}</button>` : ''}</li>`; }).join('')}</ul>`
       : empty('No classes on this day.', 'Use + Add to enter a class.', allClasses().length ? '' : '<button class="btn soft" type="button" id="ttDemo">Preview a sample week</button>'));
   }
 
@@ -491,7 +578,7 @@
           body: JSON.stringify({ schedule_id: id, vote: kind })
         });
         const data = await res.json();
-        if (data.success) await loadServerTimetable();
+        if (data.success) await loadServerTimetable(activeSection || 'all', activeSem, true);
       } catch (_) {}
       return;
     }
@@ -505,13 +592,82 @@
 
   function render() { hero(); examsView(); classView(); planView(); calendarView(); goalView(); sharedView(); }
 
-  async function loadServerTimetable() {
+  function syncSectionControls() {
+    const sel = $('ttSectionPick');
+    const opts = ['<option value="all">All sections</option>']
+      .concat(availableSections.map(s => `<option value="${esc(s)}" ${s === activeSection ? 'selected' : ''}>Section ${esc(s)}${s === defaultSection ? ' (Default)' : ''}</option>`));
+    if (activeSection && !availableSections.includes(activeSection)) {
+      opts.push(`<option value="${esc(activeSection)}" selected>Section ${esc(activeSection)}${activeSection === defaultSection ? ' (Default)' : ''}</option>`);
+    }
+    sel.innerHTML = opts.join('');
+    if (!activeSection) sel.value = 'all';
+    $('ttAvailSecText').textContent = availableSections.length
+      ? `Available: ${availableSections.join(', ')}${defaultSection ? ` · Default: ${defaultSection}` : ''}`
+      : 'No section-specific timetables found yet for this semester.';
+    $('ttAvailSections').innerHTML = availableSections.map(s => `<option value="${esc(s)}">`).join('');
+    const setBtn = $('ttSetDefaultSec');
+    const chosen = sel.value === 'all' ? '' : sel.value;
+    setBtn.disabled = !chosen || chosen === defaultSection;
+    setBtn.textContent = chosen && chosen === defaultSection ? 'Default ✓' : 'Set as default';
+  }
+
+  const TT_CACHE_TTL_MS = 5 * 60 * 1000;
+  function syncTeacherControls() {
+    const bar = $('ttTeacherBar');
+    const sel = $('ttTeacherPick');
+    if (!bar || !sel) return;
+    bar.hidden = !(CAN_TEACHER && teacherMode);
+    if (!teacherMode) return;
+    if (!activeTeacher && USER_NAME && availableTeachers.length) {
+      const exact = availableTeachers.find(t => t.toLowerCase() === USER_NAME.toLowerCase())
+        || availableTeachers.find(t => USER_NAME.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(USER_NAME.toLowerCase()));
+      if (exact) activeTeacher = exact;
+    }
+    sel.innerHTML = '<option value="">All teachers</option>' + availableTeachers.map(t => `<option value="${esc(t)}" ${t === activeTeacher ? 'selected' : ''}>${esc(t)}</option>`).join('');
+    const secSel = $('ttTeacherSecPick');
+    if (secSel) {
+      secSel.innerHTML = '<option value="all">All sections</option>' + availableSections.map(s => `<option value="${esc(s)}" ${s === activeSection ? 'selected' : ''}>Section ${esc(s)}</option>`).join('');
+      if (!activeSection) secSel.value = 'all';
+    }
+  }
+
+  function applyServerPayload(data) {
+    serverExams = (data.exams || []).map(mapServerExam);
+    serverClasses = data.classes || [];
+    availableSections = Array.isArray(data.available_sections) ? data.available_sections : [];
+    availableTeachers = Array.isArray(data.available_teachers) ? data.available_teachers : [];
+    if (data.active_section !== undefined) activeSection = data.active_section || '';
+    if (data.default_section !== undefined) defaultSection = data.default_section || '';
+    canEditServer = !!data.can_edit;
+    syncSectionControls();
+    syncTeacherControls();
+  }
+
+  async function loadServerTimetable(sectionOverride, semOverride, force = false) {
+    const params = new URLSearchParams();
+    if (sectionOverride !== undefined) params.set('section', sectionOverride);
+    const useSem = semOverride !== undefined ? semOverride : activeSem;
+    if (useSem && !teacherMode) params.set('semester', useSem);
+    if (teacherMode) {
+      params.set('teacher_view', '1');
+      if (activeTeacher) params.set('faculty_name', activeTeacher);
+    }
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const cacheKey = `tt-api-cache:${UID}:${ROOT.dataset.collegeId || ''}:${ROOT.dataset.deptId || ''}:${teacherMode ? 'T:' + activeTeacher : useSem || ''}:${sectionOverride ?? activeSection ?? ''}`;
+    if (!force) {
+      const cached = load(cacheKey, null);
+      if (cached && cached.ts && (Date.now() - cached.ts) < TT_CACHE_TTL_MS && cached.data) {
+        applyServerPayload(cached.data);
+        render();
+        return;
+      }
+    }
     try {
-      const res = await fetch('/api/timetables', { credentials: 'same-origin' });
+      const res = await fetch('/api/timetables' + qs, { credentials: 'same-origin' });
       const data = await res.json();
       if (data && data.success !== false) {
-        serverExams = (data.exams || []).map(mapServerExam);
-        serverClasses = data.classes || [];
+        save(cacheKey, { ts: Date.now(), data });
+        applyServerPayload(data);
       }
     } catch (_) {}
     render();
@@ -532,6 +688,26 @@
     if (t.dataset.rmgoal && confirm('Remove this exam and its plan?')) { goals.splice(+t.dataset.rmgoal, 1); save('tt-goals', goals); render(); }
     if (t.dataset.day) { day = +t.dataset.day; classView(); }
     if (t.dataset.act) act(t.dataset.id, t.dataset.act, t.dataset.srv === '1');
+    if (t.dataset.report) {
+      const kind = t.dataset.report, id = t.dataset.id;
+      const item = kind === 'class' ? allClasses().find(c => String(c.id) === String(id)) : serverExams.find(x => String(x.id) === String(id));
+      if (!item) return;
+      reportingItem = { kind, id, item };
+      $('ttReportSub').textContent = kind === 'class' ? `${item.s} (${DAYS[item.day - 1] || ''} ${item.a}–${item.b})` : `${item.name} (${item.date} ${item.start}–${item.end})`;
+      $('ttRepReason').value = '';
+      $('ttRepErr').textContent = '';
+      $('ttRepFields').innerHTML = kind === 'class'
+        ? `<label style="display:grid;gap:4px;font-size:12px;">Day<select name="day_of_week" style="background:var(--fill);border:0;">${DAYS.map((d, i) => `<option value="${i + 1}" ${i + 1 === item.day ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+           <label style="display:grid;gap:4px;font-size:12px;">Room<input name="room_number" type="text" value="${esc(item.r)}" style="background:var(--fill);border:0;"></label>
+           <label style="display:grid;gap:4px;font-size:12px;">Start time<input name="start_time" type="time" value="${esc(item.a)}" style="background:var(--fill);border:0;"></label>
+           <label style="display:grid;gap:4px;font-size:12px;">End time<input name="end_time" type="time" value="${esc(item.b)}" style="background:var(--fill);border:0;"></label>
+           <label style="display:grid;gap:4px;font-size:12px;">Section<input name="section" type="text" value="${esc(item.sec)}" style="background:var(--fill);border:0;"></label>`
+        : `<label style="display:grid;gap:4px;font-size:12px;">Exam date<input name="exam_date" type="date" value="${esc(item.date)}" style="background:var(--fill);border:0;"></label>
+           <label style="display:grid;gap:4px;font-size:12px;">Section<input name="section" type="text" value="${esc(item.sec || '')}" style="background:var(--fill);border:0;"></label>
+           <label style="display:grid;gap:4px;font-size:12px;">Start time<input name="start_time" type="time" value="${esc(item.start)}" style="background:var(--fill);border:0;"></label>
+           <label style="display:grid;gap:4px;font-size:12px;">End time<input name="end_time" type="time" value="${esc(item.end)}" style="background:var(--fill);border:0;"></label>`;
+      $('ttReportSheet').showModal();
+    }
     if (t.id === 'ttCancel') $('ttSheet').close();
     if (t.id === 'ttDemo') { sample = true; const s = ['Operating System', 'Soft Computing', 'Computer Vision', 'Formal Languages and Automata']; sampleClasses = [1, 2, 3, 4, 5, 6].flatMap(d => [0, 1, 2].map(i => ({ day: d, s: s[(d + i) % 4], a: `${10 + i}:00`, b: `${11 + i}:00`, r: 'Room ' + (201 + i) }))); render(); }
     if (t.id === 'ttPreview') { const first = t.dataset.first; $('ttFrom').value = first ? iso(new Date(at(first).getTime() - 14 * 86400000)) : TODAY; planView(); }
@@ -550,24 +726,34 @@
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(ev.target)); v.shared = 'shared' in v;
     const error = problem(v); if (error) { $('ttErr').textContent = error; return; }
-    if (v.type === 'exam' && v.shared && !editing) {
+    if ((v.type === 'exam' || v.type === 'class') && v.shared && !editing) {
       try {
+        const payload = v.type === 'class' ? {
+          type: 'class',
+          subject_name: v.name.trim(),
+          college_id: ROOT.dataset.collegeId || undefined,
+          department_id: ROOT.dataset.deptId || undefined,
+          semester: ROOT.dataset.sem || undefined,
+          section: activeSection || ROOT.dataset.section || undefined,
+          day_of_week: v.day, start_time: v.start, end_time: v.end, room_number: v.room || ''
+        } : {
+          type: 'exam',
+          subject_name: v.name.trim(), subject_code: (v.code || '').trim(),
+          college_id: ROOT.dataset.collegeId || undefined,
+          department_id: ROOT.dataset.deptId || undefined,
+          semester: ROOT.dataset.sem || undefined,
+          section: activeSection || ROOT.dataset.section || undefined,
+          exam_date: v.date, start_time: v.start, end_time: v.end,
+          is_reregistration: v.batch === 'R', exam_type: 'THEORY'
+        };
         const res = await fetch('/api/timetables/submit', {
           method: 'POST', credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-          body: JSON.stringify({
-            subject_name: v.name.trim(), subject_code: (v.code || '').trim(),
-            college_id: ROOT.dataset.collegeId || undefined,
-            department_id: ROOT.dataset.deptId || undefined,
-            semester: ROOT.dataset.sem || undefined,
-            section: ROOT.dataset.section || undefined,
-            exam_date: v.date, start_time: v.start, end_time: v.end,
-            is_reregistration: v.batch === 'R', exam_type: 'THEORY'
-          })
+          body: JSON.stringify(payload)
         });
         const out = await res.json();
-        if (out.success) { $('ttSheet').close(); await loadServerTimetable(); return; }
-        $('ttErr').textContent = out.message || 'Could not submit exam entry.';
+        if (out.success) { $('ttSheet').close(); if (v.type === 'class') { day = +v.day; sample = false; } await loadServerTimetable(activeSection || 'all', activeSem, true); return; }
+        $('ttErr').textContent = out.message || 'Could not submit timetable entry.';
         return;
       } catch (_) {}
     }
@@ -607,8 +793,9 @@
     const estJY = curSem >= 1 && curSem <= 8 ? curY - Math.floor((curSem - (new Date().getMonth() + 1 >= 7 ? 1 : 0)) / 2) : curY - 2;
     const defJY = savedJY || String(estJY);
     sel.innerHTML = Array.from({ length: 6 }, (_, i) => curY - i).map(y => `<option value="${y}" ${String(y) === String(defJY) ? 'selected' : ''}>${y}</option>`).join('');
-    $('ttGrpSemPreview').value = 'Semester ' + calcSem(sel.value);
-    sel.onchange = () => { $('ttGrpSemPreview').value = 'Semester ' + calcSem(sel.value); };
+    if (curSem >= 1 && curSem <= 8) $('ttGrpSem').value = String(curSem);
+    else $('ttGrpSem').value = String(calcSem(sel.value));
+    sel.onchange = () => { $('ttGrpSem').value = String(calcSem(sel.value)); };
   };
   initJoinYears();
   $('ttGrpCollege').onchange = async () => {
@@ -632,7 +819,7 @@
     const jy = $('ttGrpJoinYear').value;
     const sec = $('ttGrpSection').value.trim().toUpperCase();
     if (!cid || !did || !sec) { $('ttGrpErr').textContent = 'Select college, department, and enter your section.'; return; }
-    const sem = calcSem(jy);
+    const sem = parseInt($('ttGrpSem').value || calcSem(jy), 10);
     $('ttGrpErr').textContent = '';
     try {
       const res = await fetch('/api/timetables/academic-profile', {
@@ -643,14 +830,99 @@
       const out = await res.json();
       if (!out.success) { $('ttGrpErr').textContent = out.message || 'Could not save group.'; return; }
       save('tt-join-year', jy);
+      activeSem = String(sem);
+      $('ttSemPick').value = activeSem;
       ROOT.dataset.collegeId = cid; ROOT.dataset.deptId = did; ROOT.dataset.sem = String(sem); ROOT.dataset.section = sec;
       const colName = $('ttGrpCollege').selectedOptions[0]?.textContent || 'Your College';
       const deptName = $('ttGrpDept').selectedOptions[0]?.textContent || '';
       $('ttGroupSubtitle').textContent = `${colName}${deptName ? ' · ' + deptName : ''} · Semester ${sem} · Section ${sec} · Winter 2026`;
       $('ttGroupBtn').textContent = 'Edit group';
       grpSheet.close();
-      await loadServerTimetable();
+      await loadServerTimetable(undefined, undefined, true);
     } catch (_) { $('ttGrpErr').textContent = 'Network error saving group.'; }
+  };
+
+  if ($('ttRoleSwitchBtn')) {
+    $('ttRoleSwitchBtn').onclick = async () => {
+      teacherMode = !teacherMode;
+      $('ttRoleSwitchBtn').textContent = teacherMode ? 'Switch to Student' : 'Switch to Teacher';
+      if (teacherMode) {
+        const clsTab = ROOT.querySelector('[role=tab][data-v="classes"]');
+        if (clsTab) clsTab.click();
+      }
+      await loadServerTimetable(teacherMode ? 'all' : (activeSection || 'all'), teacherMode ? '' : activeSem, true);
+    };
+  }
+  if ($('ttTeacherPick')) {
+    $('ttTeacherPick').onchange = async () => {
+      activeTeacher = $('ttTeacherPick').value;
+      await loadServerTimetable(activeSection || 'all', '', true);
+    };
+  }
+  if ($('ttTeacherSecPick')) {
+    $('ttTeacherSecPick').onchange = async () => {
+      const val = $('ttTeacherSecPick').value;
+      activeSection = val === 'all' ? '' : val;
+      await loadServerTimetable(val, '', true);
+    };
+  }
+  $('ttMoreBtn').onclick = () => {
+    const p = $('ttMorePanel');
+    p.hidden = !p.hidden;
+    $('ttMoreBtn').setAttribute('aria-expanded', String(!p.hidden));
+  };
+  $('ttSemPick').onchange = async () => {
+    activeSem = $('ttSemPick').value;
+    $('ttMoreMsg').textContent = '';
+    await loadServerTimetable(activeSection || 'all', activeSem);
+  };
+  $('ttSectionPick').onchange = async () => {
+    const val = $('ttSectionPick').value;
+    $('ttMoreMsg').textContent = '';
+    await loadServerTimetable(val, activeSem);
+  };
+  $('ttSetDefaultSec').onclick = async () => {
+    const val = $('ttSectionPick').value;
+    if (!val || val === 'all') return;
+    $('ttMoreMsg').textContent = 'Saving default section…';
+    try {
+      const res = await fetch('/api/timetables/default-section', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ section: val })
+      });
+      const out = await res.json();
+      if (!out.success) { $('ttMoreMsg').textContent = out.message || 'Could not save default section.'; return; }
+      defaultSection = out.section || val;
+      ROOT.dataset.section = defaultSection;
+      $('ttGrpSection').value = defaultSection;
+      const parts = $('ttGroupSubtitle').textContent.split(' · ').filter(p => !p.startsWith('Section '));
+      parts.splice(Math.max(0, parts.length - 1), 0, 'Section ' + defaultSection);
+      $('ttGroupSubtitle').textContent = parts.join(' · ');
+      syncSectionControls();
+      $('ttMoreMsg').textContent = `Section ${defaultSection} set as your default.`;
+    } catch (_) { $('ttMoreMsg').textContent = 'Network error saving default section.'; }
+  };
+
+  $('ttRepCancel').onclick = () => $('ttReportSheet').close();
+  $('ttReportForm').onsubmit = async ev => {
+    ev.preventDefault();
+    if (!reportingItem) return;
+    const fd = Object.fromEntries(new FormData(ev.target));
+    if (!String(fd.reason || '').trim()) { $('ttRepErr').textContent = 'Please describe what is wrong.'; return; }
+    $('ttRepErr').textContent = '';
+    try {
+      const res = await fetch('/api/timetables/report', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ schedule_type: reportingItem.kind, schedule_id: reportingItem.id, ...fd })
+      });
+      const out = await res.json();
+      if (!out.success) { $('ttRepErr').textContent = out.message || 'Could not submit report.'; return; }
+      $('ttReportSheet').close();
+      $('ttMoreMsg').textContent = out.message || 'Submitted.';
+      await loadServerTimetable(activeSection || 'all', activeSem, true);
+    } catch (_) { $('ttRepErr').textContent = 'Network error submitting report.'; }
   };
 
   $('ttFrom').value = TODAY;

@@ -4262,11 +4262,39 @@ def admin_get_timetables_api():
         'college_id': request.args.get('college_id'),
         'department_id': request.args.get('department_id'),
         'semester': request.args.get('semester'),
+        'section': request.args.get('section'),
         'academic_term': request.args.get('academic_term'),
         'exam_type': request.args.get('exam_type'),
         'programme': request.args.get('programme')
     }
     return jsonify(get_timetables(filters))
+
+
+@admin_bp.route('/admin/api/timetables/class', methods=['POST'])
+@auth_required
+@admin_required
+def admin_create_class_schedule_api():
+    """Create a new regular class schedule."""
+    from services.timetable_service import save_class_schedule
+    data = request.get_json() or {}
+    admin_user = session.get('user', {})
+    res = save_class_schedule(data, admin_user)
+    return jsonify(res), (200 if res.get('success') else 400)
+
+
+@admin_bp.route('/admin/api/timetables/class/<schedule_id>', methods=['PUT', 'DELETE'])
+@auth_required
+@admin_required
+def admin_manage_class_schedule_api(schedule_id):
+    """Update or archive a regular class schedule."""
+    from services.timetable_service import save_class_schedule, delete_class_schedule
+    admin_user = session.get('user', {})
+    if request.method == 'DELETE':
+        res = delete_class_schedule(schedule_id, admin_user)
+        return jsonify(res), (200 if res.get('success') else 400)
+    data = request.get_json() or {}
+    res = save_class_schedule(data, admin_user, schedule_id=schedule_id)
+    return jsonify(res), (200 if res.get('success') else 400)
 
 
 @admin_bp.route('/admin/api/timetables/exam', methods=['POST'])

@@ -17,57 +17,151 @@ from scripts.seed_timetable import parse_dates, parse_time_range, parse_sem_and_
 
 DEFAULT_COLLEGE_ID = "87928d20-edb3-4185-94e3-b0678470e850" # GHRCE
 
+def _tt_cache():
+    try:
+        from cache_manager import get_cache
+        return get_cache()
+    except Exception:
+        return None
+
+
+def _tt_cache_ver() -> int:
+    c = _tt_cache()
+    if not c:
+        return 0
+    v, _ = c.l1.get('tt:ver')
+    return int(v or 1)
+
+
+def _invalidate_tt_cache():
+    c = _tt_cache()
+    if c:
+        c.l1.set('tt:ver', _tt_cache_ver() + 1, ttl=86400)
+
+
+def _apply_semester_filter(query, sem):
+    """Apply semester filter matching Roman numerals, digit strings, and semester_no."""
+    if not sem:
+        return query
+    sem_str = str(sem).strip()
+    roman_to_digit = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8}
+    digit_to_roman = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII'}
+    m = re.search(r'\d+', sem_str)
+    s_num = int(m.group()) if m else roman_to_digit.get(sem_str.upper())
+    s_rom = digit_to_roman.get(s_num) if s_num else sem_str.upper()
+    if s_num and s_rom:
+        return query.or_(f"semester.eq.{s_rom},semester.eq.{s_num},semester_no.eq.{s_num}")
+    return query.eq('semester', sem_str)
+
+
+def _section_matches(row_section: Optional[str], target_section: Optional[str]) -> bool:
+    """Match exact section, combined sections (e.g. 'A/B'), or unsectioned rows."""
+    if not target_section:
+        return True
+    rs = str(row_section or '').strip().upper()
+    if not rs:
+        return True
+    ts = str(target_section).strip().upper()
+    if rs == ts:
+        return True
+    parts = [p.strip() for p in re.split(r'[/,&+\s]+', rs) if p.strip()]
+    return ts in parts
+
+
 def get_timetables(filters: dict) -> Dict:
     """Query exam schedules and class schedules with filtering."""
     client = init_supabase_admin() or init_supabase()
     if not client:
-        return {'exams': [], 'classes': [], 'total': 0}
+        return {'exams': [], 'classes': [], 'available_sections': [], 'total': 0}
 
     college_id = filters.get('college_id') or DEFAULT_COLLEGE_ID
     dept_id = filters.get('department_id')
     sem = filters.get('semester')
-    term = filters.get('academic_term') or 'Winter 2026'
+    term = filters.get('academic_term')
     exam_type = filters.get('exam_type')
     programme = filters.get('programme')
-
-    # Resolve allowed departments for this college
-    college_dept_ids = []
-    try:
-        cd_res = client.table('college_departments').select('department_id').eq('college_id', college_id).execute()
-        college_dept_ids = [c['department_id'] for c in (cd_res.data or []) if c.get('department_id')]
-    except Exception:
-        pass
+    target_section = str(filters.get('section') or '').strip().upper()
+    target_faculty = str(filters.get('faculty_name') or '').strip()
 
     try:
-        # 1. Exams
-        eq = client.table('exam_schedules').select(
-            'id, college_id, subject_id, department_id, programme, semester, section, exam_date, start_time, end_time, exam_type, academic_term, is_reregistration, offered_in_semester, notes_flags, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-        ).eq('is_active', True)
+        c = _tt_cache()
+        ver = _tt_cache_ver()
+        c_key = f"tt:raw:{ver}:{college_id}:{dept_id}:{sem}:{term}:{exam_type}:{programme}"
+        cached_raw, _ = c.l1.get(c_key) if c else (None, False)
+        if isinstance(cached_raw, dict):
+            exams = [dict(x) for x in cached_raw.get('exams', [])]
+            all_classes = [dict(x) for x in cached_raw.get('all_classes', [])]
+        else:
+            # 1. Exams (exam_schedules)
+            eq = client.table('exam_schedules').select(
+                'id, college_id, subject_id, department_id, programme, semester, section, exam_date, start_time, end_time, exam_type, academic_term, is_reregistration, offered_in_semester, notes_flags, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+            ).eq('is_active', True)
 
-        if college_id:
-            eq = eq.eq('college_id', college_id)
-        if dept_id:
-            eq = eq.eq('department_id', dept_id)
-        if sem:
-            sem_str = str(sem).strip()
-            roman_to_digit = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8}
-            digit_to_roman = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII'}
-            m = re.search(r'\d+', sem_str)
-            s_num = int(m.group()) if m else roman_to_digit.get(sem_str.upper())
-            s_rom = digit_to_roman.get(s_num) if s_num else sem_str.upper()
+            if college_id:
+                eq = eq.eq('college_id', college_id)
+            if dept_id:
+                eq = eq.eq('department_id', dept_id)
+            eq = _apply_semester_filter(eq, sem)
+            if term:
+                eq = eq.eq('academic_term', term)
+            if exam_type:
+                eq = eq.eq('exam_type', exam_type)
+            if programme:
+                eq = eq.eq('programme', programme)
 
-            if s_num and s_rom:
-                eq = eq.or_(f"semester.eq.{s_rom},semester.eq.{s_num},semester_no.eq.{s_num}")
-            else:
-                eq = eq.eq('semester', sem)
-        if term:
-            eq = eq.eq('academic_term', term)
-        if exam_type:
-            eq = eq.eq('exam_type', exam_type)
-        if programme:
-            eq = eq.eq('programme', programme)
+            exams = eq.order('exam_date', desc=False).limit(400).execute().data or []
+            if not exams and sem:
+                s_num = _parse_semester_num(sem)
+                alt_sem = s_num - 1 if s_num % 2 == 0 and s_num > 1 else (s_num + 1 if s_num % 2 == 1 and s_num < 8 else None)
+                if alt_sem:
+                    eq_alt = client.table('exam_schedules').select(
+                        'id, college_id, subject_id, department_id, programme, semester, section, exam_date, start_time, end_time, exam_type, academic_term, is_reregistration, offered_in_semester, notes_flags, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+                    ).eq('is_active', True)
+                    if college_id:
+                        eq_alt = eq_alt.eq('college_id', college_id)
+                    if dept_id:
+                        eq_alt = eq_alt.eq('department_id', dept_id)
+                    eq_alt = _apply_semester_filter(eq_alt, alt_sem)
+                    if term:
+                        eq_alt = eq_alt.eq('academic_term', term)
+                    if exam_type:
+                        eq_alt = eq_alt.eq('exam_type', exam_type)
+                    if programme:
+                        eq_alt = eq_alt.eq('programme', programme)
+                    exams = eq_alt.order('exam_date', desc=False).limit(400).execute().data or []
 
-        exams = eq.order('exam_date', desc=False).limit(400).execute().data or []
+            # 2. Classes (class_schedules)
+            cq = client.table('class_schedules').select(
+                'id, college_id, subject_id, department_id, semester, section, day_of_week, start_time, end_time, room_number, academic_term, session_type, batch, faculty_name, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+            ).eq('is_active', True)
+
+            if college_id:
+                cq = cq.eq('college_id', college_id)
+            if dept_id:
+                cq = cq.eq('department_id', dept_id)
+            cq = _apply_semester_filter(cq, sem)
+            if term:
+                cq = cq.eq('academic_term', term)
+
+            all_classes = cq.limit(400).execute().data or []
+            if not all_classes and sem:
+                s_num = _parse_semester_num(sem)
+                alt_sem = s_num + 1 if s_num % 2 == 1 and s_num < 8 else (s_num - 1 if s_num % 2 == 0 and s_num > 1 else None)
+                if alt_sem:
+                    cq_alt = client.table('class_schedules').select(
+                        'id, college_id, subject_id, department_id, semester, section, day_of_week, start_time, end_time, room_number, academic_term, session_type, batch, faculty_name, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+                    ).eq('is_active', True)
+                    if college_id:
+                        cq_alt = cq_alt.eq('college_id', college_id)
+                    if dept_id:
+                        cq_alt = cq_alt.eq('department_id', dept_id)
+                    cq_alt = _apply_semester_filter(cq_alt, alt_sem)
+                    if term:
+                        cq_alt = cq_alt.eq('academic_term', term)
+                    all_classes = cq_alt.limit(400).execute().data or []
+
+            if c:
+                c.l1.set(c_key, {'exams': exams, 'all_classes': all_classes}, ttl=300)
 
         viewer_uid = filters.get('viewer_user_id')
         viewer_prof = filters.get('viewer_profile') or {}
@@ -85,6 +179,8 @@ def get_timetables(filters: dict) -> Dict:
 
         enriched_exams = []
         for e in exams:
+            if not _section_matches(e.get('section'), target_section):
+                continue
             meta = _parse_peer_meta(e.get('notes_flags'), e.get('created_by'))
             key = (
                 e.get('subject_id'),
@@ -114,32 +210,46 @@ def get_timetables(filters: dict) -> Dict:
             enriched_exams.append(e)
         exams = enriched_exams
 
-        # 2. Classes
-        cq = client.table('class_schedules').select(
-            'id, subject_id, department_id, semester, section, day_of_week, start_time, end_time, room_number, academic_term, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-        ).eq('is_active', True)
+        section_tokens = set()
+        programme_tokens = set()
+        teacher_tokens = set()
+        for row in all_classes + exams:
+            prog_val = str(row.get('programme') or row.get('program') or '').strip()
+            if prog_val:
+                programme_tokens.add(prog_val)
+            fac_val = str(row.get('faculty_name') or '').strip()
+            if fac_val:
+                teacher_tokens.add(fac_val)
+            sec_val = str(row.get('section') or '').strip().upper()
+            if not sec_val:
+                continue
+            for part in re.split(r'[/,&+\s]+', sec_val):
+                if part.strip():
+                    section_tokens.add(part.strip())
+        available_sections = sorted(section_tokens)
+        available_programmes = sorted(programme_tokens)
+        available_teachers = sorted(teacher_tokens, key=lambda x: x.lower())
 
-        if dept_id:
-            cq = cq.eq('department_id', dept_id)
-        if sem:
-            cq = cq.eq('semester', str(sem))
-        if filters.get('section'):
-            cq = cq.eq('section', str(filters['section']).strip().upper())
-        if term:
-            cq = cq.eq('academic_term', term)
-
-        classes = cq.limit(100).execute().data or []
+        classes = [
+            c for c in all_classes
+            if _section_matches(c.get('section'), target_section)
+            and (not target_faculty or target_faculty.lower() in str(c.get('faculty_name') or '').lower())
+        ]
 
         return {
             'success': True,
             'exams': exams,
             'classes': classes,
+            'available_sections': available_sections,
+            'available_programmes': available_programmes,
+            'available_teachers': available_teachers,
+            'active_section': target_section,
             'total_exams': len(exams),
             'total_classes': len(classes)
         }
     except Exception as e:
         logging.error(f"[TimetableService] get_timetables error: {e}")
-        return {'success': False, 'message': str(e), 'exams': [], 'classes': []}
+        return {'success': False, 'message': str(e), 'exams': [], 'classes': [], 'available_sections': [], 'available_programmes': [], 'available_teachers': []}
 
 def _parse_semester_num(sem_val) -> int:
     """Parse Roman numeral, word, or digit semester into integer 1..8 (default 1)."""
@@ -764,4 +874,290 @@ def verify_user_timetable_entry(schedule_id: str, vote: str, user: Optional[dict
         }
     except Exception as e:
         logging.error(f"[TimetableService] verify_user_timetable_entry error: {e}")
+        return {'success': False, 'message': str(e)}
+
+
+_DAY_NAMES = {
+    '1': 'Monday', '2': 'Tuesday', '3': 'Wednesday',
+    '4': 'Thursday', '5': 'Friday', '6': 'Saturday',
+    'MON': 'Monday', 'MONDAY': 'Monday',
+    'TUE': 'Tuesday', 'TUESDAY': 'Tuesday',
+    'WED': 'Wednesday', 'WEDNESDAY': 'Wednesday',
+    'THU': 'Thursday', 'THURSDAY': 'Thursday',
+    'FRI': 'Friday', 'FRIDAY': 'Friday',
+    'SAT': 'Saturday', 'SATURDAY': 'Saturday',
+}
+
+
+def submit_user_class_entry(data: dict, user: Optional[dict] = None, profile: Optional[dict] = None) -> Dict:
+    """Insert a regular class entry into class_schedules for the student's college, branch, semester & section."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'message': 'Database client unavailable'}
+
+    user_id = (user or {}).get('id') or (user or {}).get('uid')
+    if not user_id:
+        return {'success': False, 'message': 'Authentication required.'}
+
+    prof = profile or {}
+    college_id = data.get('college_id') or prof.get('college_id') or DEFAULT_COLLEGE_ID
+    department_id = data.get('department_id') or prof.get('branch_id') or prof.get('department_id')
+    semester = data.get('semester') or prof.get('semester')
+    section = str(data.get('section') or prof.get('section') or '').strip().upper() or None
+    day_raw = str(data.get('day_of_week') or data.get('day') or '').strip().upper()
+    day_of_week = _DAY_NAMES.get(day_raw)
+    start_time = str(data.get('start_time') or '').strip()
+    end_time = str(data.get('end_time') or '').strip()
+    subject_name = str(data.get('subject_name') or data.get('name') or '').strip()
+    if not (department_id and semester and day_of_week and start_time and end_time and subject_name):
+        return {'success': False, 'message': 'Department, semester, day, start/end time, and subject are required.'}
+    time_err = _validate_exam_times(start_time, end_time)
+    if time_err:
+        return {'success': False, 'message': time_err}
+
+    sem_num = _parse_semester_num(semester)
+    digit_to_roman = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII'}
+    try:
+        subject_id = data.get('subject_id')
+        if not subject_id:
+            s_res = client.table('subjects').select('id').ilike('name', subject_name).limit(1).execute()
+            if s_res.data:
+                subject_id = s_res.data[0]['id']
+            else:
+                code = (data.get('subject_code') or subject_name[:8]).strip().upper()
+                ins = client.table('subjects').insert({
+                    'name': subject_name,
+                    'subject_code': code,
+                    'department_id': department_id,
+                    'semester': [sem_num]
+                }).execute()
+                subject_id = ins.data[0]['id'] if ins.data else None
+
+        record = {
+            'college_id': college_id,
+            'department_id': department_id,
+            'subject_id': subject_id,
+            'semester': digit_to_roman.get(sem_num, str(sem_num)),
+            'semester_no': sem_num,
+            'section': section,
+            'day_of_week': day_of_week,
+            'start_time': start_time,
+            'end_time': end_time,
+            'room_number': (data.get('room_number') or data.get('room') or '').strip() or None,
+            'faculty_name': (data.get('faculty_name') or '').strip() or None,
+            'session_type': (data.get('session_type') or 'Lecture').strip(),
+            'academic_term': data.get('academic_term') or 'Even Term - Summer 2027',
+            'created_by': user_id,
+            'is_active': True,
+        }
+        res = client.table('class_schedules').insert(record).execute()
+        _invalidate_tt_cache()
+        return {'success': True, 'id': res.data[0]['id'] if res.data else None, 'entry': res.data[0] if res.data else record}
+    except Exception as e:
+        logging.error(f"[TimetableService] submit_user_class_entry error: {e}")
+        return {'success': False, 'message': str(e)}
+
+
+def report_or_update_timetable_entry(
+    schedule_type: str,
+    schedule_id: str,
+    data: dict,
+    user: Optional[dict] = None,
+    profile: Optional[dict] = None,
+    can_edit_direct: bool = False,
+) -> Dict:
+    """Allow users to report wrong exam/class data and update the schedule row when authorized."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'message': 'Database client unavailable'}
+
+    user_id = (user or {}).get('id') or (user or {}).get('uid')
+    if not user_id:
+        return {'success': False, 'message': 'Authentication required.'}
+
+    stype = str(schedule_type or '').strip().lower()
+    table = 'class_schedules' if stype == 'class' else 'exam_schedules'
+    reason = str(data.get('reason') or '').strip()
+
+    try:
+        row_res = client.table(table).select('*').eq('id', schedule_id).limit(1).execute()
+        if not row_res.data:
+            return {'success': False, 'message': 'Schedule entry not found.'}
+        row = row_res.data[0]
+
+        is_owner = bool(row.get('created_by') and str(row.get('created_by')) == str(user_id))
+        allow_update = bool(can_edit_direct or is_owner)
+        updates = {}
+
+        if stype == 'class':
+            if data.get('day_of_week') or data.get('day'):
+                d = _DAY_NAMES.get(str(data.get('day_of_week') or data.get('day')).strip().upper())
+                if d:
+                    updates['day_of_week'] = d
+            if data.get('start_time'):
+                updates['start_time'] = str(data['start_time']).strip()
+            if data.get('end_time'):
+                updates['end_time'] = str(data['end_time']).strip()
+            if 'room_number' in data or 'room' in data:
+                updates['room_number'] = str(data.get('room_number') if 'room_number' in data else data.get('room') or '').strip() or None
+            if 'section' in data:
+                updates['section'] = str(data.get('section') or '').strip().upper() or None
+            if 'faculty_name' in data:
+                updates['faculty_name'] = str(data.get('faculty_name') or '').strip() or None
+        else:
+            if data.get('exam_date'):
+                updates['exam_date'] = str(data['exam_date']).strip()[:10]
+            if data.get('start_time'):
+                updates['start_time'] = str(data['start_time']).strip()
+            if data.get('end_time'):
+                updates['end_time'] = str(data['end_time']).strip()
+            if data.get('exam_type'):
+                updates['exam_type'] = str(data['exam_type']).strip().upper()
+            if 'section' in data:
+                updates['section'] = str(data.get('section') or '').strip().upper() or None
+
+        time_err = _validate_exam_times(updates.get('start_time') or row.get('start_time'), updates.get('end_time') or row.get('end_time'))
+        if time_err and updates:
+            return {'success': False, 'message': time_err}
+
+        updated = False
+        if updates and allow_update:
+            client.table(table).update(updates).eq('id', schedule_id).execute()
+            updated = True
+        elif updates and stype == 'exam' and not _parse_peer_meta(row.get('notes_flags'), row.get('created_by')).get('is_official'):
+            # Student-submitted exam: allow direct update if no other confirmations yet, otherwise flag
+            meta = _parse_peer_meta(row.get('notes_flags'), row.get('created_by'))
+            if len(meta.get('confirmations') or []) <= 1:
+                client.table(table).update(updates).eq('id', schedule_id).execute()
+                updated = True
+
+        # Record report/correction in audit/activity log for review
+        try:
+            from services.admin_service import log_user_activity
+            log_user_activity(
+                user_id=user_id,
+                event_type='timetable_wrong_data_report',
+                entity_id=schedule_id,
+                metadata={
+                    'table': table,
+                    'reason': reason or 'Wrong timetable data reported',
+                    'suggested_updates': updates,
+                    'applied_directly': updated,
+                },
+            )
+        except Exception:
+            pass
+
+        if not updated and stype == 'exam' and not _parse_peer_meta(row.get('notes_flags'), row.get('created_by')).get('is_official'):
+            meta = _parse_peer_meta(row.get('notes_flags'), row.get('created_by'))
+            disputes = list(dict.fromkeys([*(meta.get('disputes') or []), str(user_id)]))
+            meta['disputes'] = disputes
+            if len(disputes) >= 3:
+                meta['status'] = 'disputed'
+            client.table('exam_schedules').update({'notes_flags': _serialize_peer_meta(meta)}).eq('id', schedule_id).execute()
+
+        msg = 'Timetable entry updated.' if updated else 'Report submitted! Our team and class reps will review and update this entry.'
+        _invalidate_tt_cache()
+        return {'success': True, 'updated': updated, 'message': msg}
+    except Exception as e:
+        logging.error(f"[TimetableService] report_or_update_timetable_entry error: {e}")
+        return {'success': False, 'message': str(e)}
+
+
+def save_class_schedule(data: dict, admin_user: dict, schedule_id: Optional[str] = None) -> Dict:
+    """Create or update a regular class schedule in class_schedules."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'message': 'Database unavailable'}
+
+    time_err = _validate_exam_times(data.get('start_time'), data.get('end_time'))
+    if time_err:
+        return {'success': False, 'message': time_err}
+
+    day_raw = str(data.get('day_of_week') or data.get('day') or '').strip().upper()
+    day_of_week = _DAY_NAMES.get(day_raw, data.get('day_of_week'))
+    if not day_of_week:
+        return {'success': False, 'message': 'Day of week is required.'}
+
+    college_id = data.get('college_id') or DEFAULT_COLLEGE_ID
+    dept_id = data.get('department_id')
+    if not dept_id:
+        return {'success': False, 'message': 'Department is required.'}
+
+    sem_num = _parse_semester_num(data.get('semester'))
+    digit_to_roman = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII'}
+    try:
+        subject_id = data.get('subject_id')
+        if not subject_id:
+            code = (data.get('course_code') or data.get('subject_code') or '').strip().upper()
+            name = (data.get('course_name') or data.get('subject_name') or code).strip()
+            if code or name:
+                s_res = (client.table('subjects').select('id').ilike('subject_code', code).limit(1).execute()
+                         if code else client.table('subjects').select('id').ilike('name', name).limit(1).execute())
+                if s_res.data:
+                    subject_id = s_res.data[0]['id']
+                else:
+                    ins = client.table('subjects').insert({
+                        'name': name or code,
+                        'subject_code': code or name[:8].upper(),
+                        'department_id': dept_id,
+                        'semester': [sem_num]
+                    }).execute()
+                    subject_id = ins.data[0]['id'] if ins.data else None
+
+        record = {
+            'college_id': college_id,
+            'subject_id': subject_id,
+            'department_id': dept_id,
+            'program': data.get('program') or data.get('programme') or 'B.Tech',
+            'semester': digit_to_roman.get(sem_num, str(sem_num)),
+            'semester_no': sem_num,
+            'section': (data.get('section') or '').strip().upper() or None,
+            'day_of_week': day_of_week,
+            'start_time': data.get('start_time') or None,
+            'end_time': data.get('end_time') or None,
+            'room_number': (data.get('room_number') or '').strip() or None,
+            'faculty_name': (data.get('faculty_name') or '').strip() or None,
+            'session_type': (data.get('session_type') or 'TH').strip(),
+            'batch': (data.get('batch') or '').strip() or None,
+            'academic_term': data.get('academic_term') or 'Even Term - Summer 2027',
+            'is_active': True,
+        }
+        if schedule_id:
+            res = client.table('class_schedules').update(record).eq('id', schedule_id).execute()
+        else:
+            res = client.table('class_schedules').insert(record).execute()
+        _invalidate_tt_cache()
+        log_admin_action(
+            admin_id=admin_user.get('id') or admin_user.get('uid'),
+            admin_email=admin_user.get('email', 'admin'),
+            action="update_class_schedule" if schedule_id else "create_class_schedule",
+            target_type="class_schedule",
+            target_id=schedule_id or (res.data[0]['id'] if res.data else 'new'),
+            details=f"Saved class schedule {record.get('day_of_week')} {record.get('start_time')}"
+        )
+        return {'success': True, 'data': res.data[0] if res.data else record}
+    except Exception as e:
+        logging.error(f"[TimetableService] save_class_schedule error: {e}")
+        return {'success': False, 'message': str(e)}
+
+
+def delete_class_schedule(schedule_id: str, admin_user: dict) -> Dict:
+    """Soft-archive a class schedule."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'message': 'Database unavailable'}
+    try:
+        client.table('class_schedules').update({'is_active': False}).eq('id', schedule_id).execute()
+        _invalidate_tt_cache()
+        log_admin_action(
+            admin_id=admin_user.get('id') or admin_user.get('uid'),
+            admin_email=admin_user.get('email', 'admin'),
+            action="delete_class_schedule",
+            target_type="class_schedule",
+            target_id=schedule_id,
+            details="Archived class schedule"
+        )
+        return {'success': True}
+    except Exception as e:
         return {'success': False, 'message': str(e)}

@@ -292,6 +292,9 @@
         <button type="button" class="btn-action secondary" onclick="openAddDeptModal()">
             <i class="fas fa-building"></i> Add Department
         </button>
+        <button type="button" class="btn-action secondary" onclick="openAddClassModal()">
+            <i class="fas fa-chalkboard-teacher"></i> Add Class Schedule
+        </button>
         <button type="button" class="btn-action primary" onclick="openAddExamModal()">
             <i class="fas fa-plus"></i> Add Exam Schedule
         </button>
@@ -327,6 +330,9 @@
     <button type="button" id="tabBtnExams" class="tt-tab-btn active" onclick="switchMainTab('exams')">
         <i class="fas fa-calendar-days"></i> Examination Schedules & Calendar
     </button>
+    <button type="button" id="tabBtnClasses" class="tt-tab-btn" onclick="switchMainTab('classes')">
+        <i class="fas fa-clock"></i> Class Schedules
+    </button>
     <button type="button" id="tabBtnImport" class="tt-tab-btn" onclick="switchMainTab('import')">
         <i class="fas fa-file-import"></i> Bulk CSV / XLSX Import
     </button>
@@ -335,10 +341,8 @@
     </button>
 </div>
 
-<!-- SECTION 1: Schedules (Calendar & Table View) -->
-<div id="tabContentExams">
-    <!-- Filter Toolbar -->
-    <div class="glass-panel" style="padding:1rem; margin-bottom:1rem;">
+<!-- Shared Filter Toolbar (Exams & Classes) -->
+<div id="sharedScheduleFilters" class="glass-panel" style="padding:1rem; margin-bottom:1rem;">
         <div class="tt-toolbar">
             <div class="tt-filters">
                 <select id="filterCollege" class="filter-input" style="min-width:240px; font-weight:700; border-color:var(--accent-indigo);" onchange="onCollegeFilterChanged()">
@@ -377,6 +381,9 @@
                     <option value="VII">Sem VII (Year 4)</option>
                     <option value="VIII">Sem VIII (Year 4)</option>
                 </select>
+                <select id="filterSection" class="filter-input" onchange="loadTimetables()">
+                    <option value="">All Sections</option>
+                </select>
                 <select id="filterExamType" class="filter-input" onchange="loadTimetables()">
                     <option value="">All Types (Theory + Practical)</option>
                     <option value="THEORY">THEORY (Written)</option>
@@ -386,7 +393,7 @@
                 <input type="text" id="searchTableInput" placeholder="Search course code, subject..." class="filter-input" style="width:210px;" onkeyup="handleFilterSearch()">
             </div>
 
-            <div style="display:flex; align-items:center; gap:0.4rem;">
+            <div id="examViewModeSwitch" style="display:flex; align-items:center; gap:0.4rem;">
                 <button type="button" id="btnViewCalendar" class="view-switch-btn active" onclick="switchViewMode('calendar')">
                     <i class="fas fa-calendar-alt"></i> Calendar
                 </button>
@@ -396,6 +403,9 @@
             </div>
         </div>
     </div>
+
+<!-- SECTION 1: Schedules (Calendar & Table View) -->
+<div id="tabContentExams">
 
     <!-- CALENDAR VIEW -->
     <div id="calendarViewContainer" class="calendar-card">
@@ -446,6 +456,33 @@
                 </thead>
                 <tbody id="timetablesTableBody">
                     <tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--text-muted);">Loading schedules...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 1B: Regular Class Schedules -->
+<div id="tabContentClasses" style="display:none;">
+    <div class="glass-panel" style="padding:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem;">
+            <div style="font-size:0.85rem;color:var(--text-secondary);">Showing regular class schedules matching the selected College, Branch, Programme, Semester & Section filters.</div>
+            <button type="button" class="btn-action primary" onclick="openAddClassModal()"><i class="fas fa-plus"></i> Add Class</button>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="data-table" style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+                <thead>
+                    <tr style="border-bottom:1px solid var(--border-subtle); text-align:left; color:var(--text-muted); font-size:0.75rem; text-transform:uppercase;">
+                        <th style="padding:0.75rem;">Day & Time</th>
+                        <th style="padding:0.75rem;">Subject</th>
+                        <th style="padding:0.75rem;">Branch & Group</th>
+                        <th style="padding:0.75rem;">Sem & Sec</th>
+                        <th style="padding:0.75rem;">Room & Faculty</th>
+                        <th style="padding:0.75rem; text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="classesTableBody">
+                    <tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">Loading class schedules...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -723,9 +760,107 @@
     </div>
 </div>
 
+<!-- Class Schedule Add/Edit Modal -->
+<div id="classModal" class="confirm-modal-backdrop" onclick="if(event.target === this) closeClassModal()">
+    <div class="confirm-modal-card" style="max-width:540px;">
+        <div class="confirm-modal-header">
+            <div class="confirm-modal-title" id="classModalTitle">Add Class Schedule</div>
+            <button type="button" class="btn-action secondary" onclick="closeClassModal()" style="padding:0.35rem 0.6rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="confirm-modal-body" style="padding-top:0.5rem;">
+            <form id="classForm" onsubmit="saveClassForm(event)">
+                <input type="hidden" id="editClassId">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.85rem; margin-bottom:0.85rem;">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Branch / Department *</label>
+                        <select id="clsDeptSelect" required class="filter-input" style="width:100%;">
+                            <option value="">Select Department</option>
+                            {% for d in departments %}
+                            <option value="{{ d.id }}">{{ d.name }} ({{ d.abbreviation or 'DEPT' }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Programme / Group</label>
+                        <input type="text" id="clsProgram" placeholder="e.g. B.Tech CSE(AIML)" value="B.Tech" class="filter-input" style="width:100%;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.85rem; margin-bottom:0.85rem;">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Semester *</label>
+                        <select id="clsSemester" required class="filter-input" style="width:100%;">
+                            <option value="I">I</option><option value="II">II</option><option value="III">III</option><option value="IV">IV</option>
+                            <option value="V">V</option><option value="VI" selected>VI</option><option value="VII">VII</option><option value="VIII">VIII</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Section *</label>
+                        <input type="text" id="clsSection" required placeholder="e.g. A, B, A/B" class="filter-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Day *</label>
+                        <select id="clsDay" required class="filter-input" style="width:100%;">
+                            <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 2fr; gap:0.85rem; margin-bottom:0.85rem;">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Subject Code</label>
+                        <input type="text" id="clsCourseCode" placeholder="e.g. UAIP301" class="filter-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Subject Name *</label>
+                        <input type="text" id="clsCourseName" required placeholder="e.g. Deep Learning" class="filter-input" style="width:100%;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.85rem; margin-bottom:0.85rem;">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Start Time *</label>
+                        <input type="time" id="clsStartTime" required value="09:30" class="filter-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">End Time *</label>
+                        <input type="time" id="clsEndTime" required value="10:30" class="filter-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Type</label>
+                        <select id="clsSessionType" class="filter-input" style="width:100%;">
+                            <option value="TH">TH (Theory)</option><option value="PR">PR (Practical)</option><option value="TU">TU (Tutorial)</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.85rem; margin-bottom:1rem;">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Room</label>
+                        <input type="text" id="clsRoom" placeholder="e.g. F-02" class="filter-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Faculty</label>
+                        <input type="text" id="clsFaculty" placeholder="Faculty name" class="filter-input" style="width:100%;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">Batch</label>
+                        <input type="text" id="clsBatch" placeholder="e.g. A1" class="filter-input" style="width:100%;">
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                    <button type="button" class="btn-action secondary" onclick="closeClassModal()">Cancel</button>
+                    <button type="submit" class="btn-action primary">Save Class</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
+const getCsrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 let currentSchedules = [];
+let currentClasses = [];
 let filteredSchedules = [];
+let filteredClasses = [];
 let currentCalYear = 2026;
 let currentCalMonth = 10; // 0-indexed: 10 = November 2026
 let currentViewMode = 'calendar';
@@ -737,7 +872,7 @@ const MONTH_NAMES = [
 ];
 
 function switchMainTab(tab) {
-    ['exams', 'import', 'aliases'].forEach(t => {
+    ['exams', 'classes', 'import', 'aliases'].forEach(t => {
         const content = document.getElementById('tabContent' + t.charAt(0).toUpperCase() + t.slice(1));
         const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
         if (content) content.style.display = (t === tab) ? 'block' : 'none';
@@ -746,6 +881,11 @@ function switchMainTab(tab) {
             else btn.classList.remove('active');
         }
     });
+    const sf = document.getElementById('sharedScheduleFilters');
+    const vs = document.getElementById('examViewModeSwitch');
+    if (sf) sf.style.display = (tab === 'exams' || tab === 'classes') ? 'block' : 'none';
+    if (vs) vs.style.display = (tab === 'exams') ? 'flex' : 'none';
+    if (tab === 'classes') renderClassesTable(filteredClasses);
 }
 
 function switchViewMode(mode) {
@@ -815,13 +955,27 @@ async function loadTimetables() {
     const dept = document.getElementById('filterDepartment')?.value || '';
     const prog = document.getElementById('filterProgramme')?.value || '';
     const sem = document.getElementById('filterSemester')?.value || '';
+    const sec = document.getElementById('filterSection')?.value || '';
     const type = document.getElementById('filterExamType')?.value || '';
 
-    const url = `/admin/api/timetables?college_id=${encodeURIComponent(colId)}&department_id=${encodeURIComponent(dept)}&programme=${encodeURIComponent(prog)}&semester=${encodeURIComponent(sem)}&exam_type=${encodeURIComponent(type)}`;
+    const url = `/admin/api/timetables?college_id=${encodeURIComponent(colId)}&department_id=${encodeURIComponent(dept)}&programme=${encodeURIComponent(prog)}&semester=${encodeURIComponent(sem)}&section=${encodeURIComponent(sec)}&exam_type=${encodeURIComponent(type)}`;
     try {
         const res = await fetch(url);
         const data = await res.json();
         currentSchedules = data.exams || [];
+        currentClasses = data.classes || [];
+
+        const secSel = document.getElementById('filterSection');
+        if (secSel && Array.isArray(data.available_sections)) {
+            const prevSec = secSel.value;
+            secSel.innerHTML = '<option value="">All Sections</option>' + data.available_sections.map(s => `<option value="${s}">Section ${s}</option>`).join('');
+            if (prevSec) secSel.value = prevSec;
+        }
+        const progSel = document.getElementById('filterProgramme');
+        if (progSel && Array.isArray(data.available_programmes)) {
+            const existing = new Set(Array.from(progSel.options).map(o => o.value));
+            data.available_programmes.forEach(p => { if (p && !existing.has(p)) progSel.add(new Option(p, p)); });
+        }
         
         // Update stats
         const total = currentSchedules.length;
@@ -840,22 +994,25 @@ async function loadTimetables() {
 
 function handleFilterSearch() {
     const q = (document.getElementById('searchTableInput').value || '').toLowerCase().trim();
-    if (!q) {
-        filteredSchedules = [...currentSchedules];
-    } else {
-        filteredSchedules = currentSchedules.filter(s => {
-            const name = (s.subjects?.name || '').toLowerCase();
-            const code = (s.subjects?.subject_code || '').toLowerCase();
-            const dept = (s.departments?.name || s.departments?.abbreviation || '').toLowerCase();
-            return name.includes(q) || code.includes(q) || dept.includes(q);
-        });
-    }
+    const prog = (document.getElementById('filterProgramme')?.value || '').toLowerCase().trim();
+    const matchFn = s => {
+        if (prog && !String(s.programme || s.program || '').toLowerCase().includes(prog)) return false;
+        if (!q) return true;
+        const name = (s.subjects?.name || '').toLowerCase();
+        const code = (s.subjects?.subject_code || '').toLowerCase();
+        const dept = (s.departments?.name || s.departments?.abbreviation || '').toLowerCase();
+        const fac = (s.faculty_name || '').toLowerCase();
+        return name.includes(q) || code.includes(q) || dept.includes(q) || fac.includes(q);
+    };
+    filteredSchedules = currentSchedules.filter(matchFn);
+    filteredClasses = currentClasses.filter(matchFn);
 
     if (currentViewMode === 'calendar') {
         renderCalendar();
     } else {
         renderTable(filteredSchedules);
     }
+    renderClassesTable(filteredClasses);
 }
 
 /* ================= CALENDAR ENGINE ================= */
@@ -1167,7 +1324,7 @@ async function saveDeptForm(e) {
     try {
         const res = await fetch('/api/departments', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
             body: JSON.stringify({ name, abbreviation, college_id })
         });
         const data = await res.json();
@@ -1236,7 +1393,7 @@ async function saveExamForm(e) {
     try {
         const res = await fetch(url, {
             method: method,
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
             body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -1260,7 +1417,7 @@ async function saveAliasForm(e) {
         // Resolve canonical subject id first
         const res = await fetch(`/admin/api/timetables/aliases/merge`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
             body: JSON.stringify({ subject_code: canonical, alias: alias })
         });
         const data = await res.json();
@@ -1278,7 +1435,10 @@ async function saveAliasForm(e) {
 async function deleteExam(id) {
     if (!confirm('Are you sure you want to remove this examination schedule?')) return;
     try {
-        const res = await fetch(`/admin/api/timetables/exam/${id}`, { method: 'DELETE' });
+        const res = await fetch(`/admin/api/timetables/exam/${id}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken': getCsrfToken() }
+        });
         const data = await res.json();
         if (data.success) {
             closeDayDetailModal();
@@ -1289,6 +1449,96 @@ async function deleteExam(id) {
     } catch(e) {
         alert('Error connecting to server');
     }
+}
+
+function renderClassesTable(items) {
+    const tbody = document.getElementById('classesTableBody');
+    if (!tbody) return;
+    if (!items || !items.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">No class schedules match these filters.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = items.map(c => {
+        const subj = c.subjects?.name || c.subject_id || 'Subject';
+        const code = c.subjects?.subject_code || '';
+        const dept = c.departments?.abbreviation || c.departments?.name || '';
+        const timeStr = `${(c.start_time || '').slice(0,5)} – ${(c.end_time || '').slice(0,5)}`;
+        return `<tr style="border-bottom:1px solid var(--border-subtle);">
+            <td style="padding:0.75rem;"><strong>${c.day_of_week || ''}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${timeStr}</div></td>
+            <td style="padding:0.75rem;"><strong>${subj}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${code} · ${c.session_type || 'TH'}${c.batch ? ' (' + c.batch + ')' : ''}</div></td>
+            <td style="padding:0.75rem;">${dept}<div style="font-size:0.75rem;color:var(--text-muted);">${c.program || ''}</div></td>
+            <td style="padding:0.75rem;">Sem ${c.semester || ''} ${c.section ? '(' + c.section + ')' : ''}</td>
+            <td style="padding:0.75rem;">${c.room_number || '—'}<div style="font-size:0.75rem;color:var(--text-muted);">${c.faculty_name || ''}</div></td>
+            <td style="padding:0.75rem; text-align:right; white-space:nowrap;">
+                <button type="button" class="btn-action secondary" style="padding:0.25rem 0.5rem;" onclick="editClass('${c.id}')"><i class="fas fa-pen"></i></button>
+                <button type="button" class="btn-action secondary" style="padding:0.25rem 0.5rem; color:#f87171;" onclick="deleteClass('${c.id}')"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function openAddClassModal() {
+    document.getElementById('classForm').reset();
+    document.getElementById('editClassId').value = '';
+    document.getElementById('classModalTitle').textContent = 'Add Class Schedule';
+    document.getElementById('classModal').classList.add('show');
+}
+function closeClassModal() { document.getElementById('classModal').classList.remove('show'); }
+function editClass(id) {
+    const c = currentClasses.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('editClassId').value = c.id;
+    document.getElementById('classModalTitle').textContent = 'Edit Class Schedule';
+    document.getElementById('clsDeptSelect').value = c.department_id || '';
+    document.getElementById('clsProgram').value = c.program || 'B.Tech';
+    document.getElementById('clsSemester').value = c.semester || 'VI';
+    document.getElementById('clsSection').value = c.section || '';
+    document.getElementById('clsDay').value = c.day_of_week || 'Monday';
+    document.getElementById('clsCourseCode').value = c.subjects?.subject_code || '';
+    document.getElementById('clsCourseName').value = c.subjects?.name || '';
+    document.getElementById('clsStartTime').value = (c.start_time || '09:30').slice(0,5);
+    document.getElementById('clsEndTime').value = (c.end_time || '10:30').slice(0,5);
+    document.getElementById('clsSessionType').value = c.session_type || 'TH';
+    document.getElementById('clsRoom').value = c.room_number || '';
+    document.getElementById('clsFaculty').value = c.faculty_name || '';
+    document.getElementById('clsBatch').value = c.batch || '';
+    document.getElementById('classModal').classList.add('show');
+}
+async function saveClassForm(e) {
+    e.preventDefault();
+    const id = document.getElementById('editClassId').value;
+    const payload = {
+        college_id: document.getElementById('filterCollege')?.value || '',
+        department_id: document.getElementById('clsDeptSelect').value,
+        program: document.getElementById('clsProgram').value,
+        semester: document.getElementById('clsSemester').value,
+        section: document.getElementById('clsSection').value,
+        day_of_week: document.getElementById('clsDay').value,
+        course_code: document.getElementById('clsCourseCode').value,
+        course_name: document.getElementById('clsCourseName').value,
+        start_time: document.getElementById('clsStartTime').value,
+        end_time: document.getElementById('clsEndTime').value,
+        session_type: document.getElementById('clsSessionType').value,
+        room_number: document.getElementById('clsRoom').value,
+        faculty_name: document.getElementById('clsFaculty').value,
+        batch: document.getElementById('clsBatch').value,
+    };
+    const res = await fetch(id ? `/admin/api/timetables/class/${id}` : '/admin/api/timetables/class', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) { closeClassModal(); loadTimetables(); } else { alert(data.message || 'Error saving class schedule'); }
+}
+async function deleteClass(id) {
+    if (!confirm('Archive this class schedule?')) return;
+    const res = await fetch(`/admin/api/timetables/class/${id}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': getCsrfToken() }
+    });
+    const data = await res.json();
+    if (data.success) loadTimetables(); else alert(data.message || 'Failed deleting class schedule');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

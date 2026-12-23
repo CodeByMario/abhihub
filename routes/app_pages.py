@@ -2696,8 +2696,19 @@ FACULTY_ROLES = {'faculty', 'teacher', 'professor', 'mentor', 'admin', 'superadm
 
 def _can_edit_college_timetable(user_info: dict, prof: dict, target_college_id: str):
     """Return (is_admin, is_faculty, can_edit_target_college)."""
+    from routes.auth import is_admin_user
+    from services.admin_service import get_user_role
+    u_role = get_user_role(user_info)
+    p_role = get_user_role(prof)
     role = str((prof or {}).get('role') or (user_info or {}).get('role') or 'student').strip().lower()
-    is_admin = bool(session.get('is_admin', False)) or role in ('admin', 'superadmin')
+    is_admin = (
+        bool(session.get('is_admin', False))
+        or is_admin_user(user_info)
+        or bool((prof or {}).get('is_admin'))
+        or u_role in ('superadmin', 'admin', 'moderator')
+        or p_role in ('superadmin', 'admin', 'moderator')
+        or role in ('admin', 'superadmin', 'moderator')
+    )
     is_faculty = (not is_admin) and role in FACULTY_ROLES
     user_college = str((prof or {}).get('college_id') or '').strip()
     target = str(target_college_id or '').strip()
@@ -2718,7 +2729,8 @@ def student_timetables_page():
     from methods.supabase_helper import get_student_profile
     prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
 
-    if not session.get('is_admin', False) and str(prof.get('role') or user_info.get('role') or '').lower() not in ('admin', 'superadmin') and prof.get('college_id'):
+    is_admin_prelim, is_faculty_prelim, _ = _can_edit_college_timetable(user_info, prof, prof.get('college_id') or '')
+    if not is_admin_prelim and prof.get('college_id'):
         college_id = prof.get('college_id')
         user_branch_id = prof.get('branch_id') or prof.get('department_id')
         user_sem = prof.get('semester')
@@ -2888,30 +2900,55 @@ def api_get_student_timetables():
     is_admin, is_faculty, _ = _can_edit_college_timetable(user_info, prof, prof.get('college_id') or '')
 
     filters = {
-        'academic_term': request.args.get('academic_term') or 'Winter 2026',
+        'academic_term': request.args.get('academic_term') or None,
         'exam_type': request.args.get('exam_type'),
         'viewer_user_id': uid,
         'viewer_profile': prof,
         'is_admin': is_admin
     }
 
-    if is_admin:
+    req_sec = request.args.get('section')
+    if req_sec is not None:
+        sec_filter = None if req_sec.strip().lower() in ('', 'all') else req_sec.strip().upper()
+    else:
+        sec_filter = prof.get('section')
+
+    req_sem = request.args.get('semester')
+    sem_filter = req_sem.strip() if (req_sem is not None and req_sem.strip()) else prof.get('semester')
+    teacher_view = request.args.get('teacher_view') == '1' and (is_admin or is_faculty)
+    faculty_name = (request.args.get('faculty_name') or '').strip() if (is_admin or is_faculty) else ''
+    if faculty_name:
+        filters['faculty_name'] = faculty_name
+
+    if teacher_view:
+        filters['college_id'] = request.args.get('college_id') or prof.get('college_id')
+        filters['department_id'] = request.args.get('department_id') or None
+        filters['semester'] = req_sem.strip() if (req_sem is not None and req_sem.strip()) else None
+        filters['section'] = None if (req_sec is None or req_sec.strip().lower() in ('', 'all')) else req_sec.strip().upper()
+    elif is_admin:
         filters['college_id'] = request.args.get('college_id') or prof.get('college_id')
         filters['department_id'] = request.args.get('department_id') or prof.get('branch_id')
-        filters['semester'] = request.args.get('semester') or prof.get('semester')
+        filters['semester'] = sem_filter
+        filters['section'] = sec_filter
     elif is_faculty:
         # Faculty: strictly pinned to their own college, can filter departments & semesters
         filters['college_id'] = prof.get('college_id')
         filters['department_id'] = request.args.get('department_id') or None
-        filters['semester'] = request.args.get('semester') or None
+        filters['semester'] = req_sem.strip() if (req_sem is not None and req_sem.strip()) else None
+        filters['section'] = sec_filter
     else:
         # Regular student: STRICTLY locked to their own college, department, and semester
         filters['college_id'] = prof.get('college_id')
         filters['department_id'] = prof.get('branch_id') or prof.get('department_id')
-        filters['semester'] = prof.get('semester')
-        filters['section'] = prof.get('section')
+        filters['semester'] = sem_filter
+        filters['section'] = sec_filter
 
-    return jsonify(get_timetables(filters))
+    res = get_timetables(filters)
+    res['default_section'] = (prof.get('section') or '').strip().upper()
+    res['can_edit'] = bool(is_admin or is_faculty)
+    resp = jsonify(res)
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @app_pages_bp.route('/api/timetables/academic-profile', methods=['POST'])
@@ -2932,7 +2969,12 @@ def api_save_timetable_academic_profile():
     joining_year = data.get('joining_year')
     semester_raw = data.get('semester')
 
-    if joining_year:
+    if semester_raw is not None and str(semester_raw).strip() != '':
+        try:
+            sem_num = max(1, min(8, int(semester_raw)))
+        except (ValueError, TypeError):
+            sem_num = 1
+    elif joining_year:
         try:
             jy = int(joining_year)
             now = datetime.now(timezone.utc)
@@ -2941,10 +2983,7 @@ def api_save_timetable_academic_profile():
         except (ValueError, TypeError):
             sem_num = 1
     else:
-        try:
-            sem_num = max(1, min(8, int(semester_raw or 1)))
-        except (ValueError, TypeError):
-            sem_num = 1
+        sem_num = 1
 
     if not college_id or not department_id:
         return jsonify({'success': False, 'message': 'College and department are required.'}), 400
@@ -2996,17 +3035,86 @@ def api_save_timetable_academic_profile():
         return jsonify({'success': False, 'message': 'Could not save academic group.'}), 500
 
 
+@app_pages_bp.route('/api/timetables/default-section', methods=['POST'])
+@auth_required
+def api_set_default_timetable_section():
+    """Save the user's chosen section as their default timetable section."""
+    from methods.supabase_helper import init_supabase_admin, init_supabase, get_student_profile
+    user_info = session.get('user', {})
+    uid = user_info.get('uid') or user_info.get('id')
+    if not uid:
+        return jsonify({'success': False, 'message': 'Authentication required.'}), 401
+
+    data = request.get_json(silent=True) or {}
+    section = str(data.get('section') or '').strip().upper()[:16]
+    if section == 'ALL':
+        section = ''
+
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'message': 'Database unavailable.'}), 503
+
+    try:
+        client.table('profiles').update({'section': section or None}).eq('id', str(uid)).execute()
+        try:
+            from methods.redis_client import cache_delete
+            cache_delete(f"user:profile:{uid}")
+            cache_delete(f"user:{uid}")
+        except Exception:
+            pass
+        fresh = get_student_profile(uid)
+        if fresh and fresh.get('success') and fresh.get('data'):
+            session['profile'] = fresh['data']
+            session.modified = True
+        elif isinstance(session.get('profile'), dict):
+            session['profile']['section'] = section or None
+            session.modified = True
+        return jsonify({'success': True, 'section': section})
+    except Exception as exc:
+        logging.error("[TimetableDefaultSection] update failed (%s)", type(exc).__name__)
+        return jsonify({'success': False, 'message': 'Could not update default section.'}), 500
+
+
 @app_pages_bp.route('/api/timetables/submit', methods=['POST'])
 @auth_required
 def api_submit_student_timetable():
-    """Allows student/user to add an exam timetable entry for their college, branch & semester."""
-    from services.timetable_service import submit_user_timetable_entry
+    """Allows student/user to add an exam or class timetable entry for their college, branch & semester."""
+    from services.timetable_service import submit_user_timetable_entry, submit_user_class_entry
     from methods.supabase_helper import get_student_profile
     user_info = session.get('user', {})
     uid = user_info.get('uid') or user_info.get('id')
     prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
     data = request.get_json() or {}
-    res = submit_user_timetable_entry(data=data, user=user_info, profile=prof)
+    if str(data.get('type') or '').strip().lower() == 'class':
+        res = submit_user_class_entry(data=data, user=user_info, profile=prof)
+    else:
+        res = submit_user_timetable_entry(data=data, user=user_info, profile=prof)
+    return jsonify(res), (200 if res.get('success') else 400)
+
+
+@app_pages_bp.route('/api/timetables/report', methods=['POST'])
+@auth_required
+def api_report_or_update_timetable():
+    """Allow users to report wrong exam/class timetable data and update entries when authorized."""
+    from services.timetable_service import report_or_update_timetable_entry
+    from methods.supabase_helper import get_student_profile
+    user_info = session.get('user', {})
+    uid = user_info.get('uid') or user_info.get('id')
+    prof = session.get('profile') or (get_student_profile(uid).get('data') if uid else {}) or {}
+    data = request.get_json(silent=True) or {}
+    schedule_id = str(data.get('schedule_id') or '').strip()
+    schedule_type = str(data.get('schedule_type') or 'exam').strip().lower()
+    if not schedule_id:
+        return jsonify({'success': False, 'message': 'schedule_id is required.'}), 400
+    is_admin, is_faculty, can_edit_college = _can_edit_college_timetable(user_info, prof, prof.get('college_id') or '')
+    res = report_or_update_timetable_entry(
+        schedule_type=schedule_type,
+        schedule_id=schedule_id,
+        data=data,
+        user=user_info,
+        profile=prof,
+        can_edit_direct=bool(is_admin or (is_faculty and can_edit_college)),
+    )
     return jsonify(res), (200 if res.get('success') else 400)
 
 
