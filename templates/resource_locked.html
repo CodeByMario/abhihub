@@ -201,52 +201,23 @@
         </div>
       </div>
 
-      <div class="sk-grid-3" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
-        <div class="ql-plan">
+      <div class="sk-grid-3" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+        {% for plan in universal_premium_plans %}
+        <div class="ql-plan{% if loop.last %} is-featured{% endif %}">
           <div>
-            <div style="font-weight: 600; font-size: 15px;">1 Day</div>
-            <div class="ql-price">₹29</div>
-            <p class="typography-caption sk-text-secondary" style="margin: 0;">24-hour instant unmetered access.</p>
+            {% if loop.last %}
+            <div class="sk-badge" style="color: var(--sk-body-link-color); margin-bottom: 4px;">Best Value{% if plan.on_sale %} · {{ plan.discount_pct }}% Off{% endif %}</div>
+            {% endif %}
+            <div style="font-weight: 600; font-size: 15px;">{{ plan.title }}</div>
+            <div class="ql-price">₹{{ plan.price }}</div>
+            {% if plan.on_sale and plan.regular_price > plan.price %}
+            <p class="typography-caption sk-text-secondary" style="margin: 0 0 4px;"><s>₹{{ plan.regular_price }}</s> · {{ plan.discount_pct }}% off</p>
+            {% endif %}
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">{{ plan.description }}</p>
           </div>
-          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(1)">Skip Queue — ₹29</button>
+          <button type="button" class="button {% if not loop.last %}button-secondary {% endif %}button-block" onclick="openPremiumPopup({{ plan.days }}, {{ plan.months }})">Skip Queue — ₹{{ plan.price }}</button>
         </div>
-
-        <div class="ql-plan">
-          <div>
-            <div style="font-weight: 600; font-size: 15px;">7 Days</div>
-            <div class="ql-price">₹79</div>
-            <p class="typography-caption sk-text-secondary" style="margin: 0;">Exam sprint — 7 days full access.</p>
-          </div>
-          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(7)">Skip Queue — ₹79</button>
-        </div>
-
-        <div class="ql-plan">
-          <div>
-            <div style="font-weight: 600; font-size: 15px;">1 Month</div>
-            <div class="ql-price">₹19</div>
-            <p class="typography-caption sk-text-secondary" style="margin: 0;">Skip the queue on dedicated servers for 30 days.</p>
-          </div>
-          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(30)">Skip Queue — ₹19</button>
-        </div>
-
-        <div class="ql-plan is-featured">
-          <div>
-            <div class="sk-badge" style="color: var(--sk-body-link-color); margin-bottom: 4px;">Recommended · 1 Semester</div>
-            <div style="font-weight: 600; font-size: 15px;">6 Months</div>
-            <div class="ql-price">₹49</div>
-            <p class="typography-caption sk-text-secondary" style="margin: 0;">Dedicated server access all semester with zero wait.</p>
-          </div>
-          <button type="button" class="button button-block" onclick="openPremiumPopup(180)">Skip Queue — ₹49</button>
-        </div>
-
-        <div class="ql-plan">
-          <div>
-            <div style="font-weight: 600; font-size: 15px;">1 Year</div>
-            <div class="ql-price">₹99</div>
-            <p class="typography-caption sk-text-secondary" style="margin: 0;">Dedicated server access for 365 days.</p>
-          </div>
-          <button type="button" class="button button-secondary button-block" onclick="openPremiumPopup(365)">Skip Queue — ₹99</button>
-        </div>
+        {% endfor %}
       </div>
 
       <div style="margin: 20px 0;">
@@ -452,12 +423,11 @@
     window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
   }
 
-  function openPremiumPopup(days) {
+  function openPremiumPopup(days, months) {
     if (window.PremiumBuyPopup) {
       window.PremiumBuyPopup.open({ examDays: days, context: 'queue' });
     } else {
-      var map = { 1: 'day_pass', 7: 'exam_sprint', 30: 'monthly_pass', 180: 'semester_pro', 365: 'yearly_pro' };
-      location.href = '/payment?plan_id=' + (map[days] || 'semester_pro');
+      location.href = months ? ('/premium?months=' + months) : '/premium';
     }
   }
 </script>

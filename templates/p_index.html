@@ -919,8 +919,8 @@
           ⚡ <span id="user-views-quota">{{ user_data.get('paper_quota_remaining', 20) }}</span> Views
         </div>
       </div>
-      <button type="button" onclick="openBuyCreditsModal()" class="deck-btn-gold" style="padding:0.45rem 0.85rem; font-size:0.8rem;">
-        Recharge
+      <button type="button" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({context:'upgrade'});else location.href='/premium';" class="deck-btn-gold" style="padding:0.45rem 0.85rem; font-size:0.8rem;">
+        Get Premium
       </button>
     </div>
   </div>
@@ -960,8 +960,8 @@
     <a href="/upload" class="deck-btn-primary">
       <span>📤</span> Upload Resource & Earn 90%
     </a>
-    <button type="button" onclick="openBuyCreditsModal()" class="deck-btn-gold">
-      <span>💎</span> Top Up Credits (90% Off)
+    <button type="button" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({context:'upgrade'});else location.href='/premium';" class="deck-btn-gold">
+      <span>✨</span> Upgrade to Premium
     </button>
     <button type="button" data-action="openPeerSearchModal" class="deck-btn-hollow">
       <span>👥</span> Find College Peers

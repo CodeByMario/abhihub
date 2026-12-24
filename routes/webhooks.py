@@ -6,6 +6,7 @@ Handles third-party provider server callbacks and webhooks:
 """
 import os
 import logging
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 from flask import (
@@ -334,6 +335,10 @@ def razorpay_webhook():
                     doc_id = part.replace('doc_id=', '').strip()
         if order_id:
             fulfill_order_transaction(order_id, amount, doc_id=doc_id, user_id=user_id, source="razorpay_webhook")
+            save_transaction_record(order_id, {
+                'payment_id': payment_id,
+                'captured_at': datetime.now(timezone.utc).isoformat(),
+            })
         if extension_plan and user_id:
             from methods.extension_licenses import create_extension_license
             create_extension_license(payment_id, user_id, extension_plan, amount)

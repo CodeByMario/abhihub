@@ -427,16 +427,9 @@ def payment_page():
     plan_id = request.args.get('plan_id', '').strip()
     plan_info = None
 
-    # If plan_id is provided, resolve amount and purpose from server-side plan registry
-    plan_info = None
+    # Legacy plan_id URLs redirect to the universal /premium page.
     if plan_id:
-        from methods.payment_plans import PREMIUM_PLANS
-        plan = PREMIUM_PLANS.get(plan_id)
-        if plan:
-            raw_amount = str(plan['amount_inr'])
-            purpose = f"Plan-{plan_id}"
-            doc_id = ''
-            plan_info = plan
+        return redirect(url_for('premium.premium_page'))
 
     if 'Credits-' in purpose:
         doc_id = ''

@@ -1198,9 +1198,15 @@ register_reporter_routes(app)
 # Make user profile data available to all templates
 @app.context_processor
 def inject_user_profile():
-    """Inject user profile JSON into all templates for GA4 tracking."""
+    """Inject user profile JSON and universal premium plans into all templates."""
+    try:
+        from services.plans import universal_premium_plans
+        plans = universal_premium_plans()
+    except Exception:
+        plans = []
     return {
-        'get_full_profile_json': get_full_profile_json
+        'get_full_profile_json': get_full_profile_json,
+        'universal_premium_plans': plans,
     }
 
 

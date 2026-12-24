@@ -90,11 +90,11 @@ def payment_status_api():
 
 @payments_bp.route('/api/payments/plans', methods=['GET'])
 def get_premium_plans():
-    """Retrieve available premium subscription tiers."""
-    from methods.payment_plans import PREMIUM_PLANS
+    """Retrieve available universal premium subscription plans (matching /premium)."""
+    from services.plans import universal_premium_plans
     return jsonify({
         'success': True,
-        'plans': list(PREMIUM_PLANS.values())
+        'plans': universal_premium_plans()
     })
 
 
@@ -187,26 +187,12 @@ def initiate_payment():
         currency = 'INR'
         purpose = f"LNT Automation {extension_details['plan']} license"
         admin_notes_parts.append(f"extension_plan={extension_plan}")
-    # 0. Premium subscription plan_id (server-side authoritative pricing)
-    elif plan_id and plan_id in PREMIUM_PLANS:
-        plan = PREMIUM_PLANS[plan_id]
-        price = float(plan['amount_inr'])
-        currency = 'INR'
-        admin_notes_parts.append(f"plan_id={plan_id}")
-        if not purpose:
-            purpose = f"Plan-{plan_id}"
-    # 1. Credit packs (prioritize pack purchases over doc_id)
+    # Legacy plan_id is rejected; all premium purchases must use universal /premium plans.
+    elif plan_id:
+        return jsonify({'success': False, 'error': 'Please select a current plan from /premium'}), 400
+    # 1. Credit/view packs are discontinued — use universal Premium plans on /premium
     elif pack_size or 'credits-' in purpose.lower() or ('view' in purpose.lower() and 'document' not in purpose.lower()):
-        if not pack_size and 'Credits-' in purpose:
-            try: pack_size = int(purpose.split('Credits-')[1].split('-')[0].strip())
-            except Exception: pack_size = 50
-        elif not pack_size:
-            pack_size = 50
-
-        valid_packs = {50: 100.0, 100: 200.0, 500: 1000.0}
-        price = float(valid_packs.get(pack_size, pack_size * 2))
-        admin_notes_parts.append(f"purpose=Credits-{pack_size};pack={pack_size};views={pack_size}")
-        currency = 'INR'
+        return jsonify({'success': False, 'error': 'View packs are no longer available. Please choose a Premium plan at /premium.'}), 400
     elif request.path.endswith('/create-order') and 'amount' in data and not doc_id and not pack_size:
         raw_paise = float(data.get('amount', 0))
         if raw_paise < 100:
@@ -278,11 +264,11 @@ def initiate_payment():
             }), 503
         if 'at least 100 paise' in str(e).lower():
             return jsonify({'success': False, 'error': 'Payment amount must be at least ₹1.00'}), 400
-        logging.error("[RZP] Order creation failed (error_type=%s)", type(e).__name__)
-        return jsonify({'success': False, 'error': 'Payment provider unavailable. Please try again.'}), 500
+        logging.error("[RZP] Order creation failed (%s): %s", type(e).__name__, e)
+        return jsonify({'success': False, 'error': 'Payment provider unavailable. Please try again.'}), 503
     except Exception as e:
-        logging.error("[RZP] Order creation failed (error_type=%s)", type(e).__name__)
-        return jsonify({'success': False, 'error': 'Payment provider unavailable. Please try again.'}), 500
+        logging.error("[RZP] Order creation failed (%s): %s", type(e).__name__, e)
+        return jsonify({'success': False, 'error': 'Payment provider unavailable. Please try again.'}), 503
 
     rzp_order_id = order['id']
     save_transaction_record(rzp_order_id, {
@@ -434,6 +420,10 @@ def verify_payment():
             )
             if not fulfilled:
                 return jsonify({'success': False, 'error': 'Payment is verified but Premium activation is pending. Do not pay again.'}), 503
+            if isinstance(session.get('user'), dict):
+                session['user']['is_premium'] = True
+                session['user']['tier'] = premium_tier
+                session.modified = True
         return jsonify({
             'success': True,
             'message': 'Payment already verified',
@@ -442,21 +432,6 @@ def verify_payment():
 
     amount = float(rec.get('amount', 0))
     user_id = rec.get('user_id') or session.get('user', {}).get('uid', '')
-    fulfill_order_transaction(rzp_order_id, amount, doc_id=doc_id, user_id=user_id, source='razorpay_verify')
-    if user_id:
-        try:
-            from cache_manager import invalidate_home_cache
-            invalidate_home_cache(user_id, section='purchased')
-            if plan_id or (premium_tier and premium_months):
-                invalidate_home_cache(user_id, section='premium')
-        except Exception:
-            pass
-        try:
-            from services.followup_service import record_event
-            _t_type = 'PREMIUM_PURCHASE' if (plan_id or premium_tier) else 'FILE_PURCHASE'
-            record_event('task.completed', user_id, _t_type, reference_id=rzp_order_id)
-        except Exception:
-            pass
     if extension_plan and user_id:
         from methods.extension_licenses import create_extension_license
         create_extension_license(rzp_payment_id, user_id, extension_plan, amount)
@@ -493,6 +468,21 @@ def verify_payment():
             session['user']['is_premium'] = True
             session['user']['tier'] = premium_tier
             session.modified = True
+    fulfill_order_transaction(rzp_order_id, amount, doc_id=doc_id, user_id=user_id, source='razorpay_verify')
+    if user_id:
+        try:
+            from cache_manager import invalidate_home_cache
+            invalidate_home_cache(user_id, section='purchased')
+            if plan_id or (premium_tier and premium_months):
+                invalidate_home_cache(user_id, section='premium')
+        except Exception:
+            pass
+        try:
+            from services.followup_service import record_event
+            _t_type = 'PREMIUM_PURCHASE' if (plan_id or premium_tier) else 'FILE_PURCHASE'
+            record_event('task.completed', user_id, _t_type, reference_id=rzp_order_id)
+        except Exception:
+            pass
 
 
     try:

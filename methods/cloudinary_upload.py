@@ -51,32 +51,65 @@ def get_cloudinary_resource_type(filename: str) -> str:
     else:
         return 'raw'  # For PDFs, docs, archives, etc.
 
-def compress_pdf(file_data: bytes) -> bytes:
+def _build_pdf_logo_stamp():
+    """Build a lightweight 1-page PDF stamp from the AbhiHub logo for bottom-right watermarking."""
+    for rel in (('static', 'images', 'logo.png'), ('static', 'premium', 'images', 'logo.png')):
+        logo_path = os.path.join(os.getcwd(), *rel)
+        if os.path.isfile(logo_path):
+            logo = Image.open(logo_path).convert('RGBA')
+            logo.thumbnail((96, 96), Image.Resampling.LANCZOS)
+            bg = Image.new('RGB', logo.size, (255, 255, 255))
+            alpha = logo.split()[3].point(lambda p: int(p * 0.40))
+            bg.paste(logo.convert('RGB'), mask=alpha)
+            buf = io.BytesIO()
+            bg.save(buf, format='PDF')
+            return PdfReader(io.BytesIO(buf.getvalue())).pages[0]
+    return None
+
+
+def compress_pdf(file_data: bytes, add_watermark: bool = True) -> bytes:
     """
-    Strip PDF metadata cleanly using pypdf writer and compress streams.
-    Returns valid cleaned PDF bytes, or original on any failure.
+    Stamp AbhiHub logo onto PDF pages (when add_watermark=True), strip metadata,
+    and compress content streams using pypdf. Returns original on failure.
     """
     try:
+        from pypdf import Transformation
         reader = PdfReader(io.BytesIO(file_data))
         writer = PdfWriter()
-        for page in reader.pages:
+        stamp_page = _build_pdf_logo_stamp() if add_watermark else None
+        for src_page in reader.pages:
+            page = writer.add_page(src_page)
+            if stamp_page is not None:
+                try:
+                    pw = float(page.mediabox.width)
+                    ph = float(page.mediabox.height)
+                    sw = float(stamp_page.mediabox.width)
+                    if pw > 0 and ph > 0 and sw > 0:
+                        target_w = pw * 0.10
+                        scale = target_w / sw
+                        tx = pw - target_w - (pw * 0.02)
+                        ty = ph * 0.02
+                        page.merge_transformed_page(
+                            stamp_page,
+                            Transformation().scale(scale, scale).translate(tx, ty),
+                        )
+                except Exception:
+                    pass
             try:
                 page.compress_content_streams()
             except Exception:
                 pass
-            writer.add_page(page)
         writer.add_metadata({})
         out = io.BytesIO()
         writer.write(out)
         cleaned = out.getvalue()
-        if len(cleaned) < len(file_data):
-            logging.info(f"✓ PDF metadata stripped & streams compressed → {len(cleaned)} bytes (was {len(file_data)}")
+        if stamp_page is not None or len(cleaned) < len(file_data):
+            logging.info(f"✓ PDF watermarked & compressed → {len(cleaned)} bytes (was {len(file_data)})")
             return cleaned
-        else:
-            logging.info(f"✓ PDF compression produced no size reduction; keeping original ({len(file_data)} bytes)")
-            return file_data
+        logging.info(f"✓ PDF compression produced no size reduction; keeping original ({len(file_data)} bytes)")
+        return file_data
     except Exception as e:
-        logging.warning("PDF metadata strip failed, keeping original (error_type=%s)", type(e).__name__)
+        logging.warning("PDF compression/watermark failed, keeping original (error_type=%s)", type(e).__name__)
         return file_data
 
 def compress_image(file_data: bytes, format: str = 'JPEG', quality: int = 75) -> bytes:

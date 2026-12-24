@@ -520,10 +520,8 @@ def home():
     premium_plans_list = []
     active_premium_offer = None
     try:
-        from methods.payment_plans import PREMIUM_PLANS
-        premium_plans_list = [
-            PREMIUM_PLANS[k] for k in ('monthly_pass', 'semester_pro', 'yearly_pro') if k in PREMIUM_PLANS
-        ]
+        from services.plans import universal_premium_plans
+        premium_plans_list = universal_premium_plans()
     except Exception:
         pass
     offer_c_key = "home:active_premium_offer"
@@ -1719,6 +1717,7 @@ def upload():
         scan_mode = request.form.get('scan_mode', 'gray')
 
         file_to_upload = file
+        already_scanned_image = False
         if file_type_category == 'image':
             try:
                 from services.doc_scanner import process_paper_scan
@@ -1738,6 +1737,7 @@ def upload():
                     processed_stream.filename = original_filename
                     file_size = len(processed_bytes)
                     file_to_upload = processed_stream
+                    already_scanned_image = True
             except Exception as scan_err:
                 logging.warning(f"[UPLOAD] Document scanning exception, using standard upload: {scan_err}")
                 file.seek(0)
@@ -1748,7 +1748,7 @@ def upload():
             filename=original_filename,
             user_id=user_id or user_name.replace(' ', '_'),
             folder=cloudinary_folder,
-            compress=True
+            compress=not already_scanned_image
         )
 
         if not upload_result.get('success'):
@@ -1847,6 +1847,15 @@ def upload():
             app._grant_upload_credits(cat)
         except Exception:
             pass
+        if user_id:
+            try:
+                from methods.payment_plans import grant_study_kit_access
+                if cat in ('notes', 'note'):
+                    grant_study_kit_access(client_sb, user_id, 3)
+                elif cat in ('papers', 'paper', 'pyq', 'question_paper', 'question_bank'):
+                    grant_study_kit_access(client_sb, user_id, 2)
+            except Exception:
+                pass
 
         raw_pts = getattr(app, 'POINTS_MAP', {}).get(cat, getattr(app, 'DEFAULT_POINTS', 50))
         xp_gained = round(raw_pts * 0.5, 2)

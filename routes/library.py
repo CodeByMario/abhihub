@@ -2068,19 +2068,19 @@ def api_suggest_document_metadata(doc_id):
 
 
 def _is_study_kit_premium(client, session_user: dict, profile: dict = None) -> bool:
-    """Return True if the current user has an active Premium subscription."""
-    from methods.payment_plans import is_user_premium
-    if is_user_premium(session_user)[0]:
+    """Return True if the current user has Premium or active contribution-earned Study Kit access."""
+    from methods.payment_plans import has_study_kit_access
+    if has_study_kit_access(session_user)[0]:
         return True
-    if profile and is_user_premium(profile)[0]:
+    if profile and has_study_kit_access(profile)[0]:
         return True
     user_id = (session_user or {}).get('id') or (session_user or {}).get('uid')
     if client and user_id:
         try:
             res = client.table('profiles').select(
-                'subscription_tier, subscription_expires_at'
+                'subscription_tier, subscription_expires_at, study_kit_expires_at'
             ).eq('id', user_id).limit(1).execute()
-            if res.data and is_user_premium(res.data[0])[0]:
+            if res.data and has_study_kit_access(res.data[0])[0]:
                 return True
         except Exception:
             pass
@@ -2470,7 +2470,7 @@ def study_kit_page(subject_id=None):
     if client and user_id:
         try:
             p_res = client.table('profiles').select(
-                'id, full_name, college_id, department_id, semester, section, subscription_tier, subscription_expires_at, colleges(id, name, abbreviation), departments(id, name, abbreviation)'
+                'id, full_name, college_id, department_id, semester, section, subscription_tier, subscription_expires_at, study_kit_expires_at, colleges(id, name, abbreviation), departments(id, name, abbreviation)'
             ).eq('id', user_id).limit(1).execute()
             if p_res.data:
                 user_profile.update(p_res.data[0])
@@ -2480,25 +2480,7 @@ def study_kit_page(subject_id=None):
     show_trial_popup = False
     trial_remaining = 0
     if not _is_study_kit_premium(client, session_user, user_profile):
-        try:
-            from services.access_queue import verify_ticket, request_access, is_server_under_load
-            kit_key = subject_id or 'main'
-            if is_server_under_load():
-                ticket = request.args.get('access_ticket', '')
-                grant = verify_ticket(user_id, ticket, 'study_kit', kit_key) if ticket else False
-                if not (grant and grant.get('content_type') == 'study_kit'):
-                    request_access(user_id, 'study_kit', kit_key)
-                    from urllib.parse import quote
-                    return redirect('/access-queue/wait?type=study_kit&id=' + quote(kit_key) + '&name=Study%20Kit')
-        except Exception as queue_error:
-            logging.warning('[AccessQueue] Study Kit gate unavailable (%s)', type(queue_error).__name__)
-            return render_template('study_kit_locked.html', is_logged_in=True), 503
-        from methods.payment_plans import consume_feature_trial
-        viewer_key = str(user_id)
-        allowed, trial_remaining = consume_feature_trial('study_kit', viewer_key, max_tries=3)
-        if not allowed:
-            return render_template('study_kit_locked.html', is_logged_in=bool(user_id)), 403
-        show_trial_popup = True
+        return render_template('study_kit_locked.html', is_logged_in=bool(user_id)), 403
 
     college_id = user_profile.get('college_id') or ''
     dept_id = user_profile.get('department_id') or ''
@@ -2857,6 +2839,8 @@ def api_study_kit_materials():
 
     session_user = session.get('user') or {}
     user_id = session_user.get('id') or session_user.get('uid')
+    if not _is_study_kit_premium(client, session_user):
+        return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
     college_id = session_user.get('college_id') or ''
     college_abbr = ''
 
@@ -3223,10 +3207,7 @@ def api_save_study_kit():
     if not user_id:
         return jsonify({'success': False, 'error': 'Authentication required', 'upgrade_required': True}), 401
     if not _is_study_kit_premium(client, session_user):
-        from methods.payment_plans import consume_feature_trial
-        allowed, _ = consume_feature_trial('study_kit_save', str(user_id), max_tries=3)
-        if not allowed:
-            return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
+        return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
     open_files = data.get('open_files') or []
     if not isinstance(open_files, list) or not open_files:
         return jsonify({'success': False, 'error': 'Open at least one file before saving'}), 400
@@ -3267,10 +3248,7 @@ def api_rename_study_kit(kit_id):
     if not user_id:
         return jsonify({'success': False, 'error': 'Authentication required', 'upgrade_required': True}), 401
     if not _is_study_kit_premium(client, session_user):
-        from methods.payment_plans import consume_feature_trial
-        allowed, _ = consume_feature_trial('study_kit_save', str(user_id), max_tries=3)
-        if not allowed:
-            return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
+        return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
     try:
         existing = client.table('study_kits').select('id, created_by').eq('id', kit_id).limit(1).execute()
         if not existing.data:
@@ -3363,6 +3341,8 @@ def api_get_study_kit_solution(doc_id):
 
     session_user = session.get('user') or {}
     user_id = session_user.get('id') or session_user.get('uid')
+    if not _is_study_kit_premium(client, session_user):
+        return jsonify({'success': False, 'error': 'Study Kit is part of Premium subscription.', 'upgrade_required': True}), 403
     can_approve = _is_solution_reviewer(client, session_user)
 
     try:
@@ -3506,6 +3486,19 @@ def api_submit_study_kit_solution(doc_id):
     status = 'approved' if can_approve else 'pending'
 
     try:
+        prior_sol = (
+            client.table('document_solutions')
+            .select('id')
+            .eq('document_id', doc_id)
+            .eq('author_id', user_id)
+            .limit(1)
+            .execute()
+        )
+        already_submitted_sol = bool(prior_sol.data)
+    except Exception:
+        already_submitted_sol = False
+
+    try:
         ins = client.table('document_solutions').insert({
             'document_id': doc_id,
             'author_id': user_id,
@@ -3514,6 +3507,17 @@ def api_submit_study_kit_solution(doc_id):
             'status': status,
         }).execute()
         row = ins.data[0] if ins.data else {}
+        if not already_submitted_sol:
+            try:
+                d_meta = client.table('documents').select('document_category, uploader_id').eq('id', doc_id).limit(1).execute()
+                d_row = (d_meta.data or [{}])[0]
+                d_cat = str(d_row.get('document_category') or '').strip().lower()
+                if d_cat in ('papers', 'paper', 'pyq', 'question_paper', 'question_bank'):
+                    from methods.payment_plans import grant_study_kit_access
+                    reward_days = 2 if d_row.get('uploader_id') == user_id else 4
+                    grant_study_kit_access(client, user_id, reward_days)
+            except Exception:
+                pass
         if status == 'approved':
             try:
                 from methods.supabase_helper import save_document_solution

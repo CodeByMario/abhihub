@@ -14,7 +14,7 @@ Rules:
 import time
 from typing import Any, Dict, Optional
 
-from methods.payment_plans import PREMIUM_PLANS, is_user_premium
+from methods.payment_plans import is_user_premium
 from methods.redis_client import get_redis_client
 
 COOLING_LADDER_SECONDS = [
@@ -30,7 +30,7 @@ REFERRAL_UNLOCK_SECONDS = {
     3: 30 * 86400,  # 1 month max
 }
 MAX_REFERRAL_UNLOCK_SECONDS = 30 * 86400
-FREE_RESOURCE_TRIAL_VIEWS = 3
+FREE_RESOURCE_TRIAL_VIEWS = 0
 FREE_RESOURCE_TRIAL_DEDUCT_INTERVAL_SECONDS = 180  # 3 minutes minimum between deductions
 
 
@@ -64,12 +64,9 @@ def _sync_referral_unlock(redis_client, user_key: str, referral_count: int, now:
 
 
 def get_gate_plans():
-    """Return the 3 psychological-pricing plans for the lock screen."""
-    return [
-        PREMIUM_PLANS['monthly_pass'],
-        PREMIUM_PLANS['semester_pro'],
-        PREMIUM_PLANS['yearly_pro'],
-    ]
+    """Return universal Premium plans matching /premium for the lock screen."""
+    from services.plans import universal_premium_plans
+    return universal_premium_plans()
 
 
 def check_resource_access(

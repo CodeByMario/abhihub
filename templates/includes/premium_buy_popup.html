@@ -3,7 +3,7 @@
   Trigger from anywhere: window.PremiumBuyPopup.open({ context, examDays, ... })
   Checkout: /api/payment/razorpay/initiate + /api/payment/razorpay/verify
   "Get Premium" goes to /premium
-  Prices mirror PREMIUM_PLANS in methods/payment_plans.py
+  Plans mirror universal_premium_plans from services/plans.py (/premium)
 #}
 {% if not is_auth_or_payment %}
 <style>
@@ -75,14 +75,8 @@
 
 <script>
 (function () {
-  var PLANS = [
-    { id: 'day_pass',     label: '1 day',    days: 1,   price: 29, reg: 49 },
-    { id: 'exam_sprint',  label: '7 days',   days: 7,   price: 79, reg: 199 },
-    { id: 'monthly_pass', label: '1 month',  days: 30,  price: 19 },
-    { id: 'semester_pro', label: '6 months', days: 180, price: 49, note: 'Covers a full semester' },
-    { id: 'yearly_pro',   label: '1 year',   days: 365, price: 99 }
-  ];
-  var DEFAULT_PLAN = PLANS[3];
+  var PLANS = {{ (universal_premium_plans or []) | tojson }};
+  var DEFAULT_PLAN = PLANS[PLANS.length - 1] || PLANS[0] || null;
 
   var scrim = document.getElementById('pbpScrim');
   var cta = document.getElementById('pbpCta');
@@ -96,17 +90,26 @@
   var lastFocus = null;
 
   var inr = function (n) { return '₹' + n; };
-  function payLabel() { return 'Pay ' + inr(selPlan.price) + ' for ' + selPlan.label; }
+  function setStatus(msg, kind) {
+    status.textContent = msg || '';
+    status.className = 'pbp-status' + (kind ? ' pbp-' + kind : '');
+  }
+  function payLabel() { return selPlan ? ('Pay ' + inr(selPlan.price) + ' for ' + selPlan.label) : 'View Premium plans'; }
 
   plansEl.innerHTML = PLANS.map(function (p) {
+    var sub = p.on_sale && p.discount_pct ? (p.discount_pct + '% off · ' + p.days + ' days') : (p.days + ' days');
+    var was = (p.on_sale && p.regular_price > p.price) ? '<s>' + inr(p.regular_price) + '</s>' : '';
     return '<label class="pbp-plan"><input type="radio" name="pbpPlan" value="' + p.id + '">' +
-      '<span class="pbp-name">' + p.label + (p.note ? '<small>' + p.note + '</small>' : '') + '</span>' +
-      '<span class="pbp-price">' + (p.reg ? '<s>' + inr(p.reg) + '</s>' : '') + inr(p.price) + '</span></label>';
+      '<span class="pbp-name">' + p.label + '<small>' + sub + '</small></span>' +
+      '<span class="pbp-price">' + was + inr(p.price) + '</span></label>';
   }).join('');
 
   function select(plan) {
     selPlan = plan;
-    plansEl.querySelector('input[value="' + plan.id + '"]').checked = true;
+    if (plan) {
+      var input = plansEl.querySelector('input[value="' + plan.id + '"]');
+      if (input) input.checked = true;
+    }
     if (!cta.disabled) cta.textContent = payLabel();
   }
   plansEl.addEventListener('change', function (e) {
@@ -142,7 +145,7 @@
       var res = await fetch('/api/payment/razorpay/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan_id: selPlan.id, purpose: 'Plan-' + selPlan.id })
+        body: JSON.stringify({ premium_tier: 'premium', premium_months: selPlan.months })
       });
 
       if (res.status === 401 || res.redirected) {

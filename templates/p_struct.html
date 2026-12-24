@@ -1748,7 +1748,7 @@
 
         <div class="buy-credits-subrow">
           <p id="buyCreditsSubtitle" style="font-size: 0.82rem; color: #64748b; margin: 0;">
-            Free with ads, or buy more views.
+            Upgrade to Premium for unlimited study access.
           </p>
         </div>
 
@@ -1767,70 +1767,15 @@
         </section>
         {% endif %}
 
-        <!-- Dynamic Grid of Credit Packs -->
-        <div id="buyCreditsGrid" class="buy-credits-grid">
-          <div class="buy-pack-card featured">
-            <div>
-              <div class="pack-badge featured-badge">Most popular</div>
-              <div class="pack-views">65 Views</div>
-            </div>
-            <div>
-              <div class="pack-price">₹49</div>
-              <button type="button" class="pack-buy-btn featured-btn" onclick="selectCreditPack(65, 49)">Buy 65 views</button>
-            </div>
-          </div>
-
-          <div class="buy-pack-card">
-            <div>
-              <div class="pack-badge">Best value</div>
-              <div class="pack-views">160 Views</div>
-            </div>
-            <div>
-              <div class="pack-price">₹99</div>
-              <button type="button" class="pack-buy-btn" onclick="selectCreditPack(160, 99)">Buy 160 views</button>
-            </div>
-          </div>
-        </div>
+        <button type="button" class="pack-buy-btn featured-btn" style="width:100%;margin-top:12px;" onclick="closeBuyCreditsModal();if(window.PremiumBuyPopup)PremiumBuyPopup.open({context:'upgrade'});else location.href='/premium';">
+          Upgrade to Premium
+        </button>
 
         <div id="buyCreditsStatus" style="margin-top: 0.75rem; font-size: 0.82rem; text-align: center; font-weight: 600;"></div>
-        <p class="buy-credits-footnote">One-time · credits never expire</p>
       </div>
     </div>
 
     <script>
-      window._cachedTierPacks = null;
-
-      window.renderTierPacks = function(tierData) {
-        if (!tierData || !tierData.packs) return;
-        var grid = document.getElementById('buyCreditsGrid');
-
-        if (grid) {
-          var html = '';
-          tierData.packs.filter(function(p) {
-            return p.pack === 65 || p.pack === 160;
-          }).forEach(function(p) {
-            var isFeatured = (p.pack === 65);
-            var cardClass = 'buy-pack-card' + (isFeatured ? ' featured' : '');
-            var btnClass = 'pack-buy-btn' + (isFeatured ? ' featured-btn' : '');
-            var label = isFeatured ? 'Most popular' : 'Best value';
-
-            html += '<div class="' + cardClass + '">' +
-              '<div>' +
-                '<div class="pack-badge' + (isFeatured ? ' featured-badge' : '') + '">' + label + '</div>' +
-                '<div class="pack-views">' + p.views + ' Views</div>' +
-              '</div>' +
-              '<div>' +
-                '<div class="pack-price">₹' + Math.round(p.price) + '</div>' +
-                '<button type="button" class="' + btnClass + '" onclick="selectCreditPack(' + p.pack + ', ' + p.price + ')">' +
-                  'Buy ' + p.views + ' views' +
-                '</button>' +
-              '</div>' +
-            '</div>';
-          });
-          if (html) grid.innerHTML = html;
-        }
-      };
-
       window.openBuyCreditsModal = function(isExhausted) {
         if (window.PremiumBuyPopup && typeof window.PremiumBuyPopup.open === 'function') {
           window.PremiumBuyPopup.open({ context: isExhausted ? 'queue' : 'upgrade' });
@@ -1883,58 +1828,6 @@
         }
       };
 
-      window.selectCreditPack = async function(packViews, priceInr) {
-        var statusEl = document.getElementById('buyCreditsStatus');
-        if (statusEl) {
-          statusEl.style.color = '#3b82f6';
-          statusEl.textContent = 'Connecting to payment gateway for ' + packViews + ' views (₹' + priceInr + ')…';
-        }
-        try {
-          var res = await fetch('/api/buy-credits', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pack: packViews })
-          });
-          if (res.status === 401) {
-            if (window.showAuthModal) {
-              window.showAuthModal();
-            } else {
-              (window.top || window).location.href = '/login?next=' + encodeURIComponent(window.location.pathname);
-            }
-            return;
-          }
-          var data = await res.json();
-          if (data.success) {
-            if (data.payment_url) {
-              if (statusEl) {
-                statusEl.style.color = '#10b981';
-                statusEl.textContent = 'Redirecting to payment gateway…';
-              }
-              (window.top || window).location.href = data.payment_url;
-              return;
-            }
-            if (statusEl) {
-              statusEl.style.color = '#10b981';
-              statusEl.textContent = '🎉 ' + data.message;
-            }
-            var viewsEl = document.getElementById('user-views-quota');
-            if (viewsEl && data.new_total_views !== undefined) {
-              viewsEl.textContent = data.new_total_views;
-            }
-            setTimeout(window.closeBuyCreditsModal, 1800);
-          } else {
-            if (statusEl) {
-              statusEl.style.color = '#ef4444';
-              statusEl.textContent = data.message || 'Payment initiation failed';
-            }
-          }
-        } catch (err) {
-          if (statusEl) {
-            statusEl.style.color = '#ef4444';
-            statusEl.textContent = 'Error connecting to payment gateway. Please try again.';
-          }
-        }
-      };
     </script>
 
     <!-- Phase 1: Soft Warning Toast & Exhaustion Trigger -->
@@ -1943,8 +1836,7 @@
     <script>
       document.addEventListener('DOMContentLoaded', function () {
         setTimeout(function () {
-          var modal = document.getElementById('buyCreditsModal');
-          if (!modal || typeof window.openBuyCreditsModal !== 'function') return;
+          if (typeof window.openBuyCreditsModal !== 'function') return;
 
           var now = new Date();
           var today = [

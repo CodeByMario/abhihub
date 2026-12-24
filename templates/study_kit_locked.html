@@ -24,46 +24,19 @@
       </p>
 
       <div class="skl-plans">
-        <div class="skl-plan">
+        {% for plan in universal_premium_plans %}
+        <div class="skl-plan{% if loop.last %} is-featured{% endif %}">
           <div>
-            <div style="font-weight: 600;">1 Day</div>
-            <div class="skl-price">₹29</div>
-            <p class="typography-caption sk-text-secondary">24-hour instant access.</p>
+            <div style="font-weight: 600;">{{ plan.title }}</div>
+            <div class="skl-price">₹{{ plan.price }}</div>
+            {% if plan.on_sale and plan.regular_price > plan.price %}
+            <p class="typography-caption sk-text-secondary" style="margin: 0 0 4px;"><s>₹{{ plan.regular_price }}</s> · {{ plan.discount_pct }}% off</p>
+            {% endif %}
+            <p class="typography-caption sk-text-secondary">{{ plan.description }}</p>
           </div>
-          <button type="button" class="button button-secondary button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:1});else location.href='/payment?plan_id=day_pass'">Get 1 Day — ₹29</button>
+          <button type="button" class="button {% if not loop.last %}button-secondary {% endif %}button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:{{ plan.days }}});else location.href='/premium?months={{ plan.months }}'">Get {{ plan.title }} — ₹{{ plan.price }}</button>
         </div>
-        <div class="skl-plan">
-          <div>
-            <div style="font-weight: 600;">7 Days</div>
-            <div class="skl-price">₹79</div>
-            <p class="typography-caption sk-text-secondary">Exam sprint — 7 days full access.</p>
-          </div>
-          <button type="button" class="button button-secondary button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:7});else location.href='/payment?plan_id=exam_sprint'">Get 7 Days — ₹79</button>
-        </div>
-        <div class="skl-plan">
-          <div>
-            <div style="font-weight: 600;">1 Month</div>
-            <div class="skl-price">₹19</div>
-            <p class="typography-caption sk-text-secondary">30 days Study Kit + zero queue wait.</p>
-          </div>
-          <button type="button" class="button button-secondary button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:30});else location.href='/payment?plan_id=monthly_pass'">Get 1 Month — ₹19</button>
-        </div>
-        <div class="skl-plan is-featured">
-          <div>
-            <div style="font-weight: 600;">6 Months (Semester)</div>
-            <div class="skl-price">₹49</div>
-            <p class="typography-caption sk-text-secondary">Full semester Study Kit + Priority AI.</p>
-          </div>
-          <button type="button" class="button button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:180});else location.href='/payment?plan_id=semester_pro'">Get Semester — ₹49</button>
-        </div>
-        <div class="skl-plan">
-          <div>
-            <div style="font-weight: 600;">1 Year</div>
-            <div class="skl-price">₹99</div>
-            <p class="typography-caption sk-text-secondary">365 days Study Kit + all Premium perks.</p>
-          </div>
-          <button type="button" class="button button-secondary button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:365});else location.href='/payment?plan_id=yearly_pro'">Get 1 Year — ₹99</button>
-        </div>
+        {% endfor %}
       </div>
 
       {% if not is_logged_in %}

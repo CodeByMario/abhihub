@@ -162,10 +162,13 @@
 
     try {
       await loadRazorpay();
+      const payload = plan.months
+        ? { premium_tier: 'premium', premium_months: Number(plan.months) }
+        : { plan_id: plan.id, purpose: 'Plan-' + plan.id };
       const response = await fetch('/api/payment/razorpay/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan_id: plan.id, purpose: 'Plan-' + plan.id })
+        body: JSON.stringify(payload)
       });
 
       if (response.status === 401 || response.redirected) {

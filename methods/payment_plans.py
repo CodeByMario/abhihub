@@ -9,11 +9,11 @@ import time
 import hmac
 import hashlib
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any, Tuple
 from methods.redis_client import cache_delete, get_redis_client
 
-DEFAULT_FEATURE_TRIAL_TRIES = 3
+DEFAULT_FEATURE_TRIAL_TRIES = 0
 TRIAL_DEDUCT_INTERVAL_SECONDS = 180  # 3 minutes minimum between deductions
 
 
@@ -24,35 +24,8 @@ def consume_feature_trial(
     cooldown_seconds: int = TRIAL_DEDUCT_INTERVAL_SECONDS,
     now: Optional[int] = None,
 ) -> Tuple[bool, int]:
-    """
-    Allow non-premium users at least `max_tries` (default 3) free tries per feature.
-    Only deducts a try if at least `cooldown_seconds` (3 min) elapsed since the last deduction.
-    Returns (allowed, remaining_tries).
-    """
-    if not user_key:
-        return False, 0
-    try:
-        r = get_redis_client()
-        now_ts = int(now if now is not None else time.time())
-        key = f"trial:{feature}:{user_key}"
-        last_key = f"trial_last:{feature}:{user_key}"
-        used = int(r.get(key) or 0)
-        last_ts = int(r.get(last_key) or 0)
-
-        if used > 0 and last_ts > 0 and (now_ts - last_ts) < cooldown_seconds:
-            return True, max(0, max_tries - used)
-
-        if used >= max_tries:
-            return False, 0
-        new_used = r.incr(key)
-        if new_used == 1:
-            r.expire(key, 86400 * 30)
-        if new_used > max_tries:
-            return False, 0
-        r.setex(last_key, cooldown_seconds, str(now_ts))
-        return True, max(0, max_tries - new_used)
-    except Exception:
-        return False, 0
+    """Free feature trials are disabled; non-premium users must unlock via plan or contributions."""
+    return False, 0
 
 logger = logging.getLogger("payment.plans")
 
@@ -151,6 +124,58 @@ def is_user_premium(profile_or_user: Any) -> Tuple[bool, Optional[str]]:
             return False, until_str  # Expired
     except Exception:
         return bool(data.get('is_premium')), until_str
+
+
+def has_study_kit_access(profile_or_user: Any) -> Tuple[bool, Optional[str]]:
+    """Return (allowed, expires_at_iso) if user has Premium or active contribution-earned Study Kit access."""
+    is_prem, prem_until = is_user_premium(profile_or_user)
+    if is_prem:
+        return True, prem_until
+    if not profile_or_user:
+        return False, None
+    data = profile_or_user if isinstance(profile_or_user, dict) else getattr(profile_or_user, '__dict__', {})
+    sk_until = data.get('study_kit_expires_at')
+    if not sk_until:
+        return False, None
+    try:
+        until_dt = datetime.fromisoformat(str(sk_until).replace("Z", "+00:00"))
+        if until_dt.tzinfo is None:
+            until_dt = until_dt.replace(tzinfo=timezone.utc)
+        if until_dt > datetime.now(timezone.utc):
+            return True, str(sk_until)
+        return False, str(sk_until)
+    except Exception:
+        return False, None
+
+
+def grant_study_kit_access(client: Any, user_id: str, days: int) -> Optional[str]:
+    """Extend a user's Study Kit free access by `days` days from max(now, current_expiry)."""
+    if not client or not user_id or days <= 0:
+        return None
+    try:
+        now_dt = datetime.now(timezone.utc)
+        res = client.table('profiles').select('study_kit_expires_at').eq('id', user_id).limit(1).execute()
+        base_dt = now_dt
+        if res.data and res.data[0].get('study_kit_expires_at'):
+            try:
+                cur_dt = datetime.fromisoformat(str(res.data[0]['study_kit_expires_at']).replace("Z", "+00:00"))
+                if cur_dt.tzinfo is None:
+                    cur_dt = cur_dt.replace(tzinfo=timezone.utc)
+                if cur_dt > base_dt:
+                    base_dt = cur_dt
+            except Exception:
+                pass
+        new_until = (base_dt + timedelta(days=days)).isoformat()
+        client.table('profiles').update({'study_kit_expires_at': new_until}).eq('id', user_id).execute()
+        try:
+            cache_delete(f"user:profile:{user_id}")
+            cache_delete(f"user:{user_id}")
+        except Exception:
+            pass
+        return new_until
+    except Exception as e:
+        logger.warning("[STUDY_KIT] Failed to grant %dd access to %s: %s", days, user_id, e)
+        return None
 
 
 def fulfill_premium_subscription(

@@ -1071,61 +1071,12 @@ def api_referral_my_code():
 @api_bp.route('/api/buy-credits', methods=['POST'])
 @auth_required
 def api_buy_credits():
-    """Endpoint to initiate purchase for credit packs (50, 100, 500 views @ ₹2/view)."""
-    try:
-        import time
-        import secrets
-        from cache_manager import get_cache
-        from data.pricing import log_credit_transaction
-        from data.transactions import save_transaction_record
-
-        user_info = session.get('user', {})
-        user_id = user_info.get('uid') or user_info.get('id')
-        if not user_id:
-            return jsonify({'success': False, 'message': 'Authentication required'}), 401
-            
-        data = request.get_json(silent=True) or {}
-        pack_size = int(data.get('pack', 0) or 0)
-
-        from methods.domain_tier_service import get_tiered_credit_packs, classify_email
-        user_email = user_info.get('email', '')
-        prof = session.get('profile', {})
-        created_at = prof.get('created_at') or user_info.get('created_at')
-        valid_packs = get_tiered_credit_packs(user_email, created_at=created_at)
-        tier_info = classify_email(user_email, created_at=created_at)
-
-        if pack_size not in valid_packs:
-            return jsonify({'success': False, 'message': 'Invalid pack. Choose 10, 65, 160, or 500 views.'}), 400
-
-        pack_info = valid_packs[pack_size]
-        price_inr = float(pack_info['price'])
-        granted_views = int(pack_info['views'])
-        order_id = f"AH{int(time.time())}{secrets.token_hex(2).upper()}"
-
-        # Record initiated transaction in database
-        save_transaction_record(order_id, {
-            'user_id': user_id,
-            'amount': price_inr,
-            'status': 'initiated',
-            'utr': order_id,
-            'admin_notes': f"purpose=Credits-{granted_views};pack={granted_views};views={granted_views};tier={tier_info['tier']};promo={tier_info.get('is_promo', False)}"
-        })
-
-        payment_url = f"/payment?amount={price_inr:.2f}&purpose=Credits-{granted_views}-Views&order_id={order_id}"
-
-        return jsonify({
-            'success': True,
-            'pack': granted_views,
-            'price_inr': price_inr,
-            'order_id': order_id,
-            'tier': tier_info['tier'],
-            'discount_pct': tier_info['discount_pct'],
-            'payment_url': payment_url,
-            'message': 'Payment initiated. Redirecting to payment gateway…'
-        }), 200
-    except Exception as e:
-        logging.error(f"[BUY-CREDITS] Error: {e}", exc_info=True)
-        return jsonify({'success': False, 'message': 'Internal server error'}), 500
+    """Buy View Credits has been replaced by Premium plans."""
+    return jsonify({
+        'success': False,
+        'message': 'View packs have been replaced by Premium plans.',
+        'redirect_url': '/premium',
+    }), 410
 
 
 @api_bp.route('/api/ad-supported-access', methods=['POST'])
@@ -1173,28 +1124,11 @@ def api_ad_supported_access():
 
 @api_bp.route('/api/credit-packs', methods=['GET'])
 def api_get_credit_packs():
-    """Returns tailored credit pack pricing and discount rate based on user's email domain."""
-    user = session.get('user', {})
-    email = user.get('email', '')
-    prof = session.get('profile', {})
-    created_at = prof.get('created_at') or user.get('created_at')
-    from methods.domain_tier_service import get_tiered_credit_packs, classify_email
-    tier_info = classify_email(email, created_at=created_at)
-    packs = get_tiered_credit_packs(email, created_at=created_at)
-    # Deduplicate aliases
-    clean_packs = [
-        {'pack': 10, **packs[10]},
-        {'pack': 65, **packs[65]},
-        {'pack': 160, **packs[160]},
-        {'pack': 500, **packs[500]}
-    ]
+    """View packs are discontinued; direct callers to /premium."""
     return jsonify({
         'success': True,
-        'tier': tier_info['tier'],
-        'tier_label': tier_info['label'],
-        'starting_views': tier_info['starting_views'],
-        'discount_pct': tier_info['discount_pct'],
-        'packs': clean_packs
+        'packs': [],
+        'premium_url': '/premium',
     }), 200
 
 

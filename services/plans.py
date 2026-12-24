@@ -79,6 +79,33 @@ def available_plans(tier: str = "premium") -> list[Dict[str, Any]]:
     return plans
 
 
+def universal_premium_plans() -> list[Dict[str, Any]]:
+    """Return only currently available Premium plans matching the /premium route."""
+    plans = []
+    for p in available_plans("premium"):
+        if not p.get("available"):
+            continue
+        months = p["months"]
+        label = f"{months} month" if months == 1 else f"{months} months"
+        title = f"{months} Month" if months == 1 else f"{months} Months"
+        plans.append({
+            "id": f"premium_{months}m",
+            "months": months,
+            "days": p["days"],
+            "label": label,
+            "title": title,
+            "name": f"{title} Premium",
+            "price": p["price"],
+            "amount_inr": p["price"],
+            "regular_price": p["regular_price"],
+            "on_sale": p["on_sale"],
+            "discount_pct": p["discount_pct"],
+            "duration_seconds": 86400 * p["days"],
+            "description": f"{p['days']} days of Study Kit, ad-free reading, and zero queue wait.",
+        })
+    return plans
+
+
 def plans_json() -> Dict[str, Any]:
     """Full config blob exposed to the Jinja template as JSON."""
     return {
