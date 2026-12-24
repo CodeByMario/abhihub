@@ -988,9 +988,50 @@
   }
 
   /* Focus Mode */
-  .skit-shell.focus-mode .skit-sidebar,
-  .skit-shell.focus-mode .skit-list-pane {
+  body.skit-focus-active > header,
+  body.skit-focus-active #promoStrip,
+  body.skit-focus-active .bottom-nav,
+  body.skit-focus-active .navbar--bottom,
+  body.skit-focus-active #appShellNav {
+    display: none !important;
+  }
+  .skit-shell.focus-mode {
+    --skit-top: 0px;
+    height: 100dvh !important;
+    min-height: 0 !important;
+  }
+  .skit-shell.focus-mode .skit-reader-topbar { display: none !important; }
+  .skit-shell.focus-mode .skit-reader-scroll { padding-top: 52px; }
+  .skit-focus-controls {
     display: none;
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: 10px;
+    z-index: 1000;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 3px 16px #0002;
+  }
+  .skit-shell.focus-mode .skit-focus-controls { display: flex; }
+  .skit-focus-controls button {
+    border: 0;
+    border-radius: 9px;
+    padding: 7px 10px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .skit-focus-controls button[aria-pressed="true"] {
+    background: var(--soft);
+    color: var(--accentInk);
+  }
+  @media (min-width: 1101px) {
+    .skit-shell.focus-mode.hide-left .skit-sidebar,
+    .skit-shell.focus-mode.hide-left .skit-list-pane,
+    .skit-shell.focus-mode.hide-tools .skit-tools-pane { display: none !important; }
   }
 
   /* Modal for Faculty / Syllabus Text */
@@ -1144,6 +1185,13 @@
 
 {% block content %}
 <div class="skit-shell" id="skitShell">
+  <div class="skit-focus-controls" role="toolbar" aria-label="Focus mode controls">
+    <button type="button" id="skitFocusLeft" aria-pressed="true" onclick="toggleFocusPanel('left')">Files</button>
+    <button type="button" id="skitFocusTools" aria-pressed="true" onclick="toggleFocusPanel('tools')">Tools</button>
+    <button type="button" id="skitFocusSubject" class="skit-mobile-only" onclick="setMobilePane('sidebar')">Subject</button>
+    <button type="button" id="skitFocusReader" class="skit-mobile-only" onclick="setMobilePane('reader')">Reader</button>
+    <button type="button" onclick="toggleFocusMode()">Exit focus</button>
+  </div>
 
   <!-- ============ 1. SIDEBAR ============ -->
   <aside class="skit-pane skit-sidebar skit-scroll">
@@ -1945,15 +1993,15 @@
     let fields = '';
     if (f.dtype === 'pyq') {
       fields = sel('Exam', 'exam', Object.entries(SKIT_EXAMS), f.exam)
-        + inp('Session', 'session', f.session, 'text', 'required pattern="(Summer|Winter) 20\\d\\d" placeholder="Summer 2025"')
+        + inp('Session (optional)', 'session', f.session, 'text', 'pattern="(Summer|Winter) 20\\d\\d" placeholder="Summer 2025"')
         + inp('Exam date (optional)', 'date', f.date, 'date');
     } else if (f.dtype === 'notes') {
-      fields = inp('Written by', 'author', f.author, 'text', 'required maxlength="80" placeholder="Author name"')
-        + inp('Date', 'date', f.date, 'date', 'required');
+      fields = inp('Written by (optional)', 'author', f.author, 'text', 'maxlength="80" placeholder="Author name"')
+        + inp('Date (optional)', 'date', f.date, 'date');
     } else {
       fields = sel('Kind', 'kind', ['Lab manual', 'Record', 'Viva questions', 'Solutions'].map(s => [s, s]), f.kind)
         + inp('Experiments (optional)', 'exps', f.exps, 'text', 'maxlength="40" placeholder="1 to 10"')
-        + inp('Date', 'date', f.date, 'date', 'required');
+        + inp('Date (optional)', 'date', f.date, 'date');
     }
 
     const common = inp('College', 'college', f.college_abbr, 'text', 'required maxlength="10" placeholder="GHRCE"')
@@ -2104,8 +2152,43 @@
   function toggleFocusMode() {
     const shell = document.getElementById('skitShell');
     const isFocus = shell.classList.toggle('focus-mode');
+    document.body.classList.toggle('skit-focus-active', isFocus);
     document.getElementById('skitFocusLabel').textContent = isFocus ? 'Exit focus' : 'Focus mode';
+    if (isFocus) {
+      shell.classList.remove('mobile-chrome-hidden');
+      if (window.innerWidth <= 1100) setMobilePane('reader');
+      syncFocusControls();
+      if (shell.requestFullscreen && !document.fullscreenElement) {
+        shell.requestFullscreen().catch(() => {});
+      }
+    } else if (document.fullscreenElement === shell && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
   }
+  function syncFocusControls() {
+    const shell = document.getElementById('skitShell');
+    const mobile = window.innerWidth <= 1100;
+    document.getElementById('skitFocusLeft').setAttribute('aria-pressed', String(mobile ? _mobilePane === 'list' : !shell.classList.contains('hide-left')));
+    document.getElementById('skitFocusTools').setAttribute('aria-pressed', String(mobile ? _mobilePane === 'tools' : !shell.classList.contains('hide-tools')));
+    document.getElementById('skitFocusSubject').setAttribute('aria-pressed', String(mobile && _mobilePane === 'sidebar'));
+  }
+  function toggleFocusPanel(panel) {
+    const shell = document.getElementById('skitShell');
+    if (window.innerWidth <= 1100) {
+      const target = panel === 'left' ? 'list' : 'tools';
+      setMobilePane(_mobilePane === target ? 'reader' : target);
+    } else {
+      shell.classList.toggle(panel === 'left' ? 'hide-left' : 'hide-tools');
+    }
+    syncFocusControls();
+  }
+  document.addEventListener('fullscreenchange', () => {
+    const shell = document.getElementById('skitShell');
+    if (!document.fullscreenElement && shell.classList.contains('focus-mode')) toggleFocusMode();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('skitShell').classList.contains('focus-mode')) toggleFocusMode();
+  });
 
   /* ---- IndexedDB 2-day Cache ---- */
   function openCacheDB() {
@@ -3015,6 +3098,7 @@
       btn.classList.toggle('active', btn.getAttribute('data-mobile-pane') === key);
     });
     if (key !== 'reader') toggleMobileChrome(false);
+    if (document.getElementById('skitShell')?.classList.contains('focus-mode')) syncFocusControls();
   }
 
   function toggleMobileExtras() {

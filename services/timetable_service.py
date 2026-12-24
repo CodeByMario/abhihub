@@ -40,7 +40,7 @@ def _invalidate_tt_cache():
 
 
 def _apply_semester_filter(query, sem):
-    """Apply semester filter matching Roman numerals, digit strings, and semester_no."""
+    """Match the semester text column in both Roman and numeric form."""
     if not sem:
         return query
     sem_str = str(sem).strip()
@@ -50,7 +50,7 @@ def _apply_semester_filter(query, sem):
     s_num = int(m.group()) if m else roman_to_digit.get(sem_str.upper())
     s_rom = digit_to_roman.get(s_num) if s_num else sem_str.upper()
     if s_num and s_rom:
-        return query.or_(f"semester.eq.{s_rom},semester.eq.{s_num},semester_no.eq.{s_num}")
+        return query.or_(f"semester.eq.{s_rom},semester.eq.{s_num}")
     return query.eq('semester', sem_str)
 
 
@@ -72,7 +72,7 @@ def get_timetables(filters: dict) -> Dict:
     """Query exam schedules and class schedules with filtering."""
     client = init_supabase_admin() or init_supabase()
     if not client:
-        return {'exams': [], 'classes': [], 'available_sections': [], 'total': 0}
+        return {'success': False, 'message': 'Database unavailable', 'exams': [], 'classes': [], 'available_sections': []}
 
     college_id = filters.get('college_id') or DEFAULT_COLLEGE_ID
     dept_id = filters.get('department_id')
@@ -84,84 +84,40 @@ def get_timetables(filters: dict) -> Dict:
     target_faculty = str(filters.get('faculty_name') or '').strip()
 
     try:
-        c = _tt_cache()
-        ver = _tt_cache_ver()
-        c_key = f"tt:raw:{ver}:{college_id}:{dept_id}:{sem}:{term}:{exam_type}:{programme}"
-        cached_raw, _ = c.l1.get(c_key) if c else (None, False)
-        if isinstance(cached_raw, dict):
-            exams = [dict(x) for x in cached_raw.get('exams', [])]
-            all_classes = [dict(x) for x in cached_raw.get('all_classes', [])]
-        else:
-            # 1. Exams (exam_schedules)
-            eq = client.table('exam_schedules').select(
-                'id, college_id, subject_id, department_id, programme, semester, section, exam_date, start_time, end_time, exam_type, academic_term, is_reregistration, offered_in_semester, notes_flags, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-            ).eq('is_active', True)
+        # 1. Exams (exam_schedules)
+        eq = client.table('exam_schedules').select(
+            '*, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+        ).eq('is_active', True)
 
-            if college_id:
-                eq = eq.eq('college_id', college_id)
-            if dept_id:
-                eq = eq.eq('department_id', dept_id)
-            eq = _apply_semester_filter(eq, sem)
-            if term:
-                eq = eq.eq('academic_term', term)
-            if exam_type:
-                eq = eq.eq('exam_type', exam_type)
-            if programme:
-                eq = eq.eq('programme', programme)
+        if college_id:
+            eq = eq.eq('college_id', college_id)
+        if dept_id:
+            eq = eq.eq('department_id', dept_id)
+        eq = _apply_semester_filter(eq, sem)
+        if term:
+            eq = eq.eq('academic_term', term)
+        if exam_type:
+            eq = eq.eq('exam_type', exam_type)
+        if programme:
+            eq = eq.eq('programme', programme)
 
-            exams = eq.order('exam_date', desc=False).limit(400).execute().data or []
-            if not exams and sem:
-                s_num = _parse_semester_num(sem)
-                alt_sem = s_num - 1 if s_num % 2 == 0 and s_num > 1 else (s_num + 1 if s_num % 2 == 1 and s_num < 8 else None)
-                if alt_sem:
-                    eq_alt = client.table('exam_schedules').select(
-                        'id, college_id, subject_id, department_id, programme, semester, section, exam_date, start_time, end_time, exam_type, academic_term, is_reregistration, offered_in_semester, notes_flags, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-                    ).eq('is_active', True)
-                    if college_id:
-                        eq_alt = eq_alt.eq('college_id', college_id)
-                    if dept_id:
-                        eq_alt = eq_alt.eq('department_id', dept_id)
-                    eq_alt = _apply_semester_filter(eq_alt, alt_sem)
-                    if term:
-                        eq_alt = eq_alt.eq('academic_term', term)
-                    if exam_type:
-                        eq_alt = eq_alt.eq('exam_type', exam_type)
-                    if programme:
-                        eq_alt = eq_alt.eq('programme', programme)
-                    exams = eq_alt.order('exam_date', desc=False).limit(400).execute().data or []
+        exams = eq.order('exam_date', desc=False).limit(400).execute().data or []
+        # 2. Classes (class_schedules)
+        cq = client.table('class_schedules').select(
+            '*, subjects(id, name, subject_code), departments(id, name, abbreviation)'
+        ).eq('is_active', True)
 
-            # 2. Classes (class_schedules)
-            cq = client.table('class_schedules').select(
-                'id, college_id, subject_id, department_id, semester, section, day_of_week, start_time, end_time, room_number, academic_term, session_type, batch, faculty_name, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-            ).eq('is_active', True)
+        if college_id:
+            cq = cq.eq('college_id', college_id)
+        if dept_id:
+            cq = cq.eq('department_id', dept_id)
+        cq = _apply_semester_filter(cq, sem)
+        if term:
+            cq = cq.eq('academic_term', term)
+        if programme:
+            cq = cq.eq('program', programme)
 
-            if college_id:
-                cq = cq.eq('college_id', college_id)
-            if dept_id:
-                cq = cq.eq('department_id', dept_id)
-            cq = _apply_semester_filter(cq, sem)
-            if term:
-                cq = cq.eq('academic_term', term)
-
-            all_classes = cq.limit(400).execute().data or []
-            if not all_classes and sem:
-                s_num = _parse_semester_num(sem)
-                alt_sem = s_num + 1 if s_num % 2 == 1 and s_num < 8 else (s_num - 1 if s_num % 2 == 0 and s_num > 1 else None)
-                if alt_sem:
-                    cq_alt = client.table('class_schedules').select(
-                        'id, college_id, subject_id, department_id, semester, section, day_of_week, start_time, end_time, room_number, academic_term, session_type, batch, faculty_name, created_by, is_active, subjects(id, name, subject_code), departments(id, name, abbreviation)'
-                    ).eq('is_active', True)
-                    if college_id:
-                        cq_alt = cq_alt.eq('college_id', college_id)
-                    if dept_id:
-                        cq_alt = cq_alt.eq('department_id', dept_id)
-                    cq_alt = _apply_semester_filter(cq_alt, alt_sem)
-                    if term:
-                        cq_alt = cq_alt.eq('academic_term', term)
-                    all_classes = cq_alt.limit(400).execute().data or []
-
-            if c:
-                c.l1.set(c_key, {'exams': exams, 'all_classes': all_classes}, ttl=300)
+        all_classes = cq.limit(400).execute().data or []
 
         viewer_uid = filters.get('viewer_user_id')
         viewer_prof = filters.get('viewer_profile') or {}
@@ -314,6 +270,7 @@ def save_exam_schedule(data: dict, admin_user: dict, schedule_id: Optional[str] 
             'department_id': data['department_id'],
             'programme': data.get('programme', 'B.Tech'),
             'semester': data['semester'],
+            'semester_no': _parse_semester_num(data['semester']),
             'section': data.get('section') or None,
             'exam_date': data['exam_date'],
             'start_time': data.get('start_time') or None,
@@ -377,6 +334,7 @@ def save_exam_schedule(data: dict, admin_user: dict, schedule_id: Optional[str] 
                 new_date=record['exam_date']
             )
 
+        _invalidate_tt_cache()
         return {'success': True, 'id': schedule_id, 'data': res.data}
     except Exception as e:
         logging.error(f"[TimetableService] save_exam_schedule error: {e}")
@@ -668,15 +626,17 @@ def submit_user_timetable_entry(data: dict, user: Optional[dict] = None, profile
         # 2. Resolve or create subject
         subject_id = data.get('subject_id')
         if not subject_id:
-            sub_res = client.table('subjects').select('id')\
-                .ilike('subject_code', subject_code if subject_code else subject_name)\
-                .limit(1).execute()
+            sub_query = client.table('subjects').select('id').eq('department_id', department_id)
+            sub_query = sub_query.ilike('subject_code', subject_code) if subject_code else sub_query.ilike('name', subject_name)
+            sub_res = sub_query.limit(1).execute()
             if sub_res.data:
                 subject_id = sub_res.data[0]['id']
             else:
+                if not subject_code:
+                    return {'success': False, 'message': 'Enter the course code to create a new subject.'}
                 ins_sub = client.table('subjects').insert({
                     'name': subject_name,
-                    'subject_code': subject_code or subject_name[:8].upper(),
+                    'subject_code': subject_code,
                     'department_id': department_id,
                     'semester': [sem_num]
                 }).execute()
@@ -710,22 +670,7 @@ def submit_user_timetable_entry(data: dict, user: Optional[dict] = None, profile
                     slot_warning = 'Another exam for this branch & semester is already scheduled on this date/time.'
                     break
 
-        # 4. Also register in college_subjects with syllabus if provided
-        try:
-            from services.academic_calendar_service import save_college_subject
-            save_college_subject(college_id=college_id, data={
-                'department_id': department_id,
-                'semester': semester,
-                'subject_name': subject_name,
-                'subject_code': subject_code or subject_name[:8].upper(),
-                'syllabus_text': data.get('syllabus_text') or None,
-                'syllabus_pdf_url': data.get('syllabus_pdf_url') or None,
-                'credits': data.get('credits', 3)
-            })
-        except Exception:
-            pass
-
-        # 5. Insert into exam_schedules with pending peer verification metadata
+        # Insert the timetable entry with its peer verification metadata.
         init_meta = {
             'status': 'verified' if is_admin else 'pending',
             'confirmations': [user_id],
@@ -738,6 +683,7 @@ def submit_user_timetable_entry(data: dict, user: Optional[dict] = None, profile
             'subject_id': subject_id,
             'programme': data.get('programme', 'B.Tech'),
             'semester': str(sem_num),
+            'semester_no': sem_num,
             'section': data.get('section') or None,
             'exam_date': exam_date,
             'start_time': start_time,
@@ -750,16 +696,12 @@ def submit_user_timetable_entry(data: dict, user: Optional[dict] = None, profile
             'is_active': True
         }
 
-        try:
-            res = client.table('exam_schedules').insert(sched_record).execute()
-        except Exception as ins_err:
-            if 'college_id' in str(ins_err):
-                sched_record.pop('college_id', None)
-                res = client.table('exam_schedules').insert(sched_record).execute()
-            else:
-                raise ins_err
+        res = client.table('exam_schedules').insert(sched_record).execute()
 
         sched_id = res.data[0]['id'] if res.data else None
+        if not sched_id:
+            return {'success': False, 'message': 'The exam record was not returned by the database.'}
+        _invalidate_tt_cache()
         msg = 'Exam date added successfully! Waiting for 1 more student in your college, branch & semester to verify.'
         if is_admin:
             msg = 'Exam timetable entry added and verified.'
@@ -920,11 +862,15 @@ def submit_user_class_entry(data: dict, user: Optional[dict] = None, profile: Op
     try:
         subject_id = data.get('subject_id')
         if not subject_id:
-            s_res = client.table('subjects').select('id').ilike('name', subject_name).limit(1).execute()
+            code = (data.get('subject_code') or '').strip().upper()
+            query = client.table('subjects').select('id').eq('department_id', department_id)
+            query = query.ilike('subject_code', code) if code else query.ilike('name', subject_name)
+            s_res = query.limit(1).execute()
             if s_res.data:
                 subject_id = s_res.data[0]['id']
             else:
-                code = (data.get('subject_code') or subject_name[:8]).strip().upper()
+                if not code:
+                    return {'success': False, 'message': 'Enter the course code to create a new subject.'}
                 ins = client.table('subjects').insert({
                     'name': subject_name,
                     'subject_code': code,
@@ -937,6 +883,7 @@ def submit_user_class_entry(data: dict, user: Optional[dict] = None, profile: Op
             'college_id': college_id,
             'department_id': department_id,
             'subject_id': subject_id,
+            'program': data.get('programme') or 'B.Tech',
             'semester': digit_to_roman.get(sem_num, str(sem_num)),
             'semester_no': sem_num,
             'section': section,
@@ -946,13 +893,16 @@ def submit_user_class_entry(data: dict, user: Optional[dict] = None, profile: Op
             'room_number': (data.get('room_number') or data.get('room') or '').strip() or None,
             'faculty_name': (data.get('faculty_name') or '').strip() or None,
             'session_type': (data.get('session_type') or 'Lecture').strip(),
-            'academic_term': data.get('academic_term') or 'Even Term - Summer 2027',
+            'batch': (data.get('batch') or '').strip() or None,
+            'academic_term': data.get('academic_term') or 'Winter 2026',
             'created_by': user_id,
             'is_active': True,
         }
         res = client.table('class_schedules').insert(record).execute()
+        if not res.data:
+            return {'success': False, 'message': 'The database did not return the new class record.'}
         _invalidate_tt_cache()
-        return {'success': True, 'id': res.data[0]['id'] if res.data else None, 'entry': res.data[0] if res.data else record}
+        return {'success': True, 'id': res.data[0]['id'], 'entry': res.data[0]}
     except Exception as e:
         logging.error(f"[TimetableService] submit_user_class_entry error: {e}")
         return {'success': False, 'message': str(e)}
@@ -1120,7 +1070,7 @@ def save_class_schedule(data: dict, admin_user: dict, schedule_id: Optional[str]
             'faculty_name': (data.get('faculty_name') or '').strip() or None,
             'session_type': (data.get('session_type') or 'TH').strip(),
             'batch': (data.get('batch') or '').strip() or None,
-            'academic_term': data.get('academic_term') or 'Even Term - Summer 2027',
+            'academic_term': data.get('academic_term') or 'Winter 2026',
             'is_active': True,
         }
         if schedule_id:

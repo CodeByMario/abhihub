@@ -2180,8 +2180,8 @@ _STUDY_KIT_SEM_MAP = {
     'V': 'V', 'VI': 'VI', 'VII': 'VII', 'VIII': 'VIII',
 }
 _STUDY_KIT_EXAM_MAP = {
-    'END': 'END', 'END SEM': 'END', 'ESE': 'END',
-    'MID': 'MID', 'MID SEM': 'MID', 'MSE': 'MID', 'CAE': 'MID',
+    'END': 'END', 'END SEM': 'END', 'ESE': 'END', 'ETE': 'END',
+    'MID': 'MID', 'MID SEM': 'MID', 'MSE': 'MID', 'CAE': 'MID', 'CAE1': 'MID', 'CAE2': 'MID',
     'RE': 'RE', 'RE-EXAM': 'RE', 'REEXAM': 'RE',
 }
 _STUDY_KIT_PRACTICAL_KINDS = ('Lab manual', 'Record', 'Viva questions', 'Solutions')
@@ -2235,8 +2235,8 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
         except Exception:
             pass
 
-    doc_subj = subj_obj.get('name') or fallback_subj_name or 'Study Material'
-    doc_code = subj_obj.get('subject_code') or ''
+    doc_subj = subj_obj.get('name') or desc_obj.get('subject') or fallback_subj_name or 'Study Material'
+    doc_code = subj_obj.get('subject_code') or desc_obj.get('subject_code') or ''
     doc_subline = f"{doc_subj} · {doc_code}" if doc_code else doc_subj
     doc_college_abbr = (col_obj.get('abbreviation') or col_obj.get('name') or '').strip()
     desc_abbrs = desc_obj.get('abbreviations') if isinstance(desc_obj.get('abbreviations'), dict) else {}
@@ -2244,7 +2244,16 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
 
     raw_sem = doc.get('semester') or desc_obj.get('semester')
     if not raw_sem and isinstance(desc_obj.get('semesters'), list) and desc_obj['semesters']:
-        raw_sem = desc_obj['semesters'][0]
+        if len(desc_obj['semesters']) == 1:
+            raw_sem = desc_obj['semesters'][0]
+    if not raw_sem:
+        linked_sems = subj_obj.get('semester')
+        if isinstance(linked_sems, list):
+            normalized = {_normalize_study_kit_sem(s) for s in linked_sems} - {''}
+            if len(normalized) == 1:
+                raw_sem = next(iter(normalized))
+        elif linked_sems:
+            raw_sem = linked_sems
     sem = _normalize_study_kit_sem(raw_sem)
     exam = _normalize_study_kit_exam(doc.get('exam_type') or desc_obj.get('exam_type'))
     session_val = (doc.get('session') or desc_obj.get('session') or '').strip()
@@ -2257,13 +2266,13 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
     kind = (doc.get('practical_kind') or desc_obj.get('practical_kind') or '').strip()
     exps = (doc.get('experiments') or desc_obj.get('experiments') or '').strip()
 
-    common_ok = bool(doc_college_abbr and sem and doc_dept)
+    common_ok = bool((doc.get('college_id') or doc_college_abbr) and sem and (doc.get('department_id') or doc_dept))
     if dtype == 'pyq':
-        missing = not (common_ok and exam and session_val)
+        missing = not (common_ok and exam)
     elif dtype == 'notes':
-        missing = not (common_ok and units and author and date_str)
+        missing = not (common_ok and units)
     elif dtype == 'lab':
-        missing = not (common_ok and kind and date_str)
+        missing = not (common_ok and kind)
     else:
         missing = not common_ok
 
@@ -2303,7 +2312,7 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
 
 def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, subject_info, search_q, college_only=False):
     """Fetch Study Kit documents either scoped to user's college or across all colleges ranked by relevance."""
-    doc_select = '*, subjects(id, name, subject_code), colleges(id, name, abbreviation), departments(id, name, abbreviation), profiles!documents_uploader_id_fkey(id, full_name, rank_title, subscription_tier)'
+    doc_select = '*, subjects(id, name, subject_code, semester), colleges(id, name, abbreviation), departments(id, name, abbreviation), profiles!documents_uploader_id_fkey(id, full_name, rank_title, subscription_tier)'
     raw_docs = []
     seen_doc_ids = set()
     s_name = ((subject_info or {}).get('name') or search_q or '').strip()
@@ -3007,7 +3016,7 @@ def _validate_study_kit_metadata(dtype, data, client=None):
         if exam not in ('END', 'MID', 'RE'):
             return None, 'Exam type must be End Sem, Mid Sem, or Re-Exam.'
         session_val = str(data.get('session') or '').strip()
-        if not re.fullmatch(r'(Summer|Winter) 20\d{2}', session_val):
+        if session_val and not re.fullmatch(r'(Summer|Winter) 20\d{2}', session_val):
             return None, 'Session must look like "Summer 2025" or "Winter 2024".'
         cleaned['exam_type'] = exam
         cleaned['session'] = session_val
@@ -3021,10 +3030,8 @@ def _validate_study_kit_metadata(dtype, data, client=None):
         if not units:
             return None, 'Select at least one unit (U1-U5).'
         author = str(data.get('author') or '').strip()
-        if not author or len(author) > 80:
-            return None, 'Author name is required (max 80 characters).'
-        if not date_raw:
-            return None, 'Date is required for notes.'
+        if len(author) > 80:
+            return None, 'Author name must be at most 80 characters.'
         cleaned['units'] = units
         cleaned['author'] = author
     elif dtype == 'lab':
@@ -3034,8 +3041,6 @@ def _validate_study_kit_metadata(dtype, data, client=None):
         exps = str(data.get('exps') or data.get('experiments') or '').strip()
         if len(exps) > 40:
             return None, 'Experiments text must be 40 characters or fewer.'
-        if not date_raw:
-            return None, 'Date is required for practicals.'
         cleaned['practical_kind'] = kind
         cleaned['experiments'] = exps or None
 

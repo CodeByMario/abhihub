@@ -627,7 +627,7 @@ def handle_canonical_and_subdomain_routing():
     if request.path in ('/health', '/api/health'):
         return None
 
-    # 3. Protocol & Host Canonical Enforcement (301 Redirect)
+    # 3. Protocol & Host Canonical Enforcement (301 Redirect)study-kit
     # Redirect non-www, Heroku, run.place, and http:// requests to canonical https://www.abhihub.edu.eu.org
     proto = request.headers.get('X-Forwarded-Proto', request.scheme or 'https').lower()
     needs_host_redirect = host != BASE_DOMAIN
@@ -1412,7 +1412,7 @@ def _grant_upload_credits(document_type='papers'):
     user = session.get('user', {})
     user_id = user.get('uid')
     if not user_id:
-        return
+        return 0
 
     from methods.payment_engine import engine
     category = str(document_type or 'papers').strip().lower()
@@ -1441,6 +1441,7 @@ def _grant_upload_credits(document_type='papers'):
         f"[REWARD] Granted +{reward_views} verification views "
         f"for {category} (quota={new_quota}) and +1 rep to {user.get('email')}"
     )
+    return reward_views
 
 def _consume_credit(doc_name="Document", amount: int = 1):
     """

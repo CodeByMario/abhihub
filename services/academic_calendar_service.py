@@ -31,7 +31,7 @@ DEFAULT_GHRCE_SCHEDULE = {
 }
 
 
-def get_college_academic_schedule(college_id: str = DEFAULT_GHRCE_ID, term: str = 'Winter 2026') -> Dict[str, Any]:
+def get_college_academic_schedule(college_id: str = DEFAULT_GHRCE_ID, term: Optional[str] = None) -> Dict[str, Any]:
     """
     Retrieves the semester schedule (start date, submission deadline, exam dates, results).
     """
@@ -40,31 +40,31 @@ def get_college_academic_schedule(college_id: str = DEFAULT_GHRCE_ID, term: str 
 
     if client:
         try:
-            res = client.table('college_academic_schedules')\
-                .select('*')\
-                .eq('college_id', target_college_id)\
-                .eq('term', term)\
-                .limit(1)\
-                .execute()
+            query = client.table('college_academic_schedules').select('*').eq('college_id', target_college_id)
+            if term:
+                query = query.eq('term', term)
+            res = query.order('updated_at', desc=True).limit(1).execute()
 
             if res.data and len(res.data) > 0:
                 schedule = res.data[0]
+                schedule['milestones'] = [
+                    {'title': title, 'date': schedule[key]}
+                    for key, title in (
+                        ('semester_start_date', 'Semester begins'),
+                        ('mid_sem_start_date', 'Mid-sem exams'),
+                        ('submission_deadline', 'Term submission'),
+                        ('exam_start_date', 'Final exam window'),
+                        ('result_date', 'Results'),
+                    ) if schedule.get(key)
+                ]
                 return {'success': True, 'schedule': schedule}
         except Exception as e:
-            logging.debug(f"[AcademicSchedule] Table query note (falling back to baseline): {e}")
+            logging.error("[AcademicSchedule] Schedule query failed: %s", e)
+            return {'success': False, 'schedule': {}, 'message': 'Could not load the academic calendar.'}
+    else:
+        return {'success': False, 'schedule': {}, 'message': 'Database unavailable'}
 
-    # Fallback to default GHRCE schedule or synthesized calendar
-    schedule = dict(DEFAULT_GHRCE_SCHEDULE)
-    schedule['college_id'] = target_college_id
-    if target_college_id != DEFAULT_GHRCE_ID and client:
-        try:
-            col_res = client.table('colleges').select('name').eq('id', target_college_id).limit(1).execute()
-            if col_res.data:
-                schedule['college_name'] = col_res.data[0].get('name', 'College')
-        except Exception:
-            pass
-
-    return {'success': True, 'schedule': schedule, 'is_fallback': True}
+    return {'success': True, 'schedule': {}, 'not_found': True}
 
 
 def save_college_academic_schedule(college_id: str, data: dict, user: Optional[dict] = None) -> Dict[str, Any]:
@@ -94,7 +94,9 @@ def save_college_academic_schedule(college_id: str, data: dict, user: Optional[d
     }
 
     try:
-        res = client.table('college_academic_schedules').upsert(record).execute()
+        res = client.table('college_academic_schedules').upsert(
+            record, on_conflict='college_id,academic_year,term,semester'
+        ).execute()
         return {'success': True, 'data': res.data}
     except Exception as e:
         logging.error(f"[AcademicSchedule] Save error: {e}")
@@ -125,43 +127,10 @@ def get_college_subjects(college_id: str = DEFAULT_GHRCE_ID, department_id: Opti
             q = q.or_(f"subject_name.ilike.%{search}%,subject_code.ilike.%{search}%")
 
         res = q.order('subject_code').execute()
-        if res.data:
-            return {'success': True, 'subjects': res.data, 'total': len(res.data)}
+        return {'success': True, 'subjects': res.data or [], 'total': len(res.data or [])}
     except Exception as e:
-        logging.debug(f"[AcademicSchedule] college_subjects lookup note: {e}")
-
-    # 2. Fallback to existing abhihub.subjects joined with departments
-    try:
-        sq = client.table('subjects').select('id, name, subject_code, department_id, semester')
-        if department_id:
-            sq = sq.eq('department_id', department_id)
-        if semester:
-            sq = sq.contains('semester', [semester])
-        if search:
-            sq = sq.or_(f"name.ilike.%{search}%,subject_code.ilike.%{search}%")
-
-        sres = sq.order('subject_code').limit(100).execute()
-        mapped = []
-        for s in (sres.data or []):
-            sem_val = s.get('semester')
-            if isinstance(sem_val, list):
-                sem_val = ', '.join(str(x) for x in sem_val if x) or 'N/A'
-            mapped.append({
-                'id': s.get('id'),
-                'college_id': target_college_id,
-                'department_id': s.get('department_id'),
-                'semester': sem_val or 'N/A',
-                'subject_name': s.get('name'),
-                'subject_code': s.get('subject_code'),
-                'syllabus_text': f"Curriculum and syllabus units for {s.get('name')} ({s.get('subject_code')}).",
-                'syllabus_pdf_url': None,
-                'credits': 3,
-                'regulation': 'Autonomous'
-            })
-        return {'success': True, 'subjects': mapped, 'total': len(mapped), 'is_fallback': True}
-    except Exception as err:
-        logging.error(f"[AcademicSchedule] Fallback subjects query error: {err}")
-        return {'success': False, 'subjects': [], 'total': 0, 'message': str(err)}
+        logging.error("[AcademicSchedule] College subjects query failed: %s", e)
+        return {'success': False, 'subjects': [], 'total': 0, 'message': 'Could not load college subjects.'}
 
 
 def save_college_subject(college_id: str, data: dict) -> Dict[str, Any]:
@@ -187,18 +156,10 @@ def save_college_subject(college_id: str, data: dict) -> Dict[str, Any]:
     }
 
     try:
-        res = client.table('college_subjects').upsert(record).execute()
+        res = client.table('college_subjects').upsert(
+            record, on_conflict='college_id,department_id,semester,subject_code'
+        ).execute()
         return {'success': True, 'data': res.data}
     except Exception as e:
-        # If college_subjects table is not migrated yet, also ensure base subjects table has it
-        try:
-            client.table('subjects').upsert({
-                'name': record['subject_name'],
-                'subject_code': record['subject_code'],
-                'department_id': record['department_id'],
-                'semester': record['semester']
-            }).execute()
-            return {'success': True, 'message': 'Saved to canonical subjects catalog', 'is_fallback': True}
-        except Exception as inner_err:
-            logging.error(f"[AcademicSchedule] Save subject fallback error: {inner_err}")
-            return {'success': False, 'message': str(e)}
+        logging.error("[AcademicSchedule] Save subject failed: %s", e)
+        return {'success': False, 'message': 'Could not save the college subject details.'}

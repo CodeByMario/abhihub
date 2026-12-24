@@ -73,6 +73,7 @@ tests/*
 !tests/test_premium_file_access.py
 !tests/test_premium_home_recommendations.py
 !tests/test_admin_file_preview.py
+!tests/test_upload_metadata.py
 persona_tests/
 software-development/
 dist/
@@ -88,6 +89,8 @@ abhihub-educator-preview/
 abhihub-educator-preview.html
 trash/
 migrations/
+!tests/test_timetable_records.py
+!tests/test_study_kit_metadata.py
 # Generated exports and database files
 exports/
 *.csv

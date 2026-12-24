@@ -1,372 +1,40 @@
 {% extends 'p_struct.html' %}
 {% set hide_popups = true %}
 {% set is_auth_page = true %}
+{% set hide_footer = true %}
+{% set disable_ads = true %}
 
 {% block title %}Welcome to AbhiHub • Personalize Your Study Vault{% endblock %}
 
 {% block content %}
-<style>
-  :root {
-    --wiz-bg: #f5f5f7;
-    --wiz-surface: #ffffff;
-    --wiz-text: #1d1d1f;
-    --wiz-text-sub: #6e6e73;
-    --wiz-text-muted: #86868b;
-    --wiz-border: rgba(0, 0, 0, 0.08);
-    --wiz-blue: #0071e3;
-    --wiz-blue-hover: #0077ed;
-    --wiz-blue-subtle: rgba(0, 113, 227, 0.08);
-    --wiz-green: #34c759;
-    --wiz-radius: 20px;
-    --wiz-radius-pill: 980px;
-  }
-
-  [data-theme="dark"] {
-    --wiz-bg: #000000;
-    --wiz-surface: #1c1c1e;
-    --wiz-text: #f5f5f7;
-    --wiz-text-sub: #a1a1a6;
-    --wiz-text-muted: #86868b;
-    --wiz-border: rgba(255, 255, 255, 0.12);
-    --wiz-blue-subtle: rgba(0, 113, 227, 0.18);
-  }
-
-  .onboard-viewport {
-    min-height: calc(100vh - 80px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2.5rem 1.25rem 4rem;
-    background: var(--wiz-bg);
-  }
-
-  .onboard-card {
-    width: 100%;
-    max-width: 680px;
-    background: var(--wiz-surface);
-    border: 1px solid var(--wiz-border);
-    border-radius: 28px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06);
-    overflow: hidden;
-    position: relative;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  /* Progress Line */
-  .onboard-progress-track {
-    width: 100%;
-    height: 4px;
-    background: rgba(0, 0, 0, 0.05);
-  }
-
-  .onboard-progress-fill {
-    height: 100%;
-    width: 25%;
-    background: var(--wiz-blue);
-    transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  /* Card Header */
-  .onboard-header {
-    padding: 2rem 2.25rem 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .onboard-step-badge {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--wiz-blue);
-    background: var(--wiz-blue-subtle);
-    padding: 4px 10px;
-    border-radius: var(--wiz-radius-pill);
-  }
-
-  .onboard-step-counter {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--wiz-text-muted);
-  }
-
-  /* Form Body */
-  .onboard-body {
-    padding: 0.5rem 2.25rem 2.25rem;
-  }
-
-  .onboard-step-pane {
-    display: none;
-    animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  .onboard-step-pane.active {
-    display: block;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .onboard-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: var(--wiz-text);
-    margin: 0 0 0.4rem;
-  }
-
-  .onboard-subtitle {
-    font-size: 0.95rem;
-    color: var(--wiz-text-sub);
-    line-height: 1.5;
-    margin: 0 0 1.75rem;
-  }
-
-  /* Input Elements */
-  .onboard-form-group {
-    margin-bottom: 1.25rem;
-  }
-
-  .onboard-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--wiz-text);
-    margin-bottom: 0.45rem;
-  }
-
-  .onboard-label span.req {
-    color: var(--wiz-blue);
-  }
-
-  .onboard-input,
-  .onboard-select {
-    width: 100%;
-    min-height: 46px;
-    padding: 0.6rem 0.95rem;
-    background: var(--wiz-surface);
-    border: 1px solid var(--wiz-border);
-    border-radius: 12px;
-    font-size: 14.5px;
-    color: var(--wiz-text);
-    font-family: inherit;
-    outline: none;
-    transition: all 0.2s ease;
-  }
-
-  .onboard-input:focus,
-  .onboard-select:focus {
-    border-color: var(--wiz-blue);
-    box-shadow: 0 0 0 3px var(--wiz-blue-subtle);
-  }
-
-  .onboard-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-  }
-
-  /* Goal Selector Cards */
-  .onboard-goals-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .onboard-goal-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 1rem 1.15rem;
-    border: 1px solid var(--wiz-border);
-    border-radius: 14px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    background: var(--wiz-surface);
-  }
-
-  .onboard-goal-card:hover {
-    border-color: rgba(0, 113, 227, 0.4);
-    background: var(--wiz-blue-subtle);
-  }
-
-  .onboard-goal-card.selected {
-    border-color: var(--wiz-blue);
-    background: var(--wiz-blue-subtle);
-    box-shadow: 0 0 0 2px var(--wiz-blue);
-  }
-
-  .onboard-goal-icon {
-    width: 24px;
-    height: 24px;
-    flex-shrink: 0;
-    color: var(--wiz-blue);
-  }
-  .onboard-goal-icon svg { display: block; width: 24px; height: 24px; }
-
-  .onboard-goal-info h4 {
-    margin: 0 0 2px;
-    font-size: 14.5px;
-    font-weight: 600;
-    color: var(--wiz-text);
-  }
-
-  .onboard-goal-info p {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--wiz-text-sub);
-  }
-
-  /* Step 4 Reveal Summary */
-  .onboard-summary-box {
-    background: var(--wiz-blue-subtle);
-    border: 1px solid rgba(0, 113, 227, 0.2);
-    border-radius: 16px;
-    padding: 1.25rem 1.4rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .onboard-summary-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--wiz-surface);
-    border: 1px solid var(--wiz-border);
-    padding: 5px 12px;
-    border-radius: var(--wiz-radius-pill);
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--wiz-text);
-    margin: 4px 4px 4px 0;
-  }
-
-  .onboard-perk-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--wiz-text);
-    margin-bottom: 8px;
-  }
-  .onboard-inline-icon { display: block; width: 18px; height: 18px; flex: 0 0 18px; color: var(--wiz-blue); }
-
-  /* Actions Bar */
-  .onboard-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--wiz-border);
-    margin-top: 1.5rem;
-  }
-
-  .onboard-header { gap: 12px; }
-  .onboard-header-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .onboard-skip {
-    flex: 0 0 auto;
-    border: 1px solid var(--wiz-border);
-    border-radius: 980px;
-    padding: 0.5rem 0.85rem;
-    color: var(--wiz-text-sub);
-    background: transparent;
-    font-family: inherit;
-    font-size: 12px;
-    line-height: 1.2;
-    font-weight: 600;
-    cursor: pointer;
-    transition: color .15s ease, border-color .15s ease, background-color .15s ease;
-  }
-  .onboard-skip:hover { color: var(--wiz-text); border-color: var(--wiz-blue); background: var(--wiz-blue-subtle); }
-  .onboard-skip:disabled { opacity: .55; cursor: wait; }
-  .setup-autocomplete { position: relative; }
-  .setup-suggestions {
-    position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0;
-    max-height: 250px; overflow-y: auto; margin: 0; padding: 5px; list-style: none;
-    border: 1px solid var(--wiz-border); border-radius: 14px;
-    background: var(--wiz-surface); color: var(--wiz-text);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, .16);
-  }
-  .setup-suggestions[hidden] { display: none; }
-  .setup-suggestions .autocomplete-option { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
-  .setup-suggestions .autocomplete-option:hover, .setup-suggestions .autocomplete-option.is-active { background: var(--wiz-bg); }
-  .autocomplete-option-title { font-size: 14px; font-weight: 600; }
-  .autocomplete-option-detail, .autocomplete-empty, .onboard-type-hint { color: var(--wiz-text-sub); font-size: 12px; }
-  .autocomplete-empty { padding: 10px 12px; }
-  .onboard-type-hint { display: block; margin-top: 6px; }
-  .setup-autocomplete .onboard-input { padding-right: 2.75rem; }
-  .setup-autocomplete::after { content: ''; position: absolute; top: 19px; right: 17px; width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); opacity: .55; pointer-events: none; }
-
-  .onboard-btn-back {
-    background: transparent;
-    border: 1px solid var(--wiz-border);
-    color: var(--wiz-text-sub);
-    padding: 0.65rem 1.25rem;
-    border-radius: var(--wiz-radius-pill);
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .onboard-btn-back:hover {
-    background: rgba(0, 0, 0, 0.04);
-    color: var(--wiz-text);
-  }
-
-  .onboard-btn-primary {
-    background: var(--wiz-blue);
-    border: none;
-    color: #ffffff;
-    padding: 0.75rem 1.6rem;
-    border-radius: var(--wiz-radius-pill);
-    font-weight: 600;
-    font-size: 14.5px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
-  }
-
-  .onboard-btn-primary:hover {
-    background: var(--wiz-blue-hover);
-    transform: translateY(-1px);
-  }
-
-  .onboard-alert {
-    padding: 0.75rem 1rem;
-    border-radius: 12px;
-    font-size: 13px;
-    margin-bottom: 1rem;
-    display: none;
-  }
-
-  .onboard-alert.error {
-    display: block;
-    background: rgba(255, 59, 48, 0.1);
-    color: #ff3b30;
-    border: 1px solid rgba(255, 59, 48, 0.2);
-  }
-
-  @media (max-width: 600px) {
-    .onboard-header, .onboard-body { padding: 1.25rem; }
-    .onboard-header { align-items: flex-start; }
-    .onboard-header-main { flex-wrap: wrap; gap: 7px; }
-    .onboard-row { grid-template-columns: 1fr; }
-    .onboard-title { font-size: 1.4rem; }
-    .onboard-skip { padding: .45rem .7rem; }
-  }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding-wizard.css') }}">
 
 <div class="onboard-viewport">
+  <aside class="onboard-welcome" aria-label="Your live study card">
+    <div class="onboard-intro"><div class="onboard-brand">AbhiHub</div>Your study card fills in as you answer.</div>
+    <svg class="onboard-scene" viewBox="0 0 360 130" aria-hidden="true">
+      <path class="onboard-road" d="M30 100 C100 40 160 130 220 85 S300 55 330 45" fill="none" stroke="#9db8ee" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>
+      <g class="onboard-float"><rect x="55" y="22" width="34" height="42" rx="6" fill="#fff" stroke="#0a66e0" stroke-width="2"/><path d="M62 34h20M62 42h20M62 50h12" stroke="#0a66e0" stroke-width="2"/></g>
+      <g class="onboard-float" style="animation-delay:-1.3s"><circle cx="178" cy="38" r="15" fill="#fdb022"/><path d="M172 54h12M174 59h8" stroke="#101828" stroke-width="2"/></g>
+      <g class="onboard-float" style="animation-delay:-2.1s"><path d="M255 100h24q8 0 8 6q0-6 8-6h24v22h-24q-8 0-8 4q0-4-8-4h-24z" fill="#4b3fc4"/></g>
+      <circle class="onboard-ring" cx="330" cy="45" r="11" fill="none" stroke="#12b76a" stroke-width="3"/>
+      <circle cx="330" cy="45" r="6" fill="#12b76a"/>
+      <g id="onboardCap" style="transform:translate(30px,90px)">
+        <path d="M0-22l24 10-24 10-24-10z" fill="#101828"/>
+        <path d="M-13-5v10q13 9 26 0V-5L0 1z" fill="#0a66e0"/>
+        <path d="M20-10v17" stroke="#fdb022" stroke-width="3"/>
+      </g>
+    </svg>
+    <div class="onboard-preview">
+      <div class="onboard-preview-name" id="previewName">Your name</div>
+      <div class="onboard-preview-course" id="previewCourse">B.Tech</div>
+      <div class="onboard-preview-detail" id="previewCollege">Your college</div>
+      <div class="onboard-preview-detail" id="previewBranch">Your branch</div>
+      <div class="onboard-preview-wins"><span id="previewStage">Campus setup</span></div>
+    </div>
+  </aside>
   <div class="onboard-card">
-    <div class="onboard-progress-track">
+    <div class="onboard-progress-track" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
       <div class="onboard-progress-fill" id="wizardProgress"></div>
     </div>
 
@@ -387,13 +55,13 @@
         <!-- STEP 1: Campus & Program -->
         <div class="onboard-step-pane active" id="paneStep1">
           <h1 class="onboard-title">Where do you study?</h1>
-          <p class="onboard-subtitle">We will link your verified semester syllabus, PYQs, and topper notes.</p>
+          <p class="onboard-subtitle">Choose your course and campus to personalize your study space.</p>
 
           <div class="onboard-form-group">
             <label class="onboard-label">Your Full Name <span class="req">*</span></label>
             <input type="text" name="student_name" id="studentName" class="onboard-input"
                    placeholder="Enter your full name"
-                   value="{{ profile.get('student_name') or user_info.get('name') or user_info.get('email', '').split('@')[0] }}" required>
+                   value="{{ profile.get('student_name') or profile.get('full_name') or user_info.get('name') or user_info.get('email', '').split('@')[0] }}" required>
           </div>
 
           <div class="onboard-form-group">
@@ -420,7 +88,7 @@
             <label class="onboard-label" for="branchSearch">Branch / Department <span class="req">*</span></label>
             <div class="setup-autocomplete" data-autocomplete-items='{{ branches|tojson|forceescape }}' data-kind="branch">
               <input type="search" id="branchSearch" class="onboard-input" placeholder="Type your branch or department" autocomplete="off" aria-describedby="branchSearchHint" required>
-              <input type="hidden" name="branch_id" id="branchSelect" value="{{ profile.get('branch_id') or '' }}">
+              <input type="hidden" name="branch_id" id="branchSelect" value="{{ profile.get('branch_id') or profile.get('department_id') or '' }}">
               <ul id="branchSuggestions" class="setup-suggestions" role="listbox" hidden></ul>
             </div>
             <small id="branchSearchHint" class="onboard-type-hint">Try a short name such as CSE, ECE, or Mechanical.</small>
@@ -430,11 +98,12 @@
         <!-- STEP 2: Academic Stage & Target -->
         <div class="onboard-step-pane" id="paneStep2">
           <h1 class="onboard-title">Your Academic Stage</h1>
-          <p class="onboard-subtitle">Tailoring upcoming semester exam schedules and formula blueprints.</p>
+          <p class="onboard-subtitle">Choose your semester and the goal you want to focus on.</p>
 
           {% set raw_year = (profile.get('pursuing_year') | string) if profile.get('pursuing_year') else '2' %}
           {% set cur_year = '1' if '1' in raw_year else ('3' if '3' in raw_year else ('4' if '4' in raw_year else '2')) %}
-          {% set cur_sem = (profile.get('semester') | string) if profile.get('semester') else '3' %}
+          {% set raw_sem = (profile.get('semester') | string | upper) if profile.get('semester') else '1' %}
+          {% set cur_sem = {'I':'1','II':'2','III':'3','IV':'4','V':'5','VI':'6','VII':'7','VIII':'8'}.get(raw_sem, raw_sem) %}
           <div class="onboard-row">
             <div class="onboard-form-group">
               <label class="onboard-label">Current Year <span class="req">*</span></label>
@@ -457,39 +126,42 @@
 
           <div class="onboard-form-group">
             <label class="onboard-label">Joining / Admission Year</label>
-            <input type="number" name="year_of_joining" id="joiningYear" class="onboard-input" value="{{ profile.get('year_of_joining') or 2025 }}" min="2018" max="2028">
+            <input type="number" name="year_of_joining" id="joiningYear" class="onboard-input" value="{{ profile.get('year_of_joining') or current_year }}" min="{{ current_year - 10 }}" max="{{ current_year }}">
           </div>
 
           <div class="onboard-form-group">
             <label class="onboard-label">Primary Academic Target</label>
             <div class="onboard-goals-grid">
-              <div class="onboard-goal-card selected" onclick="selectGoal(this, 'top_cgpa')">
+              <label class="onboard-goal-card selected">
+                <input type="radio" name="study_goal" value="top_cgpa" checked onchange="selectGoal(this)">
                 <span class="onboard-goal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
                 <div class="onboard-goal-info">
                   <h4>Top My Class (9+ CGPA)</h4>
                   <p>In-depth toppers' handwritten notes, question banks, and formulas.</p>
                 </div>
-              </div>
-              <div class="onboard-goal-card" onclick="selectGoal(this, 'exam_ace')">
+              </label>
+              <label class="onboard-goal-card">
+                <input type="radio" name="study_goal" value="exam_ace" onchange="selectGoal(this)">
                 <span class="onboard-goal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-3 8H5l6 12 3-8h5L13 2Z"/></svg></span>
                 <div class="onboard-goal-info">
                   <h4>Ace Semester Exams</h4>
                   <p>Fast-track 5-year solved past papers & high-yield blueprints.</p>
                 </div>
-              </div>
+              </label>
             </div>
+            <small class="onboard-type-hint">Your study preference is saved on this device.</small>
           </div>
         </div>
 
         <!-- STEP 3: Student Badge / Verification -->
         <div class="onboard-step-pane" id="paneStep3">
           <h1 class="onboard-title">Campus Verification</h1>
-          <p class="onboard-subtitle">Verified campus peers unlock unlimited topper note downloads and priority peer help.</p>
+          <p class="onboard-subtitle">Add your campus details if you have them handy. You can do this later too.</p>
 
           <div class="onboard-summary-box">
             <div class="onboard-perk-item">
               <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
-              <span><strong>Verified Student Badge:</strong> Added directly to your profile.</span>
+              <span><strong>Student profile:</strong> Keep your campus details together in your account.</span>
             </div>
             <div class="onboard-perk-item">
               <svg class="onboard-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 2.2-3.7L12 7Zm0 0h4.5a2.5 2.5 0 1 0-2.2-3.7L12 7Z"/></svg>
@@ -566,7 +238,8 @@
       return {
         pursuing_year: document.getElementById('currentYear')?.value || '',
         semester: document.getElementById('currentSemester')?.value || '',
-        year_of_joining: document.getElementById('joiningYear')?.value || ''
+        year_of_joining: document.getElementById('joiningYear')?.value || '',
+        study_goal: document.querySelector('input[name="study_goal"]:checked')?.value || 'top_cgpa'
       };
     } else if (step === 3) {
       return {
@@ -576,20 +249,22 @@
     return {};
   }
 
-  function saveStepTelemetry(step) {
-    try {
-      fetch('/api/onboarding/step', {
+  async function saveStepDraft(step) {
+      const token = document.querySelector('#onboardingWizardForm input[name="csrf_token"]').value;
+      const response = await fetch('/api/onboarding/step', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': token
         },
         body: JSON.stringify({
           step: step,
           data: getStepData(step)
         })
-      }).catch(() => {});
-    } catch (_) {}
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error('Could not save progress');
   }
   const stepTitles = [
     "Step 1 • Campus",
@@ -598,9 +273,46 @@
     "Step 4 • Study Vault"
   ];
 
-  function selectGoal(el, goal) {
-    document.querySelectorAll('.onboard-goal-card').forEach(c => c.classList.remove('selected'));
-    el.classList.add('selected');
+  function updateStudyPreview() {
+    const value = id => document.getElementById(id)?.value.trim() || '';
+    document.getElementById('previewName').textContent = value('studentName') || 'Your name';
+    document.getElementById('previewCourse').textContent = value('degreeSelect') + (currentStep > 1 ? ' · Semester ' + value('currentSemester') : '');
+    document.getElementById('previewCollege').textContent = value('collegeSearch') || 'Your college';
+    document.getElementById('previewBranch').textContent = value('branchSearch') || 'Your branch';
+    document.getElementById('previewStage').textContent = ['Campus setup', 'Academic stage', 'Campus details', 'Ready to finish'][currentStep - 1];
+  }
+
+  function enhanceSelection(id, label) {
+    const select = document.getElementById(id);
+    const group = document.createElement('div');
+    group.className = 'onboard-chips';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    const buttons = Array.from(select.options).map(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'onboard-chip';
+      button.textContent = option.value === 'B.Tech' ? 'B.Tech / B.E.' : option.textContent;
+      button.addEventListener('click', () => {
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      group.appendChild(button);
+      return button;
+    });
+    function sync() {
+      buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === select.selectedIndex)));
+    }
+    select.addEventListener('change', sync);
+    select.classList.add('onboard-enhanced-select');
+    select.tabIndex = -1;
+    select.insertAdjacentElement('afterend', group);
+    sync();
+    return sync;
+  }
+
+  function selectGoal(input) {
+    document.querySelectorAll('.onboard-goal-card').forEach(c => c.classList.toggle('selected', !!c.querySelector('input:checked')));
   }
 
   function updateStepUI() {
@@ -612,9 +324,20 @@
 
     // Progress bar
     const progressPct = (currentStep / totalSteps) * 100;
+    document.querySelector('.onboard-progress-track').setAttribute('aria-valuenow', currentStep);
+    const capPositions = [[30,90], [150,85], [245,68], [330,45]];
+    const [capX, capY] = capPositions[currentStep - 1];
+    document.getElementById('onboardCap').style.transform = 'translate(' + capX + 'px,' + capY + 'px)';
+    updateStudyPreview();
     document.getElementById('wizardProgress').style.width = `${progressPct}%`;
     document.getElementById('stepBadge').textContent = stepTitles[currentStep - 1];
     document.getElementById('stepCounter').textContent = `${currentStep} of ${totalSteps}`;
+    document.querySelectorAll('#onboardRoadmap li').forEach((el, index) => {
+      el.classList.toggle('current', index === currentStep - 1);
+      el.classList.toggle('complete', index < currentStep - 1);
+      if (index === currentStep - 1) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
+    });
 
     // Back button visibility
     const btnBack = document.getElementById('btnBack');
@@ -656,16 +379,23 @@
 
       if (!name) {
         showError("Please enter your full name.");
+        document.getElementById('studentName').focus();
         return false;
       }
       if (!college) {
         showError("Please choose your university or college.");
+        document.getElementById('collegeSearch').focus();
         return false;
       }
       if (!branch) {
         showError("Please select your engineering branch.");
+        document.getElementById('branchSearch').focus();
         return false;
       }
+    }
+    if (step === 2) {
+      const year = document.getElementById('joiningYear');
+      if (!year.reportValidity()) return false;
     }
     return true;
   }
@@ -674,24 +404,42 @@
     const alertBox = document.getElementById('wizardAlert');
     alertBox.textContent = msg;
     alertBox.className = 'onboard-alert error';
+    alertBox.style.display = 'block';
+    alertBox.setAttribute('role', 'alert');
   }
 
   function prevStep() {
+    if (saving) return;
     if (currentStep > 1) {
       currentStep--;
       updateStepUI();
     }
   }
 
+  let saving = false;
+  const goalStorageKey = {{ ('abhihub_study_goal_' ~ (user_info.get('uid') or user_info.get('id') or 'local')) | tojson }};
   async function nextStep() {
+    if (saving) return;
     if (!validateStep(currentStep)) return;
 
-    // Persist step data & event telemetry asynchronously
-    saveStepTelemetry(currentStep);
-
     if (currentStep < totalSteps) {
-      currentStep++;
-      updateStepUI();
+      saving = true;
+      const button = document.getElementById('btnNext');
+      button.disabled = true;
+      document.getElementById('btnNextText').textContent = 'Saving progress…';
+      try {
+        await saveStepDraft(currentStep);
+        currentStep++;
+        updateStepUI();
+        const heading = document.querySelector('#paneStep' + currentStep + ' h1');
+        if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+      } catch (_) {
+        showError('We couldn’t save your progress. Check your connection and try again.');
+      } finally {
+        saving = false;
+        button.disabled = false;
+        if (currentStep < totalSteps) document.getElementById('btnNextText').textContent = 'Continue';
+      }
       return;
     }
 
@@ -699,6 +447,7 @@
     const form = document.getElementById('onboardingWizardForm');
     const formData = new FormData(form);
     const btn = document.getElementById('btnNext');
+    saving = true;
     btn.disabled = true;
     document.getElementById('btnNextText').textContent = "Saving Vault...";
 
@@ -714,8 +463,9 @@
       });
 
       const data = await resp.json().catch(() => null);
-      if (resp.ok && (!data || data.success !== false)) {
+      if (resp.ok && data?.success === true) {
         try {
+          localStorage.setItem(goalStorageKey, formData.get('study_goal') || 'top_cgpa');
           localStorage.removeItem('abhihub_user_profile_v1');
           sessionStorage.removeItem('abhihub_st_profile');
           sessionStorage.setItem('ah_onboarding_dismissed', '1');
@@ -727,6 +477,7 @@
     } catch (err) {
       showError('Network error while saving. Please try again.');
     } finally {
+      saving = false;
       btn.disabled = false;
       if (currentStep === totalSteps) {
         document.getElementById('btnNextText').textContent = "Enter My Study Vault";
@@ -735,6 +486,7 @@
   }
 
   async function skipOnboarding() {
+    if (saving) return;
     const button = document.getElementById('btnSkipOnboarding');
     const csrfToken = document.querySelector('#onboardingWizardForm input[name="csrf_token"]')?.value || '';
     if (button) { button.disabled = true; button.textContent = 'Saving preference…'; }
@@ -755,6 +507,25 @@
 
   let collegeAutocomplete = null;
   let branchAutocomplete = null;
+  let branchRequest = 0;
+  async function refreshBranches(collegeId) {
+    const requestId = ++branchRequest;
+    if (!branchAutocomplete || !collegeId) return;
+    const hidden = document.getElementById('branchSelect');
+    const input = document.getElementById('branchSearch');
+    try {
+      const response = await fetch('/api/colleges/' + encodeURIComponent(collegeId) + '/departments');
+      const data = await response.json();
+      if (requestId !== branchRequest || !response.ok || !data.success || !Array.isArray(data.departments)) return;
+      if (hidden.value && !data.departments.some(d => String(d.id) === hidden.value)) {
+        hidden.value = ''; input.value = '';
+      }
+      branchAutocomplete.setItems(data.departments);
+      document.getElementById('branchSearchHint').textContent = 'Suggestions for your selected college.';
+    } catch (_) {
+      document.getElementById('branchSearchHint').textContent = 'Couldn’t refresh branches. You can still search the available list.';
+    }
+  }
   function initializeAutocomplete() {
     document.querySelectorAll('.setup-autocomplete[data-autocomplete-items]').forEach(wrapper => {
       let items = [];
@@ -765,6 +536,11 @@
       const list = wrapper.querySelector(`#${kind}Suggestions`);
       if (!input || !hidden || !list || !window.AbhiAutocomplete) return;
       const controller = window.AbhiAutocomplete.mount(input, hidden, list, {
+        onSelect: kind === 'college' ? item => {
+          updateStudyPreview();
+          if (branchAutocomplete) refreshBranches(item.id || item.college_id);
+        } : () => updateStudyPreview(),
+        onInput: kind === 'college' ? () => { branchRequest++; } : undefined,
         emptyText: kind === 'college'
           ? 'No college matches. Try its full name, abbreviation, or acronym.'
           : 'No branch matches. Try its full name or short name.'
@@ -773,6 +549,29 @@
       if (kind === 'college') collegeAutocomplete = controller;
       if (kind === 'branch') branchAutocomplete = controller;
     });
+    const selectedCollege = document.getElementById('collegeSelect').value;
+    if (selectedCollege) refreshBranches(selectedCollege);
+    const year = document.getElementById('currentYear');
+    const semester = document.getElementById('currentSemester');
+    semester.addEventListener('change', () => { year.value = String(Math.ceil(Number(semester.value) / 2)); });
+    year.addEventListener('change', () => {
+      const parity = Number(semester.value) % 2;
+      semester.value = String(Number(year.value) * 2 - (parity ? 1 : 0));
+    });
+    document.getElementById('onboardingWizardForm').addEventListener('submit', event => {
+      event.preventDefault(); nextStep();
+    });
+    try {
+      const goal = {{ (saved_data.get('study_goal') if saved_data else none) | tojson }} || localStorage.getItem(goalStorageKey);
+      const radio = goal && document.querySelector('input[name="study_goal"][value="' + CSS.escape(goal) + '"]');
+      if (radio) { radio.checked = true; selectGoal(radio); }
+    } catch (_) {}
+    enhanceSelection('degreeSelect', 'Course or degree');
+    const syncSemester = enhanceSelection('currentSemester', 'Current semester');
+    year.addEventListener('change', syncSemester);
+    const form = document.getElementById('onboardingWizardForm');
+    form.addEventListener('input', updateStudyPreview);
+    form.addEventListener('change', updateStudyPreview);
     updateStepUI();
   }
 

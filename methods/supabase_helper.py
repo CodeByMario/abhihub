@@ -1284,19 +1284,18 @@ def save_file_record(
         elif description:
             desc_obj = {"text_description": description}
 
-        if not desc_obj or not description:
-            desc_obj.setdefault("subject", subject_name)
-            desc_obj.setdefault("year", year)
-            desc_obj.setdefault("subject_code", resolved_code or subject_code)
-            desc_obj.setdefault("semesters", semesters or [])
-            desc_obj.setdefault("semester", semester)
-            desc_obj.setdefault("original_filename", final_file_name)
-            desc_obj.setdefault("abbreviations", {
-                "college": col_abbr,
-                "department": dept_abbr,
-                "subject": subj_abbr,
-                "subject_code": resolved_code
-            })
+        desc_obj.setdefault("subject", subject_name)
+        desc_obj.setdefault("year", year)
+        desc_obj.setdefault("subject_code", resolved_code or subject_code)
+        desc_obj.setdefault("semesters", semesters or [])
+        desc_obj.setdefault("semester", semester)
+        desc_obj.setdefault("original_filename", final_file_name)
+        desc_obj.setdefault("abbreviations", {
+            "college": col_abbr,
+            "department": dept_abbr,
+            "subject": subj_abbr,
+            "subject_code": resolved_code
+        })
 
         if semester is not None:
             desc_obj["semester"] = semester

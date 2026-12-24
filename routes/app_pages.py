@@ -794,27 +794,21 @@ def api_onboarding_step():
     user_info = session.get('user', {})
     user_id = user_info.get('uid')
     payload = request.get_json(silent=True) or {}
-    step = int(payload.get('step', 1))
+    try:
+        step = max(1, min(3, int(payload.get('step', 1))))
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'message': 'Invalid step.'}), 400
     step_data = payload.get('data', {})
+    if not isinstance(step_data, dict):
+        return jsonify({'success': False, 'message': 'Invalid step data.'}), 400
 
-    session['onboarding_step'] = step
+    session['onboarding_step'] = step + 1
     existing = session.get('onboarding_data', {})
     if isinstance(existing, dict):
         existing.update(step_data)
         session['onboarding_data'] = existing
 
     logging.info(f"[onboarding_telemetry] user_id={user_id} step={step} event=step_advance keys={list(step_data.keys())}")
-
-    try:
-        client = init_supabase()
-        if client:
-            client.table('search_analytics').insert({
-                'query': f"onboarding_step_{step}",
-                'results_count': step,
-                'user_id': user_id
-            }).execute()
-    except Exception:
-        pass
 
     return jsonify({'success': True, 'step': step})
 
@@ -834,11 +828,14 @@ def onboarding():
     branches = branches_result.get('data', []) if branches_result.get('success') else []
 
     saved_data = session.get('onboarding_data', {})
-    if saved_data and not profile.get('college_id'):
+    if saved_data:
         for k, v in saved_data.items():
             if v and not profile.get(k):
                 profile[k] = v
-    initial_step = 1 if profile.get('college_id') else session.get('onboarding_step', 1)
+    initial_step = session.get('onboarding_step', 1)
+    if not profile.get('college_id') or not (profile.get('branch_id') or profile.get('department_id')):
+        initial_step = 1
+    initial_step = max(1, min(4, int(initial_step or 1)))
 
     from methods.domain_tier_service import classify_email
     import app
@@ -861,7 +858,8 @@ def onboarding():
         initial_step=initial_step,
         saved_data=saved_data,
         starting_views=starting_views,
-        is_campus_email=is_campus_email
+        is_campus_email=is_campus_email,
+        current_year=datetime.now().year
     )
 
 
@@ -1437,6 +1435,17 @@ def _resolve_abbreviations(college_id, branch_id, subject_id, subject_name, prog
     return col_abbr, dept_abbr, subj_abbr, subject_code
 
 
+@app_pages_bp.route('/upload/progress/<uuid:upload_id>')
+@auth_required
+def upload_progress(upload_id):
+    from methods.upload_progress import get_upload_stage
+    user = session.get('user') or {}
+    progress = get_upload_stage(user.get('uid') or user.get('id'), str(upload_id))
+    response = jsonify(progress or {})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 @app_pages_bp.route('/upload', methods=['GET', 'POST'])
 @auth_required
 def upload():
@@ -1484,6 +1493,20 @@ def upload():
         return render_template('app/upload.html', profile_data=prof_data, completed_exams=completed_exams, recent_exams=completed_exams)
 
     import app
+    from methods.upload_progress import set_upload_stage
+    upload_user = session.get('user') or {}
+    progress_user = upload_user.get('uid') or upload_user.get('id')
+    progress_id = request.form.get('progress_id', '')
+    try:
+        from uuid import UUID
+        progress_id = str(UUID(progress_id)) if progress_id else ''
+    except ValueError:
+        progress_id = ''
+
+    def report_stage(stage):
+        set_upload_stage(progress_user, progress_id, stage)
+
+    report_stage('validate')
     if 'upload_document' not in request.files:
         return jsonify(success=False, message="No file provided"), 400
 
@@ -1496,7 +1519,7 @@ def upload():
 
     import hashlib
     file.seek(0)
-    file_bytes = file.read()
+    file_bytes = file.read(app.MAX_FILE_SIZE + 1)
     file.seek(0)
     file_size = len(file_bytes)
     computed_file_hash = hashlib.sha256(file_bytes).hexdigest()
@@ -1555,8 +1578,8 @@ def upload():
         author_val = (request.form.get('author') or '').strip()
         practical_kind = (request.form.get('practical_kind') or request.form.get('kind') or '').strip()
         experiments_val = (request.form.get('experiments') or request.form.get('exps') or '').strip()
-        raw_units = request.form.getlist('units') or ([u.strip() for u in (request.form.get('units') or unit).split(',') if u.strip()])
-        units_list = sorted({int(u) for u in raw_units if str(u).isdigit() and 1 <= int(u) <= 5})
+        from methods.upload_metadata import parse_upload_units
+        units_list = parse_upload_units(request.form.getlist('units')) or parse_upload_units([unit])
         subject_code = request.form.get('subject_code', '').strip().upper()
         file_hash = request.form.get('file_hash', '').strip() or computed_file_hash
         material_request_id = request.form.get('material_request_id')
@@ -1580,21 +1603,13 @@ def upload():
                 norm_exam = _normalize_study_kit_exam(exam_type)
                 if norm_exam not in ('END', 'MID', 'RE'):
                     return jsonify({'success': False, 'message': 'Exam type (End Sem, Mid Sem, Re-Exam) is required for question papers.'}), 400
-                if not re.fullmatch(r'(Summer|Winter) 20\d{2}', session_val):
-                    return jsonify({'success': False, 'message': 'Session (e.g. Summer 2025) is required for question papers.'}), 400
                 exam_type = norm_exam
             elif doc_cat_l == 'notes':
                 if not units_list:
                     return jsonify({'success': False, 'message': 'At least one unit (U1-U5) is required for notes.'}), 400
-                if not author_val:
-                    return jsonify({'success': False, 'message': 'Author name is required for notes.'}), 400
-                if not material_date:
-                    return jsonify({'success': False, 'message': 'Date is required for notes.'}), 400
             elif doc_cat_l in ('practical', 'practical_manual', 'lab'):
                 if practical_kind not in _STUDY_KIT_PRACTICAL_KINDS:
                     return jsonify({'success': False, 'message': 'Practical kind (Lab manual, Record, Viva questions, Solutions) is required.'}), 400
-                if not material_date:
-                    return jsonify({'success': False, 'message': 'Date is required for practicals.'}), 400
 
         # Duplicate Document Prevention
         client_sb = init_supabase()
@@ -1728,6 +1743,7 @@ def upload():
         }.get(_ext, 'file')
 
         # 1. Document scanning, shadow removal, book merge & image watermark
+        report_stage('process')
         back_file = request.files.get('back_side_document') or request.files.get('back_side')
         has_back_side = bool(back_file and back_file.filename) or (request.form.get('has_back_side') == 'true')
         scan_mode = request.form.get('scan_mode', 'gray')
@@ -1759,6 +1775,7 @@ def upload():
                 file.seek(0)
                 file_to_upload = file
 
+        report_stage('store')
         upload_result = upload_file_to_cloudinary(
             file_data=file_to_upload,
             filename=original_filename,
@@ -1791,6 +1808,7 @@ def upload():
 
         # 2. Save record to DB
         _save_fn = getattr(app, 'save_file_record', None) or save_file_record
+        report_stage('register')
         file_record_result = _save_fn(
             user_id=user_id,
             user_email=user_email,
@@ -1820,8 +1838,15 @@ def upload():
             experiments=experiments_val
         )
 
-        record_saved = bool(file_record_result.get('success'))
-        doc_id = file_record_result.get('data', {}).get('id') if record_saved else None
+        doc_id = (file_record_result.get('data') or {}).get('id')
+        record_saved = bool(file_record_result.get('success') and doc_id)
+        if not record_saved:
+            logging.error("[UPLOAD] Document registration failed for stored asset %s", upload_result.get('public_id'))
+            return jsonify(
+                success=False,
+                message="Your file was stored, but its document record could not be saved. Please contact support before uploading it again.",
+                public_id=upload_result.get('public_id')
+            ), 500
         err_detail = '; '.join(verification_issues) if verification_issues else (file_record_result.get('message', '') if not record_saved else '')
         pending_admin = bool(verification_issues or not record_saved)
 
@@ -1858,9 +1883,11 @@ def upload():
                 logging.warning(f"[UPLOAD ADMIN REPORT NOTE] {admin_rep_err}")
 
         # 3. Post-upload XP, quota & cache invalidation
+        report_stage('finish')
         cat = document_type.lower()
+        credits_granted = 0
         try:
-            app._grant_upload_credits(cat)
+            credits_granted = app._grant_upload_credits(cat) or 0
         except Exception:
             pass
         if user_id:
@@ -1957,7 +1984,7 @@ def upload():
         upload_message = (
             f"File uploaded to cloud storage successfully! Flagged for admin verification ({err_detail})."
             if pending_admin else
-            "File uploaded and published successfully."
+            "File submitted for verification."
         )
 
         if user_id:
@@ -2001,7 +2028,7 @@ def upload():
                 'is_paid': bool(pricing_data),
                 'price': float(pricing_data.get('price', 0)) if pricing_data else 0.0,
                 'compressed': bool(upload_result.get('bytes') and upload_result['bytes'] < file_size),
-                'credits_granted': getattr(app, 'QUOTA_PER_UPLOAD', 1),
+                'credits_granted': credits_granted,
                 'credits_remaining': (getattr(app, '_get_quota', lambda: {})() or {}).get('credits', 0),
                 'xp_gained': xp_gained,
                 'new_score': new_score,
@@ -2807,13 +2834,8 @@ def student_timetables_page():
             except Exception:
                 departments = []
 
-    sched_c_key = f"timetables:schedule:{college_id}"
-    schedule = cache.l1.get(sched_c_key)[0] if cache else None
-    if schedule is None:
-        schedule_res = get_college_academic_schedule(college_id=college_id)
-        schedule = schedule_res.get('schedule', {})
-        if cache:
-            cache.l1.set(sched_c_key, schedule, ttl=300)
+    schedule_res = get_college_academic_schedule(college_id=college_id)
+    schedule = schedule_res.get('schedule') or {}
 
     return render_template(
         'app/timetables.html',
@@ -2880,7 +2902,7 @@ def api_college_academic_schedule(college_id):
                 pass
         return jsonify(res), (200 if res.get('success') else 400)
 
-    term = request.args.get('term', 'Winter 2026')
+    term = request.args.get('term') or None
     res = get_college_academic_schedule(college_id=college_id, term=term)
     return jsonify(res)
 
@@ -2911,6 +2933,43 @@ def api_college_subjects(college_id):
     search = request.args.get('q')
     res = get_college_subjects(college_id=college_id, department_id=dept_id, semester=sem, search=search)
     return jsonify(res)
+
+
+@app_pages_bp.route('/api/timetables/subjects', methods=['GET'])
+@auth_required
+def api_timetable_subject_suggestions():
+    from methods.supabase_helper import init_supabase_admin, init_supabase
+    from services.timetable_service import _parse_semester_num
+    client = init_supabase_admin() or init_supabase()
+    college = request.args.get('college_id', '').strip()
+    department = request.args.get('department_id', '').strip()
+    semester = request.args.get('semester', '').strip()
+    if not client or not college or not department:
+        return jsonify({'success': False, 'subjects': []})
+    try:
+        try:
+            rows = client.table('college_subjects').select('subject_name, subject_code, semester') \
+                .eq('college_id', college).eq('department_id', department).execute().data or []
+        except Exception as e:
+            logging.debug("[Timetable] College subject lookup unavailable: %s", e)
+            rows = []
+        canonical = client.table('subjects').select('name, subject_code, semester') \
+            .eq('department_id', department).execute().data or []
+        target = _parse_semester_num(semester) if semester else None
+        suggestions = {}
+        for row in rows + canonical:
+            semesters = row.get('semester')
+            values = semesters if isinstance(semesters, list) else [semesters]
+            if target and not any(v is not None and _parse_semester_num(v) == target for v in values):
+                continue
+            name = row.get('subject_name') or row.get('name')
+            code = row.get('subject_code') or ''
+            if name:
+                suggestions.setdefault((name.lower(), code.lower()), {'name': name, 'code': code})
+        return jsonify({'success': True, 'subjects': sorted(suggestions.values(), key=lambda s: s['name'].lower())})
+    except Exception as e:
+        logging.warning("[Timetable] Subject suggestions unavailable: %s", e)
+        return jsonify({'success': False, 'subjects': []})
 
 
 @app_pages_bp.route('/api/timetables', methods=['GET'])
@@ -2963,6 +3022,8 @@ def api_get_student_timetables():
         filters['section'] = sec_filter
     else:
         # Regular student: STRICTLY locked to their own college, department, and semester
+        if not prof.get('college_id') or not (prof.get('branch_id') or prof.get('department_id')):
+            return jsonify({'success': False, 'message': 'Set your college and department first.', 'exams': [], 'classes': []})
         filters['college_id'] = prof.get('college_id')
         filters['department_id'] = prof.get('branch_id') or prof.get('department_id')
         filters['semester'] = sem_filter

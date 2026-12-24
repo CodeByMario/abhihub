@@ -152,6 +152,20 @@ body.upload-focus-mode #chatWidget{display:none!important}
 .ah-bar .ah-ck2{flex:1}
 .ah-bar .up{height:3px;margin:-10px calc(var(--gut) * -1) 8px;background:var(--line)}
 .ah-bar .up i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.ah-upload-screen{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);padding:24px}
+.ah-upload-panel{width:min(100%,420px);text-align:center;background:var(--card);border-radius:var(--r);padding:32px 24px;box-shadow:0 12px 36px #0002}
+.ah-upload-track{height:10px;border-radius:10px;overflow:hidden;background:var(--fill);margin:20px 0 10px}
+.ah-upload-track i{display:block;height:100%;width:0;background:var(--brand);border-radius:10px;transition:width .2s}
+.ah-upload-track.busy i{width:35%!important;animation:ahUploadBusy 1.2s ease-in-out infinite}
+.ah-upload-steps{list-style:none;margin:20px 0 0;padding:0;text-align:left;display:grid;gap:10px}
+.ah-upload-steps li{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}
+.ah-upload-steps li::before{content:"";width:12px;height:12px;border:2px solid var(--mute);border-radius:50%;flex:none}
+.ah-upload-steps li.done{color:var(--ok)}
+.ah-upload-steps li.done::before{border-color:var(--ok);background:var(--ok)}
+.ah-upload-steps li.current{color:var(--ink);font-weight:600}
+.ah-upload-steps li.current::before{border-color:var(--brand);background:var(--brand);box-shadow:0 0 0 3px var(--soft)}
+@keyframes ahUploadBusy{from{transform:translateX(-110%)}to{transform:translateX(390%)}}
+@media(prefers-reduced-motion:reduce){.ah-upload-track.busy i{animation:none;width:100%!important;opacity:.6}}
 .ah-btn.pub{min-width:200px}.ah-btn.pub.ready{animation:ahGlow 2.2s ease-in-out infinite}
 @media (max-width:699px){
  .ah-row .ah-btn{width:100%}
@@ -306,8 +320,6 @@ body.upload-focus-mode #chatWidget{display:none!important}
          <button type="button" aria-pressed="false">With Solutions</button>
         </div>
         <div id="skExtraFields" style="display:grid;gap:8px;margin-top:10px">
-         <input type="text" id="skSessionInput" name="session" placeholder="Session, as printed on paper (e.g. Summer 2025)" hidden>
-         <input type="text" id="skAuthorInput" name="author" placeholder="Written by (author name)" hidden>
          <input type="text" id="skExpInput" name="experiments" placeholder="Experiments (optional, e.g. 1 to 10)" hidden>
          <label id="skDateWrap" style="display:grid;gap:4px;font-size:12px;font-weight:600" hidden><span id="skDateLabel">Date</span><input type="date" id="skDateInput" name="material_date"></label>
         </div>
@@ -394,6 +406,24 @@ body.upload-focus-mode #chatWidget{display:none!important}
    <button type="button" class="ah-btn g" id="backBtn">Back</button>
    <label class="ah-ck2"><input type="checkbox" id="copyrightAck" name="copyright_ack" required> <span>I confirm this complies with the <a href="{{ url_for('site.dmca') }}" target="_blank" style="color:var(--brand)">DMCA Policy</a>.</span></label>
    <button type="button" class="ah-btn p pub" id="submitBtn">Publish · +25 XP</button>
+  </div>
+ </div>
+
+ <div class="ah-upload-screen" id="uploadScreen" role="dialog" aria-modal="true" aria-labelledby="uploadScreenTitle" hidden>
+  <div class="ah-upload-panel">
+   <h1 id="uploadScreenTitle" tabindex="-1">Submitting your file</h1>
+   <p id="uploadStage" role="status" aria-live="polite">Preparing upload…</p>
+   <div class="ah-upload-track busy" id="uploadTrack" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100"><i id="uploadScreenFill"></i></div>
+   <div class="ah-sm" id="uploadPercent">Please keep this page open.</div>
+   <ol class="ah-upload-steps" id="uploadSteps" aria-label="Submission stages">
+    <li data-stage="prepare">Prepare the file</li>
+    <li data-stage="upload">Transfer the file</li>
+    <li data-stage="validate">Check file details and duplicates</li>
+    <li data-stage="process">Process the document</li>
+    <li data-stage="store">Store the file</li>
+    <li data-stage="register">Save document details</li>
+    <li data-stage="finish">Update your contribution</li>
+   </ol>
   </div>
  </div>
 
@@ -685,12 +715,10 @@ function onType() {
  const c = CFG[S.type], box = $("examChips");
  box.innerHTML = "";
  $("solSeg").hidden = S.type !== "PYQ";
- $("skSessionInput").hidden = S.type !== "PYQ";
- $("skAuthorInput").hidden = S.type !== "Notes";
  $("skExpInput").hidden = S.type !== "Lab";
  const showDate = S.type === "PYQ" || S.type === "Notes" || S.type === "Lab";
  $("skDateWrap").hidden = !showDate;
- $("skDateLabel").textContent = S.type === "PYQ" ? "Exam date (optional)" : "Date";
+ $("skDateLabel").textContent = S.type === "PYQ" ? "Exam date (optional)" : "Date (optional)";
  $("examDoneBtn").hidden = true;
  if (!c) return;
  $("examQ").textContent = c.q;
@@ -900,7 +928,7 @@ function syncHiddenInputs() {
  $("unitHiddenInput").value = (S.type === "Notes" || S.type === "Q. Bank") ? examLabel() : "";
  const examMap = { "End-Sem (ESE)": "END", "Mid-Sem (CAE 1)": "MID", "CAE 2": "MID", "Backlog / Re-Exam": "RE" };
  $("examTypeHiddenInput").value = S.type === "PYQ" ? (examMap[S.exam] || S.exam || "") : "";
- $("unitsHiddenInput").value = S.type === "Notes" ? sel.map(u => u.replace(/\D/g, "")).filter(Boolean).join(",") : "";
+ $("unitsHiddenInput").value = (S.type === "Notes" || S.type === "Q. Bank") ? UNITS.filter(u => sel.includes(u)).map(u => u.replace(/\D/g, "")).join(",") : "";
  $("practicalKindHidden").value = S.type === "Lab" ? (S.exam || "") : "";
  $("subjectNameHidden").value = S.sub || "";
  $("subjectIdHidden").value = S.subId || "";
@@ -1124,6 +1152,100 @@ function nudge(el) {
  el.scrollIntoView({ behavior: "smooth", block: "center" });
  setTimeout(() => el.classList.remove("ah-bad"), 1200);
 }
+let submitting = false;
+let progressPollTimer = null, progressPolling = false;
+const stageMessages = {
+ prepare: "Preparing the file…",
+ upload: "Transferring the file…",
+ validate: "Checking file details and duplicates…",
+ process: "Processing the document…",
+ store: "Storing the file…",
+ register: "Saving document details…",
+ finish: "Updating your contribution…"
+};
+function uploadStage(stage, percent = null) {
+ const steps = [...$("uploadSteps").children];
+ const active = steps.findIndex(el => el.dataset.stage === stage);
+ if (active < 0) return;
+ steps.forEach((el, index) => {
+  el.classList.toggle("done", index < active);
+  el.classList.toggle("current", index === active);
+  if (index === active) el.setAttribute("aria-current", "step");
+  else el.removeAttribute("aria-current");
+ });
+ const message = stageMessages[stage];
+ if ($("uploadStage").textContent !== message) $("uploadStage").textContent = message;
+ $("uploadTrack").classList.toggle("busy", percent === null);
+ if (percent === null) {
+  $("uploadTrack").removeAttribute("aria-valuenow");
+  $("uploadScreenFill").style.width = "";
+  $("uploadPercent").textContent = "Please keep this page open.";
+ } else {
+  $("uploadTrack").setAttribute("aria-valuenow", percent);
+  $("uploadScreenFill").style.width = percent + "%";
+  $("uploadPercent").textContent = percent + "% uploaded";
+ }
+}
+function createProgressId() {
+ if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+ if (!globalThis.crypto?.getRandomValues) return "";
+ const bytes = crypto.getRandomValues(new Uint8Array(16));
+ bytes[6] = (bytes[6] & 15) | 64;
+ bytes[8] = (bytes[8] & 63) | 128;
+ const hex = [...bytes].map(v => v.toString(16).padStart(2, "0")).join("");
+ return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+function showServerWaiting() {
+ $("uploadStage").textContent = "The server is processing your submission…";
+ [...$("uploadSteps").children].forEach((el, index) => {
+  el.classList.toggle("done", index < 2);
+  el.classList.remove("current");
+  el.removeAttribute("aria-current");
+ });
+}
+function stopProgressPolling() {
+ progressPolling = false;
+ clearTimeout(progressPollTimer);
+}
+function startProgressPolling(id) {
+ if (!id) {
+  showServerWaiting();
+  return;
+ }
+ progressPolling = true;
+ let seenStage = false, attempts = 0;
+ const poll = async () => {
+  if (!progressPolling) return;
+  attempts++;
+  try {
+   const response = await fetch("/upload/progress/" + id, { cache: "no-store" });
+   if (response.ok && progressPolling) {
+    const data = await response.json();
+    if (progressPolling && ["validate", "process", "store", "register", "finish"].includes(data.stage)) {
+     seenStage = true;
+     uploadStage(data.stage);
+    }
+   }
+  } catch (_) {}
+  if (progressPolling && !seenStage && attempts >= 5) {
+   showServerWaiting();
+  }
+  if (progressPolling) progressPollTimer = setTimeout(poll, 800);
+ };
+ poll();
+}
+function showUploadScreen() {
+ $("uploadScreen").hidden = false;
+ uploadStage("prepare");
+ $("uploadScreenTitle").focus();
+}
+function finishUploadScreen() {
+ stopProgressPolling();
+ $("uploadScreen").hidden = true;
+ submitting = false;
+ $("submitBtn").disabled = false;
+ $("submitBtn").textContent = "Publish · +25 XP";
+}
 if (localStorage.getItem(DMCA_KEY) === "1") $("copyrightAck").checked = true;
 $("copyrightAck").onchange = () => {
  $("copyrightAck").closest("label").classList.remove("bad");
@@ -1131,27 +1253,34 @@ $("copyrightAck").onchange = () => {
 };
 
 $("submitBtn").onclick = async () => {
+ if (submitting) return;
  $("errStep2").textContent = "";
  const L = keys(), m = L.find(k => !A[k]);
  if (m) { ov = m; render(); nudge(document.querySelector('.ah-q[data-k="' + m + '"]')); return; }
  if (!$("copyrightAck").checked) { nudge($("copyrightAck").closest("label")); $("copyrightAck").closest("label").classList.add("bad"); return; }
  if (!stagedFile && !isSample) { go(1); return; }
+ if (!navigator.onLine && !isSample) { $("errStep2").textContent = "You're offline. Reconnect and tap Publish again—your answers are saved."; return; }
+ showUploadScreen();
  if (prepPct < 100) { pendingPublish = true; $("submitBtn").textContent = "Finishing upload…"; return; }
  if (isSample) {
+  finishUploadScreen();
   showSuccess({ document: { url: "/library" }, contribution: { xp_earned: 25, total_xp: 25, total_contributions: 1 } });
   return;
  }
- if (!navigator.onLine) { $("errStep2").textContent = "You're offline. Reconnect and tap Publish again—your answers are saved."; return; }
-
+ submitting = true;
  syncHiddenInputs();
  $("submitBtn").disabled = true;
  $("submitBtn").textContent = "Finishing upload…";
 
  const formData = new FormData($("uploadForm"));
+ const progressId = createProgressId();
+ if (progressId) formData.set("progress_id", progressId);
  const ext = (stagedFile.name.match(/\.([a-zA-Z0-9]+)$/)?.[1] || "pdf").toLowerCase();
  const cleanStem = ($("docTitle").value || stagedFile.name).replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9\s\-_()]+/g, "").trim().replace(/\s+/g, "_").slice(0, 120) || "document";
  formData.set("upload_document", stagedFile, `${cleanStem}.${ext}`);
  // TODO: wire is_anonymous on backend POST /upload if supported
+ // Allow the submission screen to paint before reading the file.
+ await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
  try {
   const buf = await stagedFile.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", buf);
@@ -1160,12 +1289,20 @@ $("submitBtn").onclick = async () => {
 
  const xhr = new XMLHttpRequest();
  xhr.open("POST", "/upload", true);
+ uploadStage("upload", 0);
  xhr.upload.onprogress = e => {
-  if (e.lengthComputable) $("uploadBarFill").style.width = Math.round((e.loaded / e.total) * 100) + "%";
+  if (e.lengthComputable) {
+   const percent = Math.round((e.loaded / e.total) * 100);
+   $("uploadBarFill").style.width = percent + "%";
+   uploadStage("upload", percent);
+  }
+ };
+ xhr.upload.onload = () => {
+  uploadStage("validate");
+  startProgressPolling(progressId);
  };
  xhr.onload = () => {
-  $("submitBtn").disabled = false;
-  $("submitBtn").textContent = "Publish · +25 XP";
+  finishUploadScreen();
   let json = {};
   try { json = JSON.parse(xhr.responseText || "{}"); } catch (_) {}
   if (xhr.status === 200 && json.success) {
@@ -1176,13 +1313,14 @@ $("submitBtn").onclick = async () => {
    if (json.duplicate_url) {
     $("errStep2").innerHTML += ' <a href="' + json.duplicate_url + '" style="color:var(--brand);font-weight:600">View existing file</a>';
    }
+   $("errStep2").scrollIntoView({ block: "center" });
   }
  };
  xhr.onerror = () => {
-  $("submitBtn").disabled = false;
-  $("submitBtn").textContent = "Publish · +25 XP";
+  finishUploadScreen();
   $("uploadBarFill").style.width = "0";
   $("errStep2").textContent = "Network error while uploading. Your answers are preserved—please try again.";
+  $("errStep2").scrollIntoView({ block: "center" });
  };
  xhr.send(formData);
 };
