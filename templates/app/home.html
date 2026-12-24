@@ -982,4 +982,13 @@
   })();
 
 </script>
+{% if session.get('user') %}
+  <details class="visit-guide-hints">
+    <summary>More from Home</summary>
+    <p>Find requests in <a href="{{ url_for('app_pages.notes_in_demand_page') }}">Notes in Demand</a>,
+      check <a href="{{ url_for('app_pages.notifications_page') }}">notifications</a>,
+      or view your <a href="{{ url_for('app_pages.student_timetables_page') }}">timetable</a>.</p>
+  </details>
+  {% include 'includes/first_visit_guide.html' %}
+{% endif %}
 {% endblock %}

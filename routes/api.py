@@ -907,6 +907,39 @@ def api_onboarding_welcome_seen():
     return jsonify(result), 200 if result.get('success') else 500
 
 
+@api_bp.route('/api/first-visit-guide', methods=['GET', 'POST'])
+@auth_required
+def first_visit_guide():
+    user_id = (session.get('user') or {}).get('uid')
+    if not user_id:
+        return jsonify(success=False), 401
+    client = init_supabase()
+    if not client:
+        return jsonify(success=False, message='Guide progress is unavailable.'), 503
+    try:
+        if request.method == 'GET':
+            result = client.table('profiles').select(
+                'guide_status,guide_path,guide_updated_at'
+            ).eq('id', user_id).limit(1).execute()
+            return jsonify(success=True, progress=(result.data or [{}])[0])
+        data = request.get_json(silent=True) or {}
+        status, path = data.get('status'), data.get('path')
+        if status not in ('completed', 'skipped') or path not in (None, 'find', 'exam', 'share', 'teach'):
+            return jsonify(success=False, message='Invalid guide progress.'), 400
+        if status == 'completed' and not path:
+            return jsonify(success=False, message='Choose a path first.'), 400
+        result = client.table('profiles').update({
+            'guide_status': status, 'guide_path': path,
+            'guide_updated_at': datetime.now(timezone.utc).isoformat()
+        }).eq('id', user_id).execute()
+        if not result.data:
+            return jsonify(success=False, message='Profile was not updated.'), 503
+        return jsonify(success=True)
+    except Exception as exc:
+        current_app.logger.warning('Guide progress unavailable (%s)', type(exc).__name__)
+        return jsonify(success=False, message='Guide progress is unavailable.'), 503
+
+
 # ─── Unified Issue, Broken File & Suspect Reports ───────────────────────────
 
 @api_bp.route('/api/reports', methods=['POST'])

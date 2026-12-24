@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     {% include 'includes/clarity.html' %}
     <!-- Google Tag Manager -->
     <script>
@@ -643,6 +644,9 @@
         <a href="{{ url_for('extensions.lnt_automation_landing') }}">L&amp;T Automation</a>
         <a href="{{ url_for('site.careers') }}">Careers</a>
         <a href="{{ url_for('app_pages.settings') }}">Settings</a>
+        {% if session.get('user') %}
+        <a href="{{ url_for('app_pages.home', tour=1) }}">Take the tour</a>
+        {% endif %}
         {% if not session.get('user') and not is_auth_or_payment %}
         <a href="{{ url_for('auth.login') }}">Log In</a>
         <a href="{{ url_for('auth.signup') }}" style="color:var(--sk-body-link-color);">Sign Up</a>
@@ -1203,6 +1207,15 @@
             }
 
             function showNudge(step) {
+                if (document.getElementById('abhihubLiveGuide')) {
+                    window.addEventListener('abhihub:live-guide-ended', function () { showNudge(step); }, { once: true });
+                    return;
+                }
+                var guide = document.getElementById('firstVisitGuide');
+                if (guide && guide.open) {
+                    guide.addEventListener('close', function () { showNudge(step); }, { once: true });
+                    return;
+                }
                 var overlay = document.getElementById('profileNudgeOverlay');
                 var card = document.getElementById('profileNudgeCard');
                 if (!overlay) return;
@@ -2000,6 +2013,15 @@
         });
 
         function showInstallPopup() {
+            if (document.getElementById('abhihubLiveGuide')) {
+                window.addEventListener('abhihub:live-guide-ended', showInstallPopup, { once: true });
+                return;
+            }
+            const guide = document.getElementById('firstVisitGuide');
+            if (guide && guide.open) {
+                guide.addEventListener('close', showInstallPopup, { once: true });
+                return;
+            }
             const popup = document.getElementById('pwaInstallPopup');
             if (popup) {
                 popup.classList.add('show');
@@ -2376,6 +2398,8 @@
       };
     </script>
 {% if session.get('user') %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/first-visit-live.css') }}">
+<script src="{{ url_for('static', filename='js/first-visit-live.js') }}" defer></script>
 <script src="/static/js/notif-hub-tracker.js" defer></script>
 {% endif %}
 </body>

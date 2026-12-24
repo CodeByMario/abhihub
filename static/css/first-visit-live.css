@@ -1,0 +1,54 @@
+.abhihub-live-guide {
+  --live-bg: #fff;
+  --live-ink: #0f172a;
+  --live-muted: #475569;
+  --live-line: #cbd5e1;
+  position: fixed;
+  z-index: 10020;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--live-line);
+  border-radius: 18px;
+  background: var(--live-bg);
+  color: var(--live-ink);
+  box-shadow: 0 12px 38px #0f172a35;
+  font: 14px/1.4 Inter, system-ui, sans-serif;
+}
+[data-theme="dark"] .abhihub-live-guide {
+  --live-bg: #172033;
+  --live-ink: #f1f5f9;
+  --live-muted: #b9c5d8;
+  --live-line: #38465e;
+}
+.abhihub-live-guide.in-search {
+  position: relative; inset: auto; transform: none; width: auto;
+  flex: none; margin: 10px; box-shadow: none;
+  border-color: #93b5ff;
+}
+.abhihub-live-copy { flex: 1 1 190px; min-width: 0; }
+.abhihub-live-step { display: block; font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: #3978e8; }
+.abhihub-live-copy strong { display: block; font-size: 17px; margin: 2px 0; }
+.abhihub-live-copy p { color: var(--live-muted); font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.abhihub-live-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.abhihub-live-controls button {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--live-line);
+  border-radius: 12px; background: transparent; color: var(--live-ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+.abhihub-live-controls .abhihub-live-next { background: #1d4ed8; border-color: #1d4ed8; color: white; }
+.abhihub-live-controls button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+.abhihub-guide-highlight { outline: 3px solid #3b82f6 !important; outline-offset: 4px; border-radius: 8px; }
+@media (max-width: 540px) {
+  .abhihub-live-guide { bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 12px; }
+  .abhihub-live-guide.in-search { margin: 6px; padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abhihub-live-guide *, .abhihub-guide-highlight { animation: none !important; transition: none !important; }
+}

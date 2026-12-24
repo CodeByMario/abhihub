@@ -1354,7 +1354,7 @@ def upload_gate():
     import app
     q = app._get_quota()
     next_url = request.args.get('next', url_for('app_pages.app_shell'))
-    return render_template('app/upload_gate.html',
+    return render_template('p_upload_gate.html',
                            credits=q.get('credits', 0),
                            quota_per_upload=app.QUOTA_PER_UPLOAD,
                            next_url=next_url)
@@ -1490,7 +1490,7 @@ def upload():
                 record_event('task.started', user_id, 'UPLOAD', reference_id='active_upload', step_reached='page_visit')
             except Exception:
                 pass
-        return render_template('app/upload.html', profile_data=prof_data, completed_exams=completed_exams, recent_exams=completed_exams)
+        return render_template('p_upload.html', profile_data=prof_data, completed_exams=completed_exams, recent_exams=completed_exams)
 
     import app
     from methods.upload_progress import set_upload_stage
