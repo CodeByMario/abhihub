@@ -4,12 +4,18 @@
 
 {% block page_styles %}
 <style>
-  .skl-wrap { max-width: 780px; margin: 40px auto 64px; padding: 0 16px; }
+  .skl-wrap { max-width: 820px; margin: 40px auto 64px; padding: 0 16px; }
   .skl-card { padding: 32px; box-shadow: var(--sk-tile-box-shadow); }
-  .skl-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 22px 0; }
-  .skl-plan { border: 1px solid var(--sk-border-color, rgba(0,0,0,0.12)); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-  .skl-plan.is-featured { border-color: var(--sk-body-link-color, #0071e3); }
-  .skl-price { font-size: 26px; font-weight: 700; margin: 4px 0; }
+  .skl-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 22px 0; }
+  .skl-box { border: 1px solid var(--sk-border-color, rgba(0,0,0,0.12)); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+  .skl-box.is-earn { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.04); }
+  .skl-box.is-premium { border-color: var(--sk-body-link-color, #0071e3); }
+  .skl-rewards { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .skl-rewards li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; padding: 8px 10px; border-radius: 10px; background: var(--sk-fill-gray-quaternary, rgba(0,0,0,0.03)); }
+  .skl-days { font-weight: 700; color: #059669; white-space: nowrap; }
+  .skl-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+  .skl-plan { border: 1px solid var(--sk-border-color, rgba(0,0,0,0.10)); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .skl-price { font-size: 22px; font-weight: 700; margin: 2px 0; }
 </style>
 {% endblock %}
 
@@ -18,30 +24,53 @@
   <div class="skl-wrap">
     <div class="sk-card skl-card">
       <div class="sk-badge" style="color: var(--sk-body-link-color);">Premium Feature</div>
-      <h1 class="typography-promo-headline" style="margin: 6px 0 8px;">Study Kit is part of Premium</h1>
+      <h1 class="typography-promo-headline" style="margin: 6px 0 8px;">Unlock Study Kit</h1>
       <p class="typography-body-reduced sk-text-secondary">
-        Unlock full subject Study Kits (organized PYQs, Notes, Practicals, Syllabus, and saved multi-file kits) with an active Premium subscription.
+        Access organized PYQs, Notes, Practicals, Syllabus, and saved multi-file kits—either earn free days by sharing study material or unlock with Premium.
       </p>
 
-      <div class="skl-plans">
-        {% for plan in universal_premium_plans %}
-        <div class="skl-plan{% if loop.last %} is-featured{% endif %}">
+      <div class="skl-paths">
+        <div class="skl-box is-earn">
           <div>
-            <div style="font-weight: 600;">{{ plan.title }}</div>
-            <div class="skl-price">₹{{ plan.price }}</div>
-            {% if plan.on_sale and plan.regular_price > plan.price %}
-            <p class="typography-caption sk-text-secondary" style="margin: 0 0 4px;"><s>₹{{ plan.regular_price }}</s> · {{ plan.discount_pct }}% off</p>
-            {% endif %}
-            <p class="typography-caption sk-text-secondary">{{ plan.description }}</p>
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #059669;">Free Access · Stackable</div>
+            <h2 style="font-size: 18px; font-weight: 700; margin: 4px 0 6px;">Upload &amp; Earn Study Kit Days</h2>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">Contribute notes or PYQs to unlock Study Kit free. Rewards stack automatically.</p>
+            <ul class="skl-rewards">
+              <li><span>Upload Notes (per note)</span><span class="skl-days">+3 Days</span></li>
+              <li><span>Share PYQ (without solution)</span><span class="skl-days">+2 Days</span></li>
+              <li><span>Share PYQ + Solution</span><span class="skl-days">+4 Days</span></li>
+            </ul>
           </div>
-          <button type="button" class="button {% if not loop.last %}button-secondary {% endif %}button-block" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:{{ plan.days }}});else location.href='/premium?months={{ plan.months }}'">Get {{ plan.title }} — ₹{{ plan.price }}</button>
+          <a href="/upload" class="button button-block" style="background: #059669; border-color: #059669; text-align: center; text-decoration: none;">Upload File to Unlock Free</a>
         </div>
-        {% endfor %}
+
+        <div class="skl-box is-premium">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sk-body-link-color, #0071e3);">Instant Access</div>
+            <h2 style="font-size: 18px; font-weight: 700; margin: 4px 0 6px;">Get AbhiHub Premium</h2>
+            <p class="typography-caption sk-text-secondary" style="margin: 0;">Unlimited Study Kit, ad-free reading, and zero queue wait.</p>
+            <div class="skl-plans">
+              {% for plan in universal_premium_plans %}
+              <div class="skl-plan">
+                <div>
+                  <div style="font-weight: 600; font-size: 13px;">{{ plan.title }}</div>
+                  <div class="skl-price">₹{{ plan.price }}</div>
+                  {% if plan.on_sale and plan.regular_price > plan.price %}
+                  <p class="typography-caption sk-text-secondary" style="margin: 0;"><s>₹{{ plan.regular_price }}</s> · {{ plan.discount_pct }}% off</p>
+                  {% endif %}
+                </div>
+                <button type="button" class="button button-secondary button-block" style="font-size: 12px; padding: 7px 10px;" onclick="if(window.PremiumBuyPopup)PremiumBuyPopup.open({examDays:{{ plan.days }}});else location.href='/premium?months={{ plan.months }}'">Choose</button>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <a href="/premium" class="button button-block" style="text-align: center; text-decoration: none;">Buy Premium</a>
+        </div>
       </div>
 
       {% if not is_logged_in %}
       <p class="typography-caption sk-text-secondary">
-        Already subscribed? <a href="/login?next=/study-kit">Sign in to your account</a>.
+        Already subscribed or earned days? <a href="/login?next=/study-kit">Sign in to your account</a>.
       </p>
       {% endif %}
     </div>

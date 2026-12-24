@@ -2400,89 +2400,96 @@ def create_or_update_student_profile(user_id: str, profile_data: dict) -> Dict:
         valid_college_id    = c_id if validate_uuid(c_id) else None
         valid_department_id = b_id if validate_uuid(b_id) else None
 
-        # Check if profile is already locked
+        # Fetch existing profile so omitted fields are preserved (no edit lock)
         existing_prof = None
         try:
-            ex_res = client.table('profiles').select('college_id, department_id, semester, is_profile_locked, profile_update_count').eq('id', user_id).limit(1).execute()
+            ex_res = client.table('profiles').select(
+                'full_name, email, role, phone_number, college_id, department_id, semester, section, degree, show_identity, is_private'
+            ).eq('id', user_id).limit(1).execute()
             if ex_res.data:
                 existing_prof = ex_res.data[0]
         except Exception:
-            pass
-
-        if existing_prof and existing_prof.get('is_profile_locked'):
-            old_c = existing_prof.get('college_id')
-            old_d = existing_prof.get('department_id')
-            old_s = str(existing_prof.get('semester') or '').strip()
-            new_s = str(profile_data.get('semester') or '').strip()
-
-            if (valid_college_id and valid_college_id != old_c) or \
-               (valid_department_id and valid_department_id != old_d) or \
-               (new_s and new_s != old_s):
-                return {
-                    'success': False,
-                    'message': 'Academic affiliation (College, Department, Semester) is permanently locked and cannot be modified.'
-                }
+            try:
+                ex_res = client.table('profiles').select(
+                    'full_name, email, role, phone_number, college_id, department_id, semester, section'
+                ).eq('id', user_id).limit(1).execute()
+                if ex_res.data:
+                    existing_prof = ex_res.data[0]
+            except Exception:
+                pass
 
         # Safely cast numeric fields
         def _int(val):
-            try: return int(val) if val not in (None, '') else None
-            except (ValueError, TypeError): return None
+            try:
+                if val in (None, ''):
+                    return None
+                m = re.search(r'\d+', str(val))
+                return int(m.group()) if m else None
+            except (ValueError, TypeError):
+                return None
+
+        role = profile_data.get('user_role') or (existing_prof.get('role') if existing_prof else None) or 'student'
 
         logging.info("[Profile] Upserting profile")
 
         full_name = (profile_data.get('student_name') or '').strip()
+        if not full_name and existing_prof and existing_prof.get('full_name'):
+            full_name = existing_prof['full_name']
         if not full_name:
-            try:
-                existing = client.table('profiles').select('full_name').eq('id', user_id).limit(1).execute()
-                if existing.data and existing.data[0].get('full_name'):
-                    full_name = existing.data[0]['full_name']
-            except Exception:
-                pass
-        if not full_name:
-            email_val = profile_data.get('student_email') or ''
+            email_val = profile_data.get('student_email') or (existing_prof.get('email') if existing_prof else '') or ''
             full_name = email_val.split('@')[0] if email_val else 'Student'
 
         prof_payload = {
-            'id':            user_id,
-            'role':          role,
-            'email':         profile_data.get('student_email'),
-            'full_name':     full_name,
-            'college_id':    valid_college_id,
-            'department_id': valid_department_id,
-            'phone_number':  str(profile_data.get('student_moblie_number', '') or ''),
+            'id':        user_id,
+            'role':      role,
+            'full_name': full_name,
         }
+        email_to_save = profile_data.get('student_email') or (existing_prof.get('email') if existing_prof else None)
+        if email_to_save:
+            prof_payload['email'] = email_to_save
+        if valid_college_id:
+            prof_payload['college_id'] = valid_college_id
+        if valid_department_id:
+            prof_payload['department_id'] = valid_department_id
+        if 'student_moblie_number' in profile_data and profile_data.get('student_moblie_number') is not None:
+            prof_payload['phone_number'] = str(profile_data.get('student_moblie_number') or '')
+        elif 'mobile' in profile_data and profile_data.get('mobile') is not None:
+            prof_payload['phone_number'] = str(profile_data.get('mobile') or '')
         # Public-profile visibility switches live on profiles.
         for flag in ('show_identity', 'is_private'):
             if flag in profile_data and profile_data.get(flag) is not None:
                 prof_payload[flag] = bool(profile_data.get(flag))
         if profile_data.get('semester'):
-            prof_payload['semester'] = str(profile_data.get('semester')).strip()
+            sem_num = _int(profile_data.get('semester'))
+            prof_payload['semester'] = sem_num if sem_num is not None else str(profile_data.get('semester')).strip()
         if profile_data.get('section'):
             prof_payload['section'] = str(profile_data.get('section')).strip()
         if degree:
             prof_payload['degree'] = degree
 
-        # Lock academic profile upon completing or updating college/department
-        if valid_college_id and valid_department_id:
-            prof_payload['is_profile_locked'] = True
-            curr_count = (existing_prof.get('profile_update_count') if existing_prof else 0) or 0
-            prof_payload['profile_update_count'] = int(curr_count) + 1
-
+        # Upsert profile without locking edits
         try:
             profile_res = client.table('profiles').upsert(prof_payload).execute()
         except Exception:
             if 'degree' in prof_payload:
                 prof_payload.pop('degree')
                 profile_res = client.table('profiles').upsert(prof_payload).execute()
+            else:
+                raise
 
         if role == 'student':
             stud_payload = {
-                'profile_id':          user_id,
-                'registration_number': profile_data.get('registration_number') or None,
-                'pursuing_year':       _int(profile_data.get('pursuing_year')),
-                'year_of_joining':     _int(profile_data.get('year_of_joining')),
-                'profile_completed':   True
+                'profile_id':        user_id,
+                'profile_completed': True
             }
+            if profile_data.get('registration_number') is not None:
+                stud_payload['registration_number'] = str(profile_data.get('registration_number')).strip() or None
+            py = _int(profile_data.get('pursuing_year'))
+            if py is not None:
+                stud_payload['pursuing_year'] = py
+            yj = _int(profile_data.get('year_of_joining'))
+            if yj is not None:
+                stud_payload['year_of_joining'] = yj
             if degree:
                 stud_payload['degree'] = degree
             try:

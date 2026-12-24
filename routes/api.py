@@ -5,6 +5,7 @@ Handles system health, telemetry, user profiles, authentication state,
 and student onboarding APIs.
 """
 import os
+import re
 import json
 import hashlib
 import logging
@@ -837,36 +838,16 @@ def api_update_profile():
         section = (data.get('section') or '').strip()
         
         client = init_supabase()
-
-        # Security check: Check if academic details are permanently locked
-        prof_check = client.table('profiles').select('is_profile_locked, profile_update_count, college_id, department_id, semester').eq('id', user_id).limit(1).execute()
-        current_prof = prof_check.data[0] if (prof_check and prof_check.data) else {}
-        is_locked = bool(current_prof.get('is_profile_locked'))
-        update_cnt = int(current_prof.get('profile_update_count') or 0)
-
         update_data = {}
-        has_academic_change = False
-        if validate_uuid(college_id) and college_id != current_prof.get('college_id'):
-            has_academic_change = True
+        if validate_uuid(college_id):
             update_data['college_id'] = college_id
-        if validate_uuid(department_id) and department_id != current_prof.get('department_id'):
-            has_academic_change = True
+        if validate_uuid(department_id):
             update_data['department_id'] = department_id
-        if semester and str(semester) != str(current_prof.get('semester') or ''):
-            has_academic_change = True
-            update_data['semester'] = semester
+        if semester:
+            sem_m = re.search(r'\d+', str(semester))
+            update_data['semester'] = int(sem_m.group()) if sem_m else semester
         if section:
             update_data['section'] = section
-
-        if has_academic_change and is_locked:
-            return jsonify({
-                'success': False,
-                'message': 'Academic profile is permanently locked. College, department, and semester can only be modified once.'
-            }), 403
-
-        if has_academic_change:
-            update_data['is_profile_locked'] = True
-            update_data['profile_update_count'] = update_cnt + 1
 
         if update_data:
             client.table('profiles').update(update_data).eq('id', user_id).execute()

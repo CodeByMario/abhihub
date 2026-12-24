@@ -525,16 +525,16 @@
   .skit-edit-btn:hover { background: var(--fill); }
   .skit-doc-header { flex-wrap: wrap; }
   .skit-inline-edit {
-    flex-basis: 100%; margin-top: 10px; padding: 12px; border-radius: 14px;
+    flex-basis: 100%; margin-top: 0; padding: 12px; border-radius: 14px;
     background: var(--surface); border: 1px solid var(--line); display: grid; gap: 10px;
   }
   .skit-inline-edit[hidden] { display: none; }
   .skit-inline-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; align-items: end;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end;
   }
-  .skit-inline-edit label { display: grid; gap: 3px; font-weight: 600; font-size: 11.5px; color: var(--sub); }
+  .skit-inline-edit label { display: grid; gap: 3px; min-width: 0; font-weight: 600; font-size: 11.5px; color: var(--sub); }
   .skit-inline-edit input, .skit-inline-edit select {
-    min-height: 36px; border: 0; border-radius: 9px; background: var(--fill); color: var(--text);
+    min-height: 36px; min-width: 0; box-sizing: border-box; border: 0; border-radius: 9px; background: var(--fill); color: var(--text);
     padding: 0 10px; width: 100%; font: inherit; font-size: 13px;
   }
   .skit-inline-units { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -552,14 +552,18 @@
   }
   .skit-inline-acts .save { background: var(--accent); color: #ffffff; }
   .skit-mode-bar {
-    display: flex; gap: 6px; padding: 8px 16px; background: var(--surface);
-    border-bottom: 1px solid var(--line); align-items: center;
+    display: flex; gap: 6px; padding: 0; background: transparent;
+    border-bottom: 0; align-items: center; flex-wrap: wrap;
   }
   .skit-mode-bar[hidden] { display: none; }
   .skit-mode-btn {
-    min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px;
+    flex: 1; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px;
     background: var(--fill); color: var(--text); font-weight: 600; font-size: 12.5px; cursor: pointer;
   }
+  .skit-file-controls {
+    display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+  }
+  .skit-file-controls[hidden] { display: none; }
   .skit-mode-btn[aria-selected="true"] { background: var(--accent); color: #ffffff; }
   .skit-mode-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .skit-sol-pane, .skit-quiz-pane {
@@ -1350,50 +1354,14 @@
         <div style="min-width:0; display:flex; flex-direction:column; gap:6px;">
           <h2 id="skitReaderTitle" style="margin:0; font-size:22px; font-weight:700; letter-spacing:-0.025em;">{{ subject_info.name if subject_info else 'Study Workspace' }}</h2>
           <div id="skitReaderSub" style="color:var(--sub); font-size:13px;">Select any paper, note, or practical from the list to open it here.</div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="skitReaderBadges">
-            <span id="skitCacheBadge" class="skit-pill ok" style="display:none;">Cached · opens instantly</span>
-            <span id="skitReaderMeta" class="skit-pill" style="display:none;"></span>
-          </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="skitReaderBadges">
+          <span id="skitCacheBadge" class="skit-pill ok" style="display:none;">Cached · opens instantly</span>
+          <span id="skitReaderMeta" class="skit-pill" style="display:none;"></span>
         </div>
-        <div style="display:flex; gap:6px; align-items:center; flex:none;" id="skitReaderActions">
-          <button type="button" id="skitToggleEditBtn" class="skit-focus-btn" style="display:none; background:var(--surface);" onclick="toggleInlineEdit()"></button>
-          <a id="skitOpenFullBtn" href="#" target="_blank" rel="noopener" class="skit-icon-btn" style="background:var(--surface); display:none;" title="Open Full Page">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-          </a>
-          <div class="skit-more-wrap" id="skitReaderMoreWrap" style="display:none;">
-            <button type="button" id="skitMoreBtn" class="skit-icon-btn" style="background:var(--surface);" onclick="toggleMoreMenu(this, event)" title="File actions" aria-label="File actions">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
-            </button>
-            <div class="skit-more-menu" id="skitReaderMoreMenu" role="menu">
-              <button type="button" id="skitLikeBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) toggleDocLike(activeDocId)" role="menuitem">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                <span>Like (<span id="skitLikeCount">0</span>)</span>
-              </button>
-              <button type="button" id="skitSaveBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) toggleDocSave(activeDocId)" role="menuitem">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-                <span id="skitSaveLabel">Save</span>
-              </button>
-              <button type="button" id="skitShareBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) shareDocFile(activeDocId)" role="menuitem">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                <span>Share</span>
-              </button>
-              <button type="button" id="skitReportBtn" class="skit-more-item danger" onclick="closeAllMoreMenus(); if(activeDocId) openReportModal(activeDocId)" role="menuitem">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                <span>Report file</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        <form id="skitInlineEdit" class="skit-inline-edit" hidden></form>
       </div>
+    </div>
 
-      <div class="skit-mode-bar" id="skitModeBar" role="tablist" aria-label="Paper view mode" hidden>
-        <button type="button" class="skit-mode-btn" role="tab" data-mode="paper" aria-selected="true" onclick="switchReaderMode('paper')">Paper</button>
-        <button type="button" class="skit-mode-btn" role="tab" data-mode="solution" aria-selected="false" onclick="switchReaderMode('solution')">Solution</button>
-        <button type="button" class="skit-mode-btn" role="tab" id="skitQuizTabBtn" data-mode="quiz" aria-selected="false" onclick="switchReaderMode('quiz')">Quiz</button>
-      </div>
-
-      <div class="skit-viewer-surface" id="skitViewerSurface">
+    <div class="skit-viewer-surface" id="skitViewerSurface">
         <div id="skitEmptyState" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:40px;">
           <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
           <div style="font-size:17px; font-weight:600;" id="skitEmptyTitle">Ready to study</div>
@@ -1418,6 +1386,44 @@
 
   <!-- ============ 4. STUDY TOOLS ============ -->
   <aside class="skit-pane skit-tools-pane skit-scroll">
+    <div id="skitFileControls" class="skit-file-controls" hidden>
+      <div style="display:flex; gap:6px; align-items:center;" id="skitReaderActions">
+        <button type="button" id="skitToggleEditBtn" class="skit-focus-btn" style="display:none; background:var(--surface);" onclick="toggleInlineEdit()"></button>
+        <a id="skitOpenFullBtn" href="#" target="_blank" rel="noopener" class="skit-icon-btn" style="background:var(--surface); display:none; margin-left:auto;" title="Open Full Page">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+        </a>
+        <div class="skit-more-wrap" id="skitReaderMoreWrap" style="display:none;">
+          <button type="button" id="skitMoreBtn" class="skit-icon-btn" style="background:var(--surface);" onclick="toggleMoreMenu(this, event)" title="File actions" aria-label="File actions">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+          </button>
+          <div class="skit-more-menu" id="skitReaderMoreMenu" role="menu">
+            <button type="button" id="skitLikeBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) toggleDocLike(activeDocId)" role="menuitem">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>Like (<span id="skitLikeCount">0</span>)</span>
+            </button>
+            <button type="button" id="skitSaveBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) toggleDocSave(activeDocId)" role="menuitem">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+              <span id="skitSaveLabel">Save</span>
+            </button>
+            <button type="button" id="skitShareBtn" class="skit-more-item" onclick="closeAllMoreMenus(); if(activeDocId) shareDocFile(activeDocId)" role="menuitem">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+              <span>Share</span>
+            </button>
+            <button type="button" id="skitReportBtn" class="skit-more-item danger" onclick="closeAllMoreMenus(); if(activeDocId) openReportModal(activeDocId)" role="menuitem">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+              <span>Report file</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <form id="skitInlineEdit" class="skit-inline-edit" hidden></form>
+      <div class="skit-mode-bar" id="skitModeBar" role="tablist" aria-label="Paper view mode" hidden>
+        <button type="button" class="skit-mode-btn" role="tab" data-mode="paper" aria-selected="true" onclick="switchReaderMode('paper')">Paper</button>
+        <button type="button" class="skit-mode-btn" role="tab" data-mode="solution" aria-selected="false" onclick="switchReaderMode('solution')">Solution</button>
+        <button type="button" class="skit-mode-btn" role="tab" id="skitQuizTabBtn" data-mode="quiz" aria-selected="false" onclick="switchReaderMode('quiz')">Quiz</button>
+      </div>
+    </div>
+
     <h2 style="margin:0; font-size:20px; font-weight:700; letter-spacing:-0.02em;">Study tools</h2>
 
     <div class="skit-seg-group" role="group" aria-label="Tool">
@@ -1895,6 +1901,7 @@
     if (String(activeDocId || '') !== String(docId)) {
       openFileInViewer(docId);
     }
+    if (window.innerWidth <= 1100) setMobilePane('tools');
     renderInlineEdit(docId, true, true);
   }
 
@@ -2261,6 +2268,8 @@
       document.getElementById('skitReaderMeta').style.display = 'none';
       document.getElementById('skitOpenFullBtn').style.display = 'none';
       document.getElementById('skitReaderMoreWrap').style.display = 'none';
+      const fileCtrls = document.getElementById('skitFileControls');
+      if (fileCtrls) fileCtrls.hidden = true;
       closeAllMoreMenus();
       document.getElementById('skitReaderTitle').textContent = 'Ready to study';
       document.getElementById('skitReaderSub').textContent = 'Select any paper, note, or practical from the list to open it here.';
@@ -2572,6 +2581,8 @@
       metaPill.textContent = (rowEl.getAttribute('data-views') || '0') + ' views';
       metaPill.style.display = 'inline-block';
     }
+    const fileCtrls = document.getElementById('skitFileControls');
+    if (fileCtrls) fileCtrls.hidden = false;
     const fullBtn = document.getElementById('skitOpenFullBtn');
     fullBtn.href = '/resources/' + (meta.slug || docId);
     fullBtn.style.display = 'flex';

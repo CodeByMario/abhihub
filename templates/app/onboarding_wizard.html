@@ -393,7 +393,17 @@
             <label class="onboard-label">Your Full Name <span class="req">*</span></label>
             <input type="text" name="student_name" id="studentName" class="onboard-input"
                    placeholder="Enter your full name"
-                   value="{{ user_info.get('name') or profile.get('full_name') or user_info.get('email', '').split('@')[0] }}" required>
+                   value="{{ profile.get('student_name') or user_info.get('name') or user_info.get('email', '').split('@')[0] }}" required>
+          </div>
+
+          <div class="onboard-form-group">
+            <label class="onboard-label" for="degreeSelect">Course / Degree <span class="req">*</span></label>
+            {% set cur_degree = profile.get('degree') or 'B.Tech' %}
+            <select name="degree" id="degreeSelect" class="onboard-select" required>
+              {% for deg in ['B.Tech', 'M.Tech', 'MBA', 'MCA', 'BCA', 'BBA', 'Diploma', 'Other'] %}
+              <option value="{{ deg }}" {% if cur_degree == deg %}selected{% endif %}>{{ 'B.Tech / B.E.' if deg == 'B.Tech' else deg }}</option>
+              {% endfor %}
+            </select>
           </div>
 
           <div class="onboard-form-group">
@@ -422,21 +432,24 @@
           <h1 class="onboard-title">Your Academic Stage</h1>
           <p class="onboard-subtitle">Tailoring upcoming semester exam schedules and formula blueprints.</p>
 
+          {% set raw_year = (profile.get('pursuing_year') | string) if profile.get('pursuing_year') else '2' %}
+          {% set cur_year = '1' if '1' in raw_year else ('3' if '3' in raw_year else ('4' if '4' in raw_year else '2')) %}
+          {% set cur_sem = (profile.get('semester') | string) if profile.get('semester') else '3' %}
           <div class="onboard-row">
             <div class="onboard-form-group">
               <label class="onboard-label">Current Year <span class="req">*</span></label>
-              <select name="current_year" id="currentYear" class="onboard-select" required>
-                <option value="1st Year">1st Year</option>
-                <option value="2nd Year" selected>2nd Year</option>
-                <option value="3rd Year">3rd Year</option>
-                <option value="4th Year">4th Year</option>
+              <select name="pursuing_year" id="currentYear" class="onboard-select" required>
+                <option value="1" {% if cur_year == '1' %}selected{% endif %}>1st Year</option>
+                <option value="2" {% if cur_year == '2' %}selected{% endif %}>2nd Year</option>
+                <option value="3" {% if cur_year == '3' %}selected{% endif %}>3rd Year</option>
+                <option value="4" {% if cur_year == '4' %}selected{% endif %}>4th Year</option>
               </select>
             </div>
             <div class="onboard-form-group">
               <label class="onboard-label">Current Semester <span class="req">*</span></label>
-              <select name="current_semester" id="currentSemester" class="onboard-select" required>
+              <select name="semester" id="currentSemester" class="onboard-select" required>
                 {% for sem in range(1, 9) %}
-                <option value="Semester {{ sem }}" {% if sem == 3 %}selected{% endif %}>Semester {{ sem }}</option>
+                <option value="{{ sem }}" {% if cur_sem == (sem | string) or cur_sem == ('Semester ' ~ sem) %}selected{% endif %}>Semester {{ sem }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -444,7 +457,7 @@
 
           <div class="onboard-form-group">
             <label class="onboard-label">Joining / Admission Year</label>
-            <input type="number" name="joining_year" id="joiningYear" class="onboard-input" value="2025" min="2018" max="2028">
+            <input type="number" name="year_of_joining" id="joiningYear" class="onboard-input" value="{{ profile.get('year_of_joining') or 2025 }}" min="2018" max="2028">
           </div>
 
           <div class="onboard-form-group">
@@ -486,8 +499,9 @@
 
           <div class="onboard-form-group">
             <label class="onboard-label">College Email or Student Roll No (Optional)</label>
-            <input type="text" name="student_id_proof" id="studentIdProof" class="onboard-input"
-                   placeholder="e.g. roll number or campus email">
+            <input type="text" name="registration_number" id="studentIdProof" class="onboard-input"
+                   placeholder="e.g. roll number or campus email"
+                   value="{{ profile.get('registration_number') or '' }}">
             <p style="font-size: 12px; color: var(--wiz-text-muted); margin: 6px 0 0;">You can also verify later from Profile Settings.</p>
           </div>
         </div>
@@ -544,18 +558,19 @@
     if (step === 1) {
       return {
         student_name: document.getElementById('studentName')?.value || '',
+        degree: document.getElementById('degreeSelect')?.value || '',
         college_id: document.getElementById('collegeSelect')?.value || '',
         branch_id: document.getElementById('branchSelect')?.value || ''
       };
     } else if (step === 2) {
       return {
-        current_year: document.getElementById('currentYear')?.value || '',
-        current_semester: document.getElementById('currentSemester')?.value || '',
-        joining_year: document.getElementById('joiningYear')?.value || ''
+        pursuing_year: document.getElementById('currentYear')?.value || '',
+        semester: document.getElementById('currentSemester')?.value || '',
+        year_of_joining: document.getElementById('joiningYear')?.value || ''
       };
     } else if (step === 3) {
       return {
-        student_id_proof: document.getElementById('studentIdProof')?.value || ''
+        registration_number: document.getElementById('studentIdProof')?.value || ''
       };
     }
     return {};
@@ -621,7 +636,7 @@
 
       const colName = collegeAutocomplete?.getSelectedLabel() || 'Your College';
       const branchName = branchAutocomplete?.getSelectedLabel() || 'Your Branch';
-      const semName = semEl.value || 'Semester';
+      const semName = semEl.options[semEl.selectedIndex]?.text || `Semester ${semEl.value}`;
 
       document.getElementById('pillCollege').textContent = colName.split('(')[0].trim();
       document.getElementById('pillBranch').textContent = branchName.split('(')[0].trim();
@@ -700,15 +715,22 @@
 
       const data = await resp.json().catch(() => null);
       if (resp.ok && (!data || data.success !== false)) {
+        try {
+          localStorage.removeItem('abhihub_user_profile_v1');
+          sessionStorage.removeItem('abhihub_st_profile');
+          sessionStorage.setItem('ah_onboarding_dismissed', '1');
+        } catch (_) {}
         window.location.href = '/home?welcome=1';
       } else {
-        showError(data?.message || 'Could not complete onboarding. Redirecting to home...');
-        setTimeout(() => { window.location.href = '/home?skip_onboarding=1'; }, 1500);
+        showError(data?.message || 'Could not save your details. Please try again.');
       }
     } catch (err) {
-      window.location.href = '/home?welcome=1';
+      showError('Network error while saving. Please try again.');
     } finally {
       btn.disabled = false;
+      if (currentStep === totalSteps) {
+        document.getElementById('btnNextText').textContent = "Enter My Study Vault";
+      }
     }
   }
 

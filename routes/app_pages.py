@@ -739,16 +739,17 @@ def update_account():
     profile_data = {
         'student_name': student_name,
         'student_email': user_email,
-        'student_moblie_number': request.form.get('student_moblie_number'),
+        'student_moblie_number': request.form.get('student_moblie_number') if 'student_moblie_number' in request.form else None,
         'college_id': request.form.get('college_id'),
         'branch_id': request.form.get('branch_id'),
         'degree': request.form.get('degree'),
-        'user_role': request.form.get('user_role'),
-        'year_of_joining': request.form.get('year_of_joining'),
-        'pursuing_year': request.form.get('pursuing_year') if request.form.get('pursuing_year') else None,
-        'registration_number': request.form.get('registration_number'),
-        'show_identity': request.form.get('show_identity') == 'true',
-        'is_private': request.form.get('is_private') == 'true'
+        'user_role': request.form.get('user_role') or None,
+        'semester': request.form.get('semester') or request.form.get('current_semester') or None,
+        'year_of_joining': request.form.get('year_of_joining') or request.form.get('joining_year') or None,
+        'pursuing_year': request.form.get('pursuing_year') or request.form.get('current_year') or None,
+        'registration_number': request.form.get('registration_number') if 'registration_number' in request.form else request.form.get('student_id_proof'),
+        'show_identity': (request.form.get('show_identity') == 'true') if 'show_identity' in request.form else None,
+        'is_private': (request.form.get('is_private') == 'true') if 'is_private' in request.form else None
     }
 
     result = create_or_update_student_profile(user_id, profile_data)
@@ -759,8 +760,21 @@ def update_account():
         session.pop('profile_ts', None)
         session.modified = True
         try:
-            from cache_manager import invalidate_home_cache
+            from cache_manager import get_cache, invalidate_home_cache
             invalidate_home_cache(user_id)
+            get_cache().invalidate(f"user:profile:{user_id}", level="all")
+        except Exception:
+            pass
+        try:
+            from methods.redis_client import cache_delete
+            cache_delete(f"user:profile:{user_id}")
+        except Exception:
+            pass
+        try:
+            fresh_p = get_student_profile(user_id)
+            if fresh_p.get('success') and fresh_p.get('data'):
+                session['profile'] = fresh_p['data']
+                session.modified = True
         except Exception:
             pass
     msg_type = 'success' if result.get('success') else 'error'
@@ -820,9 +834,11 @@ def onboarding():
     branches = branches_result.get('data', []) if branches_result.get('success') else []
 
     saved_data = session.get('onboarding_data', {})
-    if saved_data and profile:
-        profile.update(saved_data)
-    initial_step = session.get('onboarding_step', 1)
+    if saved_data and not profile.get('college_id'):
+        for k, v in saved_data.items():
+            if v and not profile.get(k):
+                profile[k] = v
+    initial_step = 1 if profile.get('college_id') else session.get('onboarding_step', 1)
 
     from methods.domain_tier_service import classify_email
     import app
