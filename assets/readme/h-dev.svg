@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 86" width="900" height="86" role="img" aria-label="Developers."><style>text{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Arial,sans-serif}
+.bg{fill:#f5f5f7}.k{fill:#1d1d1f}.m{fill:#6e6e73}.card{fill:#fff}
+@media (prefers-color-scheme:dark){.bg{fill:#161617}.k{fill:#f5f5f7}.m{fill:#a1a1a6}.card{fill:#2c2c2e}}
+.in{animation:in 1s cubic-bezier(.2,.7,.2,1) backwards}@keyframes in{from{opacity:0;transform:translateY(16px)}}
+.f{animation:f 6s ease-in-out infinite}@keyframes f{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><rect class="bg" width="900" height="86" rx="20"/><text x="32" y="54" font-size="30" font-weight="700" letter-spacing="-.6"><tspan class="k">Developers.</tspan><tspan class="m" dx="10">Run it yourself.</tspan></text></svg>
