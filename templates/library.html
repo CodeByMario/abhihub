@@ -298,7 +298,7 @@
 
   <div class="lib-container" id="library-results">
     <div class="lib-filter-bar">
-      <div class="lib-pills" role="tablist" aria-label="Library Categories">
+      <div class="lib-pills" data-tour="lib-pills" role="tablist" aria-label="Library Categories">
         {% set qs_tail = ('&college=' ~ (filters.college|urlencode) if filters.college else '') ~ ('&search=' ~ (filters.search|urlencode) if filters.search else '') ~ ('&sort=' ~ filters.sort if filters.sort != 'popular' else '') %}
         <a class="lib-pill {{ 'active' if not filters.category and not filters.tier }}" href="{{ url_for('library.library_catalog') }}?page=1{{ qs_tail }}">All</a>
         <a class="lib-pill {{ 'active' if filters.category == 'papers' }}" href="{{ url_for('library.library_catalog') }}?category=papers&page=1{{ qs_tail }}">PYQs</a>

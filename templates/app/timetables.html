@@ -128,7 +128,7 @@
         <button class="btn soft" type="button" id="ttRoleSwitchBtn">Switch to Teacher</button>
         {% endif %}
         <button class="btn soft" type="button" id="ttMoreBtn" aria-expanded="false">More options</button>
-        <button class="btn soft" type="button" id="ttGroupBtn">{{ 'Edit group' if (selected_college_id and user_branch_id and user_sem and _section) else 'Set college & section' }}</button>
+        <button class="btn soft" type="button" id="ttGroupBtn" data-tour="tt-group">{{ 'Edit group' if (selected_college_id and user_branch_id and user_sem and _section) else 'Set college & section' }}</button>
         <button class="btn" type="button" id="ttAdd">+ Add</button>
       </div>
     </header>
@@ -160,7 +160,7 @@
     </aside>
 
     <div class="content">
-      <nav class="seg" role="tablist">
+      <nav class="seg" data-tour="tt-tabs" role="tablist">
         <button role="tab" data-v="exams" aria-selected="true">Exams</button>
         <button role="tab" data-v="classes" aria-selected="false">Classes</button>
         <button role="tab" data-v="plan" aria-selected="false">Plan</button>

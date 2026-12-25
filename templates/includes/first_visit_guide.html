@@ -1,34 +1,14 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/first-visit-guide.css') }}">
-{% set guide_subjects = namespace(items=[]) %}
-{% for exam in (upcoming_exams or [])[:3] %}
-  {% set subject = (exam.get('subjects') or {}).get('name') %}
-  {% if subject and subject is string and subject not in guide_subjects.items %}
-    {% set _ = guide_subjects.items.append(subject) %}
-  {% endif %}
-{% endfor %}
-{% for file in (recommended_files or [])[:8] %}
-  {% set subject = file.get('subject_name') or file.get('subject') %}
-  {% if subject and subject is string and subject not in guide_subjects.items %}
-    {% set _ = guide_subjects.items.append(subject) %}
-  {% endif %}
-{% endfor %}
 <dialog id="firstVisitGuide" class="visit-guide" aria-labelledby="visitGuideTitle"
-        data-subjects='{{ guide_subjects.items|tojson|forceescape }}'
-        data-endpoint="{{ url_for('api.first_visit_guide') }}"
-        data-study="{{ url_for('library.study_kit_page') }}"
-        data-upload="{{ url_for('app_pages.upload') }}"
-        data-channel="{{ url_for('channels.channel_studio') }}">
+        data-endpoint="{{ url_for('api.first_visit_guide') }}">
   <div class="visit-guide-inner">
     <div class="visit-guide-top">
-      <span id="visitGuideProgress" aria-live="polite">Step 1 of 4</span>
       <button type="button" id="visitGuideSkip">Skip</button>
     </div>
-    <progress id="visitGuideBar" value="1" max="4" aria-label="Tour progress"></progress>
     <div id="visitGuideBody"></div>
     <p id="visitGuideError" class="visit-guide-error" role="alert" hidden></p>
     <div class="visit-guide-actions">
-      <button type="button" id="visitGuideBack" hidden>Back</button>
-      <button type="button" id="visitGuideNext" class="visit-guide-primary" disabled>Next</button>
+      <button type="button" id="visitGuideNext" class="visit-guide-primary" disabled>Start tour</button>
     </div>
     <button type="button" id="visitGuideLater" hidden>Close for now</button>
   </div>

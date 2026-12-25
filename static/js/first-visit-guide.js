@@ -13,9 +13,8 @@
     teach: { label: 'Teach or share with a class' }
   };
   const el = id => document.getElementById('visitGuide' + id);
-  const body = el('Body'), next = el('Next'), back = el('Back'), skip = el('Skip');
+  const body = el('Body'), next = el('Next'), skip = el('Skip');
   const error = el('Error'), later = el('Later');
-  const step = 1;
   let path = null, busy = false, previousFocus = null, opened = false;
   const track = (name, props) => {
     try { window.AbhiHubAnalytics?.track(name, props || {}); } catch (_) {}
@@ -30,11 +29,7 @@
     body.replaceChildren();
     error.hidden = true;
     later.hidden = true;
-    el('Progress').textContent = 'Step ' + step + ' of 4';
-    el('Bar').value = step;
-    back.hidden = true;
-    next.textContent = 'Next';
-    next.disabled = step === 1 && !path;
+    next.disabled = !path;
     const heading = document.createElement('h2');
     heading.id = 'visitGuideTitle';
     heading.tabIndex = -1;
@@ -42,8 +37,7 @@
     body.appendChild(heading);
     const p = document.createElement('p');
     p.textContent = 'Find papers, notes and study tools for your course.';
-    if (step === 1) {
-      body.appendChild(p);
+    body.appendChild(p);
       const question = document.createElement('p');
       question.textContent = 'What do you want to do first?';
       question.style.fontWeight = '700';
@@ -69,10 +63,9 @@
       body.appendChild(choices);
       const hint = document.createElement('p');
       hint.className = 'visit-guide-hint';
-      hint.textContent = 'Next opens the real feature. Search may open a free paper and use a document view.';
-      body.appendChild(hint);
-    }
-    track('step_viewed', { step, ...(path ? { path } : {}) });
+      hint.textContent = 'A two-minute look around the app. Leave at any point.';
+    body.appendChild(hint);
+    track('step_viewed', { step: 0 });
     if (focusHeading) heading.focus({ preventScroll: true });
   }
   function close() {
@@ -87,7 +80,7 @@
   async function save(status) {
     if (busy) return;
     busy = true;
-    next.disabled = back.disabled = skip.disabled = true;
+    next.disabled = skip.disabled = true;
     error.hidden = true;
     try {
       const token = document.querySelector('meta[name="csrf-token"]')?.content ||
@@ -107,36 +100,19 @@
       later.hidden = false;
     } finally {
       busy = false;
-      next.disabled = step === 1 && !path;
-      back.disabled = skip.disabled = false;
+      next.disabled = !path;
+      skip.disabled = false;
     }
   }
   next.onclick = () => {
     if (busy || !path) return;
-    let subjects = [];
-    try { subjects = JSON.parse(dialog.dataset.subjects || '[]'); } catch (_) {}
-    let host = window;
-    try {
-      if (path === 'find' && window.self !== window.top && window.parent.AbhiHubGuideSearch) host = window.parent;
-    } catch (_) {}
-    const live = host.AbhiHubLiveGuide;
-    if (!live || (path === 'find' && !host.AbhiHubGuideSearch)) {
-      showUnavailable();
-      return;
-    }
     close();
-    if (!live.start(path, subjects, dialog.dataset.endpoint, {
-      exam: dialog.dataset.study, share: dialog.dataset.upload, teach: dialog.dataset.channel
-    })) {
-      window.OverlayManager?.acquire('first-visit-guide');
-      dialog.showModal();
-      showUnavailable();
-    }
-  };
-  function showUnavailable() {
-    error.textContent = 'The live walkthrough is unavailable right now. Please try again.';
+    if (window.AbhiTour?.start(path, dialog.dataset.endpoint)) return;
+    window.OverlayManager?.acquire('first-visit-guide');
+    dialog.showModal();
+    error.textContent = 'The tour is unavailable right now. Please try again.';
     error.hidden = false;
-  }
+  };
   skip.onclick = () => save('skipped');
   later.onclick = () => { if (!busy) close(); };
   dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) save('skipped'); });

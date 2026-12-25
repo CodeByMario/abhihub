@@ -1,0 +1,64 @@
+/* AbhiHub product tour: the catalog. Edit copy and order here, not in engine.js.
+ * Targets are data-tour attributes. A step whose target is not visible is skipped.
+ */
+(function () {
+  'use strict';
+  const q = name => '[data-tour="' + name + '"]';
+
+  const CHAPTERS = {
+    home: { path: '/home', label: 'Home', steps: [
+      { target: q('home-search'), title: 'Start with a search',
+        body: 'Type a subject, code or topic and press Search to try it. The tour waits for you.' },
+      { target: q('home-quick'), title: 'Your shortcuts',
+        body: 'Jump straight to papers, notes, syllabus, study kits or your timetable.' }
+    ] },
+    library: { path: '/library', label: 'Library', steps: [
+      { target: q('lib-pills'), title: 'Narrow it down',
+        body: 'Switch between papers, notes and more without sifting through everything.',
+        tryIt: 'Tap a category' }
+    ] },
+    kit: { path: '/study-kit/', label: 'Study Kit', steps: [
+      { target: q('kit-filters'), title: 'One subject, one place',
+        body: 'Your materials for each subject are gathered here, ready to revise side by side.',
+        tryIt: 'Tap a filter' },
+      { target: q('kit-locked'), title: 'Unlock Study Kit',
+        body: 'Study Kit opens with Premium or by sharing an upload. These are your options.' }
+    ] },
+    timetable: { path: '/timetables', label: 'Timetable', steps: [
+      { target: q('tt-tabs'), title: 'Exams, classes, plan',
+        body: 'See what is coming and turn your exam date into a daily study plan.',
+        tryIt: 'Tap a tab' },
+      { target: q('tt-group'), title: 'Make it yours',
+        body: 'Set your college and section once so the dates shown are the ones that apply to you.' }
+    ] },
+    upload: { path: '/upload', label: 'Upload', steps: [
+      { target: q('up-drop'), title: 'Share your notes',
+        body: 'Add a PDF or photo. You review the details before anything is submitted.' }
+    ] },
+    trend: { path: '/trend', label: 'Trend', steps: [
+      { target: q('trend-head'), title: 'See what campus is reading',
+        body: 'Popular files, students and colleges, useful when you are not sure where to begin.' }
+    ] },
+    creator: { path: '/creator-hub', label: 'Creator Hub', steps: [
+      { target: q('creator-stats'), title: 'Track what you share',
+        body: 'Views, earnings and supporters for your uploads update here.' }
+    ] },
+    finish: { path: '/settings', label: 'All set', steps: [
+      { target: q('settings'), title: 'You are ready',
+        body: 'Manage your account here. To see this tour again, open Help and choose Take the tour.' }
+    ] }
+  };
+
+  // The goal picked in the welcome sheet decides what comes first.
+  const ORDER = {
+    find: ['home', 'library', 'kit', 'timetable', 'upload', 'trend', 'creator', 'finish'],
+    exam: ['home', 'kit', 'timetable', 'library', 'trend', 'upload', 'creator', 'finish'],
+    share: ['home', 'upload', 'creator', 'library', 'kit', 'timetable', 'trend', 'finish'],
+    teach: ['home', 'creator', 'upload', 'library', 'kit', 'timetable', 'trend', 'finish']
+  };
+
+  window.AbhiTourSteps = goal => (ORDER[goal] || ORDER.find).flatMap(key => {
+    const c = CHAPTERS[key];
+    return c.steps.map(s => Object.assign({ path: c.path, chapter: c.label }, s));
+  });
+})();

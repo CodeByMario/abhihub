@@ -1207,8 +1207,8 @@
             }
 
             function showNudge(step) {
-                if (document.getElementById('abhihubLiveGuide')) {
-                    window.addEventListener('abhihub:live-guide-ended', function () { showNudge(step); }, { once: true });
+                if (window.AbhiTour?.active()) {
+                    window.addEventListener('abhihub:tour-ended', function () { showNudge(step); }, { once: true });
                     return;
                 }
                 var guide = document.getElementById('firstVisitGuide');
@@ -2013,8 +2013,8 @@
         });
 
         function showInstallPopup() {
-            if (document.getElementById('abhihubLiveGuide')) {
-                window.addEventListener('abhihub:live-guide-ended', showInstallPopup, { once: true });
+            if (window.AbhiTour?.active()) {
+                window.addEventListener('abhihub:tour-ended', showInstallPopup, { once: true });
                 return;
             }
             const guide = document.getElementById('firstVisitGuide');
@@ -2398,8 +2398,11 @@
       };
     </script>
 {% if session.get('user') %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/first-visit-live.css') }}">
-<script src="{{ url_for('static', filename='js/first-visit-live.js') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='js/vendor/driver-1.14.0.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/product-tour.css') }}?v=2">
+<script src="{{ url_for('static', filename='js/vendor/driver-1.14.0.iife.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tour/steps.js') }}?v=2" defer></script>
+<script src="{{ url_for('static', filename='js/tour/engine.js') }}?v=2" data-user="{{ session.get('user', {}).get('uid', '') }}" defer></script>
 <script src="/static/js/notif-hub-tracker.js" defer></script>
 {% endif %}
 </body>

@@ -1356,7 +1356,7 @@
       </div>
       {% endif %}
 
-      <div class="skit-chips" role="tablist" aria-label="Filter materials">
+      <div class="skit-chips" data-tour="kit-filters" role="tablist" aria-label="Filter materials">
         <button type="button" class="skit-chip active" data-filter="all" onclick="filterMaterials('all', this)"><span>All</span><span data-chip-count="all" style="opacity:0.8">{{ all_files|length }}</span></button>
         <button type="button" class="skit-chip" data-filter="pyq" onclick="filterMaterials('pyq', this)"><span>PYQs</span><span data-chip-count="pyq" style="opacity:0.8">{{ pyqs|length }}</span></button>
         <button type="button" class="skit-chip" data-filter="notes" onclick="filterMaterials('notes', this)"><span>Notes</span><span data-chip-count="notes" style="opacity:0.8">{{ notes|length }}</span></button>

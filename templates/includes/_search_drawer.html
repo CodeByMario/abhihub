@@ -397,47 +397,6 @@
     setTimeout(() => $('sdQuery').focus(), 60);
   };
 
-  // The tour uses the same search state and document opener as the drawer.
-  window.AbhiHubGuideSearch = {
-    open() {
-      S.q = ''; S.ty = 'all'; S.sems = []; S.price = 'any'; S.sort = 'rel'; S.cur = 0;
-      $('sdQuery').value = '';
-      window.openSearchDrawer();
-    },
-    type(value) {
-      renderedQuery = null;
-      results = [];
-      S.q = String(value || '');
-      S.cur = 0;
-      $('sdQuery').value = S.q;
-      $('sdQuery').dispatchEvent(new Event('input', { bubbles: true }));
-    },
-    candidate(query) {
-      if (renderedQuery !== query) return null;
-      const item = results.find(r => (r.canonical_slug || r.record_id || r.id) &&
-        !r.is_paid && !(Number(r.price) > 0));
-      return item ? { title: item['file-name'] || item.title || item.subject || 'Paper', url: docUrl(item) } : null;
-    },
-    preview(query) {
-      if (renderedQuery !== query) return;
-      const index = results.findIndex(r => (r.canonical_slug || r.record_id || r.id) &&
-        !r.is_paid && !(Number(r.price) > 0));
-      const row = index >= 0 && $('sd-r-' + index);
-      if (row) {
-        row.classList.add('abhihub-guide-highlight');
-        row.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      }
-    },
-    openCandidate(query) {
-      if (renderedQuery !== query) return false;
-      const item = results.find(r => (r.canonical_slug || r.record_id || r.id) &&
-        !r.is_paid && !(Number(r.price) > 0));
-      if (!item) return false;
-      openDoc(item);
-      return true;
-    }
-  };
-
   window.closeSearchDrawer = function () {
     $('abhiSearchDrawer').classList.remove('open');
     $('searchDrawerBackdrop').classList.remove('open');

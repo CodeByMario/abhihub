@@ -167,7 +167,7 @@
 {% block content %}
 <div class="st-ios-root" id="stIosRoot" data-view="root">
   <div class="st-ios-app">
-    <nav class="st-ios-side" aria-label="Settings"><div class="st-ios-bar"></div><div id="stSide"></div></nav>
+    <nav class="st-ios-side" aria-label="Settings"><div class="st-ios-bar"></div><div id="stSide" data-tour="settings"></div></nav>
     <main class="st-ios-main" id="stMain"></main>
   </div>
   <div id="stLayer"></div>
@@ -318,7 +318,7 @@
         { h: 'Appearance', rows: [val('Theme', 'Light (temporarily disabled)'), sel('Language', 'lang', ['English', 'हिन्दी', 'मराठी'], 'English')], f: 'Applies to this device only.' },
         { h: 'Storage', rows: [act('Clear cached files', OFFLINE_USAGE, 'Cached files cleared', { c: 'Clear all cached files on this device?', action: 'clearCache' })] },
         { h: 'Privacy', rows: [sw('Show profile in search engines', 'se', U.searchVisible, 'Lets Google and others list your public profile')] },
-        { h: 'Help', rows: [link('Help Center', '/help'), link('Contact support', '/contact')] },
+        { h: 'Help', rows: [act('Take the tour', 'A quick walk around AbhiHub', 'Starting the tour', { href: '/home?tour=1' }), link('Help Center', '/help'), link('Contact support', '/contact')] },
         { h: 'Legal', rows: [link('Privacy Policy', '/privacy'), link('Terms of Use', '/terms'), link('DMCA & copyright', '/dmca'), link('Open-source licences', '/open-source')] },
         { h: 'Account', rows: [act('Sign Out', '', 'Signing out…', { href: '/logout' }), act('Delete Account', 'Removes your profile. Your notes stay with the community.', 'Opening account deletion', { danger: 1, c: 'Delete your account? This can’t be undone.', href: '/delete-account' })] }
       ]

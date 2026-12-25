@@ -322,7 +322,7 @@
             Pick up {{ user_data.get('branch_name') or 'engineering' }} study packs, or sell the notes you already have.
           {% endif %}
         </p>
-        <form action="{{ url_for('app_pages.search') }}" method="GET" class="hm-search" onsubmit="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer(document.getElementById('homeSearchInput').value.trim());}">
+        <form action="{{ url_for('app_pages.search') }}" method="GET" class="hm-search" data-tour="home-search" onsubmit="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer(document.getElementById('homeSearchInput').value.trim());}">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
           <input type="text" name="search" id="homeSearchInput" placeholder="Search subjects, codes, or study packs" autocomplete="off" aria-label="Search study materials" required>
           <button type="submit" class="hm-btn s" aria-label="Search">
@@ -538,7 +538,7 @@
     <!-- 3. Quick Access -->
     <section>
       <div class="hm-sec"><h2>Quick access</h2></div>
-      <div class="hm-grid hm-g4 hm-qa-grid">
+      <div class="hm-grid hm-g4 hm-qa-grid" data-tour="home-quick">
         <a href="/library?category=papers" class="hm-card hm-pack">
           <span class="hm-chip" style="background:#FEF0C7;color:#7A2E0E;align-self:flex-start;">PYQs</span>
           <b class="hm-d" style="font-size:18px;">Previous year papers</b>
