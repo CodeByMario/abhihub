@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 44" width="160" height="44" role="img" aria-label="Get started ›"><style>text{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Arial,sans-serif}
+.bg{fill:#f5f5f7}.k{fill:#1d1d1f}.m{fill:#6e6e73}.card{fill:#fff}
+@media (prefers-color-scheme:dark){.bg{fill:#161617}.k{fill:#f5f5f7}.m{fill:#a1a1a6}.card{fill:#2c2c2e}}
+.in{animation:in 1s cubic-bezier(.2,.7,.2,1) backwards}@keyframes in{from{opacity:0;transform:translateY(16px)}}
+.f{animation:f 6s ease-in-out infinite}@keyframes f{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><rect x="1" y="1" width="158" height="42" rx="21" fill="none" stroke="#0a84ff" stroke-width="1.5"/><text x="80.0" y="28" font-size="17" class="" font-weight="500" text-anchor="middle" letter-spacing="0" fill="#0a84ff">Get started ›</text></svg>
