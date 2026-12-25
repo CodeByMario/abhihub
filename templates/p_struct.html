@@ -367,9 +367,15 @@
     <link rel="dns-prefetch" href="https://esm.run">
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <link rel="dns-prefetch" href="https://www.abhihub.edu.eu.org">
+{% if session.get('user') %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/product-tour.css') }}?v=3">
+{% endif %}
 </head>
 
 <body class="font-regular {% block body_class %}{% endblock %}">
+{% if session.get('user') %}
+<script src="{{ url_for('static', filename='js/tour/curtain.js') }}?v=3" data-user="{{ session.get('user', {}).get('uid', '') }}"></script>
+{% endif %}
 
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNJKMCRV"
@@ -2399,10 +2405,9 @@
     </script>
 {% if session.get('user') %}
 <link rel="stylesheet" href="{{ url_for('static', filename='js/vendor/driver-1.14.0.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/product-tour.css') }}?v=2">
 <script src="{{ url_for('static', filename='js/vendor/driver-1.14.0.iife.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/tour/steps.js') }}?v=2" defer></script>
-<script src="{{ url_for('static', filename='js/tour/engine.js') }}?v=2" data-user="{{ session.get('user', {}).get('uid', '') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tour/steps.js') }}?v=3" defer></script>
+<script src="{{ url_for('static', filename='js/tour/engine.js') }}?v=3" data-user="{{ session.get('user', {}).get('uid', '') }}" defer></script>
 <script src="/static/js/notif-hub-tracker.js" defer></script>
 {% endif %}
 </body>

@@ -17,6 +17,8 @@
   const norm = p => new URL(p, location.origin).pathname.replace(/\/+$/, '') || '/';
 
   let drv = null, pill = null, run = 0, detach = () => {};
+  const curtain = window.AbhiTourCurtain;
+  const DEPART_MS = 1100;
 
   function read() {
     try {
@@ -62,6 +64,7 @@
   function end(status) {
     const s = read();
     clear();
+    curtain?.hide();
     forget();
     window.OverlayManager?.release('abhi-tour');
     window.dispatchEvent(new Event('abhihub:tour-ended'));
@@ -93,6 +96,7 @@
 
   function offerResume() {
     clear();
+    curtain?.hide();
     pill = document.createElement('div');
     pill.className = 'abhi-tour-pill';
     pill.setAttribute('role', 'region');
@@ -117,11 +121,21 @@
 
     if (norm(location.href) !== norm(step.path)) {
       if (travel) {
-        s.going = s.i; write(s);
-        location.assign(step.path);
+        const chapters = [...new Set(steps.map(x => x.chapter))];
+        const here = steps.find(x => norm(x.path) === norm(location.href));
+        s.going = s.i;
+        s.trip = {
+          from: here ? here.chapter : 'This page', to: step.chapter, path: step.path, why: step.why,
+          back: s.dir < 0, stop: chapters.indexOf(step.chapter) + 1, stops: chapters.length
+        };
+        write(s);
+        window.OverlayManager?.acquire('abhi-tour');
+        curtain?.show(s.trip);
+        // Long enough to read where we are headed, then go.
+        setTimeout(() => { if (ticket === run) location.assign(step.path); }, curtain ? DEPART_MS : 0);
         return;
       }
-      if (/^\/(login|signup)/.test(location.pathname)) return forget();
+      if (/^\/(login|signup)/.test(location.pathname)) { curtain?.hide(); return forget(); }
       // We sent them there and the server redirected: skip that step.
       if (s.going === s.i) { s.going = null; write(s); return move(s.dir || 1); }
       return offerResume();
@@ -136,7 +150,9 @@
       if (s.i === 0 && (s.dir || 1) < 0) s.dir = 1;
       return move(s.dir || 1);
     }
-    render(node, step, s, steps);
+    await curtain?.lift();
+    if (ticket === run && node.isConnected) render(node, step, s, steps);
+    else if (ticket === run) show(false);
   }
 
   function render(node, step, s, steps) {

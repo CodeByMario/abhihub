@@ -59,3 +59,37 @@
 
 /* Dimming alone is too faint on dark surfaces. */
 body.driver-active .driver-active-element { outline: 2px solid var(--tour-blue); outline-offset: 5px; }
+
+/* Page-to-page transition */
+.abhi-curtain {
+  position: fixed; inset: 0; z-index: 2147483647;
+  display: grid; place-items: center; overflow: auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--tour-bg); color: var(--tour-ink); text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  animation: abhi-fade .25s ease both;
+}
+.abhi-curtain.is-arriving { animation: none; }
+.abhi-curtain.is-leaving { animation: abhi-fade .3s ease reverse both; pointer-events: none; }
+html.abhi-curtain-on { overflow: hidden; }
+.abhi-curtain-card { width: min(360px, 100%); animation: abhi-rise .4s cubic-bezier(.22,1,.36,1) both; }
+.abhi-curtain.is-arriving .abhi-curtain-card { animation: none; }
+.abhi-curtain * { font-family: inherit; }
+.abhi-curtain .abhi-curtain-kicker { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--tour-blue); }
+.abhi-curtain .abhi-curtain-title { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--tour-ink); }
+.abhi-curtain .abhi-curtain-why { margin: 10px 0 0; font-size: 16px; line-height: 1.45; color: var(--tour-muted); }
+.abhi-curtain-route { display: flex; align-items: center; gap: 12px; margin: 32px 0 14px; font-size: 13px; font-weight: 600; }
+.abhi-curtain-stop { color: var(--tour-muted); white-space: nowrap; }
+.abhi-curtain-stop.is-next { color: var(--tour-ink); }
+.abhi-curtain-track { position: relative; flex: 1; height: 4px; border-radius: 4px; background: var(--tour-line); overflow: hidden; }
+.abhi-curtain-track i { position: absolute; inset: 0; background: var(--tour-blue); transform-origin: left; animation: abhi-travel .9s cubic-bezier(.45,0,.2,1) both; }
+.abhi-curtain.is-arriving .abhi-curtain-track i { animation: none; }
+.abhi-curtain .abhi-curtain-meta { margin: 0; font-size: 12px; color: var(--tour-muted); }
+.abhi-curtain-end { margin-top: 28px; min-height: 44px; padding: 0 20px; border: 1px solid var(--tour-line); border-radius: 999px; background: transparent; color: var(--tour-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.abhi-curtain-end:focus-visible { outline: 3px solid var(--tour-blue); outline-offset: 2px; }
+@keyframes abhi-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes abhi-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes abhi-travel { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .abhi-curtain, .abhi-curtain * { animation: none !important; }
+}
