@@ -22,6 +22,7 @@
   .landing-hero-title {
     max-width: 900px;
     margin: 0 auto 16px;
+    text-wrap: balance;
   }
   .landing-hero-sub {
     max-width: 680px;
@@ -35,6 +36,20 @@
     gap: 14px;
     margin-bottom: 36px;
   }
+
+  @media (pointer: coarse) {
+    .landing-colleges .landing-college-pill, .showcase-tab, .button.button-reduced,
+    .sk-section-reduced .button, .showcase-tab-content .button {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+    }
+  }
+
+  .audience-pill {
+    display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 980px;
+    border: 1px solid var(--sk-fill-gray-tertiary-alpha); font-weight: 600;
+    text-decoration: none; color: var(--sk-body-text-color);
+  }
+  @media (pointer: coarse) { .audience-pill { min-height: 44px; } }
 
   /* Instant Search Bar */
   .landing-search-form {
@@ -476,10 +491,10 @@
   <!-- ─── 1. HERO SHOWCASE ────────────────────────────────────────── -->
   <div style="background:var(--sk-fill-tertiary,#f5f5f7); border-bottom:1px solid var(--sk-fill-gray-tertiary-alpha,rgba(0,0,0,0.08)); padding:10px 16px; display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px;">
     <span style="color:var(--sk-glyph-gray-secondary,#6e6e73);">Explore AbhiHub for:</span>
-    <a href="/for/students" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">Student</a>
-    <a href="/for/coaching" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">Coaching Institute</a>
-    <a href="/for/colleges" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">College</a>
-    <a href="/for/developers" style="padding:4px 12px; border-radius:980px; border:1px solid rgba(0,0,0,0.14); text-decoration:none; font-weight:600; color:var(--sk-body-text-color,#1d1d1f);">Developer</a>
+    <a href="/for/students" class="audience-pill">Student</a>
+    <a href="/for/coaching" class="audience-pill">Coaching Institute</a>
+    <a href="/for/colleges" class="audience-pill">College</a>
+    <a href="/for/developers" class="audience-pill">Developer</a>
   </div>
 
   <section class="landing-hero">
@@ -519,7 +534,7 @@
           <path d="M14.298,27.202l-3.87-3.87c0.701-0.929,1.122-2.081,1.122-3.332c0-3.06-2.489-5.55-5.55-5.55c-3.06,0-5.55,2.49-5.55,5.55 c0,3.061,2.49,5.55,5.55,5.55c1.251,0,2.403-0.421,3.332-1.122l3.87,3.87c0.151,0.151,0.35,0.228,0.548,0.228 s0.396-0.076,0.548-0.228C14.601,27.995,14.601,27.505,14.298,27.202z M1.55,20c0-2.454,1.997-4.45,4.45-4.45 c2.454,0,4.45,1.997,4.45,4.45S8.454,24.45,6,24.45C3.546,24.45,1.55,22.454,1.55,20z"/>
         </svg>
         <input type="search" name="q" class="landing-search-input"
-               placeholder="Search subjects, codes, or colleges (e.g. DBMS, GHRCEN)..." autocomplete="off">
+               placeholder="Subject or code" autocomplete="off">
         <button type="submit" class="button">Search</button>
       </form>
 

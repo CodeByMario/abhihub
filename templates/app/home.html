@@ -120,9 +120,13 @@
 
   .hm-grid { display: grid; gap: 16px; }
   .hm-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .hm-qa-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .hm-qa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-g2 { grid-template-columns: 1.4fr 1fr; }
+  .hm-hs-none { display: none; }
+  /* Grid and flex children may shrink, so long file titles truncate instead of widening the page. */
+  .hm-wrap > *, .hm-grid > *, .hm-split > *, .hm-dark-banner > * { min-width: 0; }
+  .hm-hero-top > div:first-child { flex: 1 1 320px; min-width: 0; max-width: 100%; }
 
   .hm-hero-top {
     display: flex;
@@ -158,13 +162,14 @@
     outline: 0;
     background: transparent;
     color: var(--hm-text);
-    font: 400 15px/1.4 'Inter', sans-serif;
+    font: 400 16px/1.4 'Inter', sans-serif; /* 16px stops iOS zooming on focus */
+    text-overflow: ellipsis;
   }
   .hm-search input::placeholder { color: var(--hm-muted); }
 
   .hm-split {
     display: grid;
-    grid-template-columns: 1fr 1.15fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     overflow: hidden;
   }
   .hm-split-dark {
@@ -274,10 +279,18 @@
     color: var(--hm-text);
   }
 
+  /* White on the light dark-mode blue fails contrast, so filled buttons stay on the darker blue. */
+  [data-theme="dark"] .hm-page .hm-btn:not(.o):not(.w):not(.is-active) { background: #0071e3; border-color: #0071e3; }
+  /* Finger-sized targets on touch screens */
+  @media (pointer: coarse) {
+    .hm-link, .hm-split-dark a:not(.hm-btn), .visit-guide-hints a { display: inline-flex; align-items: center; min-height: 44px; }
+    .hm-btn.s, .hm-tab { min-height: 44px; }
+  }
+
   @media (max-width: 1024px) {
     .hm-g4, .hm-qa-grid, .hm-page .apple-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hm-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hm-g2, .hm-split, .hm-dark-banner { grid-template-columns: 1fr; }
+    .hm-g2, .hm-split, .hm-dark-banner { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 734px) {
     .hm-wrap { padding: 20px 16px 56px; gap: 32px; }
@@ -323,8 +336,8 @@
           {% endif %}
         </p>
         <form action="{{ url_for('app_pages.search') }}" method="GET" class="hm-search" data-tour="home-search" onsubmit="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer(document.getElementById('homeSearchInput').value.trim());}">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-          <input type="text" name="search" id="homeSearchInput" placeholder="Search subjects, codes, or study packs" autocomplete="off" aria-label="Search study materials" required>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--hm-muted);" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input type="text" name="search" id="homeSearchInput" placeholder="Search subjects or codes" autocomplete="off" aria-label="Search study materials" required>
           <button type="submit" class="hm-btn s" aria-label="Search">
             <span>Search</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
@@ -500,7 +513,7 @@
             {% set fid = f.get('document_id') or f.get('id') or f.get('record_id') %}
             <a href="{{ '/resources/' ~ (f.get('canonical_slug') or fid) if (f.get('canonical_slug') or fid) else '#' }}" class="hm-file" data-kit-item="{{ fnorm }}">
               <span class="hm-ico">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--hm-primary)" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>
               </span>
               <div style="flex:1;min-width:0;">
                 <div class="hm-file-t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.get('title') or f.get('file_name') or 'Study Material' }}</div>
@@ -510,7 +523,7 @@
             </a>
             {% endfor %}
           {% else %}
-            <div class="hm-file" style="flex-direction:column;align-items:flex-start;gap:12px;padding:18px;color:#475569;">
+            <div class="hm-file" style="flex-direction:column;align-items:flex-start;gap:12px;padding:18px;color:var(--hm-muted);">
               <div style="font-size:14px;color:var(--hm-text);font-weight:500;">No study files for {{ next_sub.get('name') or 'this exam' }} yet.</div>
               <div class="hm-row" style="gap:10px;flex-wrap:wrap;">
                 <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes&semester={{ (next_ex.get('semester') or '')|urlencode }}" class="hm-btn s">Upload file &amp; start learning</a>
@@ -563,6 +576,11 @@
           <span class="hm-chip" style="background:#FEE4E2;color:#912018;align-self:flex-start;">Timetable</span>
           <b class="hm-d" style="font-size:18px;">Exam timetable</b>
           <span class="hm-mut">Dates, schedule, and upcoming exams</span>
+        </a>
+        <a href="{{ url_for('site.tiny_life_loop') }}" class="hm-card hm-pack">
+          <span class="hm-chip" style="background:#FCE7F6;color:#9D174D;align-self:flex-start;">Study break</span>
+          <b class="hm-d" style="font-size:18px;">Tiny Life Loop</b>
+          <span class="hm-mut">Help Tarika put her phone down and study</span>
         </a>
       </div>
     </section>
@@ -689,8 +707,8 @@
 
     <!-- 8. Premium & Sell Notes Split -->
     <style>
-      .ah{--card:#fff;--soft:#f5f5f7;--ink:#1d1d1f;--muted:#6e6e73;--line:rgba(0,0,0,.1);--blue:#0071e3;--tint:rgba(0,113,227,.09);--good:#1d8a3f;--grad:linear-gradient(100deg,#0071e3 0%,#6e4ff6 52%,#c13bc4 100%);color:var(--ink);font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
-      :root[data-theme="dark"] .ah{--card:#1c1c1e;--soft:#2c2c2e;--ink:#f5f5f7;--muted:#98989d;--line:rgba(255,255,255,.14);--blue:#2997ff;--tint:rgba(41,151,255,.16);--good:#32d74b}
+      .ah{--card:#fff;--soft:#f5f5f7;--ink:#1d1d1f;--muted:#6e6e73;--line:rgba(0,0,0,.1);--blue:#0071e3;--tint:rgba(0,113,227,.09);--good:#1d8a3f;--link:#0062c4;--grad:linear-gradient(100deg,#0071e3 0%,#6e4ff6 52%,#c13bc4 100%);color:var(--ink);font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+      :root[data-theme="dark"] .ah{--card:#1c1c1e;--soft:#2c2c2e;--ink:#f5f5f7;--muted:#98989d;--line:rgba(255,255,255,.14);--blue:#2997ff;--tint:rgba(41,151,255,.16);--good:#32d74b;--link:#6cb6ff}
       .ah *{box-sizing:border-box;margin:0;padding:0}
       .ah button{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit}
       .ah :focus-visible{outline:3px solid rgba(0,113,227,.6);outline-offset:3px}
@@ -705,7 +723,7 @@
       .ah.panel .status{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted)}
       .ah.panel .status i{width:8px;height:8px;border-radius:50%;background:#aeaeb2}
       .ah.panel .status.on i{background:#30d158}
-      .ah.panel .offer{font-size:13px;font-weight:600;color:#0062c4;background:var(--tint);border-radius:999px;padding:6px 14px}
+      .ah.panel .offer{font-size:13px;font-weight:600;color:var(--link);background:var(--tint);border-radius:999px;padding:6px 14px}
       .ah.panel h2{font-size:clamp(2.1rem,7cqi,3.5rem);font-weight:800;letter-spacing:-.05em;line-height:1.05;margin:28px 0 0;text-wrap:balance}
       .ah.panel .lead{color:var(--muted);font-size:1.15rem;margin-top:12px}
       .ah.panel .gift{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:28px;padding:20px 24px;border-radius:24px;background:linear-gradient(100deg,rgba(0,113,227,.09),rgba(193,59,196,.09))}
@@ -718,7 +736,7 @@
       .ah.panel .plan:has(input:checked){border-color:var(--blue);background:rgba(0,113,227,.04)}
       .ah.panel .plan:has(input:focus-visible){outline:3px solid rgba(0,113,227,.6);outline-offset:3px}
       .ah.panel .plan .len{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
-      .ah.panel .plan .best{font-size:12px;color:#0062c4}
+      .ah.panel .plan .best{font-size:12px;color:var(--link)}
       .ah.panel .plan strong{display:block;font-size:clamp(2.4rem,9cqi,3.4rem);font-weight:800;letter-spacing:-.05em;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums}
       .ah.panel .plan small{display:block;color:var(--muted);font-size:14px}
       .ah.panel .cta{width:100%;margin-top:16px}
@@ -726,8 +744,8 @@
       .ah.panel .all{font-size:1.6rem;font-weight:700;letter-spacing:-.035em;line-height:1.2;margin-top:40px;padding-top:32px;border-top:1px solid var(--line)}
       .ah.panel .perks{display:grid;grid-template-columns:1fr 1fr;gap:24px 28px;margin-top:24px;list-style:none}
       .ah.panel .perks li{display:grid;grid-template-columns:24px 1fr;gap:14px;align-content:start}
-      .ah.panel .perks em{font-style:normal;font-size:11px;font-weight:600;color:#0062c4;background:var(--tint);border-radius:999px;padding:1px 8px;margin-left:8px}
-      .ah.panel .more{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:32px;border-radius:999px;background:var(--tint);color:#0062c4;font-weight:600;text-decoration:none}
+      .ah.panel .perks em{font-style:normal;font-size:11px;font-weight:600;color:var(--link);background:var(--tint);border-radius:999px;padding:1px 8px;margin-left:8px}
+      .ah.panel .more{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:32px;border-radius:999px;background:var(--tint);color:var(--link);font-weight:600;text-decoration:none}
       .ah.panel .perks svg{color:var(--blue)}.ah.panel .perks b{display:block;font-size:15px}.ah.panel .perks span{color:var(--muted);font-size:14px}
       .ah.panel .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:32px}
       .ah.panel .tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:210px;border:0;border-radius:24px;background:var(--soft);padding:24px;transition:transform .3s cubic-bezier(.32,.72,0,1)}
@@ -735,8 +753,8 @@
       .ah.panel .tile svg{width:32px;height:32px;color:var(--blue);margin-bottom:auto}
       .ah.panel .tile b{font-size:1.25rem;letter-spacing:-.025em;margin-top:24px}
       .ah.panel .tile span{color:var(--muted);font-size:14px;margin-top:4px}
-      .ah.panel .tile em{font-style:normal;font-weight:600;color:#0062c4;font-size:14px;margin-top:14px}
-      .ah.panel .link{border:0;background:none;color:#0062c4!important;font-weight:600;min-height:44px;padding:0 4px}
+      .ah.panel .tile em{font-style:normal;font-weight:600;color:var(--link);font-size:14px;margin-top:14px}
+      .ah.panel .link{border:0;background:none;color:var(--link)!important;font-weight:600;min-height:44px;padding:0 4px}
       @container (max-width:560px){.ah.panel .perks,.ah.panel .tiles{grid-template-columns:1fr}.ah.panel .tile{min-height:0}.ah.panel .tile svg{margin:0}.ah.panel .plans{gap:8px}.ah.panel .plan{padding:16px}.ah.panel .gift .btn{width:100%}}
     </style>
     <section class="hm-grid" id="section-premium-library" style="gap:20px;">
@@ -751,7 +769,7 @@
           <p class="fine">Pay once · No auto-renew · Starts immediately</p>
           <h3 class="all">Everything you get with Premium.</h3>
           <ul class="perks"></ul>
-          <a class="more" data-more href="/premium#ppTiers">Know more and see all plans ›</a>
+          <a class="more" data-more href="/premium#ppTiers">Know more and see all plans</a>
         </div>
 
         <div id="hmPlanPremium" {% if not is_premium %}hidden{% endif %}>
@@ -765,7 +783,7 @@
           </div>
           <h3 class="all">Everything in your plan.</h3>
           <ul class="perks"></ul>
-          <a class="more" data-more href="/premium#ppTiers">Know more about your plan ›</a>
+          <a class="more" data-more href="/premium#ppTiers">Know more about your plan</a>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import os
 import logging
-from flask import Blueprint, render_template, session, redirect, url_for, request, abort, jsonify
+from flask import Blueprint, render_template, session, redirect, url_for, request, abort, jsonify, send_from_directory, current_app
 from routes.seo import sitemap_page
 from routes.auth import auth_required
 from methods.turnstile import require_turnstile
@@ -389,6 +389,13 @@ def logo():
 def game_page():
     """5-minute student study break game (desktop & mobile responsive)."""
     return render_template('game.html')
+
+
+@site_bp.route('/game/tiny-life-loop')
+@sitemap_page(priority="0.60", changefreq="monthly")
+def tiny_life_loop():
+    """Study-break simulation. Static file, so Jinja never parses its CSS and JS braces."""
+    return send_from_directory(current_app.static_folder, 'tiny-life-loop/index.html')
 
 
 @site_bp.route('/payment')

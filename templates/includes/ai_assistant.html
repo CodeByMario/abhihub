@@ -61,6 +61,12 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* On phones the ad bar pushes the bottom nav up, so lift the launcher clear of both. */
+@media (max-width: 640px) {
+  body:has(.mobile-bottom-ad) #abhiAiLauncher {
+    bottom: calc(var(--nav-bottom-height, 80px) + 64px + env(safe-area-inset-bottom, 0px));
+  }
+}
 #abhiAiLauncher:hover {
   transform: translateY(-2px) scale(1.02);
   box-shadow: 0 8px 24px rgba(0, 113, 227, 0.45);
@@ -330,6 +336,9 @@ body.has-active-modal #abhiAiLauncher {
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
+}
+@media (pointer: coarse) {
+  .tarika-icon-btn { min-width: 44px; min-height: 44px; }
 }
 [data-theme="dark"] .tarika-icon-btn {
   background: rgba(255, 255, 255, 0.08);

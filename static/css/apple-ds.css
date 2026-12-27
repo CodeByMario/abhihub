@@ -1033,3 +1033,11 @@ body > header .globalnav-burger {
 
 
 
+
+/* Touch screens: header and hero controls get 44px targets without changing their look. */
+@media (pointer: coarse) {
+  body > header .globalnav-burger,
+  body > header .ap-nav-icon-btn { min-width: 44px; min-height: 44px; }
+  body > header .logo { display: inline-flex; align-items: center; min-height: 44px; }
+  .button { min-height: 44px; min-width: 64px; }
+}

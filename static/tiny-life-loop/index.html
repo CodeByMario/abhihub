@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny Life Loop | AbhiHub</title>
+<meta name="description" content="A study-break simulation: help Tarika resist her phone and finish studying.">
+<meta name="theme-color" content="#000000">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;background:#17142a;font-family:system-ui,sans-serif;color:#fff;gap:10px;padding:12px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+h1{font-size:17px;margin:0;font-weight:600}
+#name{background:#2a2550;border:0;color:#fff;padding:6px 10px;border-radius:14px;width:110px;text-align:center}
+.pill{font-variant-numeric:tabular-nums;background:#2a2550;padding:6px 12px;border-radius:14px;font-size:14px}
+#wrap{width:min(940px,100%);position:relative;user-select:none;touch-action:none}
+svg{width:100%;height:auto;border-radius:16px;display:block;background:#2f2a52}
+#brain{width:min(940px,100%);display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#211d3d;border-radius:14px;padding:12px 14px;font-size:12px}
+@media(max-width:700px){#brain{grid-template-columns:1fr}}
+#brain h3{margin:0 0 6px;font-size:13px;color:#cfc9ff}
+.row{display:flex;align-items:center;gap:8px;margin:3px 0}.row span{width:120px;flex:none}
+.row i{flex:1;height:8px;background:#3a3558;border-radius:5px;overflow:hidden}.row b{display:block;height:100%;transition:width .3s}.row em{width:36px;text-align:right;font-style:normal;color:#b9b4dd}
+#opts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px}
+button{background:#3d3763;color:#fff;border:0;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:13px}
+button:hover{background:#6a5fc4}
+details{width:min(940px,100%);background:#211d3d;border-radius:14px;padding:10px 14px;font-size:12.5px;line-height:1.55;color:#d6d2f5}
+summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;margin:8px 0 0;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+#log{font-size:12px;color:#b9b4dd;min-height:60px;text-align:center;line-height:1.5}
+.prop{cursor:pointer}.prop:hover .hl{opacity:.3}.hl{opacity:0;transition:opacity .2s}
+#char{transition:transform 2s linear;cursor:grab}#char.drag{cursor:grabbing}
+#flip{transform-box:view-box;transform-origin:0 0;transition:transform .5s}
+.legL,.legR,.armL,.armR{transform-box:fill-box;transform-origin:50% 0}
+.walking .legL,.walking .armR{animation:sw .4s infinite alternate}
+.walking .legR,.walking .armL{animation:sw .4s infinite alternate-reverse}
+@keyframes sw{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+#body{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3s infinite ease-in-out}
+@keyframes breathe{50%{transform:scaleY(1.025)}}
+.walking #body{animation:bob .2s infinite alternate}
+.eyesOpen{animation:blink 4s infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.sleeping .eyesOpen,.eyesShut,#mouth{opacity:0}.sleeping .eyesOpen{opacity:0}.sleeping .eyesShut{opacity:1}
+.eating #mouth,.held #mouth{opacity:1}.eating #smile,.held #smile{opacity:0}
+.eating #mouth{animation:chew .3s infinite alternate;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes chew{from{transform:scaleY(.4)}to{transform:scaleY(1.6)}}
+.studying #head{animation:nod 2.4s infinite ease-in-out;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes nod{50%{transform:translateY(3px) rotate(8deg)}}
+.studying .armR,.reeling .armR,.reeling .armL,.playing .armR,.playing .armL{animation:tap .35s infinite alternate}
+@keyframes tap{from{transform:rotate(-80deg)}to{transform:rotate(-58deg)}}
+.eating .armR{animation:fork .6s infinite alternate}
+@keyframes fork{from{transform:rotate(-70deg)}to{transform:rotate(-140deg)}}
+.playing #head{animation:shake .25s infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes shake{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.reeling #head{animation:scroll 1.6s infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes scroll{50%{transform:rotate(-6deg)}}
+.idling .armL{animation:stretch 3s infinite}
+@keyframes stretch{0%,60%,100%{transform:rotate(0)}75%{transform:rotate(170deg)}}
+.held .legL{animation:dang .35s infinite alternate}.held .legR{animation:dang .35s infinite alternate-reverse}
+.held .armL{transform:rotate(150deg)}.held .armR{transform:rotate(-150deg)}
+@keyframes dang{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+#jump{transform-box:view-box}
+.poke #jump{animation:jump .5s}
+@keyframes jump{40%{transform:translateY(-34px)}}
+.station .fx{opacity:0;transition:opacity .4s}.station.on .fx{opacity:1}
+.page{animation:flip 1.4s infinite;transform-box:fill-box;transform-origin:0 50%}
+@keyframes flip{50%{transform:scaleX(.15)}}
+.ball{animation:pong .9s infinite alternate linear}
+@keyframes pong{from{transform:translate(0,0)}to{transform:translate(70px,32px)}}
+.paddle{animation:pad 1.1s infinite alternate ease-in-out}
+@keyframes pad{from{transform:translateY(0)}to{transform:translateY(26px)}}
+.food{animation:bite 2.5s infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bite{70%{transform:scale(1)}100%{transform:scale(.2)}}
+.zzz text{animation:zf 2.5s infinite;opacity:0}.zzz text:nth-child(2){animation-delay:.8s}.zzz text:nth-child(3){animation-delay:1.6s}
+@keyframes zf{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(20px,-40px)}}
+.reel{animation:reel 1.6s infinite steps(1)}
+@keyframes reel{0%{fill:#ff5f8f}25%{fill:#ffb347}50%{fill:#5fd3ff}75%{fill:#8cff7a}}
+#cat{transition:transform 3s ease-in-out;cursor:pointer}#catFlip{transition:transform .2s}
+#bubble{position:absolute;pointer-events:none;background:#fff;color:#222;padding:5px 11px;border-radius:12px;font-size:13px;transform:translate(-50%,-100%);opacity:0;transition:opacity .3s;white-space:nowrap;z-index:3}
+.particle{position:absolute;pointer-events:none;font-size:22px;animation:rise 1.6s forwards;z-index:2}
+@keyframes rise{to{transform:translateY(-70px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+
+.sit{transform:translateY(14px)}
+.sit .legL,.sit .legR{animation:none!important;transform:rotate(-90deg)}
+.studying .armL{animation:none;transform:rotate(-68deg)}
+.studying .armR{animation:write .45s infinite alternate}
+@keyframes write{from{transform:rotate(-74deg)}to{transform:rotate(-82deg)}}
+.pencil{animation:writeP 2.4s infinite linear}
+@keyframes writeP{0%{transform:translate(0,0)}10%{transform:translate(4px,-2px)}20%{transform:translate(7px,0)}30%{transform:translate(11px,-2px)}40%{transform:translate(14px,0)}50%{transform:translate(18px,-2px)}60%,70%{transform:translate(20px,0)}100%{transform:translate(0,0)}}
+.ink{stroke-dasharray:20;animation:ink 2.4s infinite linear}
+@keyframes ink{0%{stroke-dashoffset:20}60%,95%{stroke-dashoffset:0}100%{stroke-dashoffset:20}}
+.turn{transform-box:fill-box;transform-origin:0 50%;animation:pgturn 7s infinite ease-in-out}
+@keyframes pgturn{0%,72%{transform:scaleX(1)}86%{transform:scaleX(0)}100%{transform:scaleX(-1);opacity:.3}}
+.steam{opacity:0;animation:steam 2.4s infinite}
+@keyframes steam{0%{opacity:0;transform:translateY(0)}40%{opacity:.7}100%{opacity:0;transform:translateY(-14px)}}
+.cone{animation:conep 4s infinite ease-in-out}@keyframes conep{50%{opacity:.16}}
+.react{opacity:0;animation:reactUp 3.6s infinite}
+@keyframes reactUp{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.2)}}
+.bulb{opacity:0;animation:bulb 7s infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bulb{0%,70%{opacity:0;transform:scale(.3)}76%,90%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.reeling .armL{animation:none;transform:rotate(-100deg)}
+.reeling .armR{animation:phoneR 1.6s infinite}
+@keyframes phoneR{0%,100%{transform:rotate(-108deg)}20%{transform:rotate(-100deg)}}
+#phone{opacity:0}.reeling #phone{opacity:1}
+#faceGlow{opacity:0}.reeling #faceGlow{opacity:.2}
+.reeling #mouth{opacity:1;animation:laugh 3.2s infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes laugh{0%,55%{transform:scaleY(.05)}62%,78%{transform:scaleY(1.7)}70%{transform:scaleY(1)}85%,100%{transform:scaleY(.05)}}
+.thumb{animation:swipe 1.6s infinite}
+@keyframes swipe{0%,60%,100%{transform:translateY(0)}20%{transform:translateY(-12px)}}
+.feed{animation:feed 8s infinite}
+@keyframes feed{0%,18%{transform:translateY(0)}25%,43%{transform:translateY(-86px)}50%,68%{transform:translateY(-172px)}75%,93%{transform:translateY(-258px)}100%{transform:translateY(-344px)}}
+.prog{transform-box:fill-box;transform-origin:0 50%;animation:prog 2s infinite linear}
+@keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pulse{animation:pulse .8s infinite alternate;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes pulse{to{transform:scale(1.5)}}
+.sleeping #mouth{opacity:1;animation:snore 3.2s infinite ease-in-out;transform-box:fill-box;transform-origin:50% 50%}
+.sleeping #smile{opacity:0}
+@keyframes snore{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+.sleeping #body{animation-duration:4.5s}
+#blanket{opacity:0;transition:opacity .6s;transform-box:fill-box;transform-origin:50% 100%}
+.s-sleep #blanket{opacity:1;animation:bb 4.5s infinite ease-in-out}
+@keyframes bb{50%{transform:scaleY(1.07)}}
+#dimmer{opacity:0;transition:opacity 2s;pointer-events:none}.s-sleep #dimmer{opacity:.45}
+#sleepFx{opacity:0;transition:opacity 1s;pointer-events:none}.s-sleep #sleepFx{opacity:1}
+.curL,.curR{transition:transform 1.5s;transform-box:fill-box;transform:scaleX(.12)}.curL{transform-origin:0 50%}.curR{transform-origin:100% 50%}
+.s-sleep .curL,.s-sleep .curR{transform:scaleX(1)}
+#lampCone{opacity:.25;transition:opacity 1s}.s-sleep #lampCone{opacity:0}
+.bigz{opacity:0;animation:bigz 4s infinite;font-weight:700}
+@keyframes bigz{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(26px,-60px) scale(1.4)}}
+.dream{opacity:0;animation:dream 12s infinite}
+@keyframes dream{0%{opacity:0}3%,22%{opacity:1}25%,100%{opacity:0}}
+.cloud{animation:cloudf 4s infinite ease-in-out}@keyframes cloudf{50%{transform:translateY(-4px)}}
+
+.struggle #jump{animation:strug .16s infinite alternate}
+@keyframes strug{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.struggle .armL{animation:flailL .2s infinite alternate}.struggle .armR{animation:flailR .2s infinite alternate}
+@keyframes flailL{from{transform:rotate(120deg)}to{transform:rotate(175deg)}}
+@keyframes flailR{from{transform:rotate(-175deg)}to{transform:rotate(-120deg)}}
+.struggle #mouth{opacity:1}.s-sleep #shadow{opacity:0}
+
+/* ---- Tarika ---- */
+.pony{transform-box:fill-box;transform-origin:50% 8%;animation:sway 3.2s infinite ease-in-out}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.walking .pony{animation:sway .4s infinite ease-in-out}
+.struggle .pony{animation:sway .18s infinite}
+.skirt{transform-box:fill-box;transform-origin:50% 0}.walking .skirt{animation:swish .4s infinite alternate}
+@keyframes swish{from{transform:skewX(-5deg)}to{transform:skewX(5deg)}}
+#pupils{transition:transform .15s}
+.sleeping #brows{opacity:.5}
+#tear,#sweat{opacity:0}
+.sad #tear{animation:drip 2s infinite}.tempted #sweat{opacity:1;animation:drip 1.1s infinite}
+@keyframes drip{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+.tempted #phone{opacity:1;animation:hover .5s infinite alternate}
+@keyframes hover{from{transform:translate(4px,4px)}to{transform:translate(0,-2px)}}
+.tempted #head{animation:glance 1.1s infinite ease-in-out!important;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes glance{0%,100%{transform:rotate(-7deg)}45%,65%{transform:rotate(9deg)}}
+.tempted .armR{animation:reach .55s infinite alternate!important}
+@keyframes reach{from{transform:rotate(-55deg)}to{transform:rotate(-95deg)}}
+.peek #phone{opacity:1}.peek #faceGlow{opacity:.22}
+.peek .armR{animation:phoneR 1.6s infinite!important}
+.peek #head{animation:scroll 1.6s infinite!important;transform-box:fill-box;transform-origin:50% 100%}
+.peek #mouth{opacity:1;animation:laugh 3.2s infinite!important;transform-box:fill-box;transform-origin:50% 50%}
+.peek #smile{opacity:0}
+.distracted #st-study .pencil,.distracted #st-study .ink,.distracted #st-study .react,.distracted #st-study .bulb{display:none}
+.bedphone #sleepFx{opacity:0!important}.s-sleep.bedphone #dimmer{opacity:.3}
+#bedGlow{opacity:0;pointer-events:none;transition:opacity .5s}.bedphone #bedGlow{opacity:.55;animation:flick 1.6s infinite}
+@keyframes flick{50%{opacity:.3}}
+.nophone #phone{display:none}
+.cheer #jump{animation:jump .45s 2}
+.hugged #body{animation:squish .5s 2}@keyframes squish{50%{transform:scale(1.1,.93)}}
+#bubble.think{background:#efe9ff;color:#3b2a6b;font-style:italic;border-radius:20px}
+#bubble{max-width:min(260px,70%);white-space:normal;width:max-content;text-align:center}
+#acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#acts button{padding:10px 14px}#acts button.hot{background:#e0557f;animation:hot .5s infinite alternate}
+@keyframes hot{to{transform:scale(1.1)}}
+#stats{font-size:13px;color:#cfc9ff;text-align:center}
+
+.playing .armL{animation:padL .28s infinite alternate}.playing .armR{animation:padR .23s infinite alternate}
+@keyframes padL{from{transform:rotate(-38deg)}to{transform:rotate(-46deg)}}
+@keyframes padR{from{transform:rotate(38deg)}to{transform:rotate(46deg)}}
+.playing #head{animation:lean 1.3s infinite ease-in-out}@keyframes lean{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.playing.peek .armL,.playing.tempted .armL{animation:none}
+#pad{opacity:0}.playing #pad{opacity:1}.playing.peek #pad,.playing.tempted #pad{opacity:0}
+.waking .armL{animation:wakeL 2.5s infinite ease-in-out}.waking .armR{animation:wakeR 2.5s infinite ease-in-out}
+@keyframes wakeL{30%,60%{transform:rotate(160deg)}}@keyframes wakeR{30%,60%{transform:rotate(-160deg)}}
+.win #jump{animation:jump .4s 2}
+#routine div{display:flex;justify-content:space-between;padding:1px 8px;border-radius:8px}#routine .on{background:#6a5fc4}#routine .past{opacity:.45}
+
+#room{width:min(940px,100%);background:#211d3d;border-radius:14px;padding:12px 14px;font-size:12.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px;align-items:center}
+#room label{display:flex;gap:8px;align-items:center}#room label span{width:96px;flex:none}#room input[type=range]{flex:1;min-width:0}
+#dist{grid-column:1/-1;display:flex;gap:8px;align-items:center}#dist i{flex:1;height:10px;background:#3a3558;border-radius:6px;overflow:hidden}#dist b{display:block;height:100%;width:0;background:#ff5f6d;transition:width .3s}
+#blades{transform-box:fill-box;transform-origin:50% 50%;animation:spin 1s linear infinite;animation-play-state:paused}@keyframes spin{to{transform:scaleX(-1)}}
+.drop{animation:fall .6s linear infinite}@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(80px)}}
+.note{opacity:0;animation:rise2 1.8s infinite}@keyframes rise2{20%{opacity:1}100%{opacity:0;transform:translate(14px,-45px)}}
+.static{animation:stat .2s infinite steps(2)}@keyframes stat{50%{opacity:.35}}
+.earcover .armL{animation:none!important;transform:rotate(155deg)!important}.earcover .armR{animation:none!important;transform:rotate(-155deg)!important}
+.cold #jump{animation:strug .09s infinite alternate}.hot #sweat{opacity:1;animation:drip 1.2s infinite}
+#pest{cursor:pointer}#pestBody.act #pj{animation:hop .35s infinite alternate}@keyframes hop{to{transform:translateY(-16px) rotate(6deg)}}
+#pestBody.act .armL{animation:flailL .2s infinite alternate}#pestBody.act .armR{animation:flailR .25s infinite alternate}
+#pbubble{position:absolute;pointer-events:none;background:#d8fff6;color:#05463d;padding:5px 11px;border-radius:12px;font-size:13px;transform:translate(-50%,-100%);opacity:0;transition:opacity .3s;z-index:4;width:max-content;max-width:240px}
+#st-play.pon .fx{opacity:1}
+#pPhone,#pPad,#yarn{display:none}.p-reels #pPhone,.p-game #pPad,.p-cat #yarn{display:inline}
+#pestBody.p-reels .armR{animation:phoneR 1.6s infinite}#pestBody.p-reels .armL{transform:rotate(-100deg)}
+#pestBody.p-game .armL{animation:padL .2s infinite alternate}#pestBody.p-game .armR{animation:padR .17s infinite alternate}
+#pestBody.p-game .legL,#pestBody.p-game .legR{transform:rotate(-90deg)}
+#pestBody.p-cat .armR{animation:tap .4s infinite alternate}#pestBody.p-cat #pj{animation:hop .6s infinite alternate}
+#cbox{grid-column:1/-1}#cbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));column-gap:16px}
+
+/* ---- AbhiHub theme ---- */
+body{background:#000;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding:12px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+header{width:min(940px,100%);justify-content:flex-start}
+.back{color:#2997ff;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;margin-right:auto}
+h1{font-size:20px}
+.pill,#name{background:#1c1c1e;font-size:14px}#name{font-size:16px;min-height:44px}
+#room,#brain,details,#chintuBrain{background:#161617!important;border:1px solid rgba(255,255,255,.14);border-radius:16px;color:#f5f5f7}
+#brain{border:0;padding:12px 0 0;background:transparent!important}
+#room,#chintuBrain{border:0;padding:12px 0 0!important;width:100%!important;background:transparent!important}
+details>summary{min-height:44px;display:flex;align-items:center;font-size:14px}
+details{padding:2px 14px}details[open]{padding-bottom:14px}
+#brain h3,#chintuBrain h3{color:#f5f5f7!important}
+button,select{min-height:44px;font-size:14px;font-family:inherit}
+button{background:#2c2c2e;border-radius:999px}button:hover{background:#3a3a3c}
+select{background:#2c2c2e;color:#f5f5f7;border:0;border-radius:999px;padding:0 12px;font-size:16px}
+#acts button{padding:0 16px}#aCheer{background:#0071e3}#acts button.hot{background:#e0557f}
+#opts label,#room label{min-height:44px;align-items:center;display:flex;gap:6px}
+input[type=range]{min-height:44px;accent-color:#2997ff}input[type=checkbox]{width:20px;height:20px;accent-color:#2997ff}
+:focus-visible{outline:2px solid #2997ff;outline-offset:2px}
+#wrap{touch-action:pan-y pinch-zoom}
+#routine .on{background:#0071e3}
+@media(max-width:600px){#acts{display:grid;grid-template-columns:1fr 1fr;width:100%}h1{width:100%;order:-1}.back{margin-right:0}}
+</style></head><body>
+<header><a class="back" href="/home">‹ AbhiHub</a><h1>Tiny Life Loop</h1><input id="name" value="Tarika" maxlength="12" aria-label="Name"><span class="pill" id="clock">--:--:--</span><span class="pill" id="now">…</span><span class="pill" id="mood">🙂</span></header>
+<div id="wrap">
+<svg id="scene" viewBox="0 0 900 460">
+ <defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop id="sk1" offset="0" stop-color="#6ec6ff"/><stop id="sk2" offset="1" stop-color="#bfe6ff"/></linearGradient>
+ <clipPath id="winClip"><rect x="330" y="40" width="150" height="110" rx="6"/></clipPath></defs>
+
+ <defs>
+  <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d4688"/><stop offset="1" stop-color="#3a3468"/></linearGradient>
+  <linearGradient id="gSideL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#25214a"/><stop offset="1" stop-color="#352f63"/></linearGradient>
+  <linearGradient id="gSideR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#25214a"/><stop offset="1" stop-color="#352f63"/></linearGradient>
+  <linearGradient id="gCeil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1936"/><stop offset="1" stop-color="#2b2750"/></linearGradient>
+  <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4430"/><stop offset="1" stop-color="#94724a"/></linearGradient>
+  <linearGradient id="aoL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <linearGradient id="aoR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <linearGradient id="aoF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+  <radialGradient id="phoneGlow"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#bfe3ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff2b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff2b0" stop-opacity="0"/></radialGradient>
+  <clipPath id="floorClip"><polygon points="0,308 70,290 830,290 900,308 900,460 0,460"/></clipPath>
+ </defs>
+ <polygon points="0,0 900,0 900,12 830,40 70,40 0,12" fill="url(#gCeil)"/>
+ <polygon points="0,12 70,40 70,290 0,308" fill="url(#gSideL)"/>
+ <polygon points="900,12 830,40 830,290 900,308" fill="url(#gSideR)"/>
+ <rect x="70" y="40" width="760" height="250" fill="url(#gWall)"/>
+ <rect x="70" y="205" width="760" height="85" fill="#2f2a56"/><rect x="70" y="202" width="760" height="5" fill="#d9cfb8"/>
+ <g stroke="#3d3768" stroke-width="2" fill="none"><rect x="90" y="217" width="130" height="62"/><rect x="240" y="217" width="130" height="62"/><rect x="390" y="217" width="130" height="62"/><rect x="540" y="217" width="130" height="62"/><rect x="690" y="217" width="130" height="62"/></g>
+ <rect x="70" y="280" width="760" height="10" fill="#e8e0d0"/><rect x="70" y="286" width="760" height="4" fill="#bdb39c"/>
+ <polygon points="0,308 70,290 70,280 0,297" fill="#cfc5ae"/><polygon points="900,308 830,290 830,280 900,297" fill="#cfc5ae"/>
+ <rect x="70" y="40" width="760" height="6" fill="#d9cfb8"/>
+ <polygon points="0,308 70,290 830,290 900,308 900,460 0,460" fill="url(#gFloor)"/>
+ <g clip-path="url(#floorClip)"><g stroke="#2a1f14" stroke-opacity=".35" stroke-width="1.2"><line x1="70" y1="290" x2="-576" y2="460"/><line x1="108" y1="290" x2="-473" y2="460"/><line x1="146" y1="290" x2="-371" y2="460"/><line x1="184" y1="290" x2="-268" y2="460"/><line x1="222" y1="290" x2="-166" y2="460"/><line x1="260" y1="290" x2="-63" y2="460"/><line x1="298" y1="290" x2="40" y2="460"/><line x1="336" y1="290" x2="142" y2="460"/><line x1="374" y1="290" x2="245" y2="460"/><line x1="412" y1="290" x2="347" y2="460"/><line x1="450" y1="290" x2="450" y2="460"/><line x1="488" y1="290" x2="553" y2="460"/><line x1="526" y1="290" x2="655" y2="460"/><line x1="564" y1="290" x2="758" y2="460"/><line x1="602" y1="290" x2="860" y2="460"/><line x1="640" y1="290" x2="963" y2="460"/><line x1="678" y1="290" x2="1066" y2="460"/><line x1="716" y1="290" x2="1168" y2="460"/><line x1="754" y1="290" x2="1271" y2="460"/><line x1="792" y1="290" x2="1373" y2="460"/><line x1="830" y1="290" x2="1476" y2="460"/></g><g stroke="#2a1f14" stroke-opacity=".28" stroke-width="1.2"><line x1="0" x2="900" y1="294.1" y2="294.1"/><line x1="0" x2="900" y1="303.2" y2="303.2"/><line x1="0" x2="900" y1="316.3" y2="316.3"/><line x1="0" x2="900" y1="332.8" y2="332.8"/><line x1="0" x2="900" y1="352.6" y2="352.6"/><line x1="0" x2="900" y1="375.3" y2="375.3"/><line x1="0" x2="900" y1="400.9" y2="400.9"/><line x1="0" x2="900" y1="429.2" y2="429.2"/></g>
+  <polygon id="beam" points="340,296 478,296 700,460 380,460" fill="#fff6c8" opacity=".12"/>
+  <polygon points="250,345 650,345 715,430 185,430" fill="#7a2f4f"/><polygon points="262,352 638,352 697,422 203,422" fill="none" stroke="#e8b87a" stroke-width="2"/><polygon points="290,362 610,362 660,414 240,414" fill="none" stroke="#e8b87a" stroke-opacity=".5" stroke-width="1.2"/></g>
+ <rect x="70" y="40" width="40" height="250" fill="url(#aoL)"/><rect x="790" y="40" width="40" height="250" fill="url(#aoR)"/><rect x="70" y="290" width="760" height="22" fill="url(#aoF)"/>
+ <rect x="70" y="40" width="760" height="18" fill="url(#aoF)"/>
+ <g fill="#000" opacity=".28"><ellipse cx="125" cy="324" rx="68" ry="7"/><ellipse cx="250" cy="324" rx="55" ry="6"/><ellipse cx="410" cy="324" rx="62" ry="7"/><ellipse cx="570" cy="324" rx="52" ry="6"/><ellipse cx="770" cy="326" rx="95" ry="8"/></g>
+ <path d="M440 40 L460 40 L468 58 L432 58Z" fill="#ccc"/><rect x="448" y="30" width="4" height="10" fill="#aaa"/>
+ <circle id="lampGlow" cx="450" cy="62" r="150" fill="url(#glow)" opacity="0"/>
+ <g><circle cx="560" cy="88" r="25" fill="#e8e0d0" stroke="#6b4421" stroke-width="4"/><g stroke="#333" stroke-width="1.5"><line x1="560" y1="66" x2="560" y2="71"/><line x1="560" y1="105" x2="560" y2="110"/><line x1="538" y1="88" x2="543" y2="88"/><line x1="577" y1="88" x2="582" y2="88"/></g>
+  <line id="cH" x1="560" y1="88" x2="560" y2="75" stroke="#222" stroke-width="3" stroke-linecap="round"/><line id="cM" x1="560" y1="88" x2="560" y2="68" stroke="#222" stroke-width="2" stroke-linecap="round"/><line id="cS" x1="560" y1="88" x2="560" y2="66" stroke="#d33" stroke-width="1"/><circle cx="560" cy="88" r="2" fill="#d33"/></g>
+ <rect x="320" y="154" width="170" height="8" rx="2" fill="#d9cfb8"/>
+
+ <rect x="326" y="36" width="158" height="118" rx="8" fill="#ddd"/>
+ <g clip-path="url(#winClip)"><rect x="330" y="40" width="150" height="110" fill="url(#skyG)"/>
+  <g id="stars" opacity="0" fill="#fff"><circle cx="350" cy="60" r="1.5"/><circle cx="400" cy="75" r="1.2"/><circle cx="450" cy="55" r="1.5"/><circle cx="430" cy="110" r="1.2"/><circle cx="360" cy="120" r="1.2"/></g>
+  <text id="skyBody" x="400" y="100" font-size="30" text-anchor="middle">☀️</text></g>
+ <rect x="403" y="40" width="4" height="110" fill="#ddd"/><rect x="330" y="92" width="150" height="4" fill="#ddd"/><rect class="curL" x="330" y="40" width="75" height="110" fill="#7a4fd0"/><rect class="curR" x="405" y="40" width="75" height="110" fill="#7a4fd0"/>
+ <rect x="640" y="50" width="70" height="50" fill="#e6c36a" opacity=".9"/><text x="675" y="85" font-size="30" text-anchor="middle">🖼️</text>
+ <g id="roomFx">
+  <g transform="translate(225,30)"><rect x="-3" y="0" width="6" height="14" fill="#bbb"/><g id="blades"><ellipse cx="-30" cy="18" rx="28" ry="5" fill="#d9cfb8"/><ellipse cx="30" cy="18" rx="28" ry="5" fill="#d9cfb8"/></g><circle cy="18" r="8" fill="#999"/></g>
+  <g id="rain" opacity="0" clip-path="url(#winClip)" stroke="#cfe8ff" stroke-width="1.5"></g>
+  <g transform="translate(668,150)"><rect x="-4" y="44" width="48" height="5" fill="#6b4421"/><rect width="40" height="44" rx="5" fill="#222" stroke="#888"/><circle cx="20" cy="29" r="10" fill="#555"/><circle cx="20" cy="10" r="4" fill="#555"/>
+   <g id="notes" opacity="0" fill="#ffd84a" font-size="18"><text class="note" x="4" y="0">♪</text><text class="note" style="animation-delay:.6s" x="20" y="0">♫</text><text class="note" style="animation-delay:1.2s" x="34" y="0">♪</text></g></g>
+  <g transform="translate(225,180)"><rect x="-18" y="0" width="36" height="12" rx="3" fill="#ddd"/><path d="M-12 0v-12M12 0v-12" stroke="#ddd" stroke-width="3"/><circle id="wifiLed" cx="0" cy="6" r="3" fill="#3f6"/></g>
+ </g>
+ <g id="st-study" class="station prop" data-act="study" transform="translate(90,0)">
+  <rect class="hl" x="-75" y="120" width="165" height="210" rx="10" fill="#fff"/>
+  <rect x="0" y="150" width="78" height="5" fill="#6b4421"/><rect x="5" y="128" width="9" height="22" fill="#e85d75"/><rect x="15" y="132" width="8" height="18" fill="#5fd3ff"/><rect x="24" y="126" width="10" height="24" fill="#ffd84a"/><rect x="35" y="131" width="8" height="19" fill="#8cff7a"/><rect x="45" y="127" width="9" height="23" fill="#a99bff"/>
+  <rect x="-68" y="258" width="5" height="48" rx="2" fill="#7a3b2e"/><rect x="-66" y="302" width="50" height="6" rx="3" fill="#a24c3a"/><rect x="-60" y="308" width="4" height="12" fill="#333"/><rect x="-26" y="308" width="4" height="12" fill="#333"/>
+  <rect x="-12" y="270" width="96" height="9" rx="2" fill="#8b5a2b"/><rect x="-6" y="279" width="7" height="41" fill="#6b4421"/><rect x="72" y="279" width="7" height="41" fill="#6b4421"/>
+  <rect x="76" y="238" width="4" height="32" fill="#555"/><path id="lamp" d="M62 244 L86 244 L80 230 L68 230Z" fill="#ffd84a"/>
+  <path d="M8 270 L8 258 L33 255 L33 270Z" fill="#fff"/><path d="M33 270 L33 255 L58 258 L58 270Z" fill="#f2f2ff"/><rect x="32" y="255" width="2" height="15" fill="#999"/>
+  <path d="M11 264 H30 M11 267 H27 M37 260 H55 M37 263 H52 M37 266 H54" stroke="#aab" stroke-width="1"/>
+  <rect x="62" y="260" width="10" height="10" rx="2" fill="#eee"/><path d="M72 263 q5 2 0 6" stroke="#eee" fill="none" stroke-width="2"/>
+  <g class="fx">
+   <polygon class="cone" points="64,244 84,244 104,270 16,270" fill="#fff6b0" opacity=".3"/>
+   <path class="steam" d="M65 258 q-3 -4 0 -8" stroke="#fff" fill="none" stroke-width="1.5"/><path class="steam" style="animation-delay:1.1s" d="M69 258 q3 -4 0 -8" stroke="#fff" fill="none" stroke-width="1.5"/>
+   <path class="turn" d="M33 270 L33 255 L58 258 L58 270Z" fill="#fff"/>
+   <path class="ink" d="M11 261 H30" stroke="#3a5bd9" stroke-width="1.4"/>
+   <g class="pencil"><line x1="10" y1="261" x2="19" y2="248" stroke="#ffcc33" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="261" r="1.2" fill="#333"/></g>
+   <text class="react" style="animation-delay:0s" x="14" y="250" font-size="12" fill="#bfe8ff">E=mc²</text>
+   <text class="react" style="animation-delay:1.2s" x="34" y="250" font-size="13" fill="#bfe8ff">∫dx</text>
+   <text class="react" style="animation-delay:2.4s" x="22" y="250" font-size="13" fill="#bfe8ff">π≈3.14</text>
+   <text class="react" style="animation-delay:3.4s" x="42" y="250" font-size="12" fill="#bfe8ff">a²+b²</text>
+   <text class="bulb" x="-58" y="195" font-size="24">💡</text>
+  </g></g>
+ <g id="st-play" class="station prop" data-act="play" transform="translate(250,0)"><rect class="hl" x="-70" y="195" width="140" height="130" rx="10" fill="#fff"/>
+  <rect x="-60" y="200" width="120" height="90" rx="6" fill="#111"/><rect x="-54" y="206" width="108" height="78" fill="#12304a"/><rect x="-10" y="290" width="20" height="30" fill="#333"/>
+  <g class="fx"><rect x="-54" y="206" width="108" height="78" fill="#1b2b63"/><rect x="-54" y="268" width="108" height="16" fill="#3f9b52"/>
+   <text id="gCoin" x="70" y="250" font-size="11" text-anchor="middle">⭐</text><rect id="gRock" x="30" y="256" width="9" height="12" rx="2" fill="#c96b3b"/>
+   <g id="gHero"><rect x="-36" y="254" width="10" height="14" rx="3" fill="#ff6f91"/><circle cx="-31" cy="251" r="5" fill="#ffcf9e"/></g>
+   <text id="gScore" x="-50" y="217" font-size="9" fill="#fff">SCORE 0</text><text id="gMsg" x="0" y="238" font-size="11" fill="#ffd84a" text-anchor="middle"></text></g></g>
+ <g id="tvNoise" opacity="0" pointer-events="none"><g class="static"><rect x="196" y="206" width="108" height="78" fill="#7a3fa0"/><text x="250" y="240" font-size="24" text-anchor="middle">📺</text><text x="250" y="268" font-size="11" fill="#fff" text-anchor="middle">LOUD SHOW!</text></g></g>
+ <g id="st-reels" class="station prop" data-act="reels" transform="translate(410,0)">
+  <rect class="hl" x="-70" y="160" width="195" height="170" rx="10" fill="#fff"/>
+  <path d="M-56 320 Q-60 280 -20 276 Q0 270 22 277 Q60 282 56 320Z" fill="#c0475f"/><path d="M-30 298 Q0 288 30 298" stroke="#a03850" fill="none" stroke-width="2"/>
+  <g class="fx">
+   <clipPath id="feedClip"><rect x="64" y="172" width="50" height="86" rx="7"/></clipPath>
+   <rect x="60" y="168" width="58" height="94" rx="10" fill="#111" stroke="#888"/>
+   <g clip-path="url(#feedClip)"><g class="feed">
+    <rect x="64" y="172" width="50" height="86" fill="#ff7aa8"/><text x="89" y="224" font-size="30" text-anchor="middle">😂</text>
+    <rect x="64" y="258" width="50" height="86" fill="#5fb6ff"/><text x="89" y="310" font-size="30" text-anchor="middle">🐶</text>
+    <rect x="64" y="344" width="50" height="86" fill="#ffb347"/><text x="89" y="396" font-size="30" text-anchor="middle">🍳</text>
+    <rect x="64" y="430" width="50" height="86" fill="#8cff9a"/><text x="89" y="482" font-size="30" text-anchor="middle">💃</text>
+    <rect x="64" y="516" width="50" height="86" fill="#ff7aa8"/><text x="89" y="568" font-size="30" text-anchor="middle">😂</text>
+   </g>
+   <rect x="66" y="253" width="46" height="2" fill="#fff" opacity=".3"/><rect class="prog" x="66" y="253" width="46" height="2" fill="#fff"/>
+   <text class="pulse" x="100" y="236" font-size="12">❤️</text></g>
+   <text class="react" style="animation-delay:0s" x="36" y="215" font-size="18">😂</text>
+   <text class="react" style="animation-delay:.9s" x="46" y="215" font-size="18">❤️</text>
+   <text class="react" style="animation-delay:1.8s" x="30" y="215" font-size="18">🔥</text>
+   <text class="react" style="animation-delay:2.7s" x="52" y="215" font-size="18">💬</text>
+  </g></g>
+ <g id="st-eat" class="station prop" data-act="eat" transform="translate(570,0)"><rect class="hl" x="-70" y="195" width="140" height="130" rx="10" fill="#fff"/>
+  <rect x="-45" y="275" width="90" height="8" fill="#a67c52"/><rect x="-4" y="283" width="8" height="37" fill="#7b5a38"/><ellipse cx="0" cy="272" rx="22" ry="5" fill="#eee"/>
+  <g class="fx"><g class="food"><text x="-12" y="268" font-size="22">🍕</text></g></g></g>
+ <g id="st-sleep" class="station prop" data-act="sleep" transform="translate(770,0)">
+  <rect class="hl" x="-95" y="135" width="190" height="205" rx="10" fill="#fff"/>
+  <rect x="-88" y="262" width="8" height="70" rx="3" fill="#6b4421"/><rect x="-80" y="292" width="160" height="28" rx="6" fill="#3b6ea5"/>
+  <rect x="-80" y="280" width="40" height="16" rx="7" fill="#fff"/><rect x="78" y="300" width="6" height="32" rx="3" fill="#6b4421"/>
+  <rect x="-80" y="320" width="8" height="12" fill="#333"/><rect x="72" y="320" width="8" height="12" fill="#333"/>
+  <rect x="-3" y="130" width="6" height="14" fill="#555"/><path d="M-14 160 L14 160 L8 142 L-8 142Z" fill="#ffd84a"/>
+  <polygon id="lampCone" points="-8,160 8,160 46,262 -46,262" fill="#fff0b0"/>
+ </g>
+ <g id="cat" style="transform:translate(300px,350px)"><g id="catFlip"><text id="catFace" x="-14" y="0" font-size="26">🐈</text></g></g>
+ <g id="char" style="transform:translate(90px,320px)"><ellipse id="shadow" cx="0" cy="1" rx="22" ry="5" fill="#000" opacity=".32"/><g id="flip"><g id="jump"><g id="charRoot">
+  <g class="legL"><rect x="-10" y="-32" width="7" height="30" rx="3" fill="#f1bd91"/><rect x="-13" y="-5" width="12" height="6" rx="3" fill="#d6336c"/></g>
+  <g class="legR"><rect x="3" y="-32" width="7" height="30" rx="3" fill="#f1bd91"/><rect x="1" y="-5" width="12" height="6" rx="3" fill="#d6336c"/></g>
+  <g id="body">
+   <g class="pony"><path d="M-17 -108 Q-42 -88 -30 -58 Q-27 -44 -36 -36 Q-12 -40 -13 -62 Q-4 -84 -6 -104Z" fill="#2b160f"/></g>
+   <path d="M-21 -96 Q-27 -66 -17 -60 L17 -60 Q27 -66 21 -96Z" fill="#2b160f"/>
+   <path class="skirt" d="M-13 -50 L13 -50 L24 -24 Q0 -17 -24 -24Z" fill="#7b4bd1"/>
+   <rect x="-13" y="-73" width="26" height="27" rx="9" fill="#ff6f91"/><rect x="-13" y="-52" width="26" height="4" fill="#ffd166"/>
+   <g id="pad"><rect x="-10" y="-50" width="20" height="11" rx="5" fill="#222" stroke="#ddd"/><circle cx="-5" cy="-44.5" r="1.8" fill="#6cf"/><circle cx="5" cy="-44.5" r="1.8" fill="#f66"/></g>
+   <g class="armL"><rect x="-20" y="-68" width="7" height="30" rx="3.5" fill="#ffcf9e"/><rect x="-21" y="-70" width="9" height="11" rx="4" fill="#ff6f91"/><circle cx="-16.5" cy="-38" r="4.2" fill="#ffcf9e"/></g>
+   <g class="armR"><rect x="13" y="-68" width="7" height="30" rx="3.5" fill="#ffcf9e"/><rect x="12" y="-70" width="9" height="11" rx="4" fill="#ff6f91"/><circle cx="16.5" cy="-38" r="4.2" fill="#ffcf9e"/></g>
+   <g id="head"><circle cx="0" cy="-92" r="20" fill="#ffcf9e"/><circle id="faceGlow" class="reel" cx="0" cy="-92" r="20"/>
+    <path d="M-22 -86 Q-26 -116 0 -115 Q26 -116 22 -86 Q18 -98 13 -103 Q2 -96 -14 -99 Q-19 -95 -22 -86Z" fill="#2b160f"/>
+    <path d="M-20 -96 Q-24 -80 -17 -73 Q-20 -86 -16 -96ZM20 -96 Q24 -80 17 -73 Q20 -86 16 -96Z" fill="#2b160f"/>
+    <path d="M10 -112 l-8 -6 v12Z M10 -112 l8 -6 v12Z" fill="#ff4d8d"/><circle cx="10" cy="-112" r="2.6" fill="#ffd166"/>
+    <circle cx="-21" cy="-84" r="2" fill="#ffd166"/><circle cx="21" cy="-84" r="2" fill="#ffd166"/>
+    <circle cx="-12" cy="-85" r="3.8" fill="#ff8f9f" opacity=".55"/><circle cx="12" cy="-85" r="3.8" fill="#ff8f9f" opacity=".55"/>
+    <g id="brows" stroke="#2b160f" stroke-width="1.5" fill="none" stroke-linecap="round"><path id="browL" d="M-11 -99 Q-7 -101 -3 -99"/><path id="browR" d="M3 -99 Q7 -101 11 -99"/></g>
+    <g class="eyesOpen"><ellipse cx="-7" cy="-92" rx="4" ry="4.4" fill="#fff"/><ellipse cx="7" cy="-92" rx="4" ry="4.4" fill="#fff"/>
+     <g id="pupils"><circle cx="-7" cy="-92" r="2.8" fill="#3a1f12"/><circle cx="7" cy="-92" r="2.8" fill="#3a1f12"/><circle cx="-6" cy="-93" r="1" fill="#fff"/><circle cx="8" cy="-93" r="1" fill="#fff"/></g>
+     <path d="M-11 -94 Q-7 -98 -3 -94 M-11 -94 l-2.5 -2 M3 -94 Q7 -98 11 -94 M11 -94 l2.5 -2" stroke="#2b160f" stroke-width="1.3" fill="none"/></g>
+    <g class="eyesShut"><path d="M-11 -92 q4 4 8 0M3 -92 q4 4 8 0" stroke="#2b160f" fill="none" stroke-width="1.8"/></g>
+    <path id="smile" d="M-5 -82 Q0 -77 5 -82" stroke="#c0345a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <ellipse id="mouth" cx="0" cy="-81" rx="3.6" ry="3" fill="#c0345a"/>
+    <path id="tear" d="M-10 -88 q-3 5 0 6 q3 -1 0 -6Z" fill="#6fd3ff"/><path id="sweat" d="M17 -106 q-4 6 0 8 q4 -2 0 -8Z" fill="#8fdcff"/></g></g>
+  <g id="phone"><rect x="33" y="-100" width="19" height="33" rx="4" fill="#111" stroke="#ff9ac1"/><rect class="reel" x="35" y="-97" width="15" height="27" rx="1"/><text id="phoneEm" x="42.5" y="-80" font-size="10" text-anchor="middle">😂</text><circle class="thumb" cx="46" cy="-70" r="2.8" fill="#ffcf9e"/></g>
+ </g></g></g></g>
+ <g id="pest" style="transform:translate(-80px,360px)" display="none"><ellipse cx="0" cy="1" rx="18" ry="4" fill="#000" opacity=".3"/><g id="pestBody"><g id="pj">
+  <g class="legL"><rect x="-10" y="-24" width="8" height="24" rx="3" fill="#3d4f6b"/><rect x="-13" y="-4" width="12" height="5" rx="2" fill="#fff"/></g>
+  <g class="legR"><rect x="2" y="-24" width="8" height="24" rx="3" fill="#3d4f6b"/><rect x="1" y="-4" width="12" height="5" rx="2" fill="#fff"/></g>
+  <rect x="-14" y="-56" width="28" height="34" rx="9" fill="#19b5a5"/>
+  <g class="armL"><rect x="-19" y="-52" width="7" height="24" rx="3.5" fill="#d99a6c"/></g><g class="armR"><rect x="12" y="-52" width="7" height="24" rx="3.5" fill="#d99a6c"/></g>
+  <circle cx="0" cy="-73" r="18" fill="#d99a6c"/><path d="M-19 -77 L-17 -96 L-9 -89 L-4 -101 L3 -90 L12 -98 L13 -87 L20 -90 L18 -76 Q0 -90 -19 -77Z" fill="#111"/>
+  <circle cx="-6" cy="-74" r="2.6" fill="#111"/><circle cx="7" cy="-74" r="2.6" fill="#111"/><path d="M-8 -66 Q0 -54 9 -66Z" fill="#7a1f2b"/><rect x="-2" y="-66" width="4" height="4" fill="#fff"/>
+ <g id="pPhone"><rect x="30" y="-80" width="16" height="28" rx="3" fill="#111" stroke="#6fe"/><rect class="reel" x="32" y="-77" width="12" height="22"/></g>
+  <g id="pPad"><rect x="-10" y="-38" width="20" height="11" rx="5" fill="#222" stroke="#ddd"/><circle cx="-5" cy="-32.5" r="1.8" fill="#6cf"/><circle cx="5" cy="-32.5" r="1.8" fill="#f66"/></g>
+  <g id="yarn"><path d="M16 -40 Q34 -20 36 -6" stroke="#ff5f8f" fill="none"/><circle cx="36" cy="-6" r="6" fill="#ff5f8f"/></g>
+ </g></g><text y="-106" text-anchor="middle" font-size="11" fill="#fff">Chintu</text></g>
+ <g id="blanket"><path d="M738 300 Q738 276 760 276 L835 276 Q852 276 852 296 L852 312 Q852 316 846 316 L748 316 Q738 316 738 306Z" fill="#e0556b"/><path d="M760 280 Q756 296 760 314 M790 278 Q786 296 790 314 M820 278 Q816 296 820 314" stroke="#c23f58" stroke-width="2" fill="none"/></g>
+ <rect id="dimmer" width="900" height="460" fill="#05051a"/>
+ <circle id="bedGlow" cx="722" cy="262" r="52" fill="url(#phoneGlow)"/>
+ <g id="sleepFx">
+  <text class="bigz" style="animation-delay:0s" x="700" y="262" font-size="26" fill="#fff">Z</text>
+  <text class="bigz" style="animation-delay:1.3s" x="700" y="262" font-size="20" fill="#fff">z</text>
+  <text class="bigz" style="animation-delay:2.6s" x="700" y="262" font-size="16" fill="#fff">z</text>
+  <g class="cloud"><circle cx="692" cy="240" r="3" fill="#fff" opacity=".85"/><circle cx="680" cy="224" r="5" fill="#fff" opacity=".85"/><circle cx="664" cy="204" r="8" fill="#fff" opacity=".85"/>
+   <ellipse cx="620" cy="168" rx="52" ry="30" fill="#fff" opacity=".92"/><circle cx="585" cy="172" r="16" fill="#fff" opacity=".92"/><circle cx="655" cy="152" r="18" fill="#fff" opacity=".92"/><circle cx="610" cy="142" r="20" fill="#fff" opacity=".92"/>
+   <text class="dream" style="animation-delay:0s" x="604" y="180" font-size="32">🍕</text><text class="dream" style="animation-delay:3s" x="604" y="180" font-size="32">🎮</text>
+   <text class="dream" style="animation-delay:6s" x="604" y="180" font-size="32">🐑</text><text class="dream" style="animation-delay:9s" x="604" y="180" font-size="32">📚</text></g>
+ </g>
+ <rect id="lightOff" width="900" height="460" fill="#04040f" opacity="0" pointer-events="none"/><rect id="heat" width="900" height="460" fill="#ff7a1a" opacity="0" pointer-events="none"/>
+ <rect id="night" width="900" height="460" fill="#0a0a30" opacity="0" pointer-events="none"/>
+ <text x="840" y="452" font-size="56" text-anchor="middle">🪴</text><rect id="vigr" width="900" height="460" fill="url(#vig)" pointer-events="none"/><rect id="floorHit" y="334" width="900" height="126" fill="transparent"/>
+</svg><div id="bubble"></div></div>
+<div id="acts">
+ <button id="aCheer">💪 Cheer her on</button><button id="aBuzz">📳 Send notification</button><button id="aPhone">📵 Take phone</button>
+ <button id="aPraise">💖 Praise</button><button id="aScold">😠 Scold</button><button id="aChoco">🍫 Chocolate</button><button id="aHug">🤗 Hug</button></div>
+<div id="stats"></div>
+<div id="opts"><label><input type="checkbox" id="auto" checked> Autonomous</label>
+ <label>Mode <select id="mode"><option value="real">🕒 Real time</option><option value="demo">⚡ Fast demo</option></select></label>
+ <label id="spdBox" hidden>Speed <input type="range" id="spd" min="0.5" max="4" step="0.5" value="1"></label>
+ <button id="snd">🔇 Sound off</button></div>
+<details><summary>🏠 Room controls</summary>
+<div id="room">
+ <div id="dist"><span>🌀 Disturbance</span><i><b id="distBar"></b></i><em id="distTxt">calm</em></div>
+ <label><span>💡 Light</span><input type="range" id="eLight" min="0" max="100" value="80"></label>
+ <label><span>🌡️ <em id="tVal">24°C</em></span><input type="range" id="eTemp" min="14" max="40" value="24"></label>
+ <label><span>🌀 Fan</span><input type="range" id="eFan" min="0" max="5" value="1"></label>
+ <label><span>🎵 Music</span><input type="range" id="eMusic" min="0" max="100" value="0"></label>
+ <label><span>📺 TV noise</span><input type="range" id="eTv" min="0" max="100" value="0"></label>
+ <label><span>🚗 Street</span><input type="range" id="eStreet" min="0" max="100" value="0"></label>
+ <label><span>🌧️ Rain</span><input type="range" id="eRain" min="0" max="100" value="0"></label>
+ <label><input type="checkbox" id="eWifi" checked> 📶 Wi-Fi</label>
+ <label><input type="checkbox" id="eVisit" checked> 🧒 Chintu drops in</label>
+ <button id="bChintu">🧒 Call Chintu</button><button id="bShoo">🚪 Shoo him out</button><button id="bBell">🔔 Ring doorbell</button><button id="bCalm">🧘 Calm the room</button>
+</div>
+</details>
+<details><summary>🧠 Tarika's mind and routine</summary>
+<div id="brain"><div><h3>🧠 Internal drives (0–1)</h3><div id="drives"></div></div><div><div id="routineBox"><h3 id="rTitle">🗓️ Today's routine</h3><div id="routine"></div></div><div id="probBox" hidden><h3>🎲 Next-action probabilities P(i)</h3><div id="probs"></div></div></div></div>
+</details>
+<details><summary>🧒 Chintu's brain</summary>
+<div id="chintuBrain" style="width:min(940px,100%);background:#163a39;border-radius:14px;padding:10px 14px;font-size:12px"><h3 style="margin:0 0 6px;font-size:13px;color:#bff5ea">🧒 Chintu's brain · <span id="cNow">at home</span></h3><div id="cbars"></div></div>
+</details>
+<div id="log"></div>
+<details><summary>📐 How Tarika's mind works (tap to open)</summary><pre>
+This is a toy model that borrows ideas from psychology. It is not a scientific simulation.
+
+DRIVES        sleep pressure, hunger, boredom, study urgency, mood (clock-aware: body clock, meal times)
+PHONE CRAVING rises with time, boredom, guilt and notifications; drops while scrolling
+URGE          cue-triggered: stronger when studying (boring), in bed at night, or idle
+RESIST        P = sigmoid(4*(willpower - craving) + trust - 0.5 + cheering)
+WILLPOWER     spent by resisting and studying; refilled by sleep, food, breaks
+              (the "willpower runs out" idea is debated by researchers)
+ONE MORE REEL at the end of a session she may continue: unpredictable rewards are sticky
+TOLERANCE     the more she scrolls, the less it lifts her mood
+GUILT         scrolling instead of studying or sleeping adds guilt, which feeds more scrolling
+REACTANCE     scolding or taking the phone makes her want it more, at first
+PRAISE        builds trust and mood; repeated praise loses its effect
+MULTITASKING  studying with reels gives 25% of the progress; scrolling in bed gives no rest
+REAL TIME     follows your device clock with a weekday or weekend routine
+CHOICE        (fast demo only) next activity is picked by softmax over utilities; low mood = more random
+</pre></details>
+<script>
+const ST={study:90,play:290,reels:410,eat:570,sleep:770};
+const ACT={
+ study:{x:48,cls:'studying sit',em:'📚',lab:'studying',mean:90,say:['Chapter 5... so boring','Almost memorized it!','Exam mode on','Ooh, I get it now!','Mom will ask about marks...'],note:[523,659]},
+ play:{x:332,cls:'playing sit',em:'🎮',lab:'playing games',mean:60,say:['One more level!','Boss fight!!','So close to winning','GG!'],note:[392,523,659]},
+ reels:{x:410,cls:'reeling sit',em:'📱',lab:'watching reels',mean:40,say:['Haha, another reel','Just 5 more minutes...',"That's so relatable",'Swipe... swipe...'],note:[740,880]},
+ eat:{x:570,cls:'eating',em:'🍕',lab:'eating',mean:30,say:['Yummy!','Nom nom nom','Best slice ever','Is there more?'],note:[330,262]},
+ sleep:{x:810,y:288,cls:'sleeping',em:'💤',lab:'sleeping',mean:420,say:['Zzz...','5 more minutes...','Dreaming of pizza','Zzzzz...'],note:[220,196]},
+ idle:{cls:'idling',em:'🚶',lab:'wandering around',mean:15,say:['Hmm... what now?','*stretches*','I should do something','*yawn*','Nice room!'],note:[]}
+};
+const URGE={study:['Just one reel... then study','My phone is right there...','This chapter can wait?'],sleep:['One reel before sleeping...','Did someone message me?','I\'m not even sleepy...'],eat:['Food tastes better with reels...','Just while I eat...'],play:['Loading screen... check phone?'],idle:['I\'m so bored...','Let me just check...'],walk:['One quick look...']};
+const RESIST=['No! Focus, Tarika! 💪','Phone, stay there. 🙅‍♀️','Later. I promise myself.','I can do this!'];
+const GIVE=['Okay, just ONE... 📱','5 minutes only!','I deserve a little break~'];
+const GUILT={study:'Oh no, I wasted study time 😣',sleep:'It\'s so late... why did I scroll? 😩',eat:'My food got cold 😕'};
+const REFUSE={study:"Not now, I'm studying! 📚",play:'Let me finish this level! 🎮',reels:'One more reel! 📱',eat:"I'm still eating! 🍕",sleep:'5 more minutes... 😴',idle:'Hmm, maybe later.'};
+const $=id=>document.getElementById(id),svg=$('scene'),char=$('char'),root=$('charRoot'),flip=$('flip'),bubble=$('bubble'),wrap=$('wrap');
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),G=(h,m,s)=>Math.exp(-((h-m)**2)/(2*s*s));
+const randn=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const dep=y=>1+(Math.max(y,320)-320)*.003;
+function hourNow(){const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600}
+const Cc=h=>.5+.5*Math.cos(2*Math.PI*(h-3)/24),Mc=h=>Math.max(G(h,8,1),G(h,13,1),G(h,20.5,1)),Ac=h=>.3+.7*Math.max(G(h,10.5,2.5),G(h,16.5,2.5),.6*G(h,21,1.5));
+const h0=hourNow();
+const V={c:.45+.2*Math.random(),w:.65,q:.1,t:.5,s:.2+.6*Cc(h0),g:.25+.4*Mc(h0)+.2*Math.random(),b:.3+.3*Math.random(),k:.4+.3*Math.random(),m:.6};
+const Hb={study:0,play:0,reels:0,eat:0,sleep:0,idle:0},TRAIT=.05+Math.random()*.15;
+let E={light:.8,temp:24,fan:1,music:0,tv:0,street:0,rain:0,wifi:true},D=0,pest=null,real=true,holdUntil=0,slotKey='',wall=Date.now(),studyMin=0,reelSec=0,base='',peek=null,urge=null,cool=3,tol=0,phoneTaken=false,gave=0,resisted=0,reels=0,study=0,praises=0,pats=0,cur=null,x=90,y=320,token=0,speed=1,sound=false,ac=null,facing=1,rem=0,dragging=false,logs=[];
+try{const n=localStorage.getItem('tll_name6');if(n)$('name').value=n}catch(e){}
+const DR={s:['😴 Sleep pressure','#8f9bff'],g:['🍕 Hunger','#ff8c42'],b:['🥱 Boredom','#ff5f8f'],k:['📖 Study urgency','#5fd3ff'],m:['🙂 Mood','#7aff9a'],c:['📱 Phone craving','#ff7ad9'],w:['🛡️ Willpower','#ffd166'],q:['😣 Guilt','#b08d7a'],t:['🤝 Trust in you','#4fe0c0'],r:['😤 Stubbornness','#ff5252']};
+for(const k in DR)$('drives').insertAdjacentHTML('beforeend',`<div class="row"><span>${DR[k][0]}</span><i><b id="d-${k}" style="background:${DR[k][1]}"></b></i><em id="dv-${k}">0</em></div>`);
+for(const k in ACT)$('probs').insertAdjacentHTML('beforeend',`<div class="row"><span>${ACT[k].em} ${k}</span><i><b id="p-${k}" style="background:#a99bff"></b></i><em id="pv-${k}">0%</em></div>`);
+const pick=l=>l[0|Math.random()*l.length];
+const name=()=>$('name').value||'Tarika',RATE=()=>real?1/60:6*speed;
+function log(t){logs.unshift(`${$('clock').textContent} · ${t}`);logs=logs.slice(0,5);$('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('')}
+function beep(a){if(!sound||!a.note.length)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();a.note.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.12;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)})}catch(e){}}
+const sc=()=>svg.getBoundingClientRect().width/900;
+function say(t,th){bubble.classList.toggle('think',!!th);const w=svg.getBoundingClientRect().width;bubble.textContent=t;bubble.style.left=clamp(x*sc(),70,w-70)+'px';bubble.style.top=((y-(cur==='sleep'?60:125*dep(y)))*sc())+'px';bubble.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>bubble.style.opacity=0,2400)}
+function burst(e,px=x,py=y-110*dep(y)){const p=document.createElement('div');p.className='particle';p.textContent=e;p.style.left=(px*sc()-10)+'px';p.style.top=(py*sc())+'px';wrap.appendChild(p);setTimeout(()=>p.remove(),1600)}
+function setOn(k){document.querySelectorAll('.station').forEach(s=>s.classList.toggle('on',s.dataset.act===k));svg.classList.toggle('s-sleep',k==='sleep')}
+function setPos(px,py,instant){if(instant)char.style.transition='none';char.style.transform=`translate(${px}px,${py}px) scale(${dep(py)})`}
+
+/* ---- decision model ---- */
+function utilities(h){const C=Cc(h),M=Mc(h),A=Ac(h),{s,g,b,k}=V;
+ const U={sleep:4*s*s+2*C-1,eat:3.2*Math.pow(g,1.5)+1.3*M-.6,study:2.6*k*A*(1-.7*s)-.5*b,play:2.4*b*(1-.5*s)*(1-.6*C),reels:phoneTaken?-9:.9*b+.6*C+1.8*V.c+.6*V.q-1,idle:.5+.6*(1-Math.max(g,s,b,k))};
+ for(const i in U)U[i]-=1.2*Hb[i];return U}
+function probs(h){const U=utilities(h),T=.3+.4*(1-V.m),P={};let z=0;for(const i in U){P[i]=Math.exp(U[i]/T);z+=P[i]}for(const i in P)P[i]/=z;return P}
+function sample(P){let r=Math.random();for(const i in P){r-=P[i];if(r<=0)return i}return 'idle'}
+const dur=k=>{const s=.4;return ACT[k].mean*Math.exp(s*randn()-s*s/2)};
+function resistance(a){const e={study:.6,play:.8,reels:.8,eat:.7,sleep:1,idle:.1}[a]||0;return clamp(.12+.3*(1-V.m)+.22*V.s+.15*V.g+.3*e+TRAIT-.35*(V.t-.5),.05,.92)}
+const comply=a=>Math.random()<1-Math.pow(resistance(a),1.5);
+function decide(){if(dragging||!$('auto').checked)return;if(real){go(slotNow()[1]);return}go(sample(probs(hourNow())))}
+function moveTo(tx,ty,cb){const my=++token;cur=null;urge=null;setOn(null);setBase('walking');
+ const dist=Math.hypot(tx-x,(ty-y)*1.6);if(Math.abs(tx-x)>1)facing=tx<x?-1:1;flip.style.transform=`scaleX(${facing})`;
+ const d=Math.max(.3,dist/(110*speed));char.style.transition=`transform ${d}s linear`;setPos(tx,ty);x=tx;y=ty;
+ setTimeout(()=>{if(my===token)cb()},d*1000+80)}
+function arrive(k){const a=ACT[k];cur=k;rem=dur(k);flip.style.transform=k==='sleep'?'rotate(-90deg)':k==='idle'?`scaleX(${facing})`:'scaleX(1)';setOn(k);setBase(a.cls);
+ say(a.say[0|Math.random()*a.say.length]);burst(a.em);beep(a);$('now').textContent=a.em+' '+a.lab;log(`${name()} is ${a.lab} ${a.em}`)}
+function go(k){if(real&&k!==slotNow()[1])holdUntil=Date.now()+120000;
+ if(k==='reels'&&(phoneTaken||!E.wifi)){say(phoneTaken?'Where is my phone?! 😟':'Wi-Fi is down?! 😩');k='idle'}
+ if(cur===k){rem=dur(k);return}
+ if(k==='idle')moveTo(60+Math.random()*780,325+Math.random()*100,()=>arrive('idle'));
+ else moveTo(ACT[k].x,ACT[k].y||320,()=>arrive(k))}
+function paint(){let c=base;if(peek)c=c.replace('sleeping','inbed')+' peek';if(urge)c+=' tempted';const felt=E.temp-E.fan*1.2;
+ if(felt>30)c+=' hot';if(felt<18)c+=' cold';if(noise()>.6&&!peek&&cur!=='sleep'&&!/held|walking/.test(base))c+=' earcover';if(V.m<.28)c+=' sad';
+ root.setAttribute('class',c);svg.classList.toggle('distracted',!!peek&&cur==='study');svg.classList.toggle('bedphone',!!peek&&cur==='sleep');svg.classList.toggle('nophone',phoneTaken)}
+function setBase(c){base=c;paint()}
+function think(t){say(t,true)}
+function startUrge(){if(dragging||urge||peek||cur==='reels')return;urge={t:2.6,boost:0};think('💭 '+pick(URGE[cur||'walk']||URGE.idle));$('aCheer').classList.add('hot');paint()}
+const pResist=boost=>1/(1+Math.exp(-(4*(V.w-V.c)+V.t-.5+boost)));
+function endUrge(){const u=urge;urge=null;cool=real?40:4;$('aCheer').classList.remove('hot');
+ if(!phoneTaken&&E.wifi&&Math.random()>pResist(u.boost)){peek={t:real?(cur==='sleep'?60+Math.random()*180:20+Math.random()*90):4+Math.random()*4,more:0};gave++;reels++;say(pick(GIVE));burst('📱');beep(ACT.reels);log(`${name()} gave in and opened reels${cur?' while '+ACT[cur].lab:''}`)}
+ else{resisted++;V.w=clamp(V.w-.09);V.c=clamp(V.c-.12);V.m=clamp(V.m+.06);say(phoneTaken?'Right... no phone. Okay.':!E.wifi?'No internet?! Fine, fine.':pick(RESIST));burst('💪');log(`${name()} resisted the urge 💪`)}
+ paint()}
+function stopPeek(quiet){if(!peek)return;peek=null;cool=real?60+Math.random()*60:5;const why=GUILT[cur];
+ if(why){V.q=clamp(V.q+.18);V.m=clamp(V.m-.07);if(!quiet){say(why);burst('😣')}}paint()}
+function mind(dt,dm){const scrolling=!!peek||cur==='reels';
+ if(scrolling){V.c=clamp(V.c-V.c*dm/160);tol=clamp(tol+dm/250);V.b=clamp(V.b-V.b*dm/150);V.m=clamp(V.m+(real?.003:.03)*dt*(1-tol));
+  if(cur==='study'||cur==='sleep')V.q=clamp(V.q+dm/400)}
+ else{V.c=clamp(V.c+(1-V.c)*dm/300*(.5+V.b+V.q)*(phoneTaken?.25:1));tol=clamp(tol-dm/500);if(phoneTaken)V.c=clamp(V.c-V.c*dm/250)}
+ const rest=cur==='sleep'&&!peek?150:cur==='eat'?120:cur==='idle'?500:0;
+ if(rest)V.w=clamp(V.w+(1-V.w)*dm/rest);else V.w=clamp(V.w+(1-V.w)*dm/900-(cur==='study'?dm/500:0));
+ V.q=clamp(V.q-V.q*dm/(cur==='study'&&!peek?150:700));V.t=clamp(V.t+(.5-V.t)*dm/3000);praises=Math.max(0,praises-dt/12);pats=Math.max(0,pats-dt);
+ if(cur==='study')studyMin+=dm*(peek?.25:1)*(1-.8*D);
+ if(scrolling)reelSec+=dt;
+ if(dragging)return;
+ cool-=dt;
+ if(urge){urge.t-=dt;if(urge.t<=0)endUrge()}
+ else if(peek){peek.t-=dt;if(Math.random()<dt*.7){reels++;$('phoneEm').textContent=pick(['😂','🐶','🍳','💃','🐱','✨'])}
+  if(peek.t<=0){if(peek.more<2&&Math.random()<V.c*(1.1-V.w)+tol*.2){peek.more++;peek.t=real?30:3;say(pick(['Okay, one MORE...','This one is the last!','Wait, this is funny 😂']))}else stopPeek()}}
+ else if(cool<=0&&cur!=='reels'){const cue={study:1.4,sleep:hourNow()>=21||hourNow()<3?1.3:.8,eat:1,idle:1.2,play:.3}[cur]||.5;
+  if(Math.random()<(real?.025:.3)*V.c*cue*(1+2*D)*dt){if(phoneTaken){cool=6;say(pick(['*reaches for pocket* ...oh.','I swear I felt it buzz 😟']))}else startUrge()}}}
+function step(dt){const dm=dt*RATE(),a=cur,{s,g,b,k}=V,h=hourNow(),wk=[0,6].includes(new Date().getDay())?.6:1,asleep=a==='sleep'&&!peek;
+ V.s=clamp(asleep?s-s*dm/260*(1-D):s+(1-s)*dm/960);
+ V.g=clamp(g+(1-g)*dm/700*(asleep?.4:1)-(a==='eat'?g*dm/40:0));
+ V.b=clamp(b+(1-b)*dm/500-(a==='play'?b*dm/90:0)+(a==='study'?(1-b)*dm/400:0));
+ V.k=clamp(k+(1-k)*dm*wk/800-(a==='study'?k*dm/220*(peek?.25:1)*(1-.8*D):0));
+ const mu=clamp(1-(.3*V.g+.3*V.s+.2*V.b+.1*V.k+.3*V.q));V.m=clamp(V.m+(real?.004:.1)*(mu-V.m)*dt+(real?.006:.05)*Math.sqrt(dt)*randn());
+ for(const i in Hb)Hb[i]=clamp(Hb[i]+(i===a?dm/120:-Hb[i]*dm/300),0,1.5);
+ mind(dt,dm);
+ if(!a||dragging||urge)return;
+ rem-=dm;
+ const early=(a==='eat'&&V.g<.1)||(a==='sleep'&&V.s<.1&&h>=5)||(a==='study'&&V.k<.15);
+ if(!real&&(rem<=0||early)&&$('auto').checked&&!peek)decide()}
+function ui(){const d0=new Date();$('clock').textContent=d0.toLocaleTimeString([],{hour12:false});
+ for(const k in V){$('d-'+k).style.width=V[k]*100+'%';$('dv-'+k).textContent=V[k].toFixed(2)}
+ const Rn=resistance(cur||grabAct);$('d-r').style.width=Rn*100+'%';$('dv-r').textContent=Rn.toFixed(2);
+ const P=probs(hourNow());for(const i in P){$('p-'+i).style.width=P[i]*100+'%';$('pv-'+i).textContent=Math.round(P[i]*100)+'%'}
+ const m=V.m,ang=root.classList.contains('struggle');$('mood').textContent=ang?'😠':m>.7?'😄':m>.5?'🙂':m>.3?'😕':'😫';
+ const br=ang?[-102,-97]:V.q>.4||m<=.3||urge?[-97,-102]:[-99,-99];
+ $('browL').setAttribute('d',`M-11 ${br[0]} L-3 ${br[1]}`);$('browR').setAttribute('d',`M3 ${br[1]} L11 ${br[0]}`);
+ $('stats').textContent=`📚 Studied ${dur2(studyMin)} · ⏱️ Scrolled ${dur2(reelSec/60)} · 📱 Reels ${reels} · 💪 Resisted ${resisted} · 🙈 Gave in ${gave}`;
+ if(peek)$('now').textContent='📱 reels'+(cur?' while '+ACT[cur].lab:'');else if(urge)$('now').textContent='😖 resisting...';else if(cur)$('now').textContent=ACT[cur].em+' '+ACT[cur].lab;
+ root.classList.toggle('sad',m<.28);
+ $('smile').setAttribute('d',ang||m<=.3?'M-5 -79 Q0 -85 5 -79':m>.5?'M-5 -83 Q0 -78 5 -83':'M-4 -81 L4 -81');
+ const hr=hourNow(),up=hr>=6&&hr<=18,p=up?(hr-6)/12:(((hr<6?hr+24:hr)-18)/12);
+ const sb=$('skyBody');sb.textContent=up?'☀️':'🌙';sb.setAttribute('x',350+p*100);sb.setAttribute('y',130-Math.sin(p*Math.PI)*70);
+ const d=clamp(Math.sin((hr-6)/12*Math.PI)),dark=1-Math.min(1,d*1.6);
+ $('sk1').setAttribute('stop-color',`hsl(${225-d*20},${60+d*30}%,${12+d*55}%)`);$('sk2').setAttribute('stop-color',`hsl(${230-d*25},${50+d*30}%,${22+d*60}%)`);
+ $('stars').setAttribute('opacity',dark>.6?1:0);$('night').setAttribute('opacity',(dark*.38).toFixed(2));$('lamp').setAttribute('fill',dark>.4||cur==='study'?'#ffd84a':'#8a7a3a');
+ $('lampGlow').setAttribute('opacity',(dark*.75).toFixed(2));$('beam').setAttribute('opacity',(d*.22).toFixed(2));
+ const S=d0.getSeconds(),M=d0.getMinutes()+S/60,H=(d0.getHours()%12)+M/60;
+ $('cS').setAttribute('transform',`rotate(${S*6} 560 88)`);$('cM').setAttribute('transform',`rotate(${M*6} 560 88)`);$('cH').setAttribute('transform',`rotate(${H*30} 560 88)`)}
+let last=performance.now();
+setInterval(()=>{const n=performance.now(),dt=Math.min(1,(n-last)/1000);last=n;
+ const now=Date.now(),gap=(now-wall)/1000;wall=now;
+ if(real&&gap>10){replay(hourNow()-gap/3600,hourNow());peek=urge=null;slotKey=''}
+ step(dt);routine();ui()},250);
+
+/* ---- dragging with resistance ---- */
+function toSvg(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+let moved=0,sx=0,sy=0,grabAct=null,R=0,origin={x:0,y:0},pointer={x:0,y:0},held={x:0,y:0},off={x:0,y:0},dragT=0,raf=0,said=false,lt=0;
+function land(tx,ty,cb){const my=++token;char.style.transition='transform .45s cubic-bezier(.45,0,1,.6)';setPos(tx,ty);x=tx;y=ty;setBase('');setTimeout(()=>{if(my===token)cb()},480)}
+function frame(t){if(!dragging)return;const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;dragT+=dt;
+ const k=1-.55*R,ex=origin.x+(pointer.x-origin.x)*k,ey=origin.y+(pointer.y-origin.y)*k,g=.05+.35*(1-.85*R);
+ held.x+=(ex-held.x)*g;held.y+=(ey-held.y)*g;x=held.x;y=held.y;setPos(x,y,true);
+ if(R>.45&&dragT>1.2&&Math.random()<.6*(R-.35)*dt)breakFree();
+ raf=requestAnimationFrame(frame)}
+function restore(){setPos(origin.x,origin.y,true);x=origin.x;y=origin.y;
+ if(grabAct&&grabAct!=='idle'){cur=grabAct;setOn(grabAct);setBase(ACT[grabAct].cls);flip.style.transform=grabAct==='sleep'?'rotate(-90deg)':'scaleX(1)'}
+ else{setBase('');flip.style.transform=`scaleX(${facing})`}}
+function breakFree(){dragging=false;cancelAnimationFrame(raf);char.classList.remove('drag');V.m=clamp(V.m-.05);say('Let go of me! 😠');burst('💢');
+ land(x,clamp(y,320,450),()=>{if(grabAct&&grabAct!=='idle')go(grabAct);else decide()})}
+char.addEventListener('pointerdown',e=>{e.preventDefault();peek=urge=null;$('aCheer').classList.remove('hot');grabAct=cur;R=clamp(resistance(cur)+.05*randn(),.05,.92);
+ dragging=true;moved=0;dragT=0;said=false;sx=e.clientX;sy=e.clientY;token++;cur=null;setOn(null);
+ const p=toSvg(e);off={x:x-p.x,y:y-p.y};pointer={x,y};held={x,y};origin={x,y};
+ char.classList.add('drag');char.style.transition='none';flip.style.transform='scaleX(1)';setBase('held'+(R>.3?' struggle':''));
+ $('now').textContent='✋ being carried';lt=performance.now();raf=requestAnimationFrame(frame)});
+char.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+window.addEventListener('pointercancel',()=>{if(dragging){dragging=false;cancelAnimationFrame(raf);char.classList.remove('drag');restore()}});
+window.addEventListener('pointermove',e=>{if(!dragging)return;moved=Math.max(moved,Math.hypot(e.clientX-sx,e.clientY-sy));
+ const p=toSvg(e);pointer={x:clamp(p.x+off.x,30,870),y:clamp(p.y+off.y,130,450)};
+ if(moved>6&&!said){said=true;say(R>.5?(grabAct?REFUSE[grabAct]:'Hey! Put me down! 😠'):'Whoa! Put me down! 😵');if(R>.5)burst('💢')}});
+window.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;cancelAnimationFrame(raf);char.classList.remove('drag');
+ if(moved<6){restore();root.classList.add('poke');setTimeout(()=>root.classList.remove('poke'),500);
+  if(grabAct==='sleep'){say('Hey! I was sleeping 😠');burst('💢');V.m=clamp(V.m-.05);cur=null;setOn(null);setBase('');flip.style.transform='scaleX(1)';setTimeout(decide,1500)}
+  else{pats++;if(pats>4){say('Stop poking me!! 😤');burst('💢');V.m=clamp(V.m-.05);V.t=clamp(V.t-.04)}
+   else{say(pick([`Hi, I'm ${name()}! 👋`,'Hehe, that tickles 😆','Did you need something? 🙂','Try dragging me... if you can 😏']));burst('❤️');V.m=clamp(V.m+.03);V.t=clamp(V.t+.015)}}return}
+ const hx=held.x,hy=held.y,ly=clamp(hy,320,450);let near=null;for(const k in ST)if(Math.abs(hx-ST[k])<(k==='sleep'?90:65)&&ly<350)near=k;
+ if(near&&Math.random()<1-Math.pow(R,1.5)){const a=ACT[near];land(a.x,a.y||320,()=>{log(`${name()} agreed to go to the ${near}`);arrive(near)})}
+ else if(near){say(grabAct&&grabAct!==near?REFUSE[grabAct]:"No, I don't want to! 😤");burst('💢');V.m=clamp(V.m-.04);log(`${name()} refused to go to the ${near}`);
+  land(hx,ly,()=>{if(grabAct&&grabAct!=='idle')go(grabAct);else decide()})}
+ else{land(hx,ly,()=>{say('Oof! 😵');burst('💫');$('now').textContent='😵 dizzy';setTimeout(()=>{if(grabAct&&grabAct!=='idle'&&Math.random()<R*1.1)go(grabAct);else decide()},1500+Math.random()*2000)})}});
+$('floorHit').addEventListener('click',e=>{if(dragging)return;const p=toSvg(e);
+ if(!comply(cur)){say(REFUSE[cur||'idle']);burst('💢');V.m=clamp(V.m-.02);return}
+ moveTo(clamp(p.x,40,860),clamp(p.y,335,450),()=>arrive('idle'))});
+document.querySelectorAll('.prop').forEach(p=>p.addEventListener('click',()=>{if(dragging)return;const k=p.dataset.act;if(k===cur)return;
+ if(comply(cur))go(k);else{say(REFUSE[cur||'idle']);burst('💢');V.m=clamp(V.m-.02)}}));
+$('auto').onchange=e=>{if(e.target.checked&&!dragging)setTimeout(decide,800)};
+$('spd').oninput=e=>{speed=+e.target.value};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 Sound on':'🔇 Sound off'};
+$('name').oninput=()=>{try{localStorage.setItem('tll_name6',name())}catch(e){}};
+let catX=300,catY=370,nap=false;
+function catPos(nx,ny){$('cat').style.transform=`translate(${nx}px,${ny}px) scale(${dep(ny)})`}
+catPos(catX,catY);
+let catBusy=false;
+setInterval(()=>{if(document.hidden||catBusy)return;const cf=$('catFace');if(Math.random()<.3){nap=!nap;cf.textContent=nap?'😽':'🐈'}
+ if(!nap){const nx=40+Math.random()*820,ny=345+Math.random()*95;$('catFlip').style.transform=nx<catX?'scaleX(1)':'scaleX(-1)';catPos(nx,ny);catX=nx;catY=ny}},5000);
+$('cat').addEventListener('click',e=>{e.stopPropagation();burst('😻',catX,catY-30);V.b=clamp(V.b-.05);V.m=clamp(V.m+.05)});
+/* ---- your actions ---- */
+function flash(c,ms=1000){root.classList.add(c);setTimeout(()=>root.classList.remove(c),ms)}
+$('aCheer').onclick=()=>{if(urge){urge.boost=Math.min(3,urge.boost+1.5);say('You think I can? 🥺',true);burst('✨')}
+ else if(peek){if(Math.random()<pResist(.8)){stopPeek(true);say('Okay okay, closing it!');burst('✅')}else say('After this one, promise!')}
+ else{V.w=clamp(V.w+.03);V.m=clamp(V.m+.02);say('Aww, thanks! 😊');flash('cheer')}};
+$('aBuzz').onclick=()=>{if(dragging)return;if(!E.wifi){say('No signal... 📵');return}burst('🔔');beep(ACT.reels);if(phoneTaken){say('Was that MY phone?! 😫');V.c=clamp(V.c+.1);return}
+ V.c=clamp(V.c+.2);if(cur==='reels'||peek){say('Ooh, a message! 💬');return}cool=0;startUrge()};
+$('aPhone').onclick=()=>{phoneTaken=!phoneTaken;$('aPhone').textContent=phoneTaken?'📱 Give phone back':'📵 Take phone';urge=null;peek=null;$('aCheer').classList.remove('hot');
+ if(phoneTaken){V.c=clamp(V.c+.25);V.t=clamp(V.t-.08);V.m=clamp(V.m-.12);say('HEY! That\'s my phone!! 😠');burst('💢');log(`You took ${name()}'s phone`);if(cur==='reels')go('idle')}
+ else{V.m=clamp(V.m+.1);say('Finally! Thank you 🥹');burst('📱');log(`You gave ${name()}'s phone back`)}paint()};
+$('aPraise').onclick=()=>{const f=Math.max(0,1-praises/3);praises++;V.m=clamp(V.m+.1*f);V.t=clamp(V.t+.08*f);V.w=clamp(V.w+.08*f);V.q=clamp(V.q-.08*f);
+ say(f>.5?'Really? That makes me happy! 😊':f>0?'Hehe... okay 😅':'You are just saying that 🙄');if(f>.3){burst('💖');flash('cheer')}paint()};
+$('aScold').onclick=()=>{V.m=clamp(V.m-.14);V.t=clamp(V.t-.1);V.q=clamp(V.q+.15);V.c=clamp(V.c+.12);burst('💢');
+ if(peek&&Math.random()<V.t){stopPeek(true);say('Fine! Closing it. 😒')}else say(V.m<.3?'I\'m trying my best... 😢':'You are not my boss! 😤');paint()};
+$('aChoco').onclick=()=>{if(V.g<.1){say('I\'m too full 🤢');return}V.g=clamp(V.g-.2);V.m=clamp(V.m+.08);V.w=clamp(V.w+.1);V.t=clamp(V.t+.03);burst('🍫');say('Chocolate!! 😍');flash('cheer')};
+$('aHug').onclick=()=>{if(V.t<.3){say('Not now... 🙁');return}V.m=clamp(V.m+.1);V.q=clamp(V.q-.15);V.t=clamp(V.t+.03);burst('💞');say('I needed that 🤗');flash('hugged')};
+window.addEventListener('pointermove',e=>{const r=svg.getScreenCTM();if(!r)return;const p=toSvg(e),dx=(p.x-x)*(cur==='sleep'?0:facing<0&&!cur?-1:1),dy=p.y-(y-92*dep(y)),d=Math.hypot(dx,dy)||1;
+ $('pupils').style.transform=`translate(${dx/d*1.6}px,${dy/d*1.4}px)`});
+/* ---- real-time routine: [start hour, activity, label] ---- */
+const WEEKDAY=[[0,'sleep','Sleep'],[6.5,'idle','Wake up & stretch'],[7.5,'eat','Breakfast'],[8,'study','Morning study'],[13,'eat','Lunch'],[13.75,'reels','Phone break'],[14.5,'study','Afternoon study'],[17,'play','Game time'],[18.5,'study','Revision'],[20.5,'eat','Dinner'],[21.25,'reels','Scroll time'],[22.5,'sleep','Bedtime']];
+const WEEKEND=[[0,'sleep','Sleep'],[8,'idle','Slow wake up'],[8.75,'eat','Breakfast'],[9.5,'reels','Lazy scrolling'],[10.5,'study','Study'],[13,'eat','Lunch'],[14,'study','Homework'],[16,'play','Game time'],[18,'idle','Free time'],[19,'study','Revision'],[20.5,'eat','Dinner'],[21.25,'reels','Scroll time'],[23,'sleep','Bedtime']];
+const plan=()=>[0,6].includes(new Date().getDay())?WEEKEND:WEEKDAY;
+const slotNow=(h=hourNow())=>plan().filter(r=>r[0]<=h).pop()||plan()[0];
+const hm=h=>`${String(h|0).padStart(2,'0')}:${String(Math.round(h%1*60)).padStart(2,'0')}`;
+const dur2=m=>m<60?Math.floor(m)+'m':Math.floor(m/60)+'h '+Math.floor(m%60)+'m';
+/* rebuild hunger, sleep etc. as if she had lived from hour a to hour b */
+function replay(a,b){for(let h=Math.max(0,a);h<b;h+=1/60){const k=slotNow(h)[1];
+ V.s=clamp(k==='sleep'?V.s-V.s/260:V.s+(1-V.s)/960);V.g=clamp(V.g+(1-V.g)/700*(k==='sleep'?.4:1)-(k==='eat'?V.g/20:0));
+ V.b=clamp(V.b+(1-V.b)/500-(k==='play'?V.b/90:k==='reels'?V.b/150:k==='eat'||k==='sleep'?V.b/120:0));V.k=clamp(V.k+(1-V.k)/800-(k==='study'?V.k/300:0));
+ if(k==='study')studyMin++}}
+function routine(){const h=hourNow(),p=plan(),sl=slotNow(h),i=p.indexOf(sl),end=p[i+1]?p[i+1][0]:24,key=new Date().toDateString()+i;
+ $('rTitle').textContent=`🗓️ ${p===WEEKEND?'Weekend':'Weekday'} routine · next in ${dur2((end-h)*60)}`;
+ if($('routine').dataset.key!==key){if($('routine').dataset.key&&$('routine').dataset.key.slice(0,15)!==key.slice(0,15)){studyMin=reelSec=reels=gave=resisted=0}
+  $('routine').dataset.key=key;$('routine').innerHTML=p.map((r,j)=>`<div class="${j===i?'on':j<i?'past':''}"><span>${ACT[r[1]].em} ${r[2]}</span><span>${hm(r[0])}</span></div>`).join('')}
+ if(!real||!$('auto').checked||dragging||urge||Date.now()<holdUntil)return;
+ if(cur&&(cur!==sl[1]||slotKey!==key)||(!cur&&!root.classList.contains('walking')&&slotKey!==key)){
+  const fresh=slotKey!==key;slotKey=key;if(cur!==sl[1]){stopPeek(true);go(sl[1])}
+  if(fresh)log(`Routine: ${sl[2]}`)}
+ root.classList.toggle('waking',cur==='idle'&&/wake/i.test(sl[2]))}
+$('mode').onchange=e=>{real=e.target.value==='real';$('spdBox').hidden=real;$('probBox').hidden=real;$('routineBox').hidden=!real;
+ speed=real?1:+$('spd').value;holdUntil=0;slotKey='';peek=urge=null;cool=real?20:3;$('aCheer').classList.remove('hot');decide()};
+$('spd').oninput=e=>{speed=+e.target.value};
+
+/* ---- TV mini game ---- */
+let gx=60,cx=110,jy=0,vy=0,score=0,best=0,pause=0,tries=false,gl=performance.now();
+function jump(){if(jy===0)vy=150}
+function game(t){const dt=Math.min(.05,(t-gl)/1000);gl=t;requestAnimationFrame(game);
+ const kid=pest&&pest.here&&pest.act==='game',me=cur==='play'&&!peek&&!urge;
+ $('gHero').firstElementChild.setAttribute('fill',kid?'#19b5a5':'#ff6f91');
+ if(!me&&!kid)return;
+ if(pause>0){pause-=dt;if(pause<=0){gx=60;$('gMsg').textContent=''}return}
+ const sp=55+Math.min(45,score*2);gx-=sp*dt;cx-=sp*dt;
+ if(gx>18||gx<-50)tries=false;
+ else if(!tries&&gx<-14){tries=true;if(Math.random()<(kid?.82:.93-.35*V.s-.1*(1-V.m)))jump()}
+ vy-=420*dt;jy=Math.max(0,jy+vy*dt);if(jy===0)vy=0;
+ if(gx<-28&&gx>-43&&jy<9){pause=1.6;$('gMsg').textContent='GAME OVER';if(kid)bubbleP(pick(['CHEATER game! 😤','Again! Again!']));else{say(pick(['Nooo! 😫','That was lag!','One more try!']));V.m=clamp(V.m-.04)}best=Math.max(best,score);score=0;jy=0}
+ if(gx<-60){gx=60+Math.random()*30;score++;if(score%5===0){$('gMsg').textContent='LEVEL UP!';setTimeout(()=>$('gMsg').textContent='',900);if(kid)bubbleP('I am the BEST! 😎');else{say('Yesss! 🏆');V.m=clamp(V.m+.06)}burst('⭐',290,240);root.classList.add('win');setTimeout(()=>root.classList.remove('win'),900)}}
+ if(cx<-31&&cx>-55){if(jy>5){score++;burst('✨',290,240);cx=110+Math.random()*80}}
+ if(cx<-60)cx=110+Math.random()*80;
+ $('gHero').setAttribute('transform',`translate(0 ${-jy})`);$('gRock').setAttribute('x',gx);$('gCoin').setAttribute('x',cx);$('gCoin').setAttribute('y',236);
+ $('gScore').textContent=`SCORE ${score}  BEST ${Math.max(best,score)}`}
+requestAnimationFrame(game);
+$('st-play').addEventListener('click',()=>{if(cur==='play')jump()});
+/* ---- room, disturbance ---- */
+function noise(){return clamp(E.music*.75+E.tv*.7+E.street*.55+E.rain*.12+(E.fan>3?.08:0)+(pest&&pest.here?pest.noise:0))}
+function disturbance(){const n=noise(),heat=clamp((Math.abs(E.temp-E.fan*1.2-23)-3)/11),L=E.light;
+ if(cur==='sleep')return clamp(n*1.2+heat*.8+Math.max(0,L-.3)*.6-E.rain*.25);
+ if(cur==='study')return clamp(n+heat*.6+Math.max(0,.45-L)*1.2);
+ return clamp(n*.5+heat*.5)}
+const COMPLAIN={noise:['Turn it DOWN! 😫','I can\'t hear myself think!'],hot:['It\'s so hot! 🥵'],cold:['B-brr... freezing 🥶'],dark:['I can\'t read in this dark!'],bright:['Who left the light on?! 😑']};
+let envT=0,sig='';
+function setE(id,v){$(id).value=v;$(id).dispatchEvent(new Event('input'))}
+function fixRoom(){const felt=E.temp-E.fan*1.2,n=noise();
+ if(n>.45&&(E.music||E.tv)){setE(E.music>=E.tv?'eMusic':'eTv',0);say('I\'m switching that OFF. 😤');return}
+ if(felt>28&&E.fan<5){setE('eFan',5);say('Fan on full. Phew.');return}
+ if(cur==='study'&&E.light<.45){setE('eLight',80);say('Light on. Much better.');return}
+ if(cur==='sleep'&&E.light>.3){setE('eLight',10);say('Lights off... 😴')}}
+function envTick(dt){D+=(disturbance()-D)*Math.min(1,dt*2);
+ $('distBar').style.width=D*100+'%';$('distTxt').textContent=D<.15?'calm':D<.4?'distracting':D<.7?'annoying':'unbearable';
+ V.m=clamp(V.m-Math.max(0,D-.2)*.04*dt+(E.music>0&&E.music<.3&&cur!=='sleep'?.005*dt:0));
+ const felt=E.temp-E.fan*1.2,s=[felt>30,felt<18,noise()>.6,cur].join();if(s!==sig){sig=s;paint()}
+ envT+=dt;if(envT<7||dragging||urge||D<.35)return;envT=0;
+ const why=noise()>.35?'noise':felt>29?'hot':felt<19?'cold':cur==='study'&&E.light<.45?'dark':'bright';
+ say(pick(COMPLAIN[why]));burst(why==='noise'?'💢':'😣');V.t=clamp(V.t-.02);
+ if(cur==='sleep'&&D>.6&&Math.random()<.4){say('I can\'t sleep like this! 😭');holdUntil=Date.now()+25000;go('idle');return}
+ if(Math.random()<V.w*.6)setTimeout(fixRoom,1800)}
+function drawEnv(){$('lightOff').setAttribute('opacity',((1-E.light)*.65).toFixed(2));
+ $('heat').setAttribute('fill',E.temp>24?'#ff7a1a':'#3aa0ff');$('heat').setAttribute('opacity',(Math.min(1,Math.abs(E.temp-24)/16)*.22).toFixed(2));
+ $('tVal').textContent=E.temp+'°C';$('blades').style.animationPlayState=E.fan?'running':'paused';$('blades').style.animationDuration=E.fan?(.9/E.fan)+'s':'1s';
+ $('rain').setAttribute('opacity',E.rain);$('tvNoise').setAttribute('opacity',E.tv&&cur!=='play'&&!(pest&&pest.act==='game')?1:0);$('notes').setAttribute('opacity',E.music?1:0);$('wifiLed').setAttribute('fill',E.wifi?'#3f6':'#f33')}
+for(let i=0;i<22;i++){const x=332+Math.random()*146,y=45+Math.random()*80;$('rain').insertAdjacentHTML('beforeend',`<line class="drop" style="animation-delay:-${Math.random().toFixed(2)}s" x1="${x}" y1="${y}" x2="${x-3}" y2="${y+10}"/>`)}
+for(const [id,key,div] of [['eLight','light',100],['eTemp','temp',1],['eFan','fan',1],['eMusic','music',100],['eTv','tv',100],['eStreet','street',100],['eRain','rain',100]])
+ $(id).oninput=e=>{E[key]=+e.target.value/div;if(e.isTrusted&&['music','tv','street','rain','fan'].includes(key))soundOn();drawEnv();mix()};
+$('eWifi').onchange=e=>{E.wifi=e.target.checked;drawEnv();if(!E.wifi){peek=urge=null;V.c=clamp(V.c+.2);V.m=clamp(V.m-.08);say('NO! The Wi-Fi!! 😱');burst('📵');if(cur==='reels')go('idle')}else{say('Internet is back! 🎉');burst('📶')}paint()};
+$('bCalm').onclick=()=>{for(const [i,v] of [['eLight',80],['eTemp',24],['eFan',1],['eMusic',0],['eTv',0],['eStreet',0],['eRain',0]])setE(i,v);if(!E.wifi)$('eWifi').click();leave();say('Ahh... peace. 😌')};
+
+/* ---- sound system (all synthesised) ---- */
+let au=null;
+function initAudio(){if(au)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ const master=ac.createGain();master.connect(ac.destination);const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const bed=(type,f)=>{const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;s.loop=true;q.type=type;q.frequency.value=f;g.gain.value=0;s.connect(q);q.connect(g);g.connect(master);s.start();return g};
+ au={master,rain:bed('highpass',2500),fan:bed('lowpass',300),street:bed('lowpass',140),tv:bed('bandpass',1100),step:0}}catch(e){}}
+function mix(){if(!au)return;const t=ac.currentTime;au.master.gain.setTargetAtTime(sound?1:0,t,.05);
+ au.rain.gain.setTargetAtTime(E.rain*.09,t,.2);au.fan.gain.setTargetAtTime(E.fan*.025,t,.2);au.street.gain.setTargetAtTime(E.street*.4,t,.2);au.tv.gain.setTargetAtTime(E.tv*.07,t,.2)}
+function tone(f,len=.18,vol=.1,type='triangle',when=0,to){if(!sound||!au)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(au.master);o.start(t);o.stop(t+len+.02)}
+function soundOn(){initAudio();if(ac&&ac.state==='suspended')ac.resume();sound=true;$('snd').textContent='🔊 Sound on';mix()}
+const TUNE=[262,330,392,440,392,330,294,0,349,440,523,440,392,294,330,0];
+setInterval(()=>{if(!au||!sound||document.hidden)return;const i=au.step++%16;
+ if(E.music){if(TUNE[i])tone(TUNE[i]*2,.25,E.music*.12,'square');if(i%4===0)tone(TUNE[i]/2||110,.4,E.music*.2,'sine')}
+ if(E.tv&&Math.random()<.35)tone(200+Math.random()*500,.12,E.tv*.1,'sawtooth');
+ if(E.street&&Math.random()<.04*E.street){tone(370,.35,E.street*.12,'square');tone(466,.35,E.street*.1,'square')}
+ if(pest&&pest.here&&(pest.act==='prank'||pest.act==='game')&&Math.random()<.4)tone(600+Math.random()*700,.1,.09,'square')},260);
+$('snd').onclick=()=>{if(sound){sound=false;$('snd').textContent='🔇 Sound off';mix()}else soundOn()};
+function bell(){tone(660,.5,.2,'sine');tone(520,.8,.2,'sine',.35)}
+$('bBell').onclick=()=>{soundOn();bell();burst('🔔',60,200);if(cur==='sleep'){V.m=clamp(V.m-.08);say('WHO is it?! 😠')}else say('Someone is at the door? 👀');V.c=clamp(V.c+.05)};
+
+/* ---- Chintu: his own drives and decisions ---- */
+let nextVisit=15+Math.random()*20,visits=0,shoos=0;
+const C={energy:.9,boredom:.6,craving:.5,mischief:.6,hunger:.3},CD={energy:['⚡ Energy','#7aff9a'],boredom:['🥱 Boredom','#ff5f8f'],craving:['📱 Reel craving','#ff7ad9'],mischief:['😈 Mischief','#ffb347'],hunger:['🍪 Hunger','#ff8c42']};
+for(const k in CD)$('cbars').insertAdjacentHTML('beforeend',`<div class="row"><span>${CD[k][0]}</span><i><b id="c-${k}" style="background:${CD[k][1]}"></b></i><em id="cv-${k}">0</em></div>`);
+const CACT={reels:{lab:'watching reels on her bed',say:['Didi\'s bed is SO soft 😌','Hahaha! This one!','Five more reels!'],noise:.25},
+ game:{lab:'playing the video game',say:['My turn! 🎮','Jump jump JUMP!','Watch this, Didi!'],noise:.4},
+ cat:{lab:'playing with the cat',say:['Here, kitty kitty! 🧶','Catch it, Billu!','You are my best friend 🐈'],noise:.2},
+ prank:{lab:'annoying Tarika',say:[],noise:.45},snack:{lab:'stealing snacks',say:['Mmm, hidden cookies! 🍪','Didi won\'t notice...'],noise:.1},
+ wander:{lab:'poking around',say:['What\'s in here? 👀','Boooring...'],noise:.15}};
+const PRANKS=[
+ ['Didi didi didi didi!! 😝','STOP IT, CHINTU! 😠',()=>{}],
+ ['LA LA LAAA! 🎤','My ears!! 🙉',()=>{tone(500,.5,.15,'sawtooth',0,900)}],
+ ['Didi, look at this funny reel!','Show me... no! ...okay show me 👀',()=>{V.c=clamp(V.c+.25);cool=0;startUrge()}],
+ ['Poke! Poke! Poke! 👉','OW! Stop poking! 😤',()=>{root.classList.add('poke');setTimeout(()=>root.classList.remove('poke'),500)}],
+ ['PHWEEEEE!! 📯','Where did you get a whistle?!',()=>{tone(1800,.7,.14,'square',0,2400)}],
+ ['Click! Lights off! 🤭','CHINTU!! 😱',()=>setE('eLight',5)],
+ ['Volume MAXIMUM! 🔊','Noooo, turn it off!',()=>{setE('eMusic',80)}]];
+let last5={};
+function chooseAct(){const U={reels:E.wifi&&cur!=='sleep'?2*C.craving+(1-C.energy)-.4:-9,game:1.8*C.boredom+.6*C.energy-.7,cat:1.2*C.boredom+C.energy-.8,prank:2.2*C.mischief-.5,snack:2.4*C.hunger-.6,wander:.2};
+ let z=0;const P={};for(const k in U){P[k]=Math.exp((U[k]-(last5[k]||0))/.35);z+=P[k]}for(const k in P)P[k]/=z;const k=sample(P);return CACT[k]?k:'wander'}
+function pestMove(tx,ty,cb){const my=++pest.id,dx=tx-pest.x,d=Math.max(.4,Math.hypot(dx,ty-pest.y)/150),el=$('pest');
+ $('pestBody').style.transform='';$('pestBody').setAttribute('class','walking');el.style.transition=`transform ${d}s linear`;el.style.transform=`translate(${tx}px,${ty}px) scale(${dep(ty)})`;pest.x=tx;pest.y=ty;
+ setTimeout(()=>{if(pest&&pest.id===my)cb()},d*1000+60)}
+function bubbleP(t){if(!pest)return;const b=$('pbubble'),w=svg.getBoundingClientRect().width,bed=pest.act==='reels';b.textContent=t;b.style.left=clamp((pest.x-(bed?70:0))*sc(),80,w-80)+'px';b.style.top=(pest.y-(bed?45:118))*sc()+'px';b.style.opacity=1;clearTimeout(bubbleP.t);bubbleP.t=setTimeout(()=>b.style.opacity=0,2200)}
+function dropToys(){catBusy=false;$('st-play').classList.remove('pon');$('pestBody').style.transform=''}
+function startAct(k){if(!pest)return;dropToys();pest.here=false;pest.act=null;
+ let tx=60+Math.random()*760,ty=340+Math.random()*90;
+ if(k==='reels'){tx=790;ty=288}if(k==='game'){tx=cur==='play'?180:332;ty=322}if(k==='cat'){tx=clamp(catX-45,50,850);ty=catY;catBusy=true}
+ if(k==='prank'){tx=clamp(cur==='sleep'?690:x+(x>450?-62:62),40,860);ty=clamp(y+14,335,440)}if(k==='snack'){tx=570;ty=336}
+ $('cNow').textContent='heading off...';
+ pestMove(tx,ty,()=>{pest.here=true;pest.act=k;pest.noise=CACT[k].noise;pest.t=(real?18:8)+Math.random()*(real?30:8);pest.beat=0;
+  $('pestBody').setAttribute('class','p-'+k+(k==='prank'?' act':''));$('cNow').textContent=CACT[k].lab;log(`🧒 Chintu is ${CACT[k].lab}`);
+  if(k==='reels')$('pestBody').style.transform='rotate(-90deg)';
+  if(k==='game'){$('st-play').classList.add('pon');drawEnv();if(cur==='play'){bubbleP('Give me the controller! 😜');say('Hey! It\'s MY turn! 😠');V.m=clamp(V.m-.06)}}
+  if(k!=='prank')bubbleP(pick(CACT[k].say));
+  if(k==='reels'&&cur!=='sleep')setTimeout(()=>{if(pest&&pest.act==='reels')say('That\'s MY bed! 😤')},2400)})}
+function visit(){if(pest||dragging)return;visits++;pest={id:0,x:-60,y:360,here:false,act:null,noise:.2,t:0,beat:0,stay:0,asked:0};const el=$('pest');el.style.transition='none';el.style.transform='translate(-60px,360px)';el.removeAttribute('display');el.getBoundingClientRect();
+ C.energy=clamp(.75+Math.random()*.25);C.mischief=clamp(C.mischief+shoos*.05);bell();log(`🧒 Chintu barged in (visit ${visits})`);last5={};startAct(chooseAct())}
+function leave(){if(!pest)return;dropToys();pest.here=false;pest.act=null;$('pbubble').style.opacity=0;$('cNow').textContent='going home';
+ pestMove(-70,370,()=>{$('pest').setAttribute('display','none');pest=null;$('cNow').textContent='at home';drawEnv();paint()});
+ nextVisit=(real?90+Math.random()*210:15+Math.random()*30)/(1+shoos*.15)}
+function shoo(){if(!pest||!pest.act&&!pest.here)return;
+ if(!pest.asked&&Math.random()<.4){pest.asked=1;C.mischief=clamp(C.mischief+.15);bubbleP('Make me! 😝');say('CHINTU!! 😤');return}
+ shoos++;bubbleP('Fine! I\'ll be BACK! 😜');say('Thank you!! 🙏');V.t=clamp(V.t+.06);V.m=clamp(V.m+.06);leave()}
+function pestTick(dt){const busy=pest&&pest.here?pest.act:null,r=real?1:2.5;
+ C.energy=clamp(C.energy-(busy?({game:.006,cat:.007,prank:.006}[busy]||.003):pest?0:-.02)*dt*r+(busy==='snack'?.03*dt:0));
+ C.boredom=clamp(C.boredom+(busy==='game'||busy==='cat'?-.03:.008)*dt*r);C.craving=clamp(C.craving+(busy==='reels'?-.03:.006)*dt*r);
+ C.mischief=clamp(C.mischief+(busy==='prank'?-.04:.005)*dt*r);C.hunger=clamp(C.hunger+(busy==='snack'?-.06:.003)*dt*r);
+ for(const k in last5)last5[k]=Math.max(0,last5[k]-dt*.03);
+ for(const k in CD){$('c-'+k).style.width=C[k]*100+'%';$('cv-'+k).textContent=C[k].toFixed(2)}
+ if(!busy)return;pest.t-=dt;pest.stay+=dt;pest.beat+=dt;
+ if(busy==='reels'){V.c=clamp(V.c+.006*dt);if(cur==='sleep'){say('GET OFF MY BED! 😠');bubbleP('Okay okay! 🙄');startAct('wander');return}if(!E.wifi){bubbleP('No Wi-Fi?! 😫');startAct(chooseAct());return}}
+ if(busy==='cat'&&pest.beat>1.3){pest.beat=0;const nx=clamp(pest.x+30+Math.random()*60,40,860),ny=clamp(pest.y+Math.random()*30-15,340,440);$('catFlip').style.transform=nx<catX?'scaleX(1)':'scaleX(-1)';$('catFace').textContent='🐈';nap=false;catPos(nx,ny);catX=nx;catY=ny;
+  const q=Math.random();if(q<.18){bubbleP('OW! It scratched me! 🙀');burst('💢',nx,ny-30)}else if(q<.5)burst('😻',nx,ny-30);
+  else if(q<.62&&cur==='study'){catPos(x+30,y-40);catX=x+30;catY=y-40;say('The cat is sitting on my book! 😹');V.c=clamp(V.c+.03)}else if(Math.random()<.6)pestMove(clamp(nx-45,50,850),ny,()=>{pest.here=true;$('pestBody').setAttribute('class','p-cat')})}
+ if(busy==='prank'&&pest.beat>4.5){pest.beat=0;const [he,she,fx]=pick(PRANKS);bubbleP(he);fx();V.m=clamp(V.m-.05);log(`Chintu: "${he}"`);
+  setTimeout(()=>{if(pest&&pest.act==='prank'&&!urge)say(she)},1600)}
+ else if(busy!=='prank'&&busy!=='cat'&&pest.beat>6){pest.beat=0;bubbleP(pick(CACT[busy].say))}
+ if(pest.t<=0){last5[busy]=(last5[busy]||0)+.8;if(C.energy<.25||pest.stay>(real?240:70)){bubbleP('I\'m tired. Bye Didi! 👋');leave()}else startAct(chooseAct())}}
+$('pest').addEventListener('click',e=>{e.stopPropagation();shoo()});$('bShoo').onclick=shoo;
+$('bChintu').onclick=()=>{initAudio();visit()};
+$('wrap').insertAdjacentHTML('beforeend','<div id="pbubble"></div>');
+let et=performance.now();
+setInterval(()=>{const n=performance.now(),dt=Math.min(1,(n-et)/1000);et=n;envTick(dt);pestTick(dt);
+ if(!pest&&$('eVisit').checked&&!document.hidden&&(nextVisit-=dt)<=0)visit()},250);
+drawEnv();
+replay(0,hourNow());
+decide();
+</script></body></html>
