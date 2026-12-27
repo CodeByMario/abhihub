@@ -39,15 +39,16 @@
     <!-- Fonts & Tokens -->
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/01_tokens.css') }}?v=2026">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/01_tokens.css') }}?v=20261227nav">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/02_base.css') }}?v=2026">
     <!-- Shared drawers and controls depend on the --sk-* tokens and component styles. -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261212_shell">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/navbar.css') }}?v=2026">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/navbar.css') }}?v=20261227nav">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/notification-bell.css') }}?v=2026">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell-frame.css') }}?v=2026">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell-frame.css') }}?v=20261227nav">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/form-controls.css') }}?v=20261212">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bottom-nav.css') }}?v=1">
     <meta name="app-env" content="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}">
     <!-- Security Module: Blocks default browser right-click & DevTools, renders AbhiHub custom context menu -->
     <script src="{{ url_for('static', filename='js/security.js') }}?v=20261110_v2" data-env="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}"></script>
@@ -210,28 +211,28 @@
         <nav id="shellBottomNav" class="navbar navbar--bottom" role="navigation" aria-label="Main">
             <a href="/home" class="navbar__item -blue navbar__item--active" data-page="home">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon"><use xlink:href="#icon-home"></use></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
                 </span>
                 <span class="navbar__label">Home</span>
             </a>
 
             <a href="/upload" class="navbar__item -yellow" data-page="upload">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon"><use xlink:href="#icon-upload"></use></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
                 </span>
                 <span class="navbar__label">Upload</span>
             </a>
 
             <a href="/trend" class="navbar__item -orange" data-page="trend">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
                 </span>
                 <span class="navbar__label">Trend</span>
             </a>
 
             <a href="/settings" class="navbar__item -purple" data-page="settings">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon"><use xlink:href="#icon-settings"></use></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h1M11 12h9M4 18h9M19 18h1"/><circle cx="16" cy="6" r="2.5"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="18" r="2.5"/></svg>
                     <span id="accountRedDot" class="notification-dot"></span>
                 </span>
                 <span class="navbar__label">Settings</span>
@@ -239,7 +240,7 @@
 
             <a href="/creator-hub" class="navbar__item -green" data-page="creator-hub">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon"><use xlink:href="#icon-user"></use></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
                 </span>
                 <span class="navbar__label"><span class="label-full">Creator Hub</span><span class="label-short">Creator</span></span>
             </a>
@@ -248,7 +249,7 @@
             {% set is_shell_admin = (shell_u.get('email', '') | lower) in ['codebymario@gmail.com', 'info@abhihub.edu.eu.org', 'admin@abhihub.edu.eu.org'] or shell_u.get('role') == 'admin' %}
             <a href="/admin" id="shellAdminTab" class="navbar__item -red" data-page="admin" style="display: {{ 'flex' if is_shell_admin else 'none' }};">
                 <span class="navbar__icon" aria-hidden="true">
-                    <svg class="icon"><use xlink:href="#icon-admin"></use></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.500 3.400 8 8 9 4.600-1 8-4.500 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
                 </span>
                 <span class="navbar__label">Admin</span>
             </a>

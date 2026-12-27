@@ -1,0 +1,78 @@
+/* Bottom navigation: the only file that styles it (p_nav.html and app_shell.html). */
+.navbar--bottom {
+  --nav-accent: var(--brand-primary, #0071e3);
+  --nav-accent-soft: rgba(0, 113, 227, 0.12);
+  --nav-text: #526077;
+  --nav-surface: rgba(255, 255, 255, 0.92);
+  --nav-line: rgba(15, 23, 42, 0.08);
+}
+.navbar.navbar--bottom {
+  position: fixed; left: 50%; bottom: 16px; z-index: 900; transform: translateX(-50%);
+  display: flex; align-items: stretch; gap: 4px; margin: 0;
+  width: min(560px, calc(100% - 32px)); box-sizing: border-box; padding: 6px;
+  background: var(--nav-surface); border: 1px solid var(--nav-line); border-radius: 24px;
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.14);
+  backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.navbar--bottom .navbar__item {
+  flex: 1 1 0; min-width: 0; min-height: 52px; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  margin: 0; padding: 4px 2px; border-radius: 18px; text-decoration: none; color: var(--nav-text);
+  font-family: var(--font-primary, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+}
+.navbar--bottom .navbar__icon {
+  position: relative; display: grid; place-items: center; width: 52px; max-width: 100%; height: 28px;
+  border-radius: 999px; transition: background-color 0.18s ease, transform 0.12s ease;
+}
+.navbar--bottom .navbar__icon .icon {
+  width: 22px; height: 22px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.navbar--bottom .navbar__label {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; font-weight: 500; line-height: 1.3;
+}
+.navbar__label .label-short { display: none; }
+.navbar--bottom .navbar__item:hover { color: var(--nav-accent); }
+.navbar--bottom .navbar__item:active .navbar__icon { transform: scale(0.92); }
+.navbar--bottom .navbar__item:focus-visible { outline: 2px solid var(--nav-accent); outline-offset: -2px; }
+.navbar--bottom .navbar__item--active { color: var(--nav-accent); }
+.navbar--bottom .navbar__item--active .navbar__icon { background: var(--nav-accent-soft); }
+.navbar--bottom .navbar__item--active .navbar__label { font-weight: 700; }
+.navbar--bottom .notification-dot {
+  position: absolute; top: 1px; right: 12px; width: 8px; height: 8px; padding: 0;
+  border-radius: 999px; background: #ef4444; box-shadow: 0 0 0 2px var(--nav-surface);
+}
+.navbar.navbar--bottom.hide-navbar { transform: translate(-50%, calc(100% + 2rem)); opacity: 0; pointer-events: none; }
+
+@media (max-width: 640px) {
+  .navbar.navbar--bottom {
+    left: 0; bottom: 0; width: 100%; transform: none; gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+  }
+  .navbar.navbar--bottom.hide-navbar { transform: translateY(100%); }
+}
+@media (max-width: 380px) {
+  .navbar__label .label-full { display: none; }
+  .navbar__label .label-short { display: inline; }
+  .navbar--bottom .navbar__label { font-size: 10px; }
+}
+@media (min-width: 1024px) { .navbar.navbar--bottom { display: none; } }
+
+/* Dark: the app's own theme choice wins; the system setting applies only without one. */
+[data-theme="dark"] .navbar--bottom {
+  --nav-accent: #4da3ff; --nav-accent-soft: rgba(77, 163, 255, 0.18);
+  --nav-text: #a1a1a6; --nav-surface: rgba(28, 28, 30, 0.92); --nav-line: rgba(255, 255, 255, 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .navbar--bottom {
+    --nav-accent: #4da3ff; --nav-accent-soft: rgba(77, 163, 255, 0.18);
+    --nav-text: #a1a1a6; --nav-surface: rgba(28, 28, 30, 0.92); --nav-line: rgba(255, 255, 255, 0.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbar.navbar--bottom, .navbar--bottom .navbar__icon { transition: none; }
+}

@@ -473,10 +473,6 @@ body.notif-open .shell-iframe {
 }
 
 /* ── Bottom Nav Integration ── */
-#shellBottomNav {
-    /* bottom: max(0.65rem, var(--shell-safe-bottom)); */
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
-}
 
 @media (min-width: 1024px) {
     #shellBottomNav {
@@ -485,30 +481,13 @@ body.notif-open .shell-iframe {
 }
 
 /* Hide bottom nav when virtual keyboard or modal is active */
-.keyboard-active #shellBottomNav,
-.modal-active #shellBottomNav {
-    transform: translate(-50%, 120%) !important;
-    opacity: 0;
-    pointer-events: none;
-}
 
 /* Dark mode adjustments */
 @media (prefers-color-scheme: dark) {
-    .navbar--bottom {
-        background: rgba(26, 26, 46, 0.88) !important;
-        border-color: rgba(51, 65, 85, 0.45);
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4) !important;
-    }
-    .navbar--bottom .navbar__item {
-        color: var(--text-secondary, #94a3b8) !important;
-    }
-    .navbar--bottom .navbar__item:hover {
-        background: rgba(37, 99, 235, 0.15);
-        color: #60a5fa !important;
-    }
-    .navbar--bottom .navbar__item--active {
-        color: #3b82f6 !important;
-    }
+    
+    
+    
+    
     .shell-notif-btn,
     .shell-search-btn {
         color: var(--text-primary, #e2e8f0);
@@ -523,21 +502,6 @@ body.notif-open .shell-iframe {
     }
 }
 
-[data-theme="dark"] .navbar--bottom {
-    background: rgba(26, 26, 46, 0.88) !important;
-    border-color: rgba(51, 65, 85, 0.45);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4) !important;
-}
-[data-theme="dark"] .navbar--bottom .navbar__item {
-    color: var(--text-secondary, #94a3b8) !important;
-}
-[data-theme="dark"] .navbar--bottom .navbar__item:hover {
-    background: rgba(37, 99, 235, 0.15);
-    color: #60a5fa !important;
-}
-[data-theme="dark"] .navbar--bottom .navbar__item--active {
-    color: #3b82f6 !important;
-}
 [data-theme="dark"] .shell-notif-btn,
 [data-theme="dark"] .shell-search-btn {
     color: var(--text-primary, #e2e8f0);
@@ -552,77 +516,6 @@ body.notif-open .shell-iframe {
 }
 
 /* ── Unified Conflict-Free Mobile Floating Dock (#shellBottomNav) ── */
-#shellBottomNav.navbar.navbar--bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    border-radius: 22px;
-    background: rgba(255, 255, 255, 0.88) !important;
-    backdrop-filter: saturate(180%) blur(20px) !important;
-    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
-    border: 1px solid rgba(60, 60, 67, 0.12) !important;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1) !important;
-}
-#shellBottomNav.navbar.navbar--bottom .navbar__item {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 48px;
-    padding: 5px 2px !important;
-    margin: 0 !important;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    border-radius: 14px;
-    background: transparent !important;
-    color: #6c6c70 !important;
-    transform: none !important;
-    transition: background-color 150ms ease, color 150ms ease;
-}
-#shellBottomNav.navbar.navbar--bottom .navbar__icon {
-    width: 24px;
-    height: 24px;
-    display: grid;
-    place-items: center;
-    background: transparent !important;
-}
-#shellBottomNav.navbar.navbar--bottom .navbar__icon .icon {
-    width: 20px;
-    height: 20px;
-    stroke: currentColor;
-}
-#shellBottomNav.navbar.navbar--bottom .navbar__label {
-    font-size: 11px !important;
-    font-weight: 500;
-    line-height: 1.1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-    letter-spacing: 0;
-}
-#shellBottomNav.navbar.navbar--bottom .navbar__item--active {
-    background: rgba(0, 122, 255, 0.12) !important;
-    color: #007aff !important;
-}
-#shellBottomNav.navbar.navbar--bottom .navbar__item--active .navbar__label {
-    font-weight: 600;
-}
-[data-theme="dark"] #shellBottomNav.navbar.navbar--bottom {
-    background: rgba(28, 28, 30, 0.88) !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
-}
-[data-theme="dark"] #shellBottomNav.navbar.navbar--bottom .navbar__item {
-    color: #98989f !important;
-}
-[data-theme="dark"] #shellBottomNav.navbar.navbar--bottom .navbar__item--active {
-    background: rgba(10, 132, 255, 0.2) !important;
-    color: #0a84ff !important;
-}
 
 /* ── Fullscreen Chat Mode in App Shell ── */
 body.in-chat-mode #shellBottomNav,
