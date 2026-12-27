@@ -235,7 +235,8 @@ body.upload-focus-mode #chatWidget{display:none!important}
     <input type="file" id="fileInput" name="upload_document" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden>
     <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
 
-    <div class="ah-drop" id="dropArea" data-tour="up-drop">
+    <div data-tour="up-drop">
+    <div class="ah-drop" id="dropArea">
      <div class="ic" aria-hidden="true">↑</div>
      <h2 data-t="drop"></h2>
      <div class="ah-sm">PDF, PNG, JPG, WEBP or GIF · up to 50 MB</div>
@@ -261,6 +262,7 @@ body.upload-focus-mode #chatWidget{display:none!important}
       <button type="button" class="ah-btn g" id="removeFileBtn">Change file</button>
       <button type="button" class="ah-btn p" id="goStep2Btn" style="flex:1">Continue</button>
      </div>
+    </div>
     </div>
 
     <div class="ah-err" id="errStep1" role="alert"></div>
@@ -1446,13 +1448,29 @@ loadSuggestedSubjects();
 updTitle();
 telemetry("page_visit", { path: "/upload" });
 
-// URL query prefill (?subject_id=&subject_name=&category=&title=&year=)
+// URL query prefill (?subject_id=&subject_name=&type=&exam_type=&year=&semester=&college_id=&department_id=&auto_cam=1)
 const qp = new URLSearchParams(location.search);
+if (qp.get("type")) {
+ S.type = qp.get("type"); A.type = true; drawType();
+}
+if (qp.get("exam_type")) {
+ S.exam = qp.get("exam_type"); A.exam = true; drawExam();
+}
 if (qp.get("subject_id") && qp.get("subject_name")) {
  S.sub = qp.get("subject_name"); S.subId = qp.get("subject_id"); A.sub = true; D.sub = true;
 }
+if (qp.get("semester")) {
+ const semNum = String(qp.get("semester")).match(/\d+/)?.[0] || ({I:'1',II:'2',III:'3',IV:'4',V:'5',VI:'6',VII:'7',VIII:'8'}[qp.get("semester").toUpperCase()]);
+ if (semNum && $("semPick")?.querySelector(`option[value="${semNum}"]`)) $("semPick").value = semNum;
+}
+if (qp.get("college_id")) setSelectValue("collegeSelect", qp.get("college_id"), qp.get("college_name") || qp.get("college_id"));
+if (qp.get("department_id")) setSelectValue("branchSelect", qp.get("department_id"), qp.get("department_name") || qp.get("department_id"));
 if (qp.get("title")) { S.custom = true; $("titleInput").value = qp.get("title"); $("titlePreview").textContent = qp.get("title"); }
-if (qp.get("year")) $("yearPick").value = qp.get("year");
+if (qp.get("year") && $("yearPick")) $("yearPick").value = qp.get("year");
+S.price = "Free"; A.price = true; drawPrice(); updTitle();
+if (qp.get("auto_cam") === "1") {
+ setTimeout(() => { try { $("camInput")?.click(); } catch (_) {} }, 250);
+}
 })();
 </script>
 {% endblock %}

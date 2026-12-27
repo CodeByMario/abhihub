@@ -1,8 +1,9 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='css/first-visit-guide.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/first-visit-guide.css') }}?v=4">
 <dialog id="firstVisitGuide" class="visit-guide" aria-labelledby="visitGuideTitle"
         data-endpoint="{{ url_for('api.first_visit_guide') }}">
   <div class="visit-guide-inner">
     <div class="visit-guide-top">
+      <span class="visit-guide-kicker">Quick tour</span>
       <button type="button" id="visitGuideSkip">Skip</button>
     </div>
     <div id="visitGuideBody"></div>
@@ -13,4 +14,4 @@
     <button type="button" id="visitGuideLater" hidden>Close for now</button>
   </div>
 </dialog>
-<script src="{{ url_for('static', filename='js/first-visit-guide.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/first-visit-guide.js') }}?v=4" defer></script>

@@ -367,15 +367,9 @@
     <link rel="dns-prefetch" href="https://esm.run">
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <link rel="dns-prefetch" href="https://www.abhihub.edu.eu.org">
-{% if session.get('user') %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/product-tour.css') }}?v=3">
-{% endif %}
 </head>
 
 <body class="font-regular {% block body_class %}{% endblock %}">
-{% if session.get('user') %}
-<script src="{{ url_for('static', filename='js/tour/curtain.js') }}?v=3" data-user="{{ session.get('user', {}).get('uid', '') }}"></script>
-{% endif %}
 
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNJKMCRV"
@@ -650,9 +644,6 @@
         <a href="{{ url_for('extensions.lnt_automation_landing') }}">L&amp;T Automation</a>
         <a href="{{ url_for('site.careers') }}">Careers</a>
         <a href="{{ url_for('app_pages.settings') }}">Settings</a>
-        {% if session.get('user') %}
-        <a href="{{ url_for('app_pages.home', tour=1) }}">Take the tour</a>
-        {% endif %}
         {% if not session.get('user') and not is_auth_or_payment %}
         <a href="{{ url_for('auth.login') }}">Log In</a>
         <a href="{{ url_for('auth.signup') }}" style="color:var(--sk-body-link-color);">Sign Up</a>
@@ -783,6 +774,7 @@
     {% if not hide_popups %}
     {% include 'includes/premium_buy_popup.html' ignore missing %}
     {% include 'includes/stay_connected_popup.html' ignore missing %}
+    {% include 'includes/missing_paper_popup.html' ignore missing %}
     {% endif %}
     {% if session.get('user') and not session.get('onboarding_dismissed') and not is_auth_or_payment and not (profile_data and profile_data.get('college_id')) %}
     {% include 'includes/_onboarding_modal.html' ignore missing %}
@@ -2404,10 +2396,6 @@
       };
     </script>
 {% if session.get('user') %}
-<link rel="stylesheet" href="{{ url_for('static', filename='js/vendor/driver-1.14.0.css') }}">
-<script src="{{ url_for('static', filename='js/vendor/driver-1.14.0.iife.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/tour/steps.js') }}?v=3" defer></script>
-<script src="{{ url_for('static', filename='js/tour/engine.js') }}?v=3" data-user="{{ session.get('user', {}).get('uid', '') }}" defer></script>
 <script src="/static/js/notif-hub-tracker.js" defer></script>
 {% endif %}
 </body>

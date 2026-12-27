@@ -170,9 +170,31 @@ def is_degree_only_name(name: str) -> bool:
     return cleaned in _DEGREE_ONLY_NAMES or re.sub(r'[^a-z0-9]', '', cleaned) in _DEGREE_ONLY_NAMES
 
 
+def clean_subject_name(name: str) -> str:
+    """Strip leading OCR/import artifacts like 'a ', 'a- ', 'a oe ' from subject names."""
+    s = re.sub(r'\s+', ' ', str(name or '').strip())
+    if not s:
+        return ''
+    cleaned = re.sub(r'^(?:a\s+oe\s+|a\s*-\s*|a\s+)', '', s, flags=re.IGNORECASE).strip()
+    return cleaned or s
+
+
 def norm_taxonomy_name(name: str) -> str:
     """Normalize an entity name for uniqueness/deduplication."""
     return re.sub(r'\s+', ' ', str(name or '').strip().lower())
+
+
+def canon_subject_key(name: str) -> str:
+    """Canonical key for subject deduplication (strips stopwords, punctuation, and simple plurals)."""
+    s = clean_subject_name(name).lower()
+    s = re.sub(r'[&/\-_,.:()]+', ' ', s)
+    words = [w for w in s.split() if w and w not in ('and', 'of', 'the', 'for', 'in', 'to', 'a', 'an')]
+    out = []
+    for w in words:
+        if len(w) > 4 and w.endswith('s') and not w.endswith(('ss', 'is', 'us')):
+            w = w[:-1]
+        out.append(w)
+    return ' '.join(out)
 
 
 def parse_taxonomy_codes(raw) -> List[str]:
@@ -325,10 +347,10 @@ def dedupe_subjects(rows: List[dict]) -> List[dict]:
     for row in (rows or []):
         if not isinstance(row, dict):
             continue
-        name = (row.get('name') or '').strip()
+        name = clean_subject_name(row.get('name') or '')
         if not name or is_degree_only_name(name):
             continue
-        key = norm_taxonomy_name(name)
+        key = canon_subject_key(name) or norm_taxonomy_name(name)
         codes = parse_taxonomy_codes(row.get('subject_codes') or row.get('subject_code'))
         dept_id = str(row.get('department_id') or '').strip()
         sem_val = row.get('semester')
@@ -859,7 +881,28 @@ def get_document_by_id_rich(doc_id: str) -> Dict:
         return _attach_uploader_premium(doc)
 
     try:
-        # Use high-performance catalog view (Phase 4)
+        # Use unified file view (v_files_unified) for complete document + OCR + slot metadata
+        response = client.table('v_files_unified')\
+            .select('*')\
+            .eq('id', doc_id)\
+            .single()\
+            .execute()
+        if response.data:
+            doc = response.data
+            if 'subject' not in doc:
+                doc['subject'] = {'name': doc.get('subject_name'), 'subject_code': doc.get('subject_code'), 'abbreviation': doc.get('subject_abbr')} if doc.get('subject_name') else None
+            if 'college' not in doc:
+                doc['college'] = {'name': doc.get('college_name'), 'abbreviation': doc.get('college_abbr')} if doc.get('college_name') else None
+            if 'department' not in doc:
+                doc['department'] = {'name': doc.get('department_name'), 'abbreviation': doc.get('department_abbr')} if doc.get('department_name') else None
+            if 'uploader' not in doc:
+                doc['uploader'] = {'full_name': doc.get('uploader_name'), 'role': doc.get('uploader_role'), 'rank_title': doc.get('uploader_rank')} if doc.get('uploader_name') else None
+            return {"success": True, "data": _attach_premium_file_access(doc)}
+    except Exception:
+        pass
+
+    try:
+        # Fallback to v_documents_catalog
         response = client.table('v_documents_catalog')\
             .select('*')\
             .eq('id', doc_id)\
@@ -1171,14 +1214,21 @@ def save_file_record(
         # Resolve subject_id — prefer direct UUID from cascade dropdown
         sub_id = subject_id if validate_uuid(subject_id) else None
 
-        # Fallback: fuzzy lookup by code or name (legacy / per-image modal path)
+        # Fallback: lookup by code (case-insensitive), subject_aliases, or name
         if not sub_id and subject_code:
-            sub_res = client.table("subjects").select("id").eq("subject_code", subject_code).limit(1).execute()
-            if sub_res.data: sub_id = sub_res.data[0]['id']
+            clean_code = subject_code.strip()
+            sub_res = client.table("subjects").select("id").ilike("subject_code", clean_code).limit(1).execute()
+            if sub_res.data:
+                sub_id = sub_res.data[0]['id']
+            else:
+                alias_res = client.table("subject_aliases").select("subject_id").ilike("alias", clean_code).limit(1).execute()
+                if alias_res.data:
+                    sub_id = alias_res.data[0]['subject_id']
 
         if not sub_id and subject_name:
-            sub_res = client.table("subjects").select("id").ilike("name", f"%{subject_name}%").limit(1).execute()
-            if sub_res.data: sub_id = sub_res.data[0]['id']
+            sub_res = client.table("subjects").select("id").ilike("name", f"%{subject_name.strip()}%").limit(1).execute()
+            if sub_res.data:
+                sub_id = sub_res.data[0]['id']
 
         # Abbreviation standardization for College, Department, Subject, and Subject Code
         col_abbr = ''
@@ -1344,13 +1394,35 @@ def save_file_record(
 
         storage_provider = 'cloudinary' if cloudinary_public_id else 'firebase'
 
+        _cat_raw = (document_type or 'notes').strip().lower()
+        if _cat_raw in ('pyq', 'paper', 'papers'):
+            _cat_norm = 'papers'
+        elif _cat_raw.startswith('syllabus'):
+            _cat_norm = 'syllabus'
+        elif _cat_raw in ('assisment', 'assessment'):
+            _cat_norm = 'assessment'
+        else:
+            _cat_norm = _cat_raw or 'notes'
+
+        _et_up = (exam_type or '').strip().upper()
+        if _et_up in ('CAE1', 'CAE-1', 'UNIT TEST', 'MID SEM', 'MSE1', 'MSE-1'):
+            _exam_slot = 'MSE1'
+        elif _et_up in ('CAE2', 'CAE-2', 'MSE2', 'MSE-2'):
+            _exam_slot = 'MSE2'
+        elif _et_up in ('ESE', 'END-SEM (ESE)', 'END SEMESTER', 'END', 'END-SEM'):
+            _exam_slot = 'ESE'
+        elif _et_up in ('VACATION EXAMINATION', 'VACATION / SUMMER TERM EXAMINATION', 'REEXAM', 'RE-EXAM'):
+            _exam_slot = 'REEXAM'
+        else:
+            _exam_slot = None
+
         data = {
             'uploader_id': u_id,
             'college_id': c_id,
             'department_id': d_id,
             'subject_id': sub_id,
             'title': final_title or title or file_name,
-            'document_category': document_type or 'notes',
+            'document_category': _cat_norm,
             'description': description,
             'file_url': file_url,
             'storage_provider': storage_provider,
@@ -1368,7 +1440,9 @@ def save_file_record(
             'file_size_bytes': file_size,
             'search_text': search_text,
             'status': 'pending',  # All new uploads start as pending
-            'exam_type': exam_type or None,
+            'exam_type': _exam_slot or (exam_type or None),
+            'academic_year': str(year).strip() if year else None,
+            'search_year': int(year) if (year and str(year).strip().isdigit()) else None,
             'file_hash': file_hash,
             'program': program,
             'is_paid': is_paid,
@@ -1433,7 +1507,14 @@ def save_file_record(
                 return {'success': False, 'message': 'File is already labeled and registered in the system.', 'conflict': True, 'data': dup_check.data[0]}
         
         logging.info(f"[Supabase] Inserting document: {data.get('title')}")
-        res = client.table('documents').insert(data).execute()
+        try:
+            res = client.table('documents').insert(data).execute()
+        except Exception as ins_err:
+            if 'academic_year' in str(ins_err):
+                fallback_data = {k: v for k, v in data.items() if k != 'academic_year'}
+                res = client.table('documents').insert(fallback_data).execute()
+            else:
+                raise
         
         if res.data:
             doc_id = res.data[0].get('id')
@@ -3748,9 +3829,14 @@ def add_new_entity(entity_type: str, name: str, short_name: str = '', code: str 
         elif entity_type == 'subject':
             if not parent_id:
                 return {"success": False, "message": "Department ID is required to add a subject"}
+            clean_code = (code or '').strip().upper()
+            if clean_code:
+                dup = client.table('subjects').select('id, name').ilike('subject_code', clean_code).limit(1).execute().data
+                if dup:
+                    return {"success": False, "message": f"Subject code '{clean_code}' already exists ({dup[0].get('name')})"}
             res = client.table('subjects').insert({
-                'name': name,
-                'subject_code': code,
+                'name': clean_subject_name(name),
+                'subject_code': clean_code or code,
                 'semester': semester if semester else None,
                 'department_id': parent_id
             }).execute()

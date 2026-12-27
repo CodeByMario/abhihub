@@ -7,10 +7,10 @@
   if (!reopen && params.get('welcome') !== '1') return;
 
   const paths = {
-    find: { label: 'Find study material' },
-    exam: { label: 'Prepare for an exam' },
-    share: { label: 'Share or sell my notes' },
-    teach: { label: 'Teach or share with a class' }
+    find: { label: 'Find study material', sub: 'Search PYQs, notes and syllabi', icon: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>' },
+    exam: { label: 'Prepare for an exam', sub: 'Open Study Kit and exam dates', icon: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>' },
+    share: { label: 'Share or sell my notes', sub: 'Upload files and earn rewards', icon: '<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M5 20h14"/>' },
+    teach: { label: 'Teach or share with a class', sub: 'Track reach and views in Creator Hub', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' }
   };
   const el = id => document.getElementById('visitGuide' + id);
   const body = el('Body'), next = el('Next'), skip = el('Skip');
@@ -36,34 +36,33 @@
     heading.textContent = 'Welcome to AbhiHub';
     body.appendChild(heading);
     const p = document.createElement('p');
-    p.textContent = 'Find papers, notes and study tools for your course.';
+    p.textContent = 'What do you want to do first?';
     body.appendChild(p);
-      const question = document.createElement('p');
-      question.textContent = 'What do you want to do first?';
-      question.style.fontWeight = '700';
-      body.appendChild(question);
-      const choices = document.createElement('div');
-      choices.className = 'visit-guide-choices';
-      choices.setAttribute('role', 'group');
-      choices.setAttribute('aria-label', 'Choose your first action');
-      Object.entries(paths).forEach(([key, item]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'visit-guide-choice';
-        button.textContent = item.label;
-        button.setAttribute('aria-pressed', String(path === key));
-        button.onclick = () => {
-          if (path !== key) track('path_chosen', { path: key });
-          path = key;
-          choices.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-          next.disabled = false;
-        };
-        choices.appendChild(button);
-      });
-      body.appendChild(choices);
-      const hint = document.createElement('p');
-      hint.className = 'visit-guide-hint';
-      hint.textContent = 'A two-minute look around the app. Leave at any point.';
+    const choices = document.createElement('div');
+    choices.className = 'visit-guide-choices';
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', 'Choose your first action');
+    Object.entries(paths).forEach(([key, item]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'visit-guide-choice';
+      button.setAttribute('aria-pressed', String(path === key));
+      button.innerHTML =
+        `<span class="visit-guide-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg></span>` +
+        `<span class="visit-guide-copy"><b>${item.label}</b><small>${item.sub}</small></span>` +
+        `<span class="visit-guide-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>`;
+      button.onclick = () => {
+        if (path !== key) track('path_chosen', { path: key });
+        path = key;
+        choices.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        next.disabled = false;
+      };
+      choices.appendChild(button);
+    });
+    body.appendChild(choices);
+    const hint = document.createElement('p');
+    hint.className = 'visit-guide-hint';
+    hint.textContent = 'Takes ~2 minutes · Leave anytime';
     body.appendChild(hint);
     track('step_viewed', { step: 0 });
     if (focusHeading) heading.focus({ preventScroll: true });
@@ -128,6 +127,7 @@
     }
     opened = true;
     previousFocus = document.activeElement;
+    document.querySelector('.abhi-tour-pill')?.remove();
     window.OverlayManager?.acquire('first-visit-guide');
     dialog.showModal();
     cleanUrl();

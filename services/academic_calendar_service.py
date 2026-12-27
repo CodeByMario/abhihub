@@ -163,3 +163,46 @@ def save_college_subject(college_id: str, data: dict) -> Dict[str, Any]:
     except Exception as e:
         logging.error("[AcademicSchedule] Save subject failed: %s", e)
         return {'success': False, 'message': 'Could not save the college subject details.'}
+
+
+def get_missing_papers(subject_id: str, academic_year: Optional[str] = None) -> Dict[str, Any]:
+    """Fetch missing/requested paper slots (MSE1, MSE2, ESE, REEXAM) for a subject."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'missing': [], 'total': 0}
+    try:
+        params = {'p_subject_id': subject_id, 'p_academic_year': academic_year}
+        res = client.rpc('get_missing_papers', params).execute()
+        rows = res.data or []
+        return {'success': True, 'missing': rows, 'total': len(rows)}
+    except Exception:
+        try:
+            q = client.table('paper_slots').select('id, subject_id, academic_year, exam_type, is_required, status, request_count') \
+                .eq('subject_id', subject_id).in_('status', ['missing', 'requested'])
+            if academic_year:
+                q = q.eq('academic_year', academic_year)
+            rows = q.execute().data or []
+            return {'success': True, 'missing': rows, 'total': len(rows)}
+        except Exception as e:
+            logging.error("[AcademicSchedule] get_missing_papers failed: %s", e)
+            return {'success': False, 'missing': [], 'total': 0}
+
+
+def get_subject_resources(subject_id: str) -> Dict[str, Any]:
+    """Fetch approved papers (MSE1/MSE2/ESE/REEXAM), notes, and syllabus for a subject."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return {'success': False, 'resources': [], 'total': 0}
+    try:
+        res = client.rpc('get_subject_resources', {'p_subject_id': subject_id}).execute()
+        rows = res.data or []
+        return {'success': True, 'resources': rows, 'total': len(rows)}
+    except Exception:
+        try:
+            rows = client.table('documents').select(
+                'id, title, document_category, exam_type, file_url, file_type, view_count, created_at'
+            ).eq('subject_id', subject_id).eq('status', 'approved').order('created_at', desc=True).execute().data or []
+            return {'success': True, 'resources': rows, 'total': len(rows)}
+        except Exception as e:
+            logging.error("[AcademicSchedule] get_subject_resources failed: %s", e)
+            return {'success': False, 'resources': [], 'total': 0}

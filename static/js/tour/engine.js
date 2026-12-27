@@ -89,7 +89,7 @@
     const i = s.i + dir;
     if (i >= steps.length) return end('completed');
     if (i < 0) return;
-    s.i = i; s.dir = dir;
+    s.i = i; s.dir = dir; s.tried = null; s.navFrom = null;
     write(s);
     show(true);
   }
@@ -136,6 +136,12 @@
         return;
       }
       if (/^\/(login|signup)/.test(location.pathname)) { curtain?.hide(); return forget(); }
+      if (s.navFrom != null) {
+        const destIdx = steps.findIndex(x => norm(x.path) === norm(location.href));
+        s.navFrom = null;
+        if (destIdx !== -1) { s.i = destIdx; s.tried = null; write(s); return show(false); }
+        write(s);
+      }
       // We sent them there and the server redirected: skip that step.
       if (s.going === s.i) { s.going = null; write(s); return move(s.dir || 1); }
       return offerResume();
@@ -151,8 +157,13 @@
       return move(s.dir || 1);
     }
     await curtain?.lift();
-    if (ticket === run && node.isConnected) render(node, step, s, steps);
-    else if (ticket === run) show(false);
+    if (ticket !== run) return;
+    if (s.tried === s.i && s.i < steps.length - 1) {
+      setTimeout(() => { if (ticket === run) move(1); }, 650);
+      return;
+    }
+    if (node.isConnected) render(node, step, s, steps);
+    else show(false);
   }
 
   function render(node, step, s, steps) {
@@ -190,9 +201,10 @@
         popover.wrapper.prepend(bar, head);
         if (step.tryIt) {
           const hint = document.createElement('p');
-          hint.className = 'abhi-tour-try';
+          const done = s.tried === s.i;
+          hint.className = 'abhi-tour-try' + (done ? ' done' : '');
           hint.setAttribute('aria-live', 'polite');
-          hint.textContent = step.tryIt + ' to try it';
+          hint.textContent = done ? '\u2713 Nice, that is all there is to it' : (step.tryIt + ' to try it');
           popover.description.after(hint);
         }
       }
@@ -202,26 +214,59 @@
       popover: {
         title: step.title,
         description: step.body,
-        showButtons: s.i ? ['previous', 'next', 'close'] : ['next', 'close'],
-        nextBtnText: last ? 'Done' : 'Next',
+        showButtons: last ? ['previous', 'next', 'close'] : (s.i ? ['previous', 'close'] : ['close']),
+        nextBtnText: 'Done',
         prevBtnText: 'Back',
         side: 'bottom', align: 'center'
       }
     });
 
-    const onClick = e => {
-      if (!e.isTrusted || !step.tryIt || !e.target.closest('button, a, [role="tab"]')) return;
-      const hint = document.querySelector('.abhi-tour-try');
-      if (hint) { hint.textContent = '\u2713 Nice, that is all there is to it'; hint.classList.add('done'); }
-      setTimeout(() => drv?.refresh(), 250);
+    let advancing = false;
+    const advanceNext = (delay) => {
+      if (advancing || last) return;
+      advancing = true;
+      setTimeout(() => {
+        if (!read()) return;
+        const openDlg = document.querySelector('dialog[open]:not(#firstVisitGuide)');
+        if (openDlg) {
+          openDlg.addEventListener('close', () => { if (read()) move(1); }, { once: true });
+          return;
+        }
+        move(1);
+      }, delay);
     };
+
+    const markTried = (delay) => {
+      if (!step.tryIt) return;
+      const cur = read();
+      if (cur && cur.i === s.i) { cur.tried = s.i; write(cur); }
+      const hint = document.querySelector('.abhi-tour-try');
+      if (hint) { hint.textContent = '\u2713 Nice, moving on\u2026'; hint.classList.add('done'); }
+      setTimeout(() => {
+        if (!drv) return;
+        if (visible(node)) drv.refresh();
+      }, 220);
+      advanceNext(delay || 650);
+    };
+    const onClick = e => {
+      if (!e.isTrusted) return;
+      const link = e.target.closest('a[href]');
+      if (link) {
+        const cur = read();
+        if (cur && cur.i === s.i) { cur.navFrom = s.i; cur.tried = s.i; write(cur); }
+      }
+      if (!e.target.closest('button, a, [role="tab"], input, select, label')) return;
+      markTried(link ? 650 : 750);
+    };
+    const onInteract = e => { if (e.isTrusted) markTried(750); };
     node.addEventListener('click', onClick);
+    node.addEventListener('change', onInteract);
+    node.addEventListener('submit', onInteract);
 
     // driver.js ignores arrow keys for single highlights, so handle them here.
     const onKey = e => {
       if (typing() || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key === 'ArrowRight') move(1);
-      else if (e.key === 'ArrowLeft') move(-1);
+      if (e.key === 'ArrowLeft') move(-1);
     };
     document.addEventListener('keyup', onKey);
 
@@ -233,11 +278,18 @@
       searching = true;
       watch.disconnect();
       clear();
-      window.addEventListener('abhihub:search-closed', () => { if (read()) show(false); }, { once: true });
+      window.addEventListener('abhihub:search-closed', () => {
+        const cur = read();
+        if (!cur) return;
+        if (cur.i === s.i) { cur.tried = s.i; write(cur); }
+        show(false);
+      }, { once: true });
     });
     watch?.observe(drawer, { attributes: true, attributeFilter: ['class'] });
     detach = () => {
       node.removeEventListener('click', onClick);
+      node.removeEventListener('change', onInteract);
+      node.removeEventListener('submit', onInteract);
       document.removeEventListener('keyup', onKey);
       watch?.disconnect();
     };
@@ -255,7 +307,10 @@
     end: () => end('skipped')
   };
 
-  const boot = () => { if (window.driver?.js && read()) show(false); };
+  const boot = () => {
+    if (new URLSearchParams(location.search).get('tour') === '1' && document.getElementById('firstVisitGuide')) return;
+    if (window.driver?.js && read()) show(false);
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
   // Restored from the back/forward cache: redraw for the step we are on now.

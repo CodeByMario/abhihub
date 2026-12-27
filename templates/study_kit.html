@@ -551,6 +551,14 @@
     color: var(--text); font-weight: 600; font-size: 12.5px; font: inherit;
   }
   .skit-inline-acts .save { background: var(--accent); color: #ffffff; }
+  .skit-q-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .skit-q-btn {
+    min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--fill); color: var(--text); font-weight: 600; font-size: 12.5px; cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .skit-q-btn:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .skit-q-btn:disabled { opacity: .6; cursor: wait; }
   .skit-mode-bar {
     display: flex; gap: 6px; padding: 0; background: transparent;
     border-bottom: 0; align-items: center; flex-wrap: wrap;
@@ -1205,6 +1213,8 @@
       </div>
       {% if saved_kit %}
       <div style="font-size:11.5px; color:var(--sub); line-height:1.3;">Saved kit · {{ (saved_kit.created_at or '')[:10] }}</div>
+      {% elif auto_rec_reason %}
+      <div style="font-size:11.5px; color:var(--blue); font-weight:500; line-height:1.3;">Auto-picked · {{ auto_rec_reason }}</div>
       {% endif %}
       {% if subject_options %}
       <div class="skit-subj-picker" id="skitSubjPicker">
@@ -1222,7 +1232,7 @@
             {% set sem_label = s.semester|join(', ') if s.semester is iterable and s.semester is not string else (s.semester or '') %}
             <a href="/study-kit/{{ s.id }}"
                class="skit-subj-option {% if subject_info and s.id == subject_info.id %}active{% endif %}"
-               data-name="{{ (s.name ~ ' ' ~ (s.subject_code or '') ~ ' ' ~ (sem_label|string))|lower }}">
+               data-name="{{ (s.name ~ ' ' ~ (s.subject_code or '') ~ ' ' ~ (s.abbreviation or '') ~ ' ' ~ (s.abbr or '') ~ ' ' ~ (sem_label|string))|lower }}">
               <span>{{ s.name }}</span>
               {% if s.subject_code or sem_label %}
               <span style="font-size:11px; color:var(--sub); white-space:nowrap;">
@@ -1771,6 +1781,7 @@
   }
 
   const SKIT_EXAMS = { END: 'End Sem', MID: 'Mid Sem', RE: 'Re-Exam' };
+  const SKIT_EXAM_LABELS = { ESE: 'End Sem (ESE)', MSE1: 'Mid Sem 1', MSE2: 'Mid Sem 2', REEXAM: 'Re-Exam' };
   const _skitJoin = (...p) => p.filter(Boolean).join(' · ');
   const _skitDay = (d) => {
     if (!d) return '';
@@ -1783,9 +1794,11 @@
   function describeStudyKitFile(f) {
     const cls = _skitJoin(f.sem && `Sem ${f.sem}`, f.dept);
     if (f.dtype === 'pyq') {
+      const tileCode = f.exam_code || (f.exam ? ({ END: 'ESE', MID: 'MSE', RE: 'RE' }[f.exam] || 'PYQ') : 'PYQ');
+      const examLabel = SKIT_EXAM_LABELS[f.exam_code] || SKIT_EXAMS[f.exam];
       return {
-        tile: f.exam ? ({ END: 'END', MID: 'MID', RE: 'RE' }[f.exam] || 'PYQ') : 'PYQ',
-        title: _skitJoin(SKIT_EXAMS[f.exam], f.session) || 'Question paper',
+        tile: tileCode,
+        title: _skitJoin(examLabel, f.session) || 'Question paper',
         line: _skitJoin(cls, _skitDay(f.date)),
       };
     }
@@ -1963,6 +1976,109 @@
     }
   }
 
+  function _getNextMissingQuestion(f) {
+    if (!f) return null;
+    if (!f.sem) {
+      return {
+        prompt: 'Which semester is this for?',
+        options: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].map(s => ({ label: `Sem ${s}`, payload: { sem: s } })),
+      };
+    }
+    if (f.dtype === 'pyq' && !f.exam) {
+      return {
+        prompt: 'Which exam is this paper from?',
+        options: [
+          { label: 'End Sem (ESE)', payload: { exam: 'END' } },
+          { label: 'Mid Sem (MSE)', payload: { exam: 'MID' } },
+          { label: 'Re-Exam', payload: { exam: 'RE' } },
+        ],
+      };
+    }
+    if (f.dtype === 'notes' && !(f.units && f.units.length)) {
+      return {
+        prompt: 'Which unit do these notes cover?',
+        options: [1, 2, 3, 4, 5].map(n => ({ label: `Unit ${n}`, payload: { units: [n] } })),
+      };
+    }
+    if (f.dtype === 'lab' && !f.kind) {
+      return {
+        prompt: 'What type of practical file is this?',
+        options: ['Lab manual', 'Record', 'Viva questions', 'Solutions'].map(k => ({ label: k, payload: { kind: k } })),
+      };
+    }
+    if (!f.dept) {
+      const depts = Array.from(new Set([DEPT_NAME, 'CSE', 'AI', 'IT', 'ECE', 'ME', 'CE'].filter(Boolean)));
+      return {
+        prompt: 'Which department is this for?',
+        options: depts.map(d => ({ label: d, payload: { dept: d } })),
+      };
+    }
+    if (!f.college_abbr) {
+      const col = COLLEGE_ABBR || 'GHRCE';
+      return {
+        prompt: `Is this from ${col}?`,
+        options: [{ label: `Yes, ${col}`, payload: { college: col } }],
+      };
+    }
+    return null;
+  }
+
+  function _recomputeMissingFlag(f) {
+    const commonOk = !!(f.college_abbr && f.sem && f.dept);
+    if (f.dtype === 'pyq') f.missing = !(commonOk && f.exam);
+    else if (f.dtype === 'notes') f.missing = !(commonOk && f.units && f.units.length);
+    else if (f.dtype === 'lab') f.missing = !(commonOk && f.kind);
+    else f.missing = !commonOk;
+  }
+
+  async function _submitQuickAnswer(docId, payload, btnEl) {
+    const f = STUDY_KIT_FILES.find(x => String(x.id) === String(docId));
+    const errEl = document.getElementById('skitEditErr');
+    if (!f) return;
+    document.querySelectorAll('#skitInlineEdit .skit-q-btn').forEach(b => { b.disabled = true; });
+    try {
+      const res = await fetch(`/api/study-kit/documents/${encodeURIComponent(docId)}/edit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, partial: true }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.success) {
+        if (errEl) { errEl.textContent = (data && data.error) || 'Could not update'; errEl.hidden = false; }
+        document.querySelectorAll('#skitInlineEdit .skit-q-btn').forEach(b => { b.disabled = false; });
+        return;
+      }
+      if (data.applied) {
+        if (payload.sem) {
+          f.sem = payload.sem;
+          if (f.subject_id) {
+            STUDY_KIT_FILES.forEach(item => {
+              if (String(item.subject_id) === String(f.subject_id)) {
+                item.sem = payload.sem;
+                _recomputeMissingFlag(item);
+              }
+            });
+          }
+        }
+        if (payload.exam) f.exam = payload.exam;
+        if (payload.units) f.units = payload.units;
+        if (payload.kind) f.kind = payload.kind;
+        if (payload.dept) f.dept = payload.dept;
+        if (payload.college) f.college_abbr = payload.college;
+        _recomputeMissingFlag(f);
+        showSkitToast('Updated');
+      } else {
+        f.has_pending_edit = true;
+        showSkitToast(data.message || 'Submitted for approval');
+      }
+      renderMaterialsList(STUDY_KIT_FILES);
+      renderInlineEdit(docId, f.missing && !f.has_pending_edit, false);
+    } catch (_) {
+      if (errEl) { errEl.textContent = 'Network error'; errEl.hidden = false; }
+      document.querySelectorAll('#skitInlineEdit .skit-q-btn').forEach(b => { b.disabled = false; });
+    }
+  }
+
   function renderInlineEdit(docId, showForm, focusFirst) {
     const f = STUDY_KIT_FILES.find(x => String(x.id) === String(docId));
     const form = document.getElementById('skitInlineEdit');
@@ -1974,52 +2090,30 @@
       return;
     }
 
+    const q = f.missing ? _getNextMissingQuestion(f) : null;
     if (toggleBtn) {
-      toggleBtn.style.display = 'inline-flex';
-      toggleBtn.textContent = f.missing ? 'Add details' : 'Edit details';
+      toggleBtn.style.display = q ? 'inline-flex' : 'none';
+      toggleBtn.textContent = 'Add details';
     }
 
-    const shouldShow = showForm !== undefined ? !!showForm : !!f.missing;
-    if (!shouldShow) {
+    const shouldShow = showForm !== undefined ? !!showForm : !!q;
+    if (!shouldShow || !q) {
       form.hidden = true;
       return;
     }
 
-    const inp = (label, name, val, type = 'text', extra = '') =>
-      `<label>${label}<input type="${type}" name="${name}" value="${_escHtml(val ?? '')}" ${extra}></label>`;
-    const sel = (label, name, opts, val) =>
-      `<label>${label}<select name="${name}" required><option value="">Choose</option>${opts.map(([v, t]) => `<option value="${_escHtml(v)}"${v === val ? ' selected' : ''}>${_escHtml(t)}</option>`).join('')}</select></label>`;
-
-    let fields = '';
-    if (f.dtype === 'pyq') {
-      fields = sel('Exam', 'exam', Object.entries(SKIT_EXAMS), f.exam)
-        + inp('Session (optional)', 'session', f.session, 'text', 'pattern="(Summer|Winter) 20\\d\\d" placeholder="Summer 2025"')
-        + inp('Exam date (optional)', 'date', f.date, 'date');
-    } else if (f.dtype === 'notes') {
-      fields = inp('Written by (optional)', 'author', f.author, 'text', 'maxlength="80" placeholder="Author name"')
-        + inp('Date (optional)', 'date', f.date, 'date');
-    } else {
-      fields = sel('Kind', 'kind', ['Lab manual', 'Record', 'Viva questions', 'Solutions'].map(s => [s, s]), f.kind)
-        + inp('Experiments (optional)', 'exps', f.exps, 'text', 'maxlength="40" placeholder="1 to 10"')
-        + inp('Date (optional)', 'date', f.date, 'date');
-    }
-
-    const common = inp('College', 'college', f.college_abbr, 'text', 'required maxlength="10" placeholder="GHRCE"')
-      + sel('Semester', 'sem', ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].map(s => [s, s]), f.sem)
-      + inp('Department', 'dept', f.dept || DEPT_NAME || '', 'text', 'required maxlength="40"');
-
-    const unitsRow = f.dtype === 'notes'
-      ? `<div class="skit-inline-units" role="group" aria-label="Units">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="units" value="${n}"${(f.units || []).includes(n) ? ' checked' : ''}>U${n}</label>`).join('')}</div>`
-      : '';
-
-    const note = f.missing ? 'Fill in any details you can see on this file below:' : 'Update file details (edits are reviewed before other students see them):';
-    form.innerHTML = `<div style="font-size:12px;font-weight:600;color:var(--${f.missing ? 'warnInk' : 'sub'});">${note}</div><div class="skit-inline-grid">${fields}${common}</div>${unitsRow}<div class="skit-inline-foot"><span id="skitEditErr" class="skit-dlg-err" hidden></span><div class="skit-inline-acts"><button type="button" id="skitEditCancel">Hide</button><button type="submit" class="save">Save</button></div></div>`;
+    form.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:12.5px;font-weight:600;color:var(--warnInk);">${_escHtml(q.prompt)}</span><button type="button" id="skitEditCancel" style="border:0;background:transparent;color:var(--sub);font-size:12px;font-weight:600;cursor:pointer;padding:2px 4px;">Hide</button></div><div class="skit-q-opts">${q.options.map((opt, i) => `<button type="button" class="skit-q-btn" data-qidx="${i}">${_escHtml(opt.label)}</button>`).join('')}</div><span id="skitEditErr" class="skit-dlg-err" hidden></span>`;
     form.dataset.docId = String(f.id);
     form.hidden = false;
     document.getElementById('skitEditCancel').onclick = () => { form.hidden = true; };
+    form.querySelectorAll('.skit-q-btn').forEach(btn => {
+      btn.onclick = () => {
+        const opt = q.options[Number(btn.dataset.qidx)];
+        if (opt) _submitQuickAnswer(f.id, opt.payload, btn);
+      };
+    });
     if (focusFirst) {
-      const firstEmpty = Array.from(form.querySelectorAll('input, select')).find(el => !el.value);
-      (firstEmpty || form.querySelector('input, select'))?.focus();
+      form.querySelector('.skit-q-btn')?.focus();
     }
   }
 
@@ -2267,10 +2361,12 @@
 
   function filterSubjOptions() {
     const q = (document.getElementById('skitSubjSearch')?.value || '').trim().toLowerCase();
+    const qNorm = q.replace(/[\s\-_]+/g, '');
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     let visible = 0;
     document.querySelectorAll('#skitSubjList .skit-subj-option').forEach(opt => {
       const name = opt.getAttribute('data-name') || '';
-      const show = !q || name.includes(q);
+      const show = !q || name.includes(q) || (qNorm && name.replace(/[\s\-_]+/g, '').includes(qNorm)) || tokens.every(t => name.includes(t));
       opt.style.display = show ? 'flex' : 'none';
       if (show) visible++;
     });

@@ -73,9 +73,10 @@ def compute_course_demand_forecast(college_id: Optional[str] = None) -> List[Dic
     except Exception as e:
         logging.warning(f"[DemandService] Error querying material_requests: {e}")
 
-    # 4. Get existing approved file count per subject
+    # 4. Get existing approved file count & missing paper slots per subject
     subject_ids = list({s['subject_id'] for s in schedules if s.get('subject_id')})
     file_counts: Dict[str, int] = {}
+    missing_slots_map: Dict[str, List[Dict]] = {}
     if subject_ids:
         try:
             docs_res = client.table('documents').select('subject_id')\
@@ -87,6 +88,22 @@ def compute_course_demand_forecast(college_id: Optional[str] = None) -> List[Dic
                     file_counts[sid] = file_counts.get(sid, 0) + 1
         except Exception as e:
             logging.warning(f"[DemandService] Error querying documents count: {e}")
+
+        try:
+            slots_res = client.table('paper_slots').select('subject_id, academic_year, exam_type, status')\
+                .in_('subject_id', subject_ids)\
+                .eq('is_required', True)\
+                .in_('status', ['missing', 'requested']).execute()
+            for sl in (slots_res.data or []):
+                sid = sl.get('subject_id')
+                if sid:
+                    missing_slots_map.setdefault(sid, []).append({
+                        'academic_year': sl.get('academic_year'),
+                        'exam_type': sl.get('exam_type'),
+                        'status': sl.get('status'),
+                    })
+        except Exception:
+            pass
 
     # 5. Compute demand items
     forecast_map = {}
@@ -142,6 +159,8 @@ def compute_course_demand_forecast(college_id: Optional[str] = None) -> List[Dic
                 'days_until_exam': days_left,
                 'student_count': est_students,
                 'existing_files': existing_supply,
+                'missing_papers_count': len(missing_slots_map.get(sub_id, [])),
+                'missing_slots': missing_slots_map.get(sub_id, []),
                 'open_requests': req_stats['count'],
                 'total_upvotes': req_stats['upvotes'],
                 'demand_score': demand_score,

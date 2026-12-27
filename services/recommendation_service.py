@@ -357,8 +357,8 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
         sid = exam.get('subject_id')
         candidate_docs = list(docs_by_subject.get(sid, []))
 
-        # Fallback keyword search if subject_id has few or no direct matches
-        if len(candidate_docs) < 8:
+        # Fallback keyword search only if subject_id has fewer than 4 direct matches
+        if len(candidate_docs) < 4:
             sub_name = (exam.get('subjects', {}).get('name') or '').strip()
             sub_code = (exam.get('subjects', {}).get('subject_code') or '').strip()
             search_terms = []
@@ -585,10 +585,15 @@ def dispatch_exam_countdown_reminders():
                 sub_name = s.get('subjects', {}).get('name') if s.get('subjects') else 'Upcoming Exam'
                 sub_code = s.get('subjects', {}).get('subject_code') if s.get('subjects') else ''
 
-                # Find students in this cohort
-                stud_res = client.table('profiles').select('id')\
-                    .eq('department_id', dept_id)\
-                    .ilike('semester', f"%{sem}%").execute()
+                # Find students in this cohort (indexed IN lookup instead of leading-wildcard ilike)
+                sem_candidates = [str(sem).strip()] if sem else []
+                sem_no = s.get('semester_no')
+                if sem_no and str(sem_no) not in sem_candidates:
+                    sem_candidates.append(str(sem_no))
+                stud_q = client.table('profiles').select('id').eq('department_id', dept_id)
+                if sem_candidates:
+                    stud_q = stud_q.in_('semester', sem_candidates)
+                stud_res = stud_q.execute()
 
                 for st in (stud_res.data or []):
                     uid = st.get('id')

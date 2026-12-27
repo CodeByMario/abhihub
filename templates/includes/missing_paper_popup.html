@@ -1,0 +1,92 @@
+{# Missing Paper Upload Prompt — matched from paper_slots, completed exams & user activity #}
+{% if not is_auth_or_payment and session.get('user') %}
+<dialog id="missingPaperDlg" class="sc" aria-labelledby="mpTitle" aria-describedby="mpSub">
+  <div style="text-align:center; margin-bottom:10px;">
+    <span id="mpBadge" style="display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(0,113,227,.12); color:var(--blue, #0071e3);">Missing Paper</span>
+  </div>
+  <h2 id="mpTitle" style="font-size:1.5rem;">Share your paper?</h2>
+  <p id="mpSub" class="sub" style="margin:8px 0 16px;">Everything is pre-filled—just snap a photo and submit.</p>
+
+  <div class="row" style="margin-bottom:12px;">
+    <span class="ic" style="--c:#0071e3;">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/></svg>
+    </span>
+    <span>
+      <b id="mpSubjName">Subject</b>
+      <small id="mpMeta">Details pre-filled</small>
+    </span>
+  </div>
+
+  <div style="display:grid; gap:8px; margin-top:14px;">
+    <a id="mpCamCta" href="/upload" style="display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border-radius:999px; background:var(--blue, #0071e3); color:#fff; font-weight:700; text-decoration:none;">Take Photo &amp; Submit</a>
+    <a id="mpFileCta" href="/upload" style="display:flex; align-items:center; justify-content:center; min-height:42px; border-radius:999px; background:var(--row, #f5f5f7); color:inherit; font-weight:600; text-decoration:none;">Choose File Instead</a>
+    <button type="button" id="mpDismiss" style="min-height:38px; border:0; background:transparent; color:var(--muted, #6e6e73); font-weight:600;">Not now</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  if (location.pathname.startsWith('/upload')) return;
+  const dlg = document.getElementById('missingPaperDlg');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+
+  const OVERLAY_ID = 'missing-paper-prompt';
+  const SNOOZE_KEY = 'ah-missing-paper-until';
+  const SNOOZE_MS = 24 * 60 * 60 * 1000;
+  const snoozed = () => {
+    try { return Number(localStorage.getItem(SNOOZE_KEY) || 0) > Date.now(); } catch (_) { return false; }
+  };
+  if (snoozed()) return;
+
+  function buildUploadUrl(p, autoCam) {
+    const q = new URLSearchParams();
+    q.set('type', 'PYQ');
+    if (p.subject_id) q.set('subject_id', p.subject_id);
+    if (p.subject_name) q.set('subject_name', p.subject_name);
+    if (p.exam_type) q.set('exam_type', p.exam_type);
+    if (p.year) q.set('year', p.year);
+    if (p.semester) q.set('semester', p.semester);
+    if (p.college_id) q.set('college_id', p.college_id);
+    if (p.college_name) q.set('college_name', p.college_name);
+    if (p.department_id) q.set('department_id', p.department_id);
+    if (p.department_name) q.set('department_name', p.department_name);
+    if (autoCam) q.set('auto_cam', '1');
+    return '/upload?' + q.toString();
+  }
+
+  dlg.addEventListener('close', () => {
+    try { localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS)); } catch (_) {}
+    if (window.OverlayManager) window.OverlayManager.dismiss(OVERLAY_ID, SNOOZE_MS);
+  });
+  document.getElementById('mpDismiss')?.addEventListener('click', () => dlg.close());
+
+  setTimeout(async () => {
+    if (snoozed() || document.querySelector('dialog[open]')) return;
+    try {
+      const res = await fetch('/api/missing-paper-prompt');
+      if (!res.ok) return;
+      const data = await res.json();
+      const p = data && data.prompt;
+      if (!p) return;
+
+      document.getElementById('mpBadge').textContent = p.reason || 'Missing Paper';
+      document.getElementById('mpSubjName').textContent = p.subject_name + (p.subject_code ? ` (${p.subject_code})` : '');
+      document.getElementById('mpMeta').textContent = [p.exam_type, p.academic_year || p.year, p.semester ? `Sem ${p.semester}` : '', p.college_abbr].filter(Boolean).join(' · ');
+      document.getElementById('mpCamCta').href = buildUploadUrl(p, true);
+      document.getElementById('mpFileCta').href = buildUploadUrl(p, false);
+
+      const show = () => {
+        if (dlg.open || document.querySelector('dialog[open]')) return;
+        if (window.OverlayManager && window.OverlayManager.isBlocking()) return;
+        dlg.showModal();
+      };
+      if (window.OverlayManager) {
+        window.OverlayManager.request({ id: OVERLAY_ID, priority: 35, cooldownMs: SNOOZE_MS, show });
+      } else {
+        show();
+      }
+    } catch (_) {}
+  }, 4500);
+})();
+</script>
+{% endif %}

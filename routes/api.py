@@ -1514,10 +1514,16 @@ def api_add_subject(user_data=None):
 
     client = init_supabase()
     try:
-        # Enforce unique subject by normalized name; merge additional subject codes onto existing subject
-        norm_target = norm_taxonomy_name(name)
-        existing_rows = client.table('subjects').select('id, name, subject_code, department_id, semester').ilike('name', name).execute().data or []
-        matched = next((r for r in existing_rows if norm_taxonomy_name(r.get('name')) == norm_target), None)
+        # Enforce unique subject by canonical name; merge additional subject codes onto existing subject
+        from methods.supabase_helper import canon_subject_key, clean_subject_name
+        name = clean_subject_name(name)
+        canon_target = canon_subject_key(name)
+        existing_rows = client.table('subjects').select('id, name, subject_code, department_id, semester').limit(2000).execute().data or []
+        matched = next((r for r in existing_rows if canon_subject_key(r.get('name')) == canon_target), None)
+        if not matched and merged_code:
+            code_rows = client.table('subjects').select('id, name, subject_code, department_id, semester').ilike('subject_code', merged_code).limit(1).execute().data or []
+            if code_rows:
+                matched = code_rows[0]
         if matched:
             updated_code = merge_taxonomy_codes(matched.get('subject_code'), merged_code)
             if updated_code != (matched.get('subject_code') or ''):
@@ -2524,30 +2530,6 @@ def api_ads_track():
     return jsonify({'success': True, 'count': count, 'deduped': deduped, 'stale': stale}), 200
 
 
-@api_bp.route('/api/cooling/ad-boost', methods=['POST'])
-def api_cooling_ad_boost():
-    """Proportionally reduce cooling wait time when user views a cooling-screen ad (max 3)."""
-    data = request.get_json(silent=True) or {}
-    ad_slot = str(data.get('ad_slot') or '300x250')
-    user = session.get('user', {}) if 'user' in session else {}
-    viewer_key = user.get('uid') or user.get('id') or f"anon:{request.remote_addr or 'local'}"
-    from methods.referral_cooling import reduce_cooling_by_ad
-    res = reduce_cooling_by_ad(viewer_key, ad_slot=ad_slot)
-    if res.get('reduced'):
-        from methods.ad_control import record_ad_view
-        record_ad_view(
-            user_id=user.get('uid'),
-            email=user.get('email'),
-            ad_slot=ad_slot,
-            placement='cooling_period',
-            page_path=data.get('page_path') or '/resource_locked',
-            ip_address=request.remote_addr or '127.0.0.1',
-            user_agent=request.headers.get('User-Agent', ''),
-            action='cooling_boost',
-        )
-    return jsonify({'success': True, **res}), 200
-
-
 @api_bp.route('/api/admin/feature-analytics', methods=['GET'])
 @admin_required
 def api_admin_feature_analytics():
@@ -2801,6 +2783,24 @@ def authorize_document_access(doc_id, filename=None):
         if is_server_under_load():
             return {'success': False, 'error': 'free_queue_required', 'message': 'Join the free access queue before opening this item.',
                     'queue_url': f"/access-queue/wait?type={'paper' if category in {'paper','papers','pyq'} else 'note'}&id={doc_id}"}, 429
+    if current_uid:
+        from methods.referral_cooling import evaluate_long_lock_for_request
+        gate, _, _ = evaluate_long_lock_for_request(
+            user_info=user,
+            document=document,
+            doc_id=doc_id,
+            client=init_supabase(),
+            user_agent=request.headers.get('User-Agent', ''),
+            is_admin=is_admin_user(user),
+        )
+        if gate.get('locked'):
+            return {
+                'success': False,
+                'error': 'cooling_period',
+                'message': 'Please wait before opening another document.',
+                'remaining_seconds': gate.get('remaining_seconds', 0),
+                'cooldown_until': gate.get('cooldown_until'),
+            }, 429
     is_preview_mode = False
 
     pricing = extract_document_pricing(document)
@@ -3736,13 +3736,22 @@ def verify_file():
         if client:
             res = client.table('documents').select('id').eq('file_url', file_path).execute()
             if not res.data:
+                doc_name = file_info.get('file-name', 'Study Material').replace('_', ' ').strip()
+                resolved_sid = None
+                for tok in re.findall(r'[A-Za-z0-9]{4,14}', doc_name):
+                    sr = client.table('subjects').select('id').ilike('subject_code', tok).limit(1).execute()
+                    if sr.data:
+                        resolved_sid = sr.data[0]['id']
+                        break
                 client.table('documents').insert({
-                    'title': file_info.get('file-name', 'Unknown'),
+                    'title': doc_name,
                     'file_url': file_path,
                     'storage_provider': 'firebase',
                     'status': 'approved',
-                    'document_category': 'Other',
-                    'file_type': file_info.get('file-type', 'pdf'),
+                    'document_category': 'notes',
+                    'file_type': file_info.get('file-type', 'pdf') or 'pdf',
+                    'subject_id': resolved_sid,
+                    'search_text': doc_name.lower(),
                 }).execute()
         return jsonify({'success': True, 'message': 'File verified', 'file_info': file_info}), 200
     except Exception as e:
@@ -4818,4 +4827,140 @@ def api_submit_ad_lead():
     except Exception as e:
         logging.warning(f"[/api/ads/lead-submit] {e}")
         return jsonify({'success': False, 'error': 'Internal server error'}), 500
+
+
+@api_bp.route('/api/missing-paper-prompt', methods=['GET'])
+def api_missing_paper_prompt():
+    """Find a missing paper_slots entry matched to user's completed exams or recent activity for 1-tap upload."""
+    user = session.get('user') or {}
+    user_id = user.get('id') or user.get('uid')
+    if not user_id:
+        return jsonify({'success': True, 'prompt': None}), 200
+
+    from methods.supabase_helper import init_supabase_admin, init_supabase, clean_subject_name
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': True, 'prompt': None}), 200
+
+    try:
+        prof = {}
+        p_res = client.table('profiles').select(
+            'id, college_id, department_id, semester, colleges(id, name, abbreviation), departments(id, name, abbreviation)'
+        ).eq('id', user_id).limit(1).execute()
+        if p_res.data:
+            prof = p_res.data[0]
+        prof['branch_id'] = prof.get('department_id')
+        dept_obj = prof.get('departments') if isinstance(prof.get('departments'), dict) else {}
+        col_obj = prof.get('colleges') if isinstance(prof.get('colleges'), dict) else {}
+        prof['branch_name'] = dept_obj.get('name') or ''
+
+        from services.recommendation_service import get_completed_exam_subjects_for_user, get_current_kolkata_date
+        today_str = get_current_kolkata_date().strftime('%Y-%m-%d')
+
+        completed = get_completed_exam_subjects_for_user(user_id=user_id, prof_data=prof) or []
+        completed_by_sid = {}
+        for ex in completed:
+            sid = str(ex.get('subject_id') or '')
+            if sid and sid not in completed_by_sid:
+                completed_by_sid[sid] = ex
+
+        activity_sids = []
+        try:
+            ev_rows = client.table('user_activity_events').select('resource_id, subject').eq('user_id', user_id).order('created_at', desc=True).limit(15).execute().data or []
+            for ev in ev_rows:
+                rid = str(ev.get('resource_id') or '').strip()
+                if len(rid) == 36 and rid not in activity_sids:
+                    activity_sids.append(rid)
+        except Exception:
+            pass
+        try:
+            sk_rows = client.table('study_kits').select('subject_id').eq('created_by', user_id).order('created_at', desc=True).limit(5).execute().data or []
+            for sk in sk_rows:
+                sid = str(sk.get('subject_id') or '').strip()
+                if sid and sid not in activity_sids:
+                    activity_sids.append(sid)
+        except Exception:
+            pass
+
+        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + activity_sids))
+        if not candidate_sids:
+            return jsonify({'success': True, 'prompt': None}), 200
+
+        # Check upcoming exams so we don't ask for a paper whose exam hasn't happened yet
+        future_exams = set()
+        try:
+            fq = client.table('exam_schedules').select('subject_id, exam_type').eq('is_active', True).gt('exam_date', today_str).in_('subject_id', candidate_sids[:30])
+            if prof.get('college_id'):
+                fq = fq.eq('college_id', prof['college_id'])
+            for fx in (fq.execute().data or []):
+                future_exams.add((str(fx.get('subject_id') or ''), str(fx.get('exam_type') or '').upper()))
+        except Exception:
+            pass
+
+        slots = (
+            client.table('paper_slots')
+            .select('id, subject_id, academic_year, exam_type, is_required, status, subjects(id, name, subject_code, semester, department_id)')
+            .eq('status', 'missing')
+            .in_('subject_id', candidate_sids[:30])
+            .order('academic_year', desc=True)
+            .order('is_required', desc=True)
+            .limit(40)
+            .execute()
+            .data or []
+        )
+        if not slots:
+            return jsonify({'success': True, 'prompt': None}), 200
+
+        def _slot_score(sl):
+            sid = str(sl.get('subject_id') or '')
+            et = str(sl.get('exam_type') or '').upper()
+            if (sid, et) in future_exams:
+                return (-1, '')
+            ex = completed_by_sid.get(sid)
+            if ex:
+                ex_et = str(ex.get('exam_type') or '').upper()
+                et_match = 1 if (et == ex_et or (et == 'ESE' and 'END' in ex_et) or (et.startswith('MSE') and 'MID' in ex_et)) else 0
+                return (3 + et_match, str(sl.get('academic_year') or ''))
+            if sid in activity_sids:
+                return (1, str(sl.get('academic_year') or ''))
+            return (0, '')
+
+        slots.sort(key=_slot_score, reverse=True)
+        best = slots[0]
+        if _slot_score(best)[0] < 1:
+            return jsonify({'success': True, 'prompt': None}), 200
+
+        sid = str(best.get('subject_id') or '')
+        subj = best.get('subjects') if isinstance(best.get('subjects'), dict) else {}
+        ex = completed_by_sid.get(sid)
+        sems = subj.get('semester')
+        sem_val = sems[0] if isinstance(sems, list) and sems else (sems or prof.get('semester') or '')
+        ay = str(best.get('academic_year') or '')
+        yr_m = re.search(r'(20\d{2})', ay)
+        year_val = yr_m.group(1) if yr_m else ''
+
+        return jsonify({
+            'success': True,
+            'prompt': {
+                'slot_id': best.get('id'),
+                'subject_id': sid,
+                'subject_name': clean_subject_name(subj.get('name') or (ex or {}).get('subject_name') or 'Subject'),
+                'subject_code': subj.get('subject_code') or (ex or {}).get('subject_code') or '',
+                'exam_type': best.get('exam_type') or 'ESE',
+                'academic_year': ay,
+                'year': year_val,
+                'semester': str(sem_val or ''),
+                'exam_date': (ex or {}).get('exam_date') or '',
+                'college_id': prof.get('college_id') or '',
+                'college_name': col_obj.get('name') or '',
+                'college_abbr': col_obj.get('abbreviation') or '',
+                'department_id': prof.get('department_id') or subj.get('department_id') or '',
+                'department_name': dept_obj.get('name') or '',
+                'department_abbr': dept_obj.get('abbreviation') or '',
+                'reason': f"Recent exam ({ex.get('exam_date')})" if ex else 'Based on your recent study activity',
+            }
+        }), 200
+    except Exception as e:
+        logging.warning(f"[/api/missing-paper-prompt] {e}")
+        return jsonify({'success': True, 'prompt': None}), 200
 

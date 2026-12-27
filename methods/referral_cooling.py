@@ -30,8 +30,21 @@ REFERRAL_UNLOCK_SECONDS = {
     3: 30 * 86400,  # 1 month max
 }
 MAX_REFERRAL_UNLOCK_SECONDS = 30 * 86400
+SAME_DOC_GRACE_SECONDS = 30 * 60
 FREE_RESOURCE_TRIAL_VIEWS = 0
 FREE_RESOURCE_TRIAL_DEDUCT_INTERVAL_SECONDS = 180  # 3 minutes minimum between deductions
+
+_CRAWLER_TOKENS = (
+    'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider', 'yandexbot',
+    'facebot', 'twitterbot', 'linkedinbot', 'applebot', 'semrushbot', 'ahrefsbot',
+    'mj12bot', 'dotbot', 'petalbot', 'bytespider', 'gptbot', 'claudebot',
+    'crawler', 'spider',
+)
+
+
+def is_crawler_user_agent(user_agent: str) -> bool:
+    ua = (user_agent or '').lower()
+    return any(tok in ua for tok in _CRAWLER_TOKENS)
 
 
 def _max_ladder_index(referral_count: int) -> int:
@@ -57,7 +70,7 @@ def _sync_referral_unlock(redis_client, user_key: str, referral_count: int, now:
 
     if referral_count > prev_seen:
         unlock_until = now + duration
-        redis_client.set(seen_key, str(referral_count), ex=MAX_REFERRAL_UNLOCK_SECONDS)
+        redis_client.set(seen_key, str(referral_count))
         redis_client.set(unlock_key, str(unlock_until), ex=duration)
 
     return unlock_until if unlock_until > now else 0
@@ -73,6 +86,7 @@ def check_resource_access(
     user_key: str,
     profile: Optional[Dict[str, Any]] = None,
     now: Optional[int] = None,
+    doc_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Check whether a user can view a resource or is currently in a cooling period."""
     now_ts = int(now if now is not None else time.time())
@@ -101,6 +115,17 @@ def check_resource_access(
             'remaining_seconds': 0,
             'referral_count': referral_count,
         }
+
+    if doc_id:
+        grace_until = int(r.get(f"refgate:doc_grace:{user_key}:{doc_id}") or 0)
+        if grace_until > now_ts:
+            return {
+                'allowed': True,
+                'locked': False,
+                'reason': 'same_doc_grace',
+                'remaining_seconds': 0,
+                'referral_count': referral_count,
+            }
 
     cooldown_until = int(r.get(f"refgate:cooldown_until:{user_key}") or 0)
     step = int(r.get(f"refgate:step:{user_key}") or 0)
@@ -136,6 +161,7 @@ def record_resource_view_and_start_cooling(
     user_key: str,
     profile: Optional[Dict[str, Any]] = None,
     now: Optional[int] = None,
+    doc_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Start the cooling timer immediately after a file view if not unlocked."""
     now_ts = int(now if now is not None else time.time())
@@ -149,6 +175,12 @@ def record_resource_view_and_start_cooling(
 
     if _sync_referral_unlock(r, user_key, referral_count, now_ts) > now_ts:
         return {'cooling_started': False, 'reason': 'referral_unlock'}
+
+    if doc_id:
+        grace_key = f"refgate:doc_grace:{user_key}:{doc_id}"
+        if int(r.get(grace_key) or 0) > now_ts:
+            return {'cooling_started': False, 'reason': 'same_doc_grace'}
+        r.set(grace_key, str(now_ts + SAME_DOC_GRACE_SECONDS), ex=SAME_DOC_GRACE_SECONDS)
 
     trial_key = f"refgate:free_views:{user_key}"
     trial_last_key = f"refgate:free_views_last:{user_key}"
@@ -190,7 +222,6 @@ def record_resource_view_and_start_cooling(
 
     r.set(cooldown_key, str(cooldown_until), ex=duration + 60)
     r.set(step_key, str(next_step), ex=86400)
-    r.delete(f"refgate:ad_boosts:{user_key}")
 
     return {
         'cooling_started': True,
@@ -201,54 +232,43 @@ def record_resource_view_and_start_cooling(
     }
 
 
-MAX_COOLING_AD_BOOSTS = 3
-COOLING_AD_WEIGHTS = {
-    '300x250': (0.30, 60),
-    '728x90': (0.25, 45),
-    'native': (0.25, 45),
-    '468x60': (0.20, 30),
-    '320x50': (0.15, 20),
-}
-
-
-def reduce_cooling_by_ad(
-    user_key: str,
-    ad_slot: str = '300x250',
+def evaluate_long_lock_for_request(
+    user_info: Optional[Dict[str, Any]],
+    document: Optional[Dict[str, Any]],
+    doc_id: str,
+    client: Any = None,
+    user_agent: str = '',
+    is_admin: bool = False,
     now: Optional[int] = None,
-) -> Dict[str, Any]:
-    """Proportionally reduce cooling timer based on ad slot value (max 3 ads per cycle)."""
-    now_ts = int(now if now is not None else time.time())
-    r = get_redis_client()
-    cooldown_key = f"refgate:cooldown_until:{user_key}"
-    boost_key = f"refgate:ad_boosts:{user_key}"
+):
+    """Shared long-lock access check for /resource and /api/view-doc/<id>/authorize."""
+    info = user_info or {}
+    current_user_id = info.get('uid') or info.get('id')
+    if not current_user_id:
+        return {'allowed': True, 'locked': False, 'reason': 'anonymous'}, {}, ''
 
-    cooldown_until = int(r.get(cooldown_key) or 0)
-    if cooldown_until <= now_ts:
-        return {'reduced': False, 'reason': 'not_locked', 'remaining_seconds': 0, 'boosts_used': 0, 'max_boosts': MAX_COOLING_AD_BOOSTS}
+    is_uploader = bool(str((document or {}).get('uploader_id') or '') == str(current_user_id))
+    if is_admin or is_uploader:
+        return {'allowed': True, 'locked': False, 'reason': 'privileged'}, {}, ''
 
-    boosts_used = int(r.get(boost_key) or 0)
-    remaining = cooldown_until - now_ts
-    if boosts_used >= MAX_COOLING_AD_BOOSTS:
-        return {'reduced': False, 'reason': 'max_3_ads_reached', 'remaining_seconds': remaining, 'boosts_used': boosts_used, 'max_boosts': MAX_COOLING_AD_BOOSTS}
+    if is_crawler_user_agent(user_agent):
+        return {'allowed': True, 'locked': False, 'reason': 'crawler'}, {}, ''
 
-    pct, min_sec = COOLING_AD_WEIGHTS.get(str(ad_slot), (0.20, 30))
-    reduction = min(remaining, max(min_sec, int(remaining * pct)))
-    new_until = max(now_ts, cooldown_until - reduction)
-    new_remaining = max(0, new_until - now_ts)
+    user_profile: Dict[str, Any] = {}
+    referral_code = ''
+    if client:
+        try:
+            p_res = client.table('profiles').select(
+                'referral_count, referral_code, subscription_tier, subscription_expires_at'
+            ).eq('id', current_user_id).limit(1).execute()
+            if p_res.data:
+                user_profile = p_res.data[0]
+                referral_code = user_profile.get('referral_code') or ''
+        except Exception:
+            pass
+    if not user_profile.get('is_premium') and info.get('is_premium'):
+        user_profile['is_premium'] = True
+        user_profile['tier'] = info.get('tier', 'premium')
 
-    if new_remaining > 0:
-        r.set(cooldown_key, str(new_until), ex=new_remaining + 60)
-    else:
-        r.delete(cooldown_key)
-
-    new_boosts = boosts_used + 1
-    r.set(boost_key, str(new_boosts), ex=max(60, new_remaining + 60))
-
-    return {
-        'reduced': True,
-        'ad_slot': ad_slot,
-        'reduced_seconds': reduction,
-        'remaining_seconds': new_remaining,
-        'boosts_used': new_boosts,
-        'max_boosts': MAX_COOLING_AD_BOOSTS,
-    }
+    gate = check_resource_access(current_user_id, profile=user_profile, now=now, doc_id=doc_id)
+    return gate, user_profile, referral_code

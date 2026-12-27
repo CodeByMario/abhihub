@@ -1603,7 +1603,15 @@ def upload():
                 norm_exam = _normalize_study_kit_exam(exam_type)
                 if norm_exam not in ('END', 'MID', 'RE'):
                     return jsonify({'success': False, 'message': 'Exam type (End Sem, Mid Sem, Re-Exam) is required for question papers.'}), 400
-                exam_type = norm_exam
+                et_u = exam_type.strip().upper()
+                if et_u in ('CAE2', 'CAE-2', 'MSE2', 'MSE-2'):
+                    exam_type = 'MSE2'
+                elif norm_exam == 'MID':
+                    exam_type = 'MSE1'
+                elif norm_exam == 'END':
+                    exam_type = 'ESE'
+                elif norm_exam == 'RE':
+                    exam_type = 'REEXAM'
             elif doc_cat_l == 'notes':
                 if not units_list:
                     return jsonify({'success': False, 'message': 'At least one unit (U1-U5) is required for notes.'}), 400

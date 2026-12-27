@@ -283,6 +283,36 @@ def save_exam_schedule(data: dict, admin_user: dict, schedule_id: Optional[str] 
             'is_active': True
         }
 
+        if subject_id and not data.get('college_subject_id'):
+            try:
+                cs_res = client.table('college_subjects').select('id') \
+                    .eq('college_id', college_id) \
+                    .eq('department_id', data['department_id']) \
+                    .eq('subject_id', subject_id) \
+                    .limit(1).execute()
+                if cs_res.data:
+                    record['college_subject_id'] = cs_res.data[0]['id']
+            except Exception:
+                pass
+
+        if subject_id:
+            try:
+                et_raw = (record.get('exam_type') or '').upper()
+                slot_type = 'MSE1' if any(k in et_raw for k in ('CAE1', 'CAE-1', 'MSE1', 'MID')) else (
+                    'MSE2' if any(k in et_raw for k in ('CAE2', 'CAE-2', 'MSE2')) else (
+                    'REEXAM' if any(k in et_raw for k in ('REEXAM', 'VACATION', 'SUPPLEMENT')) else 'ESE'
+                ))
+                term_yr = str(record.get('academic_term') or '')
+                ac_yr = '2025-26' if '2025' in term_yr or '2026' in term_yr else '2024-25'
+                client.table('paper_slots').upsert({
+                    'subject_id': subject_id,
+                    'academic_year': ac_yr,
+                    'exam_type': slot_type,
+                    'is_required': (slot_type != 'REEXAM'),
+                }, on_conflict='subject_id,academic_year,exam_type', ignore_duplicates=True).execute()
+            except Exception:
+                pass
+
         old_date = None
         if schedule_id:
             existing = client.table('exam_schedules').select('exam_date, department_id, semester, subject_id').eq('id', schedule_id).limit(1).execute()

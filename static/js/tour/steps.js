@@ -9,9 +9,11 @@
     home: { path: '/home', label: 'Home', why: 'Your starting point for search and shortcuts.',
       steps: [
       { target: q('home-search'), title: 'Start with a search',
-        body: 'Type a subject, code or topic and press Search to try it. The tour waits for you.' },
+        body: 'Type a subject, code or topic and press Search to try it. The tour waits for you.',
+        tryIt: 'Type a topic and press Search' },
       { target: q('home-quick'), title: 'Your shortcuts',
-        body: 'Jump straight to papers, notes, syllabus, study kits or your timetable.' }
+        body: 'Tap any shortcut card to jump straight to papers, notes, syllabus, study kits or your timetable.',
+        tryIt: 'Tap any shortcut' }
     ] },
     library: { path: '/library', label: 'Library', why: 'Every paper, note and syllabus in one catalog.',
       steps: [
@@ -33,27 +35,32 @@
         body: 'See what is coming and turn your exam date into a daily study plan.',
         tryIt: 'Tap a tab' },
       { target: q('tt-group'), title: 'Make it yours',
-        body: 'Set your college and section once so the dates shown are the ones that apply to you.' }
+        body: 'Set your college and section once so the dates shown are the ones that apply to you.',
+        tryIt: 'Tap to set your group' }
     ] },
     upload: { path: '/upload', label: 'Upload', why: 'Where you add your own notes and papers.',
       steps: [
       { target: q('up-drop'), title: 'Share your notes',
-        body: 'Add a PDF or photo. You review the details before anything is submitted.' }
+        body: 'Add a PDF or photo, or try a sample paper. You review the details before anything is submitted.',
+        tryIt: 'Tap Try a sample paper or Choose file' }
     ] },
     trend: { path: '/trend', label: 'Trend', why: 'What students are reading right now.',
       steps: [
-      { target: q('trend-head'), title: 'See what campus is reading',
-        body: 'Popular files, students and colleges, useful when you are not sure where to begin.' }
+      { target: q('trend-controls'), title: 'See what campus is reading',
+        body: 'Switch timeframes or filter by channels, students, colleges and files.',
+        tryIt: 'Tap a timeframe or category' }
     ] },
     creator: { path: '/creator-hub', label: 'Creator Hub', why: 'How your shared files are doing.',
       steps: [
-      { target: q('creator-stats'), title: 'Track what you share',
-        body: 'Views, earnings and supporters for your uploads update here.' }
+      { target: q('creator-range'), title: 'Track your earnings',
+        body: 'Switch between 7D, 30D and All to inspect your payout trend.',
+        tryIt: 'Tap 7D, 30D or All' }
     ] },
     finish: { path: '/settings', label: 'All set', why: 'Last stop: your account and this tour.',
       steps: [
       { target: q('settings'), title: 'You are ready',
-        body: 'Manage your account here. To see this tour again, open Help and choose Take the tour.' }
+        body: 'Tap any section to manage your account. To replay this tour later, open Help and choose Take the tour.',
+        tryIt: 'Tap any section' }
     ] }
   };
 

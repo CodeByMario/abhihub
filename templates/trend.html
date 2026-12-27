@@ -274,7 +274,7 @@
       </a>
     </header>
 
-    <div class="tr-controls">
+    <div class="tr-controls" data-tour="trend-controls">
       <nav class="tr-seg" aria-label="Trending timeframe">
         <a href="{{ url_for('library.trend', period='day') }}" class="{{ 'on' if period == 'day' else '' }}">Day</a>
         <a href="{{ url_for('library.trend', period='week') }}" class="{{ 'on' if period == 'week' else '' }}">Week</a>

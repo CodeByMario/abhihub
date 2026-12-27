@@ -1024,50 +1024,42 @@ def resource_landing(slug):
             ai_chat_allowed = False
 
     client = init_supabase()
-    if not can_manage:
-        from methods.referral_cooling import check_resource_access, record_resource_view_and_start_cooling
+    if current_user_id and not can_manage:
+        from methods.referral_cooling import (
+            evaluate_long_lock_for_request,
+            record_resource_view_and_start_cooling,
+        )
 
-        user_profile = {}
-        referral_code = ''
-        if current_user_id and client:
-            try:
-                p_res = client.table('profiles').select(
-                    'referral_count, referral_code, subscription_tier, subscription_expires_at'
-                ).eq('id', current_user_id).limit(1).execute()
-                if p_res.data:
-                    user_profile = p_res.data[0]
-                    referral_code = user_profile.get('referral_code') or ''
-            except Exception:
-                pass
-        if current_user_id and not referral_code:
-            try:
-                from methods.supabase_helper import ensure_referral_code
-                referral_code = ensure_referral_code(current_user_id)
-            except Exception:
-                referral_code = ''
-
-        viewer_key = current_user_id or f"anon:{request.remote_addr or 'local'}"
-        if not user_profile.get('is_premium') and session.get('user', {}).get('is_premium'):
-            user_profile['is_premium'] = True
-            user_profile['tier'] = session.get('user', {}).get('tier', 'premium')
-        gate = check_resource_access(viewer_key, profile=user_profile)
+        gate, user_profile, referral_code = evaluate_long_lock_for_request(
+            user_info=user_info,
+            document=document,
+            doc_id=doc_id,
+            client=client,
+            user_agent=request.headers.get('User-Agent', ''),
+            is_admin=is_admin,
+        )
         if gate.get('locked'):
-            if current_user_id:
-                from services.admin_service import log_user_activity
-                if not log_user_activity(
-                    user_id=current_user_id,
-                    event_type='file_waiting_screen_view',
-                    entity_id=doc_id,
-                    metadata={
-                        'file_title': document.get('title') or 'Untitled',
-                        'page_path': request.path,
-                    },
-                ):
-                    current_app.logger.warning(
-                        "[ResourceQueue] Failed to record waiting-screen view for user=%s file=%s",
-                        current_user_id,
-                        doc_id,
-                    )
+            if not referral_code:
+                try:
+                    from methods.supabase_helper import ensure_referral_code
+                    referral_code = ensure_referral_code(current_user_id)
+                except Exception:
+                    referral_code = ''
+            from services.admin_service import log_user_activity
+            if not log_user_activity(
+                user_id=current_user_id,
+                event_type='file_waiting_screen_view',
+                entity_id=doc_id,
+                metadata={
+                    'file_title': document.get('title') or 'Untitled',
+                    'page_path': request.path,
+                },
+            ):
+                current_app.logger.warning(
+                    "[ResourceQueue] Failed to record waiting-screen view for user=%s file=%s",
+                    current_user_id,
+                    doc_id,
+                )
             resp = app.make_response(app.render_template(
                 'resource_locked.html',
                 document=document,
@@ -1076,7 +1068,8 @@ def resource_landing(slug):
             ))
             resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
-        cooling_res = record_resource_view_and_start_cooling(viewer_key, profile=user_profile)
+        if gate.get('reason') not in ('crawler', 'anonymous', 'privileged'):
+            record_resource_view_and_start_cooling(current_user_id, profile=user_profile, doc_id=doc_id)
         show_resource_trial_popup = False
         resource_trial_remaining = 0
     else:
@@ -2090,86 +2083,100 @@ def _is_study_kit_premium(client, session_user: dict, profile: dict = None) -> b
 _ROMAN_MAP = {'i': '1', 'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
 
 
+def _parse_study_kit_desc(doc_obj):
+    d_raw = (doc_obj or {}).get('description')
+    if isinstance(d_raw, str) and d_raw.strip().startswith('{'):
+        try:
+            parsed = json.loads(d_raw)
+            if isinstance(parsed, dict):
+                return parsed
+        except Exception:
+            pass
+    return {}
+
+
 def _build_study_kit_tab_label(doc_obj, fallback_subj=''):
     from methods.supabase_helper import make_acronym
     subj_obj = doc_obj.get('subjects') if isinstance(doc_obj.get('subjects'), dict) else {}
-    s_name = (subj_obj.get('name') or fallback_subj or '').strip()
-    s_code = (subj_obj.get('subject_code') or '').strip()
-    subj_abbr = make_acronym(s_name) or (re.sub(r'[^A-Za-z0-9]', '', s_code).upper()[:6] if s_code else '')
+    s_name = (subj_obj.get('name') or doc_obj.get('subject_name') or fallback_subj or '').strip()
+    s_code = (subj_obj.get('subject_code') or doc_obj.get('subject_code') or '').strip()
+    subj_abbr = (
+        (doc_obj.get('subject_abbr') or subj_obj.get('abbreviation') or '').strip()
+        or make_acronym(s_name)
+        or (re.sub(r'[^A-Za-z0-9]', '', s_code).upper()[:6] if s_code else '')
+    )
 
-    desc_obj = {}
-    d_raw = doc_obj.get('description')
-    if isinstance(d_raw, str) and d_raw.strip().startswith('{'):
-        try:
-            desc_obj = json.loads(d_raw) or {}
-        except Exception:
-            desc_obj = {}
+    desc_obj = _parse_study_kit_desc(doc_obj)
+    raw_units = doc_obj.get('units') if isinstance(doc_obj.get('units'), list) else desc_obj.get('units')
+    units = sorted({int(u) for u in (raw_units or []) if str(u).isdigit() and 1 <= int(u) <= 5})
 
-    raw_sub = ' '.join(str(x or '').strip() for x in (
-        doc_obj.get('exam_type'),
-        doc_obj.get('unit'),
-        desc_obj.get('unit'),
-        desc_obj.get('exam_type'),
-        doc_obj.get('assignment_num'),
-        doc_obj.get('title'),
-        doc_obj.get('file_name'),
-    ) if x)
+    ex_raw = str(doc_obj.get('exam_type') or doc_obj.get('exam_slot') or desc_obj.get('exam_type') or '').strip()
+    ex_u = ex_raw.upper()
+    exps = str(doc_obj.get('experiments') or desc_obj.get('experiments') or '').strip()
+    p_kind = str(doc_obj.get('practical_kind') or desc_obj.get('practical_kind') or '').strip()
+    asgn = str(doc_obj.get('assignment_num') or desc_obj.get('assignment_num') or '').strip()
 
     subtype = ''
-    m_unit = re.search(r'(?i)\bunit\s*[-_:]?\s*(\d+|ix|iv|v?i{1,3}|x)\b', raw_sub)
-    m_cae = re.search(r'(?i)\bcae\s*[-_:]?\s*(\d+|i{1,3})\b', raw_sub)
-    m_exp = re.search(r'(?i)\b(?:exp|experiment|practical|lab)\s*[-_:]?\s*(\d+)\b', raw_sub)
-    m_asgn = re.search(r'(?i)\b(?:assignment|assign|assgn)\s*[-_:]?\s*(\d+)\b', raw_sub)
-
-    if m_unit:
-        u_num = m_unit.group(1).lower()
-        subtype = f"unit{_ROMAN_MAP.get(u_num, u_num)}"
-    elif m_cae:
-        c_num = m_cae.group(1).lower()
-        subtype = f"CAE{_ROMAN_MAP.get(c_num, c_num)}"
-    elif re.search(r'(?i)\bese\b', raw_sub):
+    if units:
+        subtype = f"unit{units[0]}" if len(units) == 1 else f"U{units[0]}-{units[-1]}"
+    elif ex_u in ('CAE1', 'CAE-1'):
+        subtype = 'CAE1'
+    elif ex_u in ('CAE2', 'CAE-2'):
+        subtype = 'CAE2'
+    elif ex_u in ('MSE1', 'MSE-1'):
+        subtype = 'MSE1'
+    elif ex_u in ('MSE2', 'MSE-2'):
+        subtype = 'MSE2'
+    elif ex_u in ('ESE', 'END', 'END SEM', 'END-SEM', 'END SEMESTER', 'END-SEM (ESE)', 'ETE'):
         subtype = 'ESE'
-    elif re.search(r'(?i)\bmse\b', raw_sub):
+    elif ex_u in ('MSE', 'MID', 'MID SEM', 'UNIT TEST'):
         subtype = 'MSE'
-    elif re.search(r'(?i)\bcae\b', raw_sub):
+    elif ex_u == 'CAE':
         subtype = 'CAE'
-    elif m_exp:
-        subtype = f"Exp{m_exp.group(1)}"
-    elif m_asgn:
-        subtype = f"Assign{m_asgn.group(1)}"
+    elif ex_raw:
+        subtype = re.sub(r'[\s_]+', '', ex_raw)[:10]
+    elif exps:
+        m_exp = re.search(r'\d+', exps)
+        subtype = f"Exp{m_exp.group(0)}" if m_exp else 'Lab'
+    elif p_kind:
+        subtype = re.sub(r'[\s_]+', '', p_kind)[:10]
+    elif asgn:
+        subtype = f"Assign{asgn}"
     else:
-        ex_val = (doc_obj.get('exam_type') or desc_obj.get('exam_type') or '').strip()
-        if ex_val:
-            subtype = re.sub(r'[\s_]+', '', ex_val)[:10]
+        c_low = (doc_obj.get('document_category') or doc_obj.get('file_type') or doc_obj.get('type') or 'notes').lower()
+        if 'pyq' in c_low or 'paper' in c_low:
+            subtype = 'PYQ'
+        elif 'practical' in c_low or 'lab' in c_low or 'manual' in c_low:
+            subtype = 'Lab'
+        elif 'syllab' in c_low or 'curriculum' in c_low:
+            subtype = 'Syllabus'
+        elif 'assignment' in c_low or 'question' in c_low or 'qb' in c_low:
+            subtype = 'QB'
         else:
-            c_low = (doc_obj.get('document_category') or doc_obj.get('file_type') or doc_obj.get('type') or 'notes').lower()
-            if 'pyq' in c_low or 'paper' in c_low:
-                subtype = 'PYQ'
-            elif 'practical' in c_low or 'lab' in c_low or 'manual' in c_low:
-                subtype = 'Lab'
-            elif 'syllab' in c_low or 'curriculum' in c_low:
-                subtype = 'Syllabus'
-            elif 'assignment' in c_low or 'question' in c_low or 'qb' in c_low:
-                subtype = 'QB'
-            else:
-                subtype = 'Notes'
+            subtype = 'Notes'
 
     if subtype and subj_abbr:
         return f"{subtype}-{subj_abbr}"
-    return subtype or subj_abbr or (doc_obj.get('title') or doc_obj.get('file_name') or 'Document')[:18]
+    return subtype or subj_abbr or 'Document'
 
 
 def _classify_study_kit_doc(doc):
-    cat = (doc.get('document_category') or doc.get('file_type') or doc.get('type') or 'notes').lower()
-    title_l = (doc.get('title') or '').lower()
-    if 'pyq' in cat or 'paper' in cat or 'ese' in title_l or 'cae' in title_l:
-        return 'pyq'
+    cat = (doc.get('document_category') or doc.get('file_type') or doc.get('type') or '').strip().lower()
     if 'practical' in cat or 'lab' in cat or 'manual' in cat:
         return 'lab'
     if 'syllab' in cat or 'curriculum' in cat:
         return 'syl'
     if 'assignment' in cat or 'question' in cat or 'qb' in cat:
         return 'qb'
+    if 'note' in cat:
+        return 'notes'
+    if 'pyq' in cat or 'paper' in cat:
+        return 'pyq'
+    desc_obj = _parse_study_kit_desc(doc)
+    if doc.get('practical_kind') or desc_obj.get('practical_kind') or doc.get('experiments') or desc_obj.get('experiments'):
+        return 'lab'
+    if doc.get('exam_type') or doc.get('exam_slot') or desc_obj.get('exam_type') or doc.get('paper_slot_status') or int(doc.get('ocr_questions_count') or 0) > 0:
+        return 'pyq'
     return 'notes'
 
 
@@ -2180,9 +2187,9 @@ _STUDY_KIT_SEM_MAP = {
     'V': 'V', 'VI': 'VI', 'VII': 'VII', 'VIII': 'VIII',
 }
 _STUDY_KIT_EXAM_MAP = {
-    'END': 'END', 'END SEM': 'END', 'ESE': 'END', 'ETE': 'END',
-    'MID': 'MID', 'MID SEM': 'MID', 'MSE': 'MID', 'CAE': 'MID', 'CAE1': 'MID', 'CAE2': 'MID',
-    'RE': 'RE', 'RE-EXAM': 'RE', 'REEXAM': 'RE',
+    'END': 'END', 'END SEM': 'END', 'END-SEM': 'END', 'END SEMESTER': 'END', 'END-SEM (ESE)': 'END', 'ESE': 'END', 'ETE': 'END',
+    'MID': 'MID', 'MID SEM': 'MID', 'MSE': 'MID', 'MSE1': 'MID', 'MSE2': 'MID', 'CAE': 'MID', 'CAE1': 'MID', 'CAE-1': 'MID', 'CAE2': 'MID', 'CAE-2': 'MID', 'UNIT TEST': 'MID',
+    'RE': 'RE', 'RE-EXAM': 'RE', 'REEXAM': 'RE', 'VACATION EXAMINATION': 'RE', 'VACATION / SUMMER TERM EXAMINATION': 'RE',
 }
 _STUDY_KIT_PRACTICAL_KINDS = ('Lab manual', 'Record', 'Viva questions', 'Solutions')
 
@@ -2242,21 +2249,41 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
     desc_abbrs = desc_obj.get('abbreviations') if isinstance(desc_obj.get('abbreviations'), dict) else {}
     doc_dept = (dept_obj.get('abbreviation') or dept_obj.get('name') or desc_abbrs.get('department') or '').strip()
 
-    raw_sem = doc.get('semester') or desc_obj.get('semester')
+    raw_sem = None
+    linked_sems = subj_obj.get('semester') if subj_obj.get('semester') is not None else doc.get('subject_semesters')
+    if isinstance(linked_sems, list):
+        normalized = [_normalize_study_kit_sem(s) for s in linked_sems if _normalize_study_kit_sem(s)]
+        if normalized:
+            raw_sem = normalized[0]
+    elif linked_sems:
+        raw_sem = linked_sems
+    if not raw_sem and doc.get('ocr_semester') is not None:
+        ocr_sem = doc.get('ocr_semester')
+        if isinstance(ocr_sem, list):
+            if len(ocr_sem) == 1:
+                raw_sem = ocr_sem[0]
+        else:
+            raw_sem = ocr_sem
+    if not raw_sem:
+        raw_sem = doc.get('semester') or desc_obj.get('semester')
     if not raw_sem and isinstance(desc_obj.get('semesters'), list) and desc_obj['semesters']:
         if len(desc_obj['semesters']) == 1:
             raw_sem = desc_obj['semesters'][0]
-    if not raw_sem:
-        linked_sems = subj_obj.get('semester')
-        if isinstance(linked_sems, list):
-            normalized = {_normalize_study_kit_sem(s) for s in linked_sems} - {''}
-            if len(normalized) == 1:
-                raw_sem = next(iter(normalized))
-        elif linked_sems:
-            raw_sem = linked_sems
     sem = _normalize_study_kit_sem(raw_sem)
-    exam = _normalize_study_kit_exam(doc.get('exam_type') or desc_obj.get('exam_type'))
-    session_val = (doc.get('session') or desc_obj.get('session') or '').strip()
+    raw_et = str(doc.get('exam_type') or doc.get('exam_slot') or desc_obj.get('exam_type') or '').strip().upper()
+    exam = _normalize_study_kit_exam(raw_et)
+    if raw_et in ('MSE1', 'MSE-1', 'CAE1', 'CAE-1', 'UNIT TEST', 'MID SEM'):
+        exam_code = 'MSE1'
+    elif raw_et in ('MSE2', 'MSE-2', 'CAE2', 'CAE-2'):
+        exam_code = 'MSE2'
+    elif exam == 'END':
+        exam_code = 'ESE'
+    elif exam == 'RE':
+        exam_code = 'REEXAM'
+    else:
+        exam_code = ''
+    session_val = (doc.get('session') or desc_obj.get('session') or doc.get('ocr_term') or doc.get('academic_year') or doc.get('search_year') or desc_obj.get('year') or '')
+    session_val = str(session_val).strip()
     raw_date = doc.get('material_date') or desc_obj.get('material_date') or ''
     date_str = str(raw_date)[:10] if raw_date else ''
     raw_units = doc.get('units') if isinstance(doc.get('units'), list) else desc_obj.get('units')
@@ -2286,6 +2313,7 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
         'title': doc.get('title') or doc.get('file_name') or 'Document',
         'subline': doc_subline,
         'exam': exam,
+        'exam_code': exam_code,
         'session': session_val,
         'date': date_str,
         'sem': sem,
@@ -2297,12 +2325,18 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
         'exps': exps,
         'by': prof_obj.get('full_name') or 'Contributor',
         'uploader_name': prof_obj.get('full_name') or 'Contributor',
+        'ocr_questions_count': int(doc.get('ocr_questions_count') or 0),
+        'ocr_term': doc.get('ocr_term') or '',
+        'ocr_max_marks': doc.get('ocr_max_marks'),
+        'paper_slot_status': doc.get('paper_slot_status') or '',
+        'has_syllabus': bool(doc.get('has_syllabus')),
         'views': doc_views,
         'likes': doc_likes,
         'is_liked': d_id in (liked_doc_ids or set()),
         'is_saved': d_id in (bookmarked_doc_ids or set()),
-        'is_premium': bool(doc.get('is_premium') or doc.get('premium')),
+        'is_premium': bool(doc.get('is_premium') or doc.get('premium') or doc.get('is_paid') or doc.get('premium_free_access')),
         'college_id': doc.get('college_id') or '',
+        'subject_id': doc.get('subject_id') or '',
         'college_abbr': doc_college_abbr,
         'missing': missing,
         'has_pending_edit': d_id in (pending_edit_doc_ids or set()),
@@ -2310,9 +2344,24 @@ def _serialize_study_kit_file(doc, idx=0, liked_doc_ids=None, bookmarked_doc_ids
     }
 
 
+def _hydrate_study_kit_view_row(d):
+    from methods.supabase_helper import clean_subject_name
+    if d.get('subject_name'):
+        d['subject_name'] = clean_subject_name(d['subject_name'])
+    if 'subjects' not in d and d.get('subject_id'):
+        d['subjects'] = {'id': d.get('subject_id'), 'name': d.get('subject_name'), 'subject_code': d.get('subject_code'), 'semester': d.get('subject_semesters')}
+    if 'colleges' not in d and d.get('college_id'):
+        d['colleges'] = {'id': d.get('college_id'), 'name': d.get('college_name'), 'abbreviation': d.get('college_abbr')}
+    if 'departments' not in d and d.get('department_id'):
+        d['departments'] = {'id': d.get('department_id'), 'name': d.get('department_name'), 'abbreviation': d.get('department_abbr')}
+    if 'profiles' not in d and d.get('uploader_id'):
+        d['profiles'] = {'id': d.get('uploader_id'), 'full_name': d.get('uploader_name'), 'rank_title': d.get('uploader_rank')}
+    return d
+
+
 def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, subject_info, search_q, college_only=False):
-    """Fetch Study Kit documents either scoped to user's college or across all colleges ranked by relevance."""
-    doc_select = '*, subjects(id, name, subject_code, semester), colleges(id, name, abbreviation), departments(id, name, abbreviation), profiles!documents_uploader_id_fkey(id, full_name, rank_title, subscription_tier)'
+    """Fetch Study Kit documents from v_files_unified + documents metadata scoped to user's college or across all colleges."""
+    doc_select = 'id, title, document_category, file_url, file_type, status, exam_type, search_year, academic_year, program, view_count, like_count, bookmark_count, is_paid, price, subject_id, subject_name, subject_code, subject_abbr, subject_semesters, college_id, college_name, college_abbr, department_id, department_name, department_abbr, uploader_id, uploader_name, uploader_rank, ocr_questions_count, ocr_term, ocr_max_marks, ocr_semester, paper_slot_status, has_syllabus, created_at'
     raw_docs = []
     seen_doc_ids = set()
     s_name = ((subject_info or {}).get('name') or search_q or '').strip()
@@ -2325,14 +2374,14 @@ def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, s
 
     if target_subject_id:
         dq = _apply_college_scope(
-            client.table('documents').select(doc_select).in_('status', ['approved', 'pending']).eq('subject_id', target_subject_id)
+            client.table('v_files_unified').select(doc_select).in_('status', ['approved', 'pending']).eq('subject_id', target_subject_id)
         )
         for d in (dq.order('view_count', desc=True).limit(60).execute().data or []):
             if d['id'] not in seen_doc_ids:
                 seen_doc_ids.add(d['id'])
-                raw_docs.append(d)
+                raw_docs.append(_hydrate_study_kit_view_row(d))
 
-    # Fallback: match sibling subject IDs or title keywords (still respects college_only when enabled)
+    # Fallback: match sibling subject IDs or structured subject/term columns (never title)
     if len(raw_docs) < (8 if college_only else 20):
         if s_name:
             try:
@@ -2340,12 +2389,12 @@ def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, s
                 sib_ids = [s['id'] for s in sib_subs if s.get('id') and s['id'] != target_subject_id]
                 if sib_ids:
                     sq = _apply_college_scope(
-                        client.table('documents').select(doc_select).in_('status', ['approved', 'pending']).in_('subject_id', sib_ids)
+                        client.table('v_files_unified').select(doc_select).in_('status', ['approved', 'pending']).in_('subject_id', sib_ids)
                     )
                     for d in (sq.order('view_count', desc=True).limit(30).execute().data or []):
                         if d['id'] not in seen_doc_ids:
                             seen_doc_ids.add(d['id'])
-                            raw_docs.append(d)
+                            raw_docs.append(_hydrate_study_kit_view_row(d))
             except Exception:
                 pass
 
@@ -2361,16 +2410,69 @@ def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, s
         if s_code:
             terms.append(s_code)
         for term in terms:
+            safe_term = re.sub(r'[,()]+', ' ', term).strip()
+            if not safe_term:
+                continue
             try:
                 fq = _apply_college_scope(
-                    client.table('documents').select(doc_select).in_('status', ['approved', 'pending']).ilike('title', f"%{term}%")
+                    client.table('v_files_unified')
+                    .select(doc_select)
+                    .in_('status', ['approved', 'pending'])
+                    .or_(f"subject_name.ilike.%{safe_term}%,subject_code.ilike.%{safe_term}%,subject_abbr.ilike.%{safe_term}%,ocr_term.ilike.%{safe_term}%")
                 )
                 for d in (fq.order('view_count', desc=True).limit(25).execute().data or []):
                     if d['id'] not in seen_doc_ids:
                         seen_doc_ids.add(d['id'])
-                        raw_docs.append(d)
+                        raw_docs.append(_hydrate_study_kit_view_row(d))
             except Exception:
                 pass
+
+    if raw_docs:
+        doc_ids = [str(d['id']) for d in raw_docs if d.get('id')]
+        if doc_ids:
+            try:
+                extra_rows = (
+                    client.table('documents')
+                    .select('id, description, exam_slot, topics_covered, difficulty_level, premium_free_access, search_code')
+                    .in_('id', doc_ids)
+                    .execute()
+                    .data or []
+                )
+                extra_map = {str(r['id']): r for r in extra_rows if r.get('id')}
+                for d in raw_docs:
+                    ex = extra_map.get(str(d.get('id')))
+                    if ex:
+                        for k, v in ex.items():
+                            if k != 'id' and (k not in d or d[k] is None):
+                                d[k] = v
+            except Exception:
+                pass
+
+        # Backfill missing subject_semesters from the majority semester across documents with the same subject_id
+        from collections import Counter, defaultdict
+        sem_counts = defaultdict(Counter)
+        for d in raw_docs:
+            sid = str(d.get('subject_id') or '')
+            if not sid:
+                continue
+            desc_obj = _parse_study_kit_desc(d)
+            cand = d.get('ocr_semester')
+            if isinstance(cand, list):
+                cand = cand[0] if cand else None
+            if not cand:
+                cand = d.get('semester') or desc_obj.get('semester') or (
+                    desc_obj['semesters'][0] if isinstance(desc_obj.get('semesters'), list) and desc_obj['semesters'] else None
+                )
+            norm_s = _normalize_study_kit_sem(cand)
+            if norm_s:
+                sem_counts[sid][norm_s] += 1
+        for d in raw_docs:
+            sid = str(d.get('subject_id') or '')
+            if sid and not d.get('subject_semesters') and sem_counts.get(sid):
+                top_s = sem_counts[sid].most_common(1)[0][0]
+                d['subject_semesters'] = [top_s]
+                if isinstance(d.get('subjects'), dict) and not d['subjects'].get('semester'):
+                    d['subjects']['semester'] = [top_s]
 
     if college_only and college_id:
         raw_docs = [d for d in raw_docs if str(d.get('college_id') or '') == str(college_id)]
@@ -2383,28 +2485,29 @@ def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, s
                 col_obj = d.get('colleges') if isinstance(d.get('colleges'), dict) else {}
                 dept_obj = d.get('departments') if isinstance(d.get('departments'), dict) else {}
                 prof_obj = d.get('profiles') if isinstance(d.get('profiles'), dict) else {}
-                units_val = d.get('units') if isinstance(d.get('units'), list) else []
+                desc_obj = _parse_study_kit_desc(d)
+                units_val = d.get('units') if isinstance(d.get('units'), list) else (desc_obj.get('units') if isinstance(desc_obj.get('units'), list) else [])
                 unit_tokens = ' '.join(f"u{u} unit {u}" for u in units_val)
-                exam_norm = _normalize_study_kit_exam(d.get('exam_type'))
+                exam_norm = _normalize_study_kit_exam(d.get('exam_type') or d.get('exam_slot') or desc_obj.get('exam_type'))
                 exam_label = {'END': 'end sem', 'MID': 'mid sem', 'RE': 're-exam'}.get(exam_norm, '')
                 hay = ' '.join([
-                    str(d.get('title') or ''),
-                    str(d.get('file_name') or ''),
-                    str(subj_obj.get('name') or ''),
-                    str(subj_obj.get('subject_code') or ''),
+                    str(subj_obj.get('name') or d.get('subject_name') or ''),
+                    str(subj_obj.get('subject_code') or d.get('subject_code') or d.get('search_code') or ''),
+                    str(d.get('subject_abbr') or ''),
                     str(col_obj.get('abbreviation') or ''),
                     str(col_obj.get('name') or ''),
                     str(dept_obj.get('abbreviation') or ''),
                     str(dept_obj.get('name') or ''),
-                    str(d.get('exam_type') or ''),
+                    str(d.get('exam_type') or d.get('exam_slot') or ''),
                     exam_label,
-                    str(d.get('session') or ''),
-                    str(d.get('author') or ''),
+                    str(d.get('session') or desc_obj.get('session') or d.get('ocr_term') or d.get('academic_year') or ''),
+                    str(d.get('author') or desc_obj.get('author') or ''),
                     str(prof_obj.get('full_name') or ''),
-                    str(d.get('practical_kind') or ''),
-                    str(d.get('experiments') or ''),
-                    str(d.get('semester') or ''),
-                    str(d.get('description') or ''),
+                    str(d.get('practical_kind') or desc_obj.get('practical_kind') or ''),
+                    str(d.get('experiments') or desc_obj.get('experiments') or ''),
+                    str(d.get('semester') or desc_obj.get('semester') or d.get('ocr_semester') or ''),
+                    str(d.get('program') or ''),
+                    str(d.get('document_category') or ''),
                     unit_tokens,
                 ]).lower()
                 return all(tok in hay for tok in q_tokens) or any(tok in hay for tok in q_tokens)
@@ -2421,29 +2524,40 @@ def _fetch_study_kit_documents(client, user_id, college_id, target_subject_id, s
             if target_subject_id and str(d.get('subject_id') or '') == str(target_subject_id):
                 score += 1000.0
             subj_obj = d.get('subjects') if isinstance(d.get('subjects'), dict) else {}
-            d_subj_l = (subj_obj.get('name') or '').lower()
-            d_code_l = (subj_obj.get('subject_code') or '').lower()
-            d_title_l = (d.get('title') or d.get('file_name') or '').lower()
+            d_subj_l = (subj_obj.get('name') or d.get('subject_name') or '').lower()
+            d_code_l = (subj_obj.get('subject_code') or d.get('subject_code') or d.get('search_code') or '').lower()
+            d_abbr_l = (d.get('subject_abbr') or '').lower()
             if s_name_l:
                 if s_name_l == d_subj_l:
                     score += 500.0
                 elif s_name_l in d_subj_l:
                     score += 300.0
-                if s_name_l in d_title_l:
-                    score += 250.0
-            if s_code_l and (s_code_l == d_code_l or s_code_l in d_title_l):
+                elif d_abbr_l and s_name_l == d_abbr_l:
+                    score += 200.0
+            if s_code_l and s_code_l == d_code_l:
                 score += 220.0
             if college_id and str(d.get('college_id') or '') == str(college_id):
                 score += 120.0
             if (d.get('status') or '').lower() == 'approved':
                 score += 50.0
+            yr_val = int(d.get('search_year') or 0) if str(d.get('search_year') or '').isdigit() else 0
+            et_u = str(d.get('exam_type') or '').upper()
+            et_rank = 4 if et_u == 'ESE' else (3 if et_u in ('MSE2', 'CAE-2', 'CAE2') else (2 if et_u in ('MSE1', 'CAE-1', 'CAE1', 'UNIT TEST', 'MID SEM') else (1 if et_u in ('REEXAM', 'RE-EXAM') else 0)))
             views = int(d.get('view_count') or d.get('views') or 0)
             likes = int(d.get('like_count') or d.get('upvotes') or 0)
             bookmarks = int(d.get('bookmark_count') or 0)
-            score += min(views, 5000) * 0.05 + likes * 2.0 + bookmarks * 2.0
-            return score
+            return (round(score, 1), yr_val, et_rank, views + likes * 2 + bookmarks * 2)
 
         raw_docs.sort(key=_relevance_score, reverse=True)
+    else:
+        def _college_sort_key(d):
+            is_direct = 1 if (target_subject_id and str(d.get('subject_id') or '') == str(target_subject_id)) else 0
+            yr_val = int(d.get('search_year') or 0) if str(d.get('search_year') or '').isdigit() else 0
+            et_u = str(d.get('exam_type') or '').upper()
+            et_rank = 4 if et_u == 'ESE' else (3 if et_u in ('MSE2', 'CAE-2', 'CAE2') else (2 if et_u in ('MSE1', 'CAE-1', 'CAE1', 'UNIT TEST', 'MID SEM') else (1 if et_u in ('REEXAM', 'RE-EXAM') else 0)))
+            views = int(d.get('view_count') or d.get('views') or 0)
+            return (is_direct, yr_val, et_rank, views)
+        raw_docs.sort(key=_college_sort_key, reverse=True)
 
     liked_doc_ids = set()
     bookmarked_doc_ids = set()
@@ -2526,8 +2640,8 @@ def study_kit_page(subject_id=None):
     if client:
         # 1. Build subject switcher options across all available subjects (not restricted by college/department/semester)
         try:
-            from methods.supabase_helper import dedupe_subjects
-            cols = 'id, name, subject_code, department_id, semester'
+            from methods.supabase_helper import dedupe_subjects, make_acronym
+            cols = 'id, name, subject_code, abbreviation, department_id, semester'
             raw_subjects = (
                 client.table('subjects')
                 .select(cols)
@@ -2541,6 +2655,8 @@ def study_kit_page(subject_id=None):
                 raw_subjects = client.table('subjects').select(cols).order('name').limit(2000).execute().data or []
 
             subject_options = dedupe_subjects(raw_subjects)
+            for s in subject_options:
+                s['abbr'] = (s.get('abbreviation') or make_acronym(s.get('name')) or '').strip()
 
             def _matches_user_sem(subj):
                 if not user_sem:
@@ -2583,21 +2699,33 @@ def study_kit_page(subject_id=None):
                 upcoming_exams = []
 
         # 3. Resolve target subject
+        auto_rec_reason = ''
+        from methods.supabase_helper import clean_subject_name
         if target_subject_id:
             try:
                 s_res = client.table('subjects').select('id, name, subject_code, department_id').eq('id', target_subject_id).limit(1).execute()
                 if s_res.data:
                     subject_info = s_res.data[0]
+                    subject_info['name'] = clean_subject_name(subject_info.get('name'))
             except Exception:
                 pass
         elif search_q:
             try:
-                s_res = client.table('subjects').select('id, name, subject_code, department_id').ilike('name', f"%{search_q}%").limit(1).execute()
+                s_res = client.table('subjects').select('id, name, subject_code, abbreviation, department_id').ilike('name', f"%{search_q}%").limit(1).execute()
                 if not s_res.data:
-                    s_res = client.table('subjects').select('id, name, subject_code, department_id').ilike('subject_code', f"%{search_q}%").limit(1).execute()
+                    s_res = client.table('subjects').select('id, name, subject_code, abbreviation, department_id').ilike('subject_code', f"%{search_q}%").limit(1).execute()
+                if not s_res.data:
+                    s_res = client.table('subjects').select('id, name, subject_code, abbreviation, department_id').ilike('abbreviation', f"%{search_q}%").limit(1).execute()
                 if s_res.data:
                     subject_info = s_res.data[0]
+                    subject_info['name'] = clean_subject_name(subject_info.get('name'))
                     target_subject_id = subject_info['id']
+                else:
+                    sq_l = search_q.lower()
+                    matched_opt = next((s for s in subject_options if (s.get('abbr') or '').lower() == sq_l or sq_l in (s.get('subject_code') or '').lower()), None)
+                    if matched_opt:
+                        subject_info = dict(matched_opt)
+                        target_subject_id = matched_opt['id']
             except Exception:
                 pass
 
@@ -2607,15 +2735,113 @@ def study_kit_page(subject_id=None):
                 exam_info = first_ex
                 target_subject_id = first_ex['subject_id']
                 subject_info = {
+                    **(first_ex.get('subjects') or {}),
                     'id': target_subject_id,
-                    'name': first_ex['subject_name'],
-                    'subject_code': first_ex['subject_code'],
-                    **(first_ex.get('subjects') or {})
+                    'name': clean_subject_name(first_ex.get('subject_name')),
+                    'subject_code': first_ex.get('subject_code'),
                 }
+                auto_rec_reason = 'Upcoming exam'
+
+        # 3b. Auto-recommend from upcoming/today's classes (class_schedules)
+        if not subject_info and not search_q and college_id:
+            try:
+                from services.recommendation_service import get_current_kolkata_date
+                now_ist = get_current_kolkata_date()
+                day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+                today_idx = now_ist.weekday()
+                now_time = now_ist.strftime('%H:%M:%S')
+                cq = client.table('class_schedules').select(
+                    'subject_id, day_of_week, start_time, section, semester, subjects(id, name, subject_code, department_id)'
+                ).eq('is_active', True).eq('college_id', college_id)
+                if dept_id:
+                    cq = cq.eq('department_id', dept_id)
+                if user_sem and user_sem.isdigit():
+                    cq = cq.eq('semester_no', int(user_sem))
+                c_rows = cq.limit(120).execute().data or []
+                user_sec = str(user_profile.get('section') or '').strip().upper()
+                if user_sec:
+                    sec_rows = [r for r in c_rows if str(r.get('section') or '').strip().upper() == user_sec]
+                    if sec_rows:
+                        c_rows = sec_rows
+                def _class_sort_key(r):
+                    d_name = str(r.get('day_of_week') or '').strip().title()
+                    d_idx = day_names.index(d_name) if d_name in day_names else 7
+                    st = str(r.get('start_time') or '23:59:59')
+                    delta = (d_idx - today_idx) % 7
+                    if delta == 0 and st < now_time:
+                        delta = 7
+                    return (delta, st)
+                c_rows = [r for r in c_rows if r.get('subject_id')]
+                c_rows.sort(key=_class_sort_key)
+                if c_rows:
+                    nxt = c_rows[0]
+                    sub_obj = nxt.get('subjects') if isinstance(nxt.get('subjects'), dict) else {}
+                    target_subject_id = nxt['subject_id']
+                    subject_info = {
+                        'id': target_subject_id,
+                        'name': clean_subject_name(sub_obj.get('name') or 'Class Subject'),
+                        'subject_code': sub_obj.get('subject_code') or '',
+                        'department_id': sub_obj.get('department_id') or dept_id,
+                    }
+                    auto_rec_reason = f"Upcoming class · {nxt.get('day_of_week') or ''}".strip(' ·')
+            except Exception:
+                pass
+
+        # 3c. Auto-recommend from previous visit (user_activity_events or saved study_kits)
+        if not subject_info and not search_q and user_id:
+            try:
+                ev_rows = (
+                    client.table('user_activity_events')
+                    .select('event_type, resource_id, subject')
+                    .eq('user_id', user_id)
+                    .order('created_at', desc=True)
+                    .limit(12)
+                    .execute()
+                    .data or []
+                )
+                opt_by_id = {str(s.get('id')): s for s in subject_options if s.get('id')}
+                opt_by_name = {clean_subject_name(s.get('name')).lower(): s for s in subject_options if s.get('name')}
+                for ev in ev_rows:
+                    rid = str(ev.get('resource_id') or '').strip()
+                    sname = clean_subject_name(ev.get('subject') or '').lower()
+                    matched = opt_by_id.get(rid) or (opt_by_name.get(sname) if sname else None)
+                    if matched:
+                        subject_info = dict(matched)
+                        target_subject_id = matched['id']
+                        auto_rec_reason = 'Previous visit'
+                        break
+                if not subject_info:
+                    sk_prev = (
+                        client.table('study_kits')
+                        .select('subject_id')
+                        .eq('created_by', user_id)
+                        .order('created_at', desc=True)
+                        .limit(1)
+                        .execute()
+                        .data or []
+                    )
+                    if sk_prev and sk_prev[0].get('subject_id') and str(sk_prev[0]['subject_id']) in opt_by_id:
+                        matched = opt_by_id[str(sk_prev[0]['subject_id'])]
+                        subject_info = dict(matched)
+                        target_subject_id = matched['id']
+                        auto_rec_reason = 'Previous visit'
+            except Exception:
+                pass
 
         if not subject_info and not search_q and subject_options:
             subject_info = subject_options[0]
             target_subject_id = subject_info['id']
+
+        if user_id and target_subject_id and subject_info and (subject_id or request.args.get('subject_id')):
+            try:
+                client.table('user_activity_events').insert({
+                    'user_id': user_id,
+                    'event_type': 'study_kit_visit',
+                    'subject': clean_subject_name(subject_info.get('name')),
+                    'resource_id': str(target_subject_id),
+                }).execute()
+            except Exception:
+                pass
 
         # Match exam_info from upcoming timetable first, then direct exam_schedules fallback
         if not exam_info and upcoming_exams and (target_subject_id or subject_info):
@@ -2791,11 +3017,27 @@ def study_kit_page(subject_id=None):
         except Exception:
             pass
 
-        if target_subject_id and college_id:
+        if target_subject_id:
             try:
-                cs_res = client.table('college_subjects').select('syllabus_text').eq('college_id', college_id).limit(1).execute()
+                cs_q = client.table('college_subjects').select('id, syllabus_text').eq('subject_id', target_subject_id)
+                if college_id:
+                    cs_res = cs_q.eq('college_id', college_id).limit(1).execute()
+                else:
+                    cs_res = cs_q.limit(1).execute()
+                if not (cs_res.data and (cs_res.data[0].get('syllabus_text') or '').strip()) and college_id:
+                    cs_res = client.table('college_subjects').select('id, syllabus_text').eq('subject_id', target_subject_id).limit(1).execute()
                 if cs_res.data:
                     syllabus_text = (cs_res.data[0].get('syllabus_text') or '').strip()
+                    cs_id = cs_res.data[0].get('id')
+                    if not syllabus_text and cs_id:
+                        u_rows = client.table('subject_units').select('unit_number, title, contents, hours').eq('college_subject_id', cs_id).order('unit_number').execute().data or []
+                        co_rows = client.table('subject_outcomes').select('co_code, description').eq('college_subject_id', cs_id).order('co_code').execute().data or []
+                        parts = []
+                        if co_rows:
+                            parts.append("## Course Outcomes\n" + "\n".join(f"- **{c['co_code']}**: {c['description']}" for c in co_rows))
+                        if u_rows:
+                            parts.append("## Units\n" + "\n\n".join(f"### Unit {u['unit_number']}: {u['title']} ({u.get('hours') or 6} hrs)\n{u['contents']}" for u in u_rows))
+                        syllabus_text = "\n\n".join(parts).strip()
             except Exception:
                 pass
 
@@ -2831,6 +3073,7 @@ def study_kit_page(subject_id=None):
         saved_kit=saved_kit,
         college_id=college_id,
         college_only=college_only,
+        auto_rec_reason=auto_rec_reason if client else '',
         show_premium_trial_popup=show_trial_popup,
         trial_remaining=trial_remaining,
         trial_total=3,
@@ -2953,23 +3196,33 @@ def api_study_kit_materials():
 def _validate_study_kit_metadata(dtype, data, client=None):
     """Validate Study Kit file metadata inputs. Returns (cleaned_dict, error_message)."""
     from datetime import datetime as _dt
+    partial = bool(data.get('partial'))
+    cleaned = {}
+
+    has_college = any(k in data for k in ('college', 'college_abbr', 'college_id'))
     college_raw = str(data.get('college') or data.get('college_abbr') or '').strip().upper()
     college_id = str(data.get('college_id') or '').strip()
-    if not college_raw and not college_id:
-        return None, 'College short name is required.'
-    if college_raw and (len(college_raw) > 10 or not re.fullmatch(r'[A-Z0-9\- ]+', college_raw)):
-        return None, 'College short name must be 1-10 alphanumeric characters.'
+    if not partial or has_college:
+        if not college_raw and not college_id:
+            return None, 'College short name is required.'
+        if college_raw and (len(college_raw) > 10 or not re.fullmatch(r'[A-Z0-9\- ]+', college_raw)):
+            return None, 'College short name must be 1-10 alphanumeric characters.'
 
-    sem = _normalize_study_kit_sem(data.get('sem') or data.get('semester'))
-    if not sem:
-        return None, 'Semester (I-VIII) is required.'
+    has_sem = any(k in data for k in ('sem', 'semester'))
+    if not partial or has_sem:
+        sem = _normalize_study_kit_sem(data.get('sem') or data.get('semester'))
+        if not sem:
+            return None, 'Semester (I-VIII) is required.'
+        cleaned['semester'] = sem
 
+    has_dept = any(k in data for k in ('dept', 'department', 'department_id'))
     dept_raw = str(data.get('dept') or data.get('department') or '').strip()
     department_id = str(data.get('department_id') or '').strip()
-    if not dept_raw and not department_id:
-        return None, 'Department is required.'
-    if len(dept_raw) > 40:
-        return None, 'Department name is too long.'
+    if not partial or has_dept:
+        if not dept_raw and not department_id:
+            return None, 'Department is required.'
+        if len(dept_raw) > 40:
+            return None, 'Department name is too long.'
 
     date_raw = str(data.get('date') or data.get('material_date') or '').strip()
     if date_raw:
@@ -2977,11 +3230,9 @@ def _validate_study_kit_metadata(dtype, data, client=None):
             _dt.strptime(date_raw, '%Y-%m-%d')
         except ValueError:
             return None, 'Date must be in YYYY-MM-DD format.'
-
-    cleaned = {
-        'semester': sem,
-        'material_date': date_raw or None,
-    }
+        cleaned['material_date'] = date_raw
+    elif not partial:
+        cleaned['material_date'] = None
 
     if client:
         if not college_id and college_raw:
@@ -3012,38 +3263,46 @@ def _validate_study_kit_metadata(dtype, data, client=None):
         cleaned['dept_abbr'] = dept_raw
 
     if dtype == 'pyq':
-        exam = _normalize_study_kit_exam(data.get('exam') or data.get('exam_type'))
-        if exam not in ('END', 'MID', 'RE'):
-            return None, 'Exam type must be End Sem, Mid Sem, or Re-Exam.'
-        session_val = str(data.get('session') or '').strip()
-        if session_val and not re.fullmatch(r'(Summer|Winter) 20\d{2}', session_val):
-            return None, 'Session must look like "Summer 2025" or "Winter 2024".'
-        cleaned['exam_type'] = exam
-        cleaned['session'] = session_val
+        if not partial or any(k in data for k in ('exam', 'exam_type')):
+            exam = _normalize_study_kit_exam(data.get('exam') or data.get('exam_type'))
+            if exam not in ('END', 'MID', 'RE'):
+                return None, 'Exam type must be End Sem, Mid Sem, or Re-Exam.'
+            cleaned['exam_type'] = exam
+        if not partial or 'session' in data:
+            session_val = str(data.get('session') or '').strip()
+            if session_val and not re.fullmatch(r'(Summer|Winter) 20\d{2}', session_val):
+                return None, 'Session must look like "Summer 2025" or "Winter 2024".'
+            cleaned['session'] = session_val
     elif dtype == 'notes':
-        raw_units = data.get('units')
-        if isinstance(raw_units, str):
-            raw_units = [u.strip() for u in raw_units.split(',') if u.strip()]
-        if not isinstance(raw_units, list):
-            raw_units = []
-        units = sorted({int(u) for u in raw_units if str(u).isdigit() and 1 <= int(u) <= 5})
-        if not units:
-            return None, 'Select at least one unit (U1-U5).'
-        author = str(data.get('author') or '').strip()
-        if len(author) > 80:
-            return None, 'Author name must be at most 80 characters.'
-        cleaned['units'] = units
-        cleaned['author'] = author
+        if not partial or 'units' in data:
+            raw_units = data.get('units')
+            if isinstance(raw_units, str):
+                raw_units = [u.strip() for u in raw_units.split(',') if u.strip()]
+            if not isinstance(raw_units, list):
+                raw_units = []
+            units = sorted({int(u) for u in raw_units if str(u).isdigit() and 1 <= int(u) <= 5})
+            if not units:
+                return None, 'Select at least one unit (U1-U5).'
+            cleaned['units'] = units
+        if not partial or 'author' in data:
+            author = str(data.get('author') or '').strip()
+            if len(author) > 80:
+                return None, 'Author name must be at most 80 characters.'
+            cleaned['author'] = author
     elif dtype == 'lab':
-        kind = str(data.get('kind') or data.get('practical_kind') or '').strip()
-        if kind not in _STUDY_KIT_PRACTICAL_KINDS:
-            return None, 'Practical kind must be Lab manual, Record, Viva questions, or Solutions.'
-        exps = str(data.get('exps') or data.get('experiments') or '').strip()
-        if len(exps) > 40:
-            return None, 'Experiments text must be 40 characters or fewer.'
-        cleaned['practical_kind'] = kind
-        cleaned['experiments'] = exps or None
+        if not partial or any(k in data for k in ('kind', 'practical_kind')):
+            kind = str(data.get('kind') or data.get('practical_kind') or '').strip()
+            if kind not in _STUDY_KIT_PRACTICAL_KINDS:
+                return None, 'Practical kind must be Lab manual, Record, Viva questions, or Solutions.'
+            cleaned['practical_kind'] = kind
+        if not partial or any(k in data for k in ('exps', 'experiments')):
+            exps = str(data.get('exps') or data.get('experiments') or '').strip()
+            if len(exps) > 40:
+                return None, 'Experiments text must be 40 characters or fewer.'
+            cleaned['experiments'] = exps or None
 
+    if not cleaned:
+        return None, 'No valid details provided.'
     return cleaned, None
 
 
@@ -3069,7 +3328,23 @@ def _apply_study_kit_edit_to_doc(client, doc_id, doc, changes):
     if abbrs:
         desc_obj['abbreviations'] = abbrs
 
-    for key in ('semester', 'session', 'material_date', 'units', 'author', 'practical_kind', 'experiments'):
+    if 'semester' in changes and (doc or {}).get('subject_id'):
+        sem_int = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8}.get(_normalize_study_kit_sem(changes['semester']))
+        if sem_int:
+            subj_id = doc['subject_id']
+            try:
+                s_res = client.table('subjects').select('semester').eq('id', subj_id).limit(1).execute()
+                cur_sems = (s_res.data[0].get('semester') if s_res.data else None) or []
+                if not isinstance(cur_sems, list):
+                    cur_sems = [cur_sems] if cur_sems else []
+                new_sems = sorted({int(x) for x in cur_sems if str(x).isdigit()} | {sem_int})
+                client.table('subjects').update({'semester': new_sems}).eq('id', subj_id).execute()
+            except Exception as e:
+                logging.warning(f"[StudyKit] Failed to link semester to subject {subj_id}: {e}")
+    elif 'semester' in changes:
+        desc_obj['semester'] = changes['semester']
+
+    for key in ('session', 'material_date', 'units', 'author', 'practical_kind', 'experiments'):
         if key in changes:
             if changes[key] is None:
                 desc_obj.pop(key, None)

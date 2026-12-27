@@ -450,60 +450,40 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
             return _DOCUMENTS_CACHE['documents']
 
         try:
-            select_fields = (
+            view_fields = (
                 'id, title, file_url, document_category, file_type, status, '
-                'view_count, like_count, bookmark_count, created_at, description, '
-                'college_id, department_id, subject_id, search_text, '
-                'profiles!documents_uploader_id_fkey(full_name), '
-                'subjects(id, name, subject_code, semester), colleges(id, name, abbreviation), departments(id, name, abbreviation)'
+                'exam_type, search_year, academic_year, '
+                'view_count, like_count, bookmark_count, created_at, is_paid, price, '
+                'college_id, college_name, college_abbr, '
+                'department_id, department_name, department_abbr, '
+                'subject_id, subject_name, subject_code, subject_semesters, '
+                'uploader_name, ocr_questions_count, ocr_term'
             )
-            fallback_select_fields = (
-                'id, title, file_url, document_category, file_type, status, '
-                'view_count, like_count, bookmark_count, created_at, description, '
-                'college_id, department_id, subject_id, search_text'
-            )
-            # Do not silently drop older uploads when the catalogue grows past
-            # the previous 5,000-row limit. Supabase pagination keeps each
-            # request bounded while allowing the complete searchable catalogue.
             docs = []
             page_size = 1000
             page = 0
-            active_select_fields = select_fields
             while True:
-                try:
-                    page_res = client.table('documents').select(
-                        active_select_fields
-                    ).eq(
-                        'status', 'approved'
-                    ).order(
-                        'created_at', desc=True
-                    ).range(page * page_size, (page + 1) * page_size - 1).execute()
-                except Exception as query_error:
-                    error_text = str(query_error).lower()
-                    is_timeout = any(marker in error_text for marker in ('timeout', 'timed out', 'read operation'))
-                    if active_select_fields == fallback_select_fields or not is_timeout:
-                        raise
-                    logger.warning(
-                        "[Search API] Catalogue query timed out; making one bounded retry "
-                        "without relationship embeds (page=%s)", page,
-                    )
-                    active_select_fields = fallback_select_fields
-                    page_res = client.table('documents').select(
-                        active_select_fields
-                    ).eq(
-                        'status', 'approved'
-                    ).order(
-                        'created_at', desc=True
-                    ).range(page * page_size, (page + 1) * page_size - 1).execute()
+                page_res = client.table('v_files_unified').select(
+                    view_fields
+                ).eq(
+                    'status', 'approved'
+                ).order(
+                    'created_at', desc=True
+                ).range(page * page_size, (page + 1) * page_size - 1).execute()
                 raw_batch = page_res.data or []
+                for d in raw_batch:
+                    d['profiles'] = {'full_name': d.get('uploader_name')} if d.get('uploader_name') else None
+                    d['subjects'] = {'id': d.get('subject_id'), 'name': d.get('subject_name'), 'subject_code': d.get('subject_code'), 'semester': d.get('subject_semesters')} if d.get('subject_id') else None
+                    d['colleges'] = {'id': d.get('college_id'), 'name': d.get('college_name'), 'abbreviation': d.get('college_abbr')} if d.get('college_id') else None
+                    d['departments'] = {'id': d.get('department_id'), 'name': d.get('department_name'), 'abbreviation': d.get('department_abbr')} if d.get('department_id') else None
                 docs.extend(raw_batch)
                 if len(raw_batch) < page_size:
                     break
                 page += 1
             for d in docs:
                 d['title_norm'] = norm_text(d.get('title'))
-                st = d.get('search_text') or ''
-                d['search_text_norm'] = norm_text(st) if st else ''
+                st = f"{d.get('title') or ''} {d.get('subject_name') or ''} {d.get('subject_code') or ''} {d.get('ocr_term') or ''}"
+                d['search_text_norm'] = norm_text(st)
             _DOCUMENTS_CACHE['documents'] = docs
             _DOCUMENTS_CACHE['last_updated'] = now
             return docs
@@ -1353,7 +1333,7 @@ def execute_search_v3(
 
         is_paid = False
         price_val = 0.0
-        doc_year = str(doc.get('created_at', ''))[:4] if doc.get('created_at') else ''
+        doc_year = str(doc.get('search_year') or '') or (str(doc.get('created_at', ''))[:4] if doc.get('created_at') else '')
         doc_sem = doc.get('semester') or subj.get('semester') or ''
         doc_subtype = doc.get('exam_type') or doc.get('unit') or ''
         try:
