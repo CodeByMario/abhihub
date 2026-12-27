@@ -2,6 +2,8 @@
 
 import os
 import hmac
+import logging
+import time
 from datetime import datetime, timezone
 
 from flask import Blueprint, Response, jsonify, request, session
@@ -21,6 +23,26 @@ from observability.rules import ALERT_RULES, SLO_DEFINITIONS
 observability_bp = Blueprint("observability", __name__)
 
 
+_db_check = {"at": 0.0, "status": "not_configured"}
+
+
+def _database_status():
+    """'ok', 'down' or 'not_configured'. Cached so monitors cannot hammer the database."""
+    if not os.getenv("SUPABASE_URL"):
+        return "not_configured"
+    if time.time() - _db_check["at"] < 15:
+        return _db_check["status"]
+    try:
+        import app
+        app.supabase.table("subjects").select("id").limit(1).execute()
+        status = "ok"
+    except Exception as exc:
+        logging.warning("[health] database check failed (%s)", type(exc).__name__)
+        status = "down"
+    _db_check.update(at=time.time(), status=status)
+    return status
+
+
 @observability_bp.route("/health/live")
 def liveness_probe():
     return jsonify({"status": "alive", "service": "abhihub"}), 200
@@ -28,11 +50,14 @@ def liveness_probe():
 
 @observability_bp.route("/health/ready")
 def readiness_probe():
+    database = _database_status()
+    ready = database != "down"
     return jsonify({
-        "status": "ready",
+        "status": "ready" if ready else "not_ready",
+        "database": database,
         "service": "abhihub",
         "environment": os.getenv("FLASK_ENV", os.getenv("APP_ENV", "development")),
-    }), 200
+    }), 200 if ready else 503
 
 
 @observability_bp.route("/metrics")
@@ -165,3 +190,28 @@ def silence_incident(incident_id):
         str(payload.get("reason", "")),
     )
     return jsonify(result), 201 if result.get("success") else 400
+
+
+@observability_bp.route("/api/admin/observability/dead-letters", methods=["GET", "POST"])
+@admin_required
+def dead_letters():
+    """GET lists failed jobs. POST {"event_id": ...} puts one back in the queue."""
+    from methods.supabase_helper import init_supabase_admin, init_supabase
+    db = init_supabase_admin() or init_supabase()
+    if db is None:
+        return jsonify({"success": False, "error": "Database unavailable"}), 503
+    if request.method == "GET":
+        rows = (db.table("event_outbox")
+                .select("event_id,event_type,attempts,last_error,created_at")
+                .eq("status", "dead_letter").order("created_at", desc=True).limit(100).execute())
+        return jsonify({"success": True, "events": rows.data or []})
+    event_id = str((request.get_json(silent=True) or {}).get("event_id") or "").strip()
+    if not event_id:
+        return jsonify({"success": False, "error": "event_id is required"}), 400
+    now = datetime.now(timezone.utc).isoformat()
+    updated = (db.table("event_outbox")
+               .update({"status": "pending", "attempts": 0, "next_retry_at": now, "updated_at": now})
+               .eq("event_id", event_id).eq("status", "dead_letter").execute())
+    if not updated.data:
+        return jsonify({"success": False, "error": "No dead-letter event with that id"}), 404
+    return jsonify({"success": True, "event_id": event_id})

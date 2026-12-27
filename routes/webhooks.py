@@ -53,7 +53,8 @@ def _async_compress_and_update(public_id, secure_url, resource_type, filename):
 
         import requests
         from methods.cloudinary_upload import compress_image, compress_pdf, upload_file_to_cloudinary
-        resp = requests.get(secure_url, timeout=30)
+        from methods.safe_fetch import safe_get
+        resp = safe_get(secure_url, timeout=30)
         if resp.status_code != 200:
             return
         

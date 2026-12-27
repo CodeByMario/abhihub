@@ -667,7 +667,7 @@ function authCreateAccountWithEmail() {
 
             if (errStr.includes('already registered')) {
                 if (errorMsgEmail) {
-                    errorMsgEmail.innerHTML = 'This email is already registered. <a href="/login" style="color:#4285f4;text-decoration:underline;">Log in instead</a>';
+                    errorMsgEmail.innerHTML = 'We could not create the account. If you have signed up before, <a href="/login" style="color:#4285f4;text-decoration:underline;">log in</a> or reset your password.';
                 }
             } else if (errStr.includes('invalid email')) {
                 if (errorMsgEmail) errorMsgEmail.textContent = 'Invalid email format';
@@ -766,7 +766,7 @@ function resetPassword() {
             } else if (errStr.includes('email_not_confirmed')) {
                 errorMessage = 'Please confirm your email address first before resetting password.';
             } else if (errStr.includes('user_not_found')) {
-                errorMessage = 'Email address not found. Please verify the email and try again.';
+                errorMessage = 'If an account exists for this email, a reset link has been sent.';
             } else if (error.message) {
                 errorMessage = error.message;
             }

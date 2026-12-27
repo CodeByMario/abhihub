@@ -286,6 +286,10 @@ def is_current_user_premium():
 from werkzeug.middleware.proxy_fix import ProxyFix
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 install_request_context(app)
+from methods.backpressure import install_backpressure
+install_backpressure(app)
+from methods.admin_gate import install_admin_gate
+install_admin_gate(app)
 
 from jinja2 import FileSystemLoader, TemplateNotFound
 
@@ -1006,6 +1010,21 @@ def validate_file_content(file_obj, filename):
         return header.startswith(b'GIF87a') or header.startswith(b'GIF89a')
     elif ext == 'webp':
         return header.startswith(b'RIFF') and b'WEBP' in header[:16]
+    return False
+
+def validate_attachment_content(file_obj, filename):
+    """Magic-byte check for the types accepted by chat uploads (images, PDF, Office, TXT)."""
+    ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+    if ext in ALLOWED_EXTENSIONS:
+        return validate_file_content(file_obj, filename)
+    header = file_obj.read(4096)
+    file_obj.seek(0)
+    if ext in {'docx', 'pptx'}:
+        return header.startswith(b'PK\x03\x04')
+    if ext in {'doc', 'ppt'}:
+        return header.startswith(b'\xd0\xcf\x11\xe0')
+    if ext == 'txt':
+        return b'\x00' not in header
     return False
 
 def ad_supported_access_available(page_path: str) -> bool:

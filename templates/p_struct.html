@@ -15,7 +15,8 @@
         })(window,document,'script','dataLayer','GTM-PNJKMCRV');
     </script>
     <!-- End Google Tag Manager -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=20261124_tokens">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=20261227_a11y">
+    <script src="{{ url_for('static', filename='js/net-resilience.js') }}?v=20261227b"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-ds.css') }}?v=20261213_layout1">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site-protection.css') }}?v=20261110_ext_v2">
@@ -370,6 +371,7 @@
 </head>
 
 <body class="font-regular {% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#main">Skip to content</a>
 
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNJKMCRV"

@@ -1864,7 +1864,19 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
         'uploader_id': str(doc.get('uploader_id') or '')
     }
 
+_catalog_lock = threading.Lock()
+
+
 def get_all_files_merged(include_file_records=True, current_user_id=None) -> Dict:
+    """Cached catalogue. When the cache expires only one request rebuilds it; the rest wait."""
+    cached = _cache_get('all_files:shared')
+    if cached is not None:
+        return {'success': True, 'data': cached, 'count': len(cached)}
+    with _catalog_lock:
+        return _load_all_files_merged(include_file_records, current_user_id)
+
+
+def _load_all_files_merged(include_file_records=True, current_user_id=None) -> Dict:
     # Use shared cache for document records across users (180s TTL)
     _FILES_CACHE_TTL = 180  # 3 minutes
     cache_key = 'all_files:shared'
