@@ -1022,12 +1022,15 @@ def share_receiver():
             ext = os.path.splitext(safe_name)[1].lower()
             if ext not in allowed_extensions:
                 continue
+            import app, uuid
+            if not app.validate_file_content(file, safe_name):
+                continue
             file.seek(0, 2)
             size = file.tell()
             file.seek(0)
             if size > max_file_size:
                 continue
-            temp_path = os.path.abspath(os.path.join(base_upload_dir, safe_name))
+            temp_path = os.path.abspath(os.path.join(base_upload_dir, f"{uuid.uuid4().hex}_{safe_name}"))
             if not temp_path.startswith(base_upload_dir):
                 continue
             os.makedirs(os.path.dirname(temp_path), exist_ok=True)

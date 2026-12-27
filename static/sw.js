@@ -10,7 +10,7 @@
  */
 
 // Bump when shipping CSS/JS changes so devices install a fresh static cache.
-const CACHE_VERSION = 'v2.0.30';
+const CACHE_VERSION = 'v2.0.31';
 const CACHE_NAME = `abhihub-${CACHE_VERSION}`;
 const STATIC_CACHE = `abhihub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `abhihub-dynamic-${CACHE_VERSION}`;
@@ -213,7 +213,7 @@ const PRECACHE_URLS = [
   '/static/widget/template.json',
   '/static/widget/data.json',
   // Apple Design System & Core Stylesheets
-  '/static/css/tokens.css?v=20261124_tokens',
+  '/static/css/tokens.css?v=20261227_a11y',
   '/static/css/apple-ds.css?v=20261213_layout1',
   '/static/css/apple-card.css',
   '/static/css/tailwind.min.css',

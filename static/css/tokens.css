@@ -22,7 +22,7 @@
   /* ── Typography & Content Colors (WCAG AAA/AA Compliant) ── */
   --text-primary:         #0f172a; /* Slate 900 */
   --text-secondary:       #475569; /* Slate 600 */
-  --text-muted:           #64748b; /* Slate 500 */
+  --text-muted:           #526077; /* darker than Slate 500, readable outdoors */
   --text-inverse:         #ffffff;
 
   /* ── Surfaces & Backgrounds ── */
@@ -186,3 +186,17 @@ body.user-filling-form .adsbygoogle {
 
 
 
+
+/* ── Press feedback and busy state ── */
+button:active:not(:disabled), [role="button"]:active { opacity: 0.75; transform: scale(0.98); }
+[aria-busy="true"] { cursor: progress; opacity: 0.6; pointer-events: none; }
+
+/* ── Keyboard skip link ── */
+.skip-link { position: absolute; left: 8px; top: -100px; z-index: var(--z-toast); padding: 10px 16px;
+  background: var(--bg); color: var(--text-primary); border-radius: var(--radius-sm); }
+.skip-link:focus { top: 8px; }
+
+/* ── Users who ask for more contrast ── */
+@media (prefers-contrast: more) {
+  :root { --text-secondary: #1e293b; --text-muted: #334155; --border: #64748b; --border-strong: #334155; }
+}

@@ -422,6 +422,11 @@ def authorize():
         'user_metadata': user_data['user_metadata']
     }
     session.permanent = True
+    try:
+        from services.admin_service import get_user_token_version
+        session['token_version'] = get_user_token_version(user_data['id']) or 1
+    except Exception as version_err:
+        logging.warning("[AUTH] Session version lookup failed (error_type=%s)", type(version_err).__name__)
 
     try:
         from data.profiles import UserSession
@@ -1922,7 +1927,8 @@ def api_extract_upload_metadata():
         try:
             parsed_u = urlparse(file_url)
             if parsed_u.scheme in {'http', 'https'} and (parsed_u.hostname in _ALLOWED_PROXY_HOSTS or (parsed_u.hostname or '').endswith('.supabase.co')):
-                r = requests.get(file_url, timeout=12)
+                from methods.safe_fetch import safe_get
+                r = safe_get(file_url, timeout=12)
                 if r.status_code == 200:
                     file_name = request.form.get('filename') or (request.get_json(silent=True) or {}).get('filename') or file_url.split('/')[-1].split('?')[0]
                     file = io.BytesIO(r.content)
@@ -3316,7 +3322,8 @@ def view_doc(doc_id, filename=None):
         upstream_headers['Range'] = request.headers['Range']
 
     def _fetch(url):
-        return requests.get(url, stream=True, timeout=30, verify=True, headers=upstream_headers)
+        from methods.safe_fetch import safe_get
+        return safe_get(url, stream=True, timeout=30, verify=True, headers=upstream_headers)
 
     if parsed.hostname == 'res.cloudinary.com':
         try:
@@ -4156,6 +4163,9 @@ def api_chat_upload_file():
     allowed_chat_exts = {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.doc', '.docx', '.ppt', '.pptx', '.txt'}
     if ext_check not in allowed_chat_exts:
         return jsonify({'success': False, 'error': 'Invalid file type. Allowed: PDF, Images, Office Docs, TXT'}), 400
+    import app
+    if not app.validate_attachment_content(file, orig_name):
+        return jsonify({'success': False, 'error': 'File content does not match its type'}), 400
 
     file.seek(0, os.SEEK_END)
     size = file.tell()

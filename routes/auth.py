@@ -41,24 +41,72 @@ def auth_required(f):
             next_url = request.full_path if request.query_string else request.path
             return redirect(url_for('auth.login', next=next_url))
 
-        # Check token version for session revocation / force logout
-        user = session.get('user', {})
-        uid = user.get('uid') or user.get('id')
-        sess_token_version = session.get('token_version')
-        if uid and sess_token_version is not None:
-            try:
-                from services.admin_service import get_user_token_version
-                current_version = get_user_token_version(uid)
-                if current_version is not None and current_version > sess_token_version:
-                    session.clear()
-                    if _is_api_request():
-                        return jsonify({'success': False, 'message': 'Session expired or revoked. Please log in again.'}), 401
-                    return redirect(url_for('auth.login', next=request.path))
-            except Exception:
-                pass
-
         return f(*args, **kwargs)
     return decorated_function
+
+
+@auth_bp.before_app_request
+def enforce_session_version():
+    """End sessions that were revoked (force logout or "log out other devices").
+
+    Runs for every page and API, not only @auth_required ones.
+    """
+    if request.path.startswith(('/static/', '/health')) or request.path in ('/auth', '/logout'):
+        return None
+    # During admin "view as", session['user'] is someone else.
+    if session.get('view_as'):
+        return None
+    user = session.get('user') or {}
+    uid = user.get('uid') or user.get('id')
+    if not uid:
+        return None
+    try:
+        from services.admin_service import get_user_token_version
+        current_version = get_user_token_version(uid)
+    except Exception:
+        return None
+    if current_version is None or current_version <= session.get('token_version', 1):
+        return None
+    session.clear()
+    if _is_api_request():
+        return jsonify({'success': False, 'message': 'Session expired or revoked. Please log in again.'}), 401
+    return redirect(url_for('auth.login', next=request.path))
+
+
+@auth_bp.route('/settings/devices')
+@auth_required
+def login_devices():
+    """Recent sign-ins, with a button to log out every other device."""
+    user = session.get('user') or {}
+    sessions = []
+    try:
+        from methods.supabase_helper import init_supabase_admin, init_supabase
+        db = init_supabase_admin() or init_supabase()
+        if db:
+            sessions = (db.table('user_sessions')
+                        .select('id,login_time,logout_time,device_type,ip_address,user_agent')
+                        .eq('user_id', user.get('uid')).order('login_time', desc=True).limit(20).execute()).data or []
+    except Exception as e:
+        logging.warning("[AUTH] Device list failed (error_type=%s)", type(e).__name__)
+    return render_template('account_devices.html', sessions=sessions, current_id=session.get('session_id'))
+
+
+@auth_bp.route('/api/account/logout-others', methods=['POST'])
+@auth_required
+def logout_other_devices():
+    import time
+    from methods.supabase_helper import init_supabase_admin, init_supabase
+    from services import admin_service
+    uid = (session.get('user') or {}).get('uid')
+    db = init_supabase_admin() or init_supabase()
+    current = admin_service.get_user_token_version(uid) if db else None
+    if current is None:
+        return jsonify({'success': False, 'message': 'Could not do that right now. Please try again.'}), 503
+    new_version = current + 1
+    db.table('profiles').update({'token_version': new_version}).eq('id', uid).execute()
+    admin_service._token_version_cache[uid] = {'version': new_version, 'time': time.time()}
+    session['token_version'] = new_version
+    return jsonify({'success': True})
 
 
 def is_admin_user(user: dict) -> bool:

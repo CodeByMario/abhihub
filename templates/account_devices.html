@@ -1,0 +1,50 @@
+{% extends 'p_struct.html' %}
+{% set noindex = true %}
+{% set disable_ads = true %}
+
+{% block content %}
+<div style="max-width:640px;margin:0 auto;padding:24px 16px 96px">
+  <h1>Your sign-ins</h1>
+  <p>If you see one you do not recognise, log out the other devices and change your password.</p>
+  <button type="button" id="logoutOthers" class="btn-primary" style="min-height:44px;padding:0 20px;border:0">Log out all other devices</button>
+  <p id="deviceStatus" role="status"></p>
+  <ul style="list-style:none;padding:0">
+    {% for s in sessions %}
+    <li style="border-bottom:1px solid var(--border);padding:12px 0">
+      <strong>{{ s.device_type or 'Unknown device' }}</strong>{% if s.id == current_id %} (this device){% endif %}<br>
+      <small>Signed in {{ (s.login_time or '')[:16]|replace('T', ' ') }} UTC · IP {{ s.ip_address or 'unknown' }}{% if s.logout_time %} · logged out{% endif %}</small><br>
+      <small style="color:var(--text-muted);word-break:break-word">{{ (s.user_agent or '')[:120] }}</small>
+    </li>
+    {% else %}
+    <li>No sign-ins recorded yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+<script type="module">
+  const button = document.getElementById('logoutOthers');
+  const status = document.getElementById('deviceStatus');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = 'Logging out other devices…';
+    try {
+      const response = await fetch('/api/account/logout-others', { method: 'POST', credentials: 'same-origin' });
+      if (!response.ok) throw new Error('server');
+    } catch (e) {
+      status.textContent = 'That did not work. Please try again.';
+      button.disabled = false;
+      return;
+    }
+    // Also cancel the other devices' Supabase refresh tokens, or they could sign back in silently.
+    try {
+      const { supabase } = await import('{{ url_for('static', filename='supabase-config.js') }}');
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) throw new Error('no local session');
+      const { error } = await supabase.auth.signOut({ scope: 'others' });
+      if (error) throw error;
+      status.textContent = 'Done. Other devices are logged out.';
+    } catch (e) {
+      status.textContent = 'Sessions ended. To stop silent sign-in too, log out, sign in again and repeat this.';
+    }
+  });
+</script>
+{% endblock %}
