@@ -69,6 +69,12 @@
   transform: scale(0.97);
 }
 
+/* Hidden once a touch user has learned the swipe. Still reachable by keyboard and screen reader. */
+#abhiAiLauncher.tarika-launcher--hidden:not(:focus-visible) {
+  width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden;
+  clip-path: inset(50%); border: 0; box-shadow: none;
+}
+
 body.image-editor-open #abhiAiLauncher,
 body.modal-open #abhiAiLauncher,
 body.has-active-modal #abhiAiLauncher {
@@ -704,6 +710,53 @@ body.has-active-modal #abhiAiLauncher {
   </svg>
   <span>Tarika</span>
 </button>
+<script>
+/* Show the launcher only when it is needed: with a mouse, or until the swipe has been used once. */
+(function () {
+  var KEY = 'abhihub_tarika_swiped';
+  var button = document.getElementById('abhiAiLauncher');
+  if (!button) return;
+  var touch = window.matchMedia('(hover: none) and (pointer: coarse)');
+  var label = button.querySelector('span');
+
+  function learned() {
+    try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  }
+  function update() {
+    button.classList.toggle('tarika-launcher--hidden', touch.matches && learned());
+    if (label) label.textContent = touch.matches && !learned() ? 'Tarika \u00b7 swipe \u2190' : 'Tarika';
+  }
+  function remember() {
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    update();
+  }
+
+  // Swipe made on this page: from the right edge, mostly sideways, and the drawer really opened.
+  var start = null;
+  document.addEventListener('touchstart', function (e) {
+    var t = e.touches[0];
+    start = e.touches.length === 1 && t.clientX >= window.innerWidth - 65 ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!start) return;
+    var t = e.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+    start = null;
+    if (dx > -40 || Math.abs(dx) <= Math.abs(dy)) return;
+    setTimeout(function () {
+      var drawer = document.getElementById('abhiAiDrawer');
+      if (drawer && drawer.classList.contains('active')) remember();
+    }, 400);
+  }, { passive: true });
+
+  // Swipe made inside an app-shell frame arrives here as a message.
+  window.addEventListener('message', function (e) {
+    if (e.origin === window.location.origin && e.data && e.data.type === 'GESTURE_SWIPE' && e.data.action === 'OPEN_TARIKA') remember();
+  });
+
+  if (touch.addEventListener) touch.addEventListener('change', update);
+  update();
+})();
+</script>
 
 <!-- Dimming Backdrop -->
 <div id="tarikaBackdrop" onclick="window.closeTarikaDrawer && window.closeTarikaDrawer()"></div>
