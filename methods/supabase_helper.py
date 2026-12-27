@@ -1985,7 +1985,32 @@ def get_dashboard_summary_data(college_name: str = None) -> Dict:
     pool_for_recent = [f for f in files if f.get('college', '').lower() == college_name.lower()] if college_name else files
     recently_added_files = sorted(pool_for_recent, key=lambda f: f.get('date') or '', reverse=True)[:10]
 
-    premium_files = [f for f in files if f.get('is_paid') or (f.get('price') and float(f.get('price', 0)) > 0)]
+    def _is_lab_or_qb(f):
+        t = (f.get('type') or f.get('document_category') or '').lower()
+        title = (f.get('title') or '').lower()
+        return any(k in t for k in ('practical', 'lab', 'manual', 'question', 'qb', 'qbank', 'syllab', 'assignment')) or any(
+            k in title for k in ('practical', 'lab manual', 'question bank', 'qbank', 'syllabus')
+        )
+
+    all_labs = sorted([f for f in files if _is_lab_or_qb(f)], key=lambda f: f.get('view_count', 0), reverse=True)
+    if college_name:
+        college_labs = [f for f in all_labs if f.get('college', '').lower() == college_name.lower()]
+        relevant_labs = (college_labs or all_labs)[:8]
+    else:
+        relevant_labs = all_labs[:8]
+
+    all_paid = sorted(
+        [f for f in files if f.get('is_paid') or (f.get('price') and float(f.get('price', 0)) > 0)],
+        key=lambda f: f.get('view_count', 0),
+        reverse=True,
+    )
+    if college_name:
+        college_paid = [f for f in all_paid if f.get('college', '').lower() == college_name.lower()]
+        paid_files = (college_paid + [f for f in all_paid if f not in college_paid])[:8]
+    else:
+        paid_files = all_paid[:8]
+
+    premium_files = list(all_paid)
     if len(premium_files) < 8:
         curated_extra = [f for f in sorted(files, key=lambda x: x.get('view_count', 0), reverse=True)
                          if f.get('verified') and f.get('record_id') not in {p.get('record_id') for p in premium_files}]
@@ -2007,6 +2032,8 @@ def get_dashboard_summary_data(college_name: str = None) -> Dict:
         'relevant_notes': relevant_notes,
         'trending_notes': trending_notes,
         'recent_notes': recent_notes,
+        'relevant_labs': relevant_labs,
+        'paid_files': paid_files,
         'recently_added_files': recently_added_files,
         'premium_files': premium_files,
         'top_authors': top_authors,

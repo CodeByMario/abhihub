@@ -1141,43 +1141,64 @@ def resource_landing(slug):
     except Exception:
         pass
 
-    suggested_docs = []
+    suggested_papers = []
+    suggested_notes = []
+    suggested_labs = []
     store_room_docs = []
     subj_id = document.get('subject_id')
-    sug_cache_key = f"sug_docs:{subj_id or 'none'}:{doc_id}"
+    sug_cache_key = f"sug_docs_v2:{subj_id or 'none'}:{doc_id}"
     if cache:
         cached_sug = cache.get_cached(sug_cache_key, level=cache.L1, ttl=600)
-        if cached_sug is not None:
-            suggested_docs = cached_sug
+        if isinstance(cached_sug, dict):
+            suggested_papers = cached_sug.get('papers', [])
+            suggested_notes = cached_sug.get('notes', [])
+            suggested_labs = cached_sug.get('labs', [])
 
-    if not suggested_docs:
+    if not (suggested_papers or suggested_notes or suggested_labs):
         try:
             select_rich_fields = (
-                'id, title, document_category, file_type, file_url, price, is_paid, view_count, '
+                'id, title, document_category, file_type, file_url, price, is_paid, view_count, exam_type, unit, '
                 'subjects(name, subject_code), colleges(name, abbreviation), '
                 'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified, subscription_tier, subscription_expires_at)'
             )
+            raw_sug = []
             if subj_id and client:
-                sug_res = client.table('documents').select(select_rich_fields).eq('status', 'approved').eq('subject_id', subj_id).neq('id', doc_id).limit(4).execute()
-                suggested_docs = sug_res.data or []
-
-            # If fewer than 4 suggestions, complement with documents from the same college
-            if len(suggested_docs) < 4 and client:
+                sug_res = (
+                    client.table('documents')
+                    .select(select_rich_fields)
+                    .eq('status', 'approved')
+                    .eq('subject_id', subj_id)
+                    .neq('id', doc_id)
+                    .order('view_count', desc=True)
+                    .limit(40)
+                    .execute()
+                )
+                raw_sug = sug_res.data or []
+            elif client:
                 col_id = document.get('college_id')
                 q = client.table('documents').select(select_rich_fields).eq('status', 'approved').neq('id', doc_id)
                 if col_id:
                     q = q.eq('college_id', col_id)
-                fb_res = q.order('created_at', desc=True).limit(4 - len(suggested_docs)).execute()
-                seen_s_ids = {d['id'] for d in suggested_docs}
-                for fd in (fb_res.data or []):
-                    if fd['id'] not in seen_s_ids:
-                        suggested_docs.append(fd)
-                        seen_s_ids.add(fd['id'])
+                raw_sug = q.order('view_count', desc=True).limit(24).execute().data or []
 
-            if cache and suggested_docs:
-                cache.set_cached(sug_cache_key, suggested_docs, ttl=600)
+            for sd in raw_sug:
+                kind = _classify_study_kit_doc(sd)
+                if kind == 'pyq':
+                    suggested_papers.append(sd)
+                elif kind in ('lab', 'syl', 'qb'):
+                    suggested_labs.append(sd)
+                else:
+                    suggested_notes.append(sd)
+
+            if cache and (suggested_papers or suggested_notes or suggested_labs):
+                cache.set_cached(sug_cache_key, {
+                    'papers': suggested_papers,
+                    'notes': suggested_notes,
+                    'labs': suggested_labs,
+                }, ttl=600)
         except Exception as e:
             logging.error(f"[Supabase] Error fetching suggestions: {e}")
+    suggested_docs = suggested_papers
 
     # Recent files section is hidden on resource.html; skip extra DB queries
     recent_files = []
@@ -1296,6 +1317,45 @@ def resource_landing(slug):
             })
         custom_recommendations['books'] = book_recs
 
+    if client and not custom_recommendations.get('videos'):
+        try:
+            cq = client.table('channels').select('id, name, handle, youtube').neq('youtube', '').limit(6).execute()
+            vids = []
+            for ch in (cq.data or []):
+                yt = (ch.get('youtube') or '').strip()
+                if yt:
+                    vids.append({
+                        'title': ch.get('name') or 'Creator YouTube Channel',
+                        'store': f"@{ch.get('handle')}" if ch.get('handle') else 'YouTube',
+                        'url': yt if yt.startswith('http') else f"https://youtube.com/{yt}",
+                        'badge': 'Video'
+                    })
+            if vids:
+                custom_recommendations['videos'] = vids
+        except Exception:
+            pass
+
+    if client and not custom_recommendations.get('faculty'):
+        try:
+            fq = client.table('profiles').select('id, full_name, role, rank_title').in_(
+                'role', ['faculty', 'teacher', 'professor', 'mentor']
+            )
+            if document.get('college_id'):
+                fq = fq.eq('college_id', document.get('college_id'))
+            fac_rows = fq.limit(8).execute().data or []
+            if fac_rows:
+                custom_recommendations['faculty'] = [
+                    {
+                        'title': fr.get('full_name') or 'Faculty Mentor',
+                        'store': fr.get('rank_title') or (fr.get('role') or 'Faculty').title(),
+                        'url': f"/u/{fr.get('id')}" if fr.get('id') else '#',
+                        'badge': 'Faculty'
+                    }
+                    for fr in fac_rows if (fr.get('full_name') or '').strip()
+                ]
+        except Exception:
+            pass
+
     ocr_text = ""
     if client:
         try:
@@ -1338,6 +1398,9 @@ def resource_landing(slug):
         ai_models=AI_MODELS,
         best_model=get_best_ai_model(),
         suggested_docs=suggested_docs,
+        suggested_papers=suggested_papers,
+        suggested_notes=suggested_notes,
+        suggested_labs=suggested_labs,
         store_room_docs=store_room_docs,
         ai_chat_allowed=ai_chat_allowed,
         noindex=render_noindex,

@@ -251,10 +251,12 @@ def contact():
 
 
 @site_bp.route('/support')
-@auth_required
 def support():
-    # Hidden till future notice
-    return redirect(url_for('app_pages.home'))
+    """Public support page with direct phone, WhatsApp, and email help."""
+    return render_template(
+        'support.html',
+        og_image=url_for('seo.og_image_page', page_name='contact', _external=True),
+    )
 
 
 
@@ -376,6 +378,13 @@ def features():
         og_description="Verified engineering PYQs, handwritten notes, lab practicals, and protected study material for students, colleges, coaching institutes, and developers.",
         og_image=url_for('seo.og_image_home', _external=True)
     )
+
+
+@site_bp.route('/creator-calculator')
+@site_bp.route('/earnings-calculator')
+def creator_calculator_redirect():
+    """Direct URL to the creator earnings calculator on the landing page."""
+    return redirect(url_for('site.features', _anchor='creator-calculator'))
 
 
 @site_bp.route("/logo")

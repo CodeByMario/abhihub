@@ -9,7 +9,7 @@ import re
 import json
 import hashlib
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from werkzeug.exceptions import HTTPException
 
 from flask import (
@@ -2388,7 +2388,7 @@ def _is_client_ts_fresh(ts_val):
     if not ts_val:
         return True
     try:
-        from datetime import datetime, timezone
+        from datetime import datetime, timezone, timedelta
         s = str(ts_val).strip().replace('Z', '+00:00')
         dt = datetime.fromisoformat(s)
         if dt.tzinfo is None:
@@ -4726,7 +4726,7 @@ def api_get_active_ad_popups():
     if not client:
         return jsonify({'success': False, 'popups': []}), 200
     try:
-        from datetime import datetime, timezone
+        from datetime import datetime, timezone, timedelta
         now_iso = datetime.now(timezone.utc).isoformat()
         res = client.table('ad_campaigns')\
             .select('id, title, banner_type, content, targeting, delivery, priority, starts_at, ends_at')\
@@ -4815,7 +4815,9 @@ def api_missing_paper_prompt():
         prof['branch_name'] = dept_obj.get('name') or ''
 
         from services.recommendation_service import get_completed_exam_subjects_for_user, get_current_kolkata_date
-        today_str = get_current_kolkata_date().strftime('%Y-%m-%d')
+        now_kolkata = get_current_kolkata_date()
+        today_str = now_kolkata.strftime('%Y-%m-%d')
+        since_14d = (now_kolkata - timedelta(days=14)).isoformat()
 
         completed = get_completed_exam_subjects_for_user(user_id=user_id, prof_data=prof) or []
         completed_by_sid = {}
@@ -4823,6 +4825,58 @@ def api_missing_paper_prompt():
             sid = str(ex.get('subject_id') or '')
             if sid and sid not in completed_by_sid:
                 completed_by_sid[sid] = ex
+
+        upcoming_by_sid = {}
+        try:
+            uq = (
+                client.table('exam_schedules')
+                .select('subject_id, exam_date, exam_type')
+                .eq('is_active', True)
+                .gte('exam_date', today_str)
+                .order('exam_date', desc=False)
+                .limit(20)
+            )
+            if prof.get('college_id'):
+                uq = uq.eq('college_id', prof['college_id'])
+            if prof.get('department_id'):
+                uq = uq.eq('department_id', prof['department_id'])
+            for ux in (uq.execute().data or []):
+                sid = str(ux.get('subject_id') or '')
+                if sid and sid not in upcoming_by_sid:
+                    upcoming_by_sid[sid] = ux
+        except Exception:
+            pass
+
+        global_search_counts = {}
+        user_search_counts = {}
+        try:
+            sa_rows = (
+                client.table('search_analytics')
+                .select('query, user_id')
+                .gte('created_at', since_14d)
+                .order('created_at', desc=True)
+                .limit(500)
+                .execute()
+                .data or []
+            )
+            for row in sa_rows:
+                q_txt = str(row.get('query') or '').strip().lower()
+                if len(q_txt) < 2:
+                    continue
+                global_search_counts[q_txt] = global_search_counts.get(q_txt, 0) + 1
+                if str(row.get('user_id') or '') == str(user_id):
+                    user_search_counts[q_txt] = user_search_counts.get(q_txt, 0) + 1
+        except Exception:
+            pass
+
+        uploaded_sids = set()
+        try:
+            up_rows = client.table('documents').select('subject_id').eq('uploader_id', user_id).limit(50).execute().data or []
+            for ur in up_rows:
+                if ur.get('subject_id'):
+                    uploaded_sids.add(str(ur['subject_id']))
+        except Exception:
+            pass
 
         activity_sids = []
         try:
@@ -4856,11 +4910,11 @@ def api_missing_paper_prompt():
             except Exception:
                 pass
 
-        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + activity_sids + profile_sids))
+        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + list(upcoming_by_sid.keys()) + activity_sids + profile_sids))
         if not candidate_sids:
-            return jsonify({'success': True, 'prompt': None}), 200
+            return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
 
-        # Check upcoming exams so we don't ask for a paper whose exam hasn't happened yet
+        # Check upcoming exams so we don't ask for a current-year paper whose exam hasn't happened yet
         future_exams = set()
         try:
             fq = client.table('exam_schedules').select('subject_id, exam_type').eq('is_active', True).gt('exam_date', today_str).in_('subject_id', candidate_sids[:30])
@@ -4883,33 +4937,76 @@ def api_missing_paper_prompt():
             .data or []
         )
         if not slots:
-            return jsonify({'success': True, 'prompt': None}), 200
+            return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
+
+        def _search_hits(subj_obj):
+            s_name = clean_subject_name((subj_obj or {}).get('name') or '').lower()
+            s_code = str((subj_obj or {}).get('subject_code') or '').strip().lower()
+            g_hits = 0
+            u_hits = 0
+            if not s_name and not s_code:
+                return 0, 0
+            for q_txt, cnt in global_search_counts.items():
+                if (s_name and (q_txt in s_name or s_name in q_txt)) or (s_code and (q_txt in s_code or s_code in q_txt)):
+                    g_hits += cnt
+                    u_hits += user_search_counts.get(q_txt, 0)
+            return g_hits, u_hits
+
+        cur_year_str = str(now_kolkata.year)
 
         def _slot_score(sl):
             sid = str(sl.get('subject_id') or '')
             et = str(sl.get('exam_type') or '').upper()
-            if (sid, et) in future_exams:
-                return (-1, '')
+            ay = str(sl.get('academic_year') or '')
+            if (sid, et) in future_exams and cur_year_str in ay:
+                return (-1.0, '', '')
+            subj = sl.get('subjects') if isinstance(sl.get('subjects'), dict) else {}
+            g_hits, u_hits = _search_hits(subj)
+
+            score = 0.0
             ex = completed_by_sid.get(sid)
             if ex:
                 ex_et = str(ex.get('exam_type') or '').upper()
-                et_match = 1 if (et == ex_et or (et == 'ESE' and 'END' in ex_et) or (et.startswith('MSE') and 'MID' in ex_et)) else 0
-                return (3 + et_match, str(sl.get('academic_year') or ''))
+                et_match = 1.0 if (et == ex_et or (et == 'ESE' and 'END' in ex_et) or (et.startswith('MSE') and 'MID' in ex_et)) else 0.0
+                score += 4.0 + et_match
+            elif sid in upcoming_by_sid:
+                score += 2.5
+
+            score += min(4.0, g_hits * 0.4) + min(3.0, u_hits * 1.5)
             if sid in activity_sids:
-                return (2, str(sl.get('academic_year') or ''))
+                score += 2.0
             if sid in profile_sids:
-                return (1, str(sl.get('academic_year') or ''))
-            return (0, '')
+                score += 1.0
+            if sid in uploaded_sids:
+                score -= 3.0
+
+            tie = hashlib.md5(f"{user_id}:{sl.get('id')}".encode()).hexdigest()[:8]
+            return (round(score, 2), ay, tie)
 
         slots.sort(key=_slot_score, reverse=True)
+
         def _slot_payload(sl):
             sid = str(sl.get('subject_id') or '')
             subj = sl.get('subjects') if isinstance(sl.get('subjects'), dict) else {}
             ex = completed_by_sid.get(sid)
+            up_ex = upcoming_by_sid.get(sid)
+            g_hits, u_hits = _search_hits(subj)
             sems = subj.get('semester')
             sem_val = sems[0] if isinstance(sems, list) and sems else (sems or prof.get('semester') or '')
             ay = str(sl.get('academic_year') or '')
             yr_m = re.search(r'(20\d{2})', ay)
+            if u_hits > 0:
+                reason = 'Matches your recent search'
+            elif ex:
+                reason = f"Recent exam ({ex.get('exam_date')})"
+            elif g_hits >= 2:
+                reason = f"Most searched recently ({g_hits} searches)"
+            elif up_ex:
+                reason = f"Upcoming exam ({up_ex.get('exam_date')}) · PYQ needed"
+            elif sid in activity_sids:
+                reason = 'Based on your recent study activity'
+            else:
+                reason = 'Matches your department & semester'
             return {
                 'slot_id': sl.get('id'),
                 'subject_id': sid,
@@ -4919,22 +5016,35 @@ def api_missing_paper_prompt():
                 'academic_year': ay,
                 'year': yr_m.group(1) if yr_m else '',
                 'semester': str(sem_val or ''),
-                'exam_date': (ex or {}).get('exam_date') or '',
+                'exam_date': (ex or up_ex or {}).get('exam_date') or '',
                 'college_id': prof.get('college_id') or '',
                 'college_name': col_obj.get('name') or '',
                 'college_abbr': col_obj.get('abbreviation') or '',
                 'department_id': prof.get('department_id') or subj.get('department_id') or '',
                 'department_name': dept_obj.get('name') or '',
                 'department_abbr': dept_obj.get('abbreviation') or '',
-                'reason': (
-                    f"Recent exam ({ex.get('exam_date')})" if ex
-                    else ('Based on your recent study activity' if sid in activity_sids
-                          else 'Matches your department & semester')
-                ),
+                'reason': reason,
             }
 
         limit = max(1, min(request.args.get('limit', 1, type=int) or 1, 5))
-        prompts = [_slot_payload(sl) for sl in slots[:limit] if _slot_score(sl)[0] >= 1]
+        eligible = [sl for sl in slots if _slot_score(sl)[0] >= 1.0]
+        picked = []
+        seen_sids = set()
+        for sl in eligible:
+            sid = str(sl.get('subject_id') or '')
+            if sid not in seen_sids:
+                picked.append(sl)
+                seen_sids.add(sid)
+                if len(picked) >= limit:
+                    break
+        if len(picked) < limit:
+            picked_ids = {sl.get('id') for sl in picked}
+            for sl in eligible:
+                if sl.get('id') not in picked_ids:
+                    picked.append(sl)
+                    if len(picked) >= limit:
+                        break
+        prompts = [_slot_payload(sl) for sl in picked]
         if not prompts:
             return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
 

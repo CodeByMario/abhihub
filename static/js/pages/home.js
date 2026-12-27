@@ -10,7 +10,21 @@ function filterStudyKit(cat, btn) {
 function filterRecommended(cat, btn) {
   document.querySelectorAll('#recFilterTabs .hm-tab').forEach(b => b.classList.remove('on'));
   if (btn) btn.classList.add('on');
-  const grid = document.querySelector('#section-recommended [data-cards-container]');
+  const sec = document.getElementById('section-recommended');
+  if (!sec) return;
+  const panels = sec.querySelectorAll('[data-rec-panel]');
+  if (panels.length) {
+    panels.forEach(p => { p.hidden = p.getAttribute('data-rec-panel') !== cat; });
+    const activeGrid = sec.querySelector('[data-rec-panel]:not([hidden]) [data-cards-container]');
+    const grpBtn = sec.querySelector('[onclick*="toggleGroupBySubject"]');
+    if (grpBtn) {
+      const isGrouped = activeGrid?.dataset.grouped === '1';
+      grpBtn.classList.toggle('is-active', isGrouped);
+      grpBtn.setAttribute('aria-pressed', isGrouped ? 'true' : 'false');
+    }
+    return;
+  }
+  const grid = sec.querySelector('[data-cards-container]');
   if (!grid) return;
   grid.querySelectorAll('.arch-apple-card').forEach(card => {
     const badge = (card.querySelector('.arch-badge')?.textContent || '').toLowerCase();
@@ -40,7 +54,7 @@ function switchWorkspaceTab(tabId, btn) {
 
 function toggleGroupBySubject(secId, btn) {
   const sec = document.getElementById(secId);
-  const grid = sec && sec.querySelector('[data-cards-container]');
+  const grid = sec && (sec.querySelector('[data-rec-panel]:not([hidden]) [data-cards-container]') || sec.querySelector('[data-cards-container]'));
   if (!grid) return;
 
   if (grid.dataset.grouped === '1') {

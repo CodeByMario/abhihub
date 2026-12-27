@@ -129,12 +129,30 @@
         </div>
       </div>
 
+      {% set rec_panels = [
+        ('all', display_pool[:8], 'No files found yet.'),
+        ('pyq', (relevant_papers or [])[:8], 'No PYQs or exam papers found yet.'),
+        ('notes', (relevant_notes or [])[:8], 'No revision notes found yet.'),
+        ('labs', (relevant_labs or [])[:8], 'No labs, manuals, or question banks found yet.'),
+        ('paid', (paid_files or [])[:8], 'No paid packs available yet.')
+      ] %}
       {% if display_pool and display_pool|length > 0 %}
-      <div class="apple-cards-grid" data-cards-container>
-        {% for file in display_pool[:8] %}
-          {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
+        {% for panel_key, panel_items, empty_msg in rec_panels %}
+        <div data-rec-panel="{{ panel_key }}"{% if panel_key != 'all' %} hidden{% endif %}>
+          {% if panel_items and panel_items|length > 0 %}
+          <div class="apple-cards-grid" data-cards-container>
+            {% for file in panel_items %}
+              {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="hm-card" style="padding:28px;text-align:center;">
+            <p class="hm-mut" style="font-size:14px;margin:0 0 12px;">{{ empty_msg }}</p>
+            <a href="/library" class="hm-btn o s">Browse full library</a>
+          </div>
+          {% endif %}
+        </div>
         {% endfor %}
-      </div>
       {% else %}
       <div class="hm-card" style="padding:32px;text-align:center;">
         <p style="font-size:16px;font-weight:600;margin:0 0 6px;">No files found for {{ user_data.college_abbreviation or user_data.college_name or 'your college' }} yet.</p>

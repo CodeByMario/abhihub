@@ -578,6 +578,8 @@ def home():
         relevant_papers=relevant_papers,
         trending_papers=trending_papers,
         recent_papers=recent_papers,
+        relevant_labs=summary.get('relevant_labs', []),
+        paid_files=summary.get('paid_files', []),
         relevant_notes=relevant_notes,
         trending_notes=trending_notes,
         recent_notes=recent_notes,
