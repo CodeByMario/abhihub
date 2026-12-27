@@ -184,7 +184,7 @@
         </nav>
 
         <!-- Main Content Area: Iframes & Fullscreen Loader -->
-        <main id="shellMainArea" class="shell-main-area">
+        <main id="shellMainArea" class="shell-main-area" data-user-id="{{ (session.get('user', {}).get('uid') or session.get('user', {}).get('id') or 'anon') | e }}">
 
             <!-- Fullscreen App Loader -->
             <div id="shellLoader" class="shell-loader">

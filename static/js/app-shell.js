@@ -48,7 +48,134 @@
     let currentActiveTab = null;
     let activeIframe = iframeMain;
     let slowTimer = null;
+    let navSeq = 0;
+    let bgRefreshController = null;
     const SLOW_TIMEOUT_MS = 8000;
+    const TAB_STALE_MS = 60000;
+    const currentUserId = (mainArea && mainArea.dataset.userId) ? mainArea.dataset.userId : 'anon';
+
+    // Per-user, per-tab iframe cache pool: { [userId::tabId]: { iframe, tabId, path, loadedAt, dirty, userId } }
+    const tabCache = Object.create(null);
+
+    function getTabCacheKey(tabId) {
+        return currentUserId + '::' + tabId;
+    }
+
+    function hideAllIframesExcept(keepEl) {
+        if (iframeMain && iframeMain !== keepEl) iframeMain.style.display = 'none';
+        if (iframeUpload && iframeUpload !== keepEl) iframeUpload.style.display = 'none';
+        Object.keys(tabCache).forEach(function (k) {
+            var entry = tabCache[k];
+            if (entry && entry.iframe && entry.iframe !== keepEl) {
+                entry.iframe.style.display = 'none';
+            }
+        });
+    }
+
+    function clearAllTabCaches() {
+        if (bgRefreshController) {
+            try { bgRefreshController.abort(); } catch (e) {}
+            bgRefreshController = null;
+        }
+        Object.keys(tabCache).forEach(function (k) {
+            var entry = tabCache[k];
+            if (entry && entry.iframe) {
+                try { entry.iframe.src = 'about:blank'; } catch (e) {}
+                if (entry.iframe !== iframeMain && entry.iframe !== iframeUpload && entry.iframe.parentNode) {
+                    entry.iframe.parentNode.removeChild(entry.iframe);
+                }
+            }
+            delete tabCache[k];
+        });
+    }
+
+    function syncCsrfFromHtml(htmlText) {
+        try {
+            var m = htmlText.match(/<meta\s+name=["']csrf-token["']\s+content=["']([^"']+)["']/i);
+            if (!m || !m[1]) return;
+            var freshToken = m[1];
+            var shellMeta = document.querySelector('meta[name="csrf-token"]');
+            if (shellMeta) shellMeta.setAttribute('content', freshToken);
+            var frames = [iframeMain, iframeUpload];
+            Object.keys(tabCache).forEach(function (k) {
+                if (tabCache[k] && tabCache[k].iframe) frames.push(tabCache[k].iframe);
+            });
+            frames.forEach(function (fr) {
+                try {
+                    var doc = fr && fr.contentDocument;
+                    if (!doc) return;
+                    var meta = doc.querySelector('meta[name="csrf-token"]');
+                    if (meta) meta.setAttribute('content', freshToken);
+                    doc.querySelectorAll('input[name="csrf_token"]').forEach(function (inp) {
+                        inp.value = freshToken;
+                    });
+                } catch (e) {}
+            });
+        } catch (e) {}
+    }
+
+    function invalidateTabs(tabIds) {
+        var targets = Array.isArray(tabIds) && tabIds.length ? tabIds : null;
+        Object.keys(tabCache).forEach(function (k) {
+            var entry = tabCache[k];
+            if (!entry) return;
+            if (!targets || targets.indexOf(entry.tabId) !== -1) {
+                entry.dirty = true;
+            }
+        });
+    }
+
+    function createTabIframe(tabId) {
+        var fr = document.createElement('iframe');
+        fr.name = 'abhihub-shell';
+        fr.className = 'shell-iframe';
+        fr.title = 'AbhiHub ' + tabId;
+        fr.setAttribute('allow', 'camera; microphone; clipboard-write');
+        fr.dataset.tabId = tabId;
+        fr.dataset.userId = currentUserId;
+        fr.addEventListener('load', function () {
+            onIframeLoaded(fr);
+        });
+        if (mainArea) mainArea.appendChild(fr);
+        return fr;
+    }
+
+    function backgroundRefreshTab(entry, targetPath, mySeq) {
+        if (bgRefreshController) {
+            try { bgRefreshController.abort(); } catch (e) {}
+        }
+        if (typeof AbortController === 'undefined') return;
+        bgRefreshController = new AbortController();
+        fetch(targetPath, {
+            method: 'GET',
+            credentials: 'same-origin',
+            signal: bgRefreshController.signal,
+            headers: { 'X-Requested-With': 'AbhiHubShell' }
+        }).then(function (res) {
+            if (mySeq !== navSeq) return null;
+            if (res.status === 401 || res.redirected && /\/(login|logout)/i.test(res.url)) {
+                clearAllTabCaches();
+                escapeShellTo('/login?next=' + encodeURIComponent(targetPath));
+                return null;
+            }
+            if (!res.ok) return null;
+            return res.text();
+        }).then(function (html) {
+            if (!html || mySeq !== navSeq) return;
+            syncCsrfFromHtml(html);
+            entry.loadedAt = Date.now();
+            if (entry.dirty) {
+                entry.dirty = false;
+                try {
+                    entry.iframe.contentWindow.location.replace(targetPath);
+                } catch (e) {
+                    entry.iframe.src = targetPath;
+                }
+            }
+        }).catch(function () {
+            // Keep cached tab visible on offline/aborted background refresh
+        });
+    }
 
     // ── Loader Helpers ──
     function showLoader() {
@@ -157,14 +284,22 @@
 
     // ── Tab / URL Navigation ──
     function navigateTo(targetUrl, isTabSwitch = false) {
+        const mySeq = ++navSeq;
+        if (bgRefreshController) {
+            try { bgRefreshController.abort(); } catch (e) {}
+            bgRefreshController = null;
+        }
         const urlObj = new URL(targetUrl, window.location.origin);
         const targetPath = urlObj.pathname + urlObj.search + urlObj.hash;
         const tab = getTabForPath(urlObj.pathname);
 
+        // Highlight the selected tab immediately
+        updateChrome(targetPath, tab ? tab.label : '');
+
         // Handle Keep-Alive for Upload
         if (tab && tab.id === 'upload') {
             activeIframe = iframeUpload;
-            iframeMain.style.display = 'none';
+            hideAllIframesExcept(iframeUpload);
             iframeUpload.style.display = 'block';
 
             const currentSrc = iframeUpload.getAttribute('src') || '';
@@ -172,30 +307,72 @@
 
             if (!isLoaded) {
                 showLoader();
+                iframeUpload.dataset.navSeq = String(mySeq);
                 iframeUpload.src = targetPath;
             } else {
                 hideLoader();
-                updateChrome(targetPath, 'Upload');
                 syncShellUrl(targetPath);
                 return;
             }
-        } else {
-            // Normal tab or sub-page -> use main iframe
-            activeIframe = iframeMain;
-            if (iframeUpload) iframeUpload.style.display = 'none';
-            iframeMain.style.display = 'block';
+        } else if (tab) {
+            const cacheKey = getTabCacheKey(tab.id);
+            let entry = tabCache[cacheKey];
+            if (!entry) {
+                // Reuse initial iframeMain for the very first tab if not yet claimed
+                const canClaimMain = iframeMain && !iframeMain.dataset.tabId;
+                const fr = canClaimMain ? iframeMain : createTabIframe(tab.id);
+                fr.dataset.tabId = tab.id;
+                fr.dataset.userId = currentUserId;
+                entry = {
+                    iframe: fr,
+                    tabId: tab.id,
+                    path: targetPath,
+                    loadedAt: 0,
+                    dirty: false,
+                    userId: currentUserId
+                };
+                tabCache[cacheKey] = entry;
+            }
 
+            activeIframe = entry.iframe;
+            hideAllIframesExcept(entry.iframe);
+            entry.iframe.style.display = 'block';
+            entry.iframe.dataset.navSeq = String(mySeq);
+
+            const isCachedReady = entry.iframe.dataset.loaded === 'ready' &&
+                entry.iframe.dataset.userId === currentUserId &&
+                entry.path === targetPath;
+
+            if (isCachedReady) {
+                hideLoader();
+                if (entry.dirty || (Date.now() - entry.loadedAt > TAB_STALE_MS)) {
+                    backgroundRefreshTab(entry, targetPath, mySeq);
+                }
+                syncShellUrl(targetPath);
+                return;
+            }
+
+            entry.path = targetPath;
+            entry.iframe.dataset.loaded = '';
             showLoader();
-
             if (isTabSwitch) {
                 try {
-                    iframeMain.contentWindow.location.replace(targetPath);
+                    entry.iframe.contentWindow.location.replace(targetPath);
                 } catch (e) {
-                    iframeMain.src = targetPath;
+                    entry.iframe.src = targetPath;
                 }
             } else {
-                iframeMain.src = targetPath;
+                entry.iframe.src = targetPath;
             }
+        } else {
+            // Non-tab sub-page -> use main iframe
+            activeIframe = iframeMain;
+            hideAllIframesExcept(iframeMain);
+            iframeMain.style.display = 'block';
+            iframeMain.dataset.navSeq = String(mySeq);
+            iframeMain.dataset.loaded = '';
+            showLoader();
+            iframeMain.src = targetPath;
         }
 
         syncShellUrl(targetPath);
@@ -211,6 +388,7 @@
     // ── Safe Auth Escape & Iframe Destruction ──
     function destroyIframesAndEscape(redirectUrl) {
         showLoader();
+        clearAllTabCaches();
         try { iframeMain.src = 'about:blank'; } catch (e) {}
         try { if (iframeUpload) iframeUpload.src = 'about:blank'; } catch (e) {}
         window.location.href = redirectUrl;
@@ -218,7 +396,18 @@
 
     // ── Handle Iframe Load ──
     function onIframeLoaded(iframeEl) {
-        if (iframeEl !== activeIframe) return;
+        if (iframeEl !== activeIframe) {
+            // Still mark cached tab ready if it finished loading in background
+            try {
+                if (iframeEl.dataset.tabId && iframeEl.contentWindow && iframeEl.contentWindow.location.href !== 'about:blank') {
+                    iframeEl.dataset.loaded = 'ready';
+                }
+            } catch (e) {}
+            return;
+        }
+        if (iframeEl.dataset.navSeq && Number(iframeEl.dataset.navSeq) !== navSeq) {
+            return;
+        }
 
         try {
             const innerWin = iframeEl.contentWindow;
@@ -227,8 +416,13 @@
             if (!innerWin || innerHref === 'about:blank') {
                 return;
             }
-            if (iframeEl === iframeUpload) {
-                iframeUpload.dataset.loaded = 'ready';
+            iframeEl.dataset.loaded = 'ready';
+            if (iframeEl.dataset.tabId) {
+                var ck = getTabCacheKey(iframeEl.dataset.tabId);
+                if (tabCache[ck]) {
+                    tabCache[ck].loadedAt = Date.now();
+                    tabCache[ck].dirty = false;
+                }
             }
         } catch (e) {
             return;
@@ -479,6 +673,19 @@
 
             case 'AUTH_EXPIRED':
                 destroyIframesAndEscape('/login?next=' + encodeURIComponent(msg.url || '/home'));
+                break;
+
+            case 'INVALIDATE_TABS':
+                invalidateTabs(msg.tabs);
+                break;
+
+            case 'UPLOAD_COMPLETE':
+                invalidateTabs(['home', 'library', 'creator-hub', 'trend']);
+                break;
+
+            case 'PURCHASE_COMPLETE':
+            case 'PLAN_CHANGED':
+                invalidateTabs(['home', 'library', 'settings', 'creator-hub']);
                 break;
 
             case 'MODAL_OPEN':
@@ -908,7 +1115,11 @@
                 }
             }
 
-            [iframeMain, iframeUpload].forEach(function (iframe) {
+            var themeFrames = [iframeMain, iframeUpload];
+            Object.keys(tabCache).forEach(function (k) {
+                if (tabCache[k] && tabCache[k].iframe) themeFrames.push(tabCache[k].iframe);
+            });
+            themeFrames.forEach(function (iframe) {
                 try {
                     if (iframe && iframe.contentDocument && iframe.contentDocument.documentElement) {
                         iframe.contentDocument.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
@@ -935,9 +1146,28 @@
     // ── Initial Boot ──
     const urlParams = new URLSearchParams(window.location.search);
     const initialPath = urlParams.get('p') || '/home';
+    const initialTab = getTabForPath(initialPath.split('?')[0]);
+    if (initialTab && initialTab.id !== 'upload' && iframeMain) {
+        iframeMain.dataset.tabId = initialTab.id;
+        iframeMain.dataset.userId = currentUserId;
+        tabCache[getTabCacheKey(initialTab.id)] = {
+            iframe: iframeMain,
+            tabId: initialTab.id,
+            path: initialPath,
+            loadedAt: 0,
+            dirty: false,
+            userId: currentUserId
+        };
+    }
     if (iframeMain.getAttribute('src') !== initialPath) {
         iframeMain.src = initialPath;
     }
+
+    // Clear tab caches on sign-out click
+    document.addEventListener('click', function (e) {
+        var logoutLink = e.target.closest('a[href*="/logout"]');
+        if (logoutLink) clearAllTabCaches();
+    }, true);
 
     // Highlight initial tab
     updateChrome(initialPath, 'AbhiHub');
