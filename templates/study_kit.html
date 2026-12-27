@@ -1279,6 +1279,30 @@
     </div>
     {% endif %}
 
+    {% if session.get('user') %}
+    <div id="skit-paid-picks" style="display:none;margin:10px 0">
+      <div class="skit-eyebrow">Paid picks</div>
+      <div id="skit-paid-picks-list" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
+    </div>
+    <script>
+      (function(){
+        fetch('/api/recommendations/paid?limit=2').then(r=>r.ok?r.json():null).then(res=>{
+          const items=(res&&res.data)||[];
+          if(!items.length)return;
+          const box=document.getElementById('skit-paid-picks'),list=document.getElementById('skit-paid-picks-list');
+          if(!box||!list)return;
+          box.style.display='';
+          list.innerHTML=items.map(it=>`
+            <div class="skit-tt-item" style="flex-direction:column;align-items:flex-start;gap:3px">
+              <a href="/resources/${it.document_id}" style="font-weight:600;color:inherit;text-decoration:none">${it.subject||it.title||''}</a>
+              <span style="font-size:11px;opacity:.75">${[it.category,it.year,it.reason].filter(Boolean).join(' · ')} · ${it.included_in_plan?'Included in plan':'₹'+it.price}</span>
+              <button type="button" style="background:none;border:none;padding:0;font-size:11px;opacity:.65;cursor:pointer" onclick="this.parentElement.remove();fetch('/api/recommendations/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_id:'${it.document_id}',event:'dismissed',surface:'study_kit'})})">Not interested</button>
+            </div>`).join('');
+        }).catch(()=>{});
+      })();
+    </script>
+    {% endif %}
+
     <nav class="skit-nav" aria-label="Subject sections">
       <button type="button" class="skit-nav-btn active" id="navMaterials" onclick="filterMaterials('all'); setActiveNav('navMaterials');">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z"></path></svg>

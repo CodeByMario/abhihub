@@ -10,6 +10,7 @@ import json
 import hashlib
 import logging
 from datetime import datetime, timezone
+from werkzeug.exceptions import HTTPException
 
 from flask import (
     Blueprint,
@@ -2624,68 +2625,9 @@ def _secure_file_headers(extra=None):
 from data.pricing import extract_document_pricing
 
 def has_document_access(user_id, doc_id, document=None):
-    """Check if user has full access to a document (free, owner, admin, or purchased)."""
-    from methods.supabase_helper import get_document_by_id_rich
-    from data.pricing import has_premium_file_access
-
-    if not document:
-        doc_res = get_document_by_id_rich(doc_id)
-        if not doc_res.get('success'):
-            return False
-        document = doc_res.get('data', {})
-
-    pricing = extract_document_pricing(document)
-    is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0)) > 0
-    if not is_paid:
-        return True
-
-    if not document.get('id'):
-        document['id'] = doc_id
-    if has_premium_file_access(user_id, document):
-        return True
-
-    user = session.get('user', {})
-    user_role = (user.get('role') or user.get('user_metadata', {}).get('role') or '').lower()
-    if session.get('is_admin') or user_role == 'admin':
-        return True
-
-    u_uid = str(user_id or user.get('uid') or user.get('id') or '').strip()
-    u_email = str(user.get('email') or '').strip().lower()
-    seller_id = str(pricing.get('seller_id') or '').strip()
-    uploader_id = str(document.get('uploader_id') or '').strip()
-    uploader_email = str(document.get('uploader_email') or '').strip().lower()
-
-    if u_uid and (u_uid == seller_id or u_uid == uploader_id):
-        return True
-    if u_email and uploader_email and u_email == uploader_email:
-        return True
-
-    if u_uid or u_email:
-        try:
-            from data.transactions import TRANSACTIONS_FILE
-            if os.path.exists(TRANSACTIONS_FILE):
-                with open(TRANSACTIONS_FILE, 'r', encoding='utf-8') as f:
-                    all_tx = json.load(f)
-                    for tx in all_tx.values():
-                        if tx.get('status') == 'completed':
-                            tx_uid = str(tx.get('user_id') or '')
-                            tx_notes = str(tx.get('admin_notes') or '') + ' ' + str(tx.get('purpose') or '')
-                            if (not tx_uid or tx_uid == u_uid) and doc_id in tx_notes:
-                                return True
-        except Exception:
-            pass
-
-        try:
-            from methods.supabase_helper import init_supabase, supabase as sb_client
-            client = init_supabase() or sb_client
-            if client:
-                res = client.table('credit_transactions').select('id, status').eq('user_id', u_uid).ilike('admin_notes', f'%{doc_id}%').execute()
-                if res.data and any(t.get('status') == 'completed' for t in res.data):
-                    return True
-        except Exception:
-            pass
-
-    return False
+    """Delegate document access checks to the canonical pricing helper."""
+    from data.pricing import has_document_access as _has_document_access
+    return _has_document_access(user_id, doc_id, document=document)
 
 def generate_pdf_token(doc_id):
     """Generate session-bound HMAC access token valid for 30 minutes."""
@@ -2724,6 +2666,7 @@ def _verify_pdf_token(doc_id, token):
 
 
 @api_bp.route('/api/files/all', methods=['GET'])
+@auth_required
 def get_all_files():
     """Get all documents exclusively from Supabase abhihub.documents table."""
     try:
@@ -3604,6 +3547,8 @@ def view_doc(doc_id, filename=None):
             response_headers['Content-Range'] = upstream.headers.get('Content-Range', '')
 
         return Response(generate(), status=upstream.status_code, content_type=content_type, headers=response_headers)
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(
             "[VIEW-DOC] Exception streaming document (error_type=%s)",
@@ -4892,7 +4837,21 @@ def api_missing_paper_prompt():
         except Exception:
             pass
 
-        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + activity_sids))
+        # Profile-matched subjects (department + semester) as baseline candidates
+        profile_sids = []
+        if prof.get('department_id'):
+            try:
+                sq = client.table('subjects').select('id, semester').eq('department_id', prof['department_id']).limit(40).execute()
+                u_sem = str(prof.get('semester') or '').strip().upper()
+                for srow in (sq.data or []):
+                    sems = srow.get('semester')
+                    sem_list = [str(x).strip().upper() for x in sems] if isinstance(sems, list) else ([str(sems).strip().upper()] if sems else [])
+                    if not u_sem or not sem_list or u_sem in sem_list:
+                        profile_sids.append(str(srow['id']))
+            except Exception:
+                pass
+
+        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + activity_sids + profile_sids))
         if not candidate_sids:
             return jsonify({'success': True, 'prompt': None}), 200
 
@@ -4932,33 +4891,28 @@ def api_missing_paper_prompt():
                 et_match = 1 if (et == ex_et or (et == 'ESE' and 'END' in ex_et) or (et.startswith('MSE') and 'MID' in ex_et)) else 0
                 return (3 + et_match, str(sl.get('academic_year') or ''))
             if sid in activity_sids:
+                return (2, str(sl.get('academic_year') or ''))
+            if sid in profile_sids:
                 return (1, str(sl.get('academic_year') or ''))
             return (0, '')
 
         slots.sort(key=_slot_score, reverse=True)
-        best = slots[0]
-        if _slot_score(best)[0] < 1:
-            return jsonify({'success': True, 'prompt': None}), 200
-
-        sid = str(best.get('subject_id') or '')
-        subj = best.get('subjects') if isinstance(best.get('subjects'), dict) else {}
-        ex = completed_by_sid.get(sid)
-        sems = subj.get('semester')
-        sem_val = sems[0] if isinstance(sems, list) and sems else (sems or prof.get('semester') or '')
-        ay = str(best.get('academic_year') or '')
-        yr_m = re.search(r'(20\d{2})', ay)
-        year_val = yr_m.group(1) if yr_m else ''
-
-        return jsonify({
-            'success': True,
-            'prompt': {
-                'slot_id': best.get('id'),
+        def _slot_payload(sl):
+            sid = str(sl.get('subject_id') or '')
+            subj = sl.get('subjects') if isinstance(sl.get('subjects'), dict) else {}
+            ex = completed_by_sid.get(sid)
+            sems = subj.get('semester')
+            sem_val = sems[0] if isinstance(sems, list) and sems else (sems or prof.get('semester') or '')
+            ay = str(sl.get('academic_year') or '')
+            yr_m = re.search(r'(20\d{2})', ay)
+            return {
+                'slot_id': sl.get('id'),
                 'subject_id': sid,
                 'subject_name': clean_subject_name(subj.get('name') or (ex or {}).get('subject_name') or 'Subject'),
                 'subject_code': subj.get('subject_code') or (ex or {}).get('subject_code') or '',
-                'exam_type': best.get('exam_type') or 'ESE',
+                'exam_type': sl.get('exam_type') or 'ESE',
                 'academic_year': ay,
-                'year': year_val,
+                'year': yr_m.group(1) if yr_m else '',
                 'semester': str(sem_val or ''),
                 'exam_date': (ex or {}).get('exam_date') or '',
                 'college_id': prof.get('college_id') or '',
@@ -4967,10 +4921,66 @@ def api_missing_paper_prompt():
                 'department_id': prof.get('department_id') or subj.get('department_id') or '',
                 'department_name': dept_obj.get('name') or '',
                 'department_abbr': dept_obj.get('abbreviation') or '',
-                'reason': f"Recent exam ({ex.get('exam_date')})" if ex else 'Based on your recent study activity',
+                'reason': (
+                    f"Recent exam ({ex.get('exam_date')})" if ex
+                    else ('Based on your recent study activity' if sid in activity_sids
+                          else 'Matches your department & semester')
+                ),
             }
+
+        limit = max(1, min(request.args.get('limit', 1, type=int) or 1, 5))
+        prompts = [_slot_payload(sl) for sl in slots[:limit] if _slot_score(sl)[0] >= 1]
+        if not prompts:
+            return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
+
+        return jsonify({
+            'success': True,
+            'prompt': prompts[0],
+            'prompts': prompts,
         }), 200
     except Exception as e:
         logging.warning(f"[/api/missing-paper-prompt] {e}")
         return jsonify({'success': True, 'prompt': None}), 200
+
+
+@api_bp.route('/api/recommendations/paid', methods=['GET'])
+@auth_required
+def get_paid_recommendations_api():
+    uid = (session.get('user') or {}).get('uid')
+    if not uid:
+        return jsonify({'success': False, 'message': 'Authentication required'}), 401
+    limit = request.args.get('limit', 3, type=int)
+    from services.paid_recommender import get_paid_recommendations
+    picks = get_paid_recommendations(uid, limit=limit)
+    return jsonify({'success': True, 'data': picks}), 200
+
+
+@api_bp.route('/api/recommendations/events', methods=['POST'])
+@auth_required
+def record_recommendation_event_api():
+    uid = (session.get('user') or {}).get('uid')
+    if not uid:
+        return jsonify({'success': False, 'message': 'Authentication required'}), 401
+    body = request.get_json(silent=True) or {}
+    doc_id = str(body.get('document_id') or '').strip()
+    event = str(body.get('event') or '').strip()
+    surface = str(body.get('surface') or 'home').strip()
+    if not validate_uuid(doc_id):
+        return jsonify({'success': False, 'message': 'Invalid document_id'}), 400
+    from services.paid_recommender import record_recommendation_event, VALID_EVENTS
+    if event not in VALID_EVENTS:
+        return jsonify({'success': False, 'message': 'Invalid event'}), 400
+    ok = record_recommendation_event(uid, doc_id, event, surface=surface)
+    return jsonify({'success': ok}), 200 if ok else 500
+
+
+@api_bp.route('/api/recommendations/opt-out', methods=['POST'])
+@auth_required
+def opt_out_paid_rec_notifications():
+    uid = (session.get('user') or {}).get('uid')
+    if not uid:
+        return jsonify({'success': False}), 401
+    from methods.supabase_helper import log_notification
+    log_notification(uid, 'paid_rec_opt_out', 'Paid pick notifications paused', 'You will no longer receive weekly paid pick notifications.', url='/')
+    return jsonify({'success': True}), 200
 

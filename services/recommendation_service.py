@@ -214,8 +214,11 @@ def get_exam_based_recommendations(user_id: Optional[str] = None, limit_per_exam
         offered_norm = sem_norm_map.get(offered_str, offered_str)
         sec_str = str(s.get('section') or '').strip().upper() if s.get('section') else None
 
-        # Matches semester directly OR offered as re-registration in user's semester
-        sem_match = (sem_str_norm == user_sem_norm or offered_norm == user_sem_norm or sem_str in user_sem or user_sem in sem_str)
+        # Matches normalized semester for equality only (never substring or blank)
+        sem_match = bool(user_sem_norm) and (
+            (bool(sem_str_norm) and sem_str_norm == user_sem_norm)
+            or (bool(offered_norm) and offered_norm == user_sem_norm)
+        )
         if not sem_match:
             continue
 
@@ -608,6 +611,25 @@ def dispatch_exam_countdown_reminders():
                                 url="/#section-recommended"
                             )
                             notifications_sent += 1
+                            # At most 1 paid-pick notification/week unless opted out
+                            try:
+                                week_ago = (now_kolkata - timedelta(days=7)).isoformat()
+                                recent = client.table('notifications').select('id').eq('user_id', uid).eq('type', 'paid_rec_weekly').gte('created_at', week_ago).limit(1).execute().data
+                                opted_out = client.table('notifications').select('id').eq('user_id', uid).eq('type', 'paid_rec_opt_out').limit(1).execute().data
+                                if not recent and not opted_out:
+                                    from services.paid_recommender import get_paid_recommendations
+                                    top = get_paid_recommendations(uid, limit=1)
+                                    if top:
+                                        p = top[0]
+                                        log_notification(
+                                            uid,
+                                            'paid_rec_weekly',
+                                            f"Exam pick: {p['title']}",
+                                            f"{p['reason']} · ₹{p['price']}",
+                                            url=f"/resources/{p['document_id']}"
+                                        )
+                            except Exception:
+                                pass
                         except Exception:
                             pass
         except Exception as e:

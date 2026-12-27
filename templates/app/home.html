@@ -12,294 +12,8 @@
 
 {% block page_styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-card.css') }}">
-<style>
-  .hm-page {
-    --hm-bg: #F5F6FA;
-    --hm-surface: #ffffff;
-    --hm-surface-hover: #F8FAFC;
-    --hm-text: #0F172A;
-    --hm-muted: #475569;
-    --hm-border: #E3E6EE;
-    --hm-border-hover: #CBD5E1;
-    --hm-dark-card: #0F172A;
-    --hm-dark-item: #1E293B;
-    --hm-ico-bg: #E8EEFF;
-    --hm-primary: #1D4ED8;
-    --hm-primary-hover: #1E40AF;
-    --hm-primary-soft: #EFF4FF;
-    background: var(--hm-bg);
-    color: var(--hm-text);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    min-height: 100vh;
-  }
-  [data-theme="dark"] .hm-page {
-    --hm-bg: #000000;
-    --hm-surface: #161617;
-    --hm-surface-hover: #1d1d1f;
-    --hm-text: #F5F5F7;
-    --hm-muted: #A1A1A6;
-    --hm-border: rgba(255, 255, 255, 0.16);
-    --hm-border-hover: rgba(255, 255, 255, 0.3);
-    --hm-dark-card: #1C1C1E;
-    --hm-dark-item: #2C2C2E;
-    --hm-ico-bg: rgba(41, 151, 255, 0.16);
-    --hm-primary: #2997FF;
-    --hm-primary-hover: #0077ED;
-    --hm-primary-soft: rgba(41, 151, 255, 0.14);
-  }
-  .hm-page h1, .hm-page h2, .hm-page h3, .hm-page .hm-d {
-    font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    margin: 0;
-    letter-spacing: -0.025em;
-    color: var(--hm-text);
-  }
-  .hm-wrap {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: 40px 32px 72px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 44px;
-  }
-  .hm-card {
-    background: var(--hm-surface);
-    border: 1px solid var(--hm-border);
-    border-radius: 16px;
-  }
-  .hm-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 20px;
-    border-radius: 999px;
-    border: 1px solid var(--hm-primary);
-    background: var(--hm-primary);
-    color: #ffffff !important;
-    font: 600 14px 'Inter', sans-serif;
-    text-decoration: none !important;
-    cursor: pointer;
-    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
-    white-space: nowrap;
-  }
-  .hm-btn:hover { background: var(--hm-primary-hover); border-color: var(--hm-primary-hover); }
-  .hm-btn.o { background: var(--hm-surface); color: var(--hm-primary) !important; }
-  .hm-btn.o:hover { background: var(--hm-primary-soft); }
-  .hm-btn.w { background: #ffffff; color: #0F172A !important; border-color: #ffffff; }
-  .hm-btn.w:hover { background: #F1F5F9; }
-  .hm-btn.s { min-height: 40px; padding: 0 16px; font-size: 13px; }
-  .hm-btn.is-active { background: var(--hm-text); border-color: var(--hm-text); color: var(--hm-bg) !important; }
-
-  .hm-eye {
-    font: 600 12px/1.2 'Inter', sans-serif;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--hm-muted);
-  }
-  .hm-sec {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin: 0 0 16px;
-  }
-  .hm-sec h2 { font-size: 24px; font-weight: 700; color: var(--hm-text); }
-  .hm-link { color: var(--hm-primary); font-size: 14px; font-weight: 500; text-decoration: none; }
-  .hm-link:hover { text-decoration: underline; }
-  .hm-mut { color: var(--hm-muted); font-size: 13px; }
-  .hm-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .hm-chip {
-    display: inline-block;
-    font: 600 12px/1.2 'Inter', sans-serif;
-    padding: 5px 10px;
-    border-radius: 999px;
-  }
-
-  .hm-grid { display: grid; gap: 16px; }
-  .hm-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .hm-qa-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .hm-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hm-g2 { grid-template-columns: 1.4fr 1fr; }
-
-  .hm-hero-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 24px;
-    flex-wrap: wrap;
-  }
-  .hm-hero-top h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; margin-top: 8px; color: var(--hm-text); }
-  .hm-hero-sub { margin: 10px 0 0; font-size: 16px; color: var(--hm-muted); max-width: 580px; }
-
-  .hm-search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--hm-surface);
-    border: 1px solid var(--hm-border);
-    border-radius: 999px;
-    padding: 4px 6px 4px 16px;
-    min-height: 48px;
-    max-width: 540px;
-    margin-top: 18px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
-  }
-  .hm-search:focus-within {
-    border-color: var(--hm-primary);
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
-  }
-  .hm-search input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--hm-text);
-    font: 400 15px/1.4 'Inter', sans-serif;
-  }
-  .hm-search input::placeholder { color: var(--hm-muted); }
-
-  .hm-split {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    overflow: hidden;
-  }
-  .hm-split-dark {
-    background: var(--hm-dark-card);
-    color: #ffffff;
-    padding: 36px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .hm-split-kit {
-    padding: 28px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    background: var(--hm-surface);
-  }
-  .hm-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-  .hm-tab {
-    flex: none;
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1px solid var(--hm-border);
-    background: var(--hm-surface);
-    font: 500 13px 'Inter', sans-serif;
-    color: var(--hm-muted);
-    cursor: pointer;
-  }
-  .hm-tab.on { background: var(--hm-text); border-color: var(--hm-text); color: var(--hm-bg); }
-  .hm-file {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--hm-border);
-    border-radius: 12px;
-    background: var(--hm-surface);
-    min-height: 44px;
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-  .hm-file:hover { border-color: var(--hm-border-hover); background: var(--hm-surface-hover); }
-  .hm-ico {
-    flex: none;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--hm-ico-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .hm-file-t { font: 500 14px/1.35 'Inter', sans-serif; color: var(--hm-text); }
-
-  .hm-pack {
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 140ms ease, transform 140ms ease;
-  }
-  a.hm-pack:hover { border-color: var(--hm-border-hover); transform: translateY(-1px); }
-
-  .hm-dark-banner {
-    background: var(--hm-dark-card);
-    color: #ffffff;
-    border-radius: 20px;
-    padding: 32px 36px;
-    display: grid;
-    grid-template-columns: 1fr 1.3fr;
-    gap: 32px;
-    align-items: center;
-  }
-  .hm-dark-item {
-    background: var(--hm-dark-item);
-    border-radius: 14px;
-    padding: 16px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .hm-page .apple-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .hm-page .arch-apple-card {
-    background: var(--hm-surface);
-    border: 1px solid var(--hm-border);
-    border-radius: 16px;
-    box-shadow: none;
-  }
-  .subj-group { margin-top: 20px; }
-  .subj-group:first-child { margin-top: 0; }
-  .subj-group-title {
-    margin: 0 0 12px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--hm-border);
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--hm-text);
-  }
-
-  @media (max-width: 1024px) {
-    .hm-g4, .hm-qa-grid, .hm-page .apple-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hm-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hm-g2, .hm-split, .hm-dark-banner { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 734px) {
-    .hm-wrap { padding: 20px 16px 56px; gap: 32px; }
-    .hm-sec h2 { font-size: 20px; }
-    .hm-split-dark { padding: 24px; }
-    .hm-split-kit { padding: 20px; }
-    .hm-dark-banner { padding: 24px; }
-    .hm-dark-item { flex-direction: column; align-items: flex-start; }
-    .hm-g4.hm-qa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .hm-hs {
-      display: flex !important;
-      gap: 12px;
-      overflow-x: auto;
-      margin: 0 -16px;
-      padding: 0 16px 4px;
-      scroll-snap-type: x proximity;
-    }
-    .hm-hs > * { flex: none; width: 268px; scroll-snap-align: start; }
-    .hm-page .apple-cards-grid { grid-template-columns: minmax(0, 1fr); }
-    .hm-search button span { display: none; }
-  }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">
+{% include 'includes/_promo_card_styles.html' %}
 {% endblock %}
 
 {% block content %}
@@ -308,324 +22,86 @@
 <div class="hm-page">
   <div class="hm-wrap">
 
-    <!-- 1. Editorial Greeting & Actions -->
-    <section class="hm-hero-top">
-      <div>
-        <div class="hm-eye">
-          {{ user_data.get('branch_name') or 'Engineering' }}{% if user_data and user_data.get('semester') %} · Sem {{ user_data.get('semester') }}{% endif %}
-        </div>
-        <h1 id="homeGreeting">Hey {{ first_name or (user_data.get('name', '').split()[0] if user_data and user_data.get('name') else 'there') }},</h1>
-        <p class="hm-hero-sub">
-          {% if upcoming_exams %}
-            {{ upcoming_exams|length }} upcoming exam{{ '' if upcoming_exams|length == 1 else 's' }}. Everything you need for it is below.
-          {% else %}
-            Pick up {{ user_data.get('branch_name') or 'engineering' }} study packs, or sell the notes you already have.
-          {% endif %}
-        </p>
-        <form action="{{ url_for('app_pages.search') }}" method="GET" class="hm-search" data-tour="home-search" onsubmit="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer(document.getElementById('homeSearchInput').value.trim());}">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-          <input type="text" name="search" id="homeSearchInput" placeholder="Search subjects, codes, or study packs" autocomplete="off" aria-label="Search study materials" required>
-          <button type="submit" class="hm-btn s" aria-label="Search">
-            <span>Search</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </form>
-      </div>
-      <div class="hm-row">
-        <a href="/upload" class="hm-btn">Sell your notes</a>
-        <a href="#section-recommended" class="hm-btn o" onclick="document.getElementById('section-recommended').scrollIntoView({behavior:'smooth'}); return false;">Browse study packs</a>
-      </div>
-    </section>
+    {# 1. Hero: Search + Upload card (Premium) or Premium card (Free) #}
+    {% include 'app/partials/_home_hero.html' %}
 
-    {% include 'includes/_promo_card_styles.html' %}
-    <style>
-      .abhi-promo-backdrop{position:fixed;inset:0;z-index:99980;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity 220ms ease-out}
-      .abhi-promo-backdrop.is-open{opacity:1}
-      .abhi-promo-dialog{width:100%;max-width:440px;transform:translateY(12px);transition:transform 260ms cubic-bezier(.22,1,.36,1)}
-      .abhi-promo-backdrop.is-open .abhi-promo-dialog{transform:translateY(0)}
-      .abhi-promo-muted-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:0 6px;font-size:12px;color:rgba(255,255,255,.85)}
-      .abhi-promo-muted-btn{background:transparent;border:0;color:inherit;cursor:pointer;font:inherit;text-decoration:underline;padding:4px 6px}
-      @media (prefers-reduced-motion:reduce){.abhi-promo-backdrop,.abhi-promo-dialog{transition:none!important}}
-    </style>
-    <script>
-    (function(){
-      if(sessionStorage.getItem('abhihub_followup_popup_shown')) return;
-      fetch('/api/followup/pending-tasks').then(r=>r.ok?r.json():null).then(d=>{
-        const task=d&&d.tasks&&d.tasks[0];
-        if(!task || document.getElementById('abhihubPromoPopup') || document.getElementById('abhihubFollowupPopup')) return;
-        const labels={UPLOAD:'Finish your document upload',PREMIUM_PURCHASE:'Complete your Premium upgrade',FILE_PURCHASE:'Complete your document unlock',PROFILE_ONBOARDING:'Finish your profile setup'};
-        const descs={UPLOAD:'Your draft is saved. Publish it in seconds to help your campus and earn +25 XP.',PREMIUM_PURCHASE:'Your AbhiHub Premium checkout is ready whenever you are.',FILE_PURCHASE:'Your document unlock checkout is still waiting.',PROFILE_ONBOARDING:'Add your college and branch to get tailored notes and PYQs.'};
-        const urls={UPLOAD:'/upload',PREMIUM_PURCHASE:'/payment',FILE_PURCHASE:'/library',PROFILE_ONBOARDING:'/onboarding'};
-        const meta=task.metadata||{};
-        const title=meta.title?`${labels[task.task_type]||task.task_type}: ${meta.title}`:(labels[task.task_type]||task.task_type);
-        const stepText=task.step_reached?`Last step: ${task.step_reached.replace(/_/g,' ')}`:'Saved automatically';
-        const rawResume=String(meta.resume_url||urls[task.task_type]||'/upload');
-        const resumeUrl=(rawResume.startsWith('/') && !rawResume.startsWith('//'))?rawResume:'/upload';
-
-        const backdrop=document.createElement('div');
-        backdrop.id='abhihubFollowupPopup';
-        backdrop.className='abhi-promo-backdrop';
-        backdrop.setAttribute('role','dialog');
-        backdrop.setAttribute('aria-modal','true');
-        backdrop.setAttribute('aria-label',title);
-
-        const dialog=document.createElement('div');
-        dialog.className='abhi-promo-dialog';
-
-        const card=document.createElement('article');
-        card.className='promo-card';
-        card.innerHTML=`
-          <div class="promo-body">
-            <div class="promo-meta">
-              <span class="promo-status-pill is-final_rollout">Continue where you left off</span>
-              <span class="promo-ver" data-fu-step></span>
-            </div>
-            <h2 data-fu-title></h2>
-            <p class="promo-desc" data-fu-desc></p>
-            <div class="promo-foot">
-              <button type="button" class="promo-learn" data-fu-dismiss style="background:none;border:0;padding:0;cursor:pointer;">Dismiss</button>
-              <div class="promo-act">
-                <button type="button" class="promo-report" data-fu-snooze>Snooze 24h</button>
-                <a class="promo-btn" data-fu-resume>Resume</a>
-              </div>
-            </div>
-          </div>`;
-        card.querySelector('[data-fu-step]').textContent=stepText;
-        card.querySelector('[data-fu-title]').textContent=title;
-        card.querySelector('[data-fu-desc]').textContent=descs[task.task_type]||'Pick up right where you left off.';
-        card.querySelector('[data-fu-resume]').setAttribute('href',resumeUrl);
-        dialog.appendChild(card);
-
-        const mutedRow=document.createElement('div');
-        mutedRow.className='abhi-promo-muted-row';
-        mutedRow.innerHTML='<button type="button" class="abhi-promo-muted-btn" data-fu-dismiss>Don\'t remind me about this</button><span>AbhiHub</span>';
-        dialog.appendChild(mutedRow);
-        backdrop.appendChild(dialog);
-        document.body.appendChild(backdrop);
-
-        sessionStorage.setItem('abhihub_followup_popup_shown','1');
-        requestAnimationFrame(()=>backdrop.classList.add('is-open'));
-
-        function closePopup(){
-          backdrop.classList.remove('is-open');
-          setTimeout(()=>backdrop.remove(),220);
-          document.removeEventListener('keydown',onKey);
-        }
-        function onKey(e){ if(e.key==='Escape') closePopup(); }
-        document.addEventListener('keydown',onKey);
-        backdrop.addEventListener('click',e=>{ if(e.target===backdrop) closePopup(); });
-        backdrop.querySelector('[data-fu-snooze]').onclick=()=>{
-          fetch(`/api/followup/pending-tasks/${task.id}/snooze`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:24})}).finally(closePopup);
-        };
-        backdrop.querySelectorAll('[data-fu-dismiss]').forEach(btn=>{
-          btn.onclick=()=>fetch(`/api/followup/pending-tasks/${task.id}/dismiss`,{method:'POST'}).finally(closePopup);
-        });
-      }).catch(()=>{});
-    })();
-    </script>
-
-    <!-- 2. Next Exam + Inline Study Kit Split -->
-    {% if upcoming_exams %}
-    {% set next_ex = upcoming_exams[0] %}
-    {% set next_sub = next_ex.get('subjects') or {} %}
-    {% set next_days = next_ex.get('days_until_exam', 0) %}
-    {% set next_sid = (next_ex.get('subject_id') or '')|string %}
-    {% set next_code = (next_sub.get('subject_code') or '')|trim|lower %}
-    {% set next_name = (next_sub.get('name') or '')|trim|lower %}
-    {% if 'top_files' in next_ex %}
-      {% set kit_pool = next_ex.get('top_files') or [] %}
-    {% else %}
-      {% set kit_pool = [] %}
-      {% for _f in (recommended_files or []) %}
-        {% set _fsid = (_f.get('subject_id') or '')|string %}
-        {% set _fcode = (_f.get('subject_code') or '')|trim|lower %}
-        {% set _fname = (_f.get('subject_name') or _f.get('subject') or '')|trim|lower %}
-        {% if (next_sid and _fsid == next_sid) or (next_code and _fcode == next_code) or (next_name and _fname == next_name) %}
-          {% set _ = kit_pool.append(_f) %}
-        {% endif %}
-      {% endfor %}
-    {% endif %}
-    <section class="hm-card hm-split" id="section-upcoming-exams" aria-label="Exam Radar">
-      <div class="hm-split-dark">
-        <div class="hm-row" style="gap:10px;">
-          <span class="hm-chip" style="{% if next_ex.get('status') in ['TODAY', 'TOMORROW'] %}background:#FEE4E2;color:#912018{% else %}background:#FEF0C7;color:#7A2E0E{% endif %}">
-            {% if next_days == 0 %}Today{% elif next_days == 1 %}Tomorrow{% else %}Next exam{% endif %}
-          </span>
-          <span style="font-size:13px;color:#CBD5E1;text-transform:capitalize;">{{ (next_ex.get('exam_type') or 'THEORY')|lower }} exam</span>
-        </div>
-
-        <div class="hm-row" style="align-items:baseline;gap:12px;">
-          {% if next_days == 0 %}
-            <span class="hm-d" style="font-size:56px;line-height:1;font-weight:700;color:#ffffff;">Today</span>
-          {% else %}
-            <span class="hm-d" style="font-size:clamp(64px,7vw,96px);line-height:1;font-weight:700;color:#ffffff;">{{ next_days }}</span>
-            <span style="font-size:18px;color:#CBD5E1;">{{ 'day' if next_days == 1 else 'days' }} to go</span>
-          {% endif %}
-        </div>
-
-        <h2 style="font-size:clamp(22px,2.6vw,30px);line-height:1.2;color:#ffffff;">{{ next_sub.get('name') or 'Upcoming Examination' }}</h2>
-
-        <div style="display:flex;gap:28px;flex-wrap:wrap;font-size:14px;">
-          <div><div style="color:#94A3B8;font-size:12px;">Date</div><b>{{ next_ex.get('exam_date') }}</b></div>
-          {% if next_ex.get('start_time') %}
-          <div><div style="color:#94A3B8;font-size:12px;">Time</div><b>{{ next_ex.get('start_time')[:5] }}</b></div>
-          {% endif %}
-          {% if next_sub.get('subject_code') %}
-          <div><div style="color:#94A3B8;font-size:12px;">Subject code</div><b>{{ next_sub.get('subject_code') }}</b></div>
-          {% endif %}
-        </div>
-
-        <div class="hm-row" style="margin-top:auto;">
-          <a href="/study-kit?subject_id={{ next_ex.get('subject_id') or '' }}&search={{ (next_sub.get('name') or '')|urlencode }}" class="hm-btn w">Start revising</a>
-          <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes&semester={{ (next_ex.get('semester') or '')|urlencode }}" style="color:#BFDBFE;font-size:14px;font-weight:500;text-decoration:none;">Have notes? Add them →</a>
-        </div>
-      </div>
-
-      <div class="hm-split-kit" id="erStudyKit">
-        <div class="hm-sec" style="margin:0;align-items:baseline;">
-          <h3 style="font-size:20px;font-weight:700;">Your study kit</h3>
-          <span class="hm-mut">{{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }}</span>
-        </div>
-        <div class="hm-tabs" role="group" aria-label="Resource type">
-          <button type="button" class="hm-tab on" data-kit-cat="all" onclick="filterStudyKit('all', this)">All</button>
-          <button type="button" class="hm-tab" data-kit-cat="papers" onclick="filterStudyKit('papers', this)">PYQs</button>
-          <button type="button" class="hm-tab" data-kit-cat="notes" onclick="filterStudyKit('notes', this)">Notes</button>
-          <button type="button" class="hm-tab" data-kit-cat="syllabus" onclick="filterStudyKit('syllabus', this)">Syllabus</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:10px;" id="erKitList">
-          {% if kit_pool %}
-            {% for f in kit_pool[:3] %}
-            {% set fcat = (f.get('document_category') or f.get('type') or f.get('category') or 'notes')|lower %}
-            {% set fnorm = 'papers' if ('pyq' in fcat or 'paper' in fcat) else ('syllabus' if 'syllab' in fcat else 'notes') %}
-            {% set fid = f.get('document_id') or f.get('id') or f.get('record_id') %}
-            <a href="{{ '/resources/' ~ (f.get('canonical_slug') or fid) if (f.get('canonical_slug') or fid) else '#' }}" class="hm-file" data-kit-item="{{ fnorm }}">
-              <span class="hm-ico">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>
-              </span>
-              <div style="flex:1;min-width:0;">
-                <div class="hm-file-t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.get('title') or f.get('file_name') or 'Study Material' }}</div>
-                <div class="hm-mut">{{ fnorm|capitalize }} · {{ f.get('subject_name') or next_sub.get('name') or 'Resource' }}</div>
-              </div>
-              <span class="hm-link">Open</span>
-            </a>
-            {% endfor %}
-          {% else %}
-            <div class="hm-file" style="flex-direction:column;align-items:flex-start;gap:12px;padding:18px;color:#475569;">
-              <div style="font-size:14px;color:var(--hm-text);font-weight:500;">No study files for {{ next_sub.get('name') or 'this exam' }} yet.</div>
-              <div class="hm-row" style="gap:10px;flex-wrap:wrap;">
-                <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes&semester={{ (next_ex.get('semester') or '')|urlencode }}" class="hm-btn s">Upload file &amp; start learning</a>
-                <a href="{{ url_for('app_pages.search', search=next_sub.get('name') or next_sub.get('subject_code') or '') }}" class="hm-btn o s" onclick="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer({{ (next_sub.get('name') or next_sub.get('subject_code') or '')|tojson }}, {allColleges: true});}">Fetch from other college</a>
-              </div>
-            </div>
-          {% endif %}
-        </div>
-        {% if kit_pool %}
-        <a href="/study-kit?subject_id={{ next_ex.get('subject_id') or '' }}&search={{ (next_sub.get('name') or '')|urlencode }}" class="hm-link" style="margin-top:auto;">See all {{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }} →</a>
-        {% endif %}
-      </div>
-    </section>
-    <script>
-      function filterStudyKit(cat, btn) {
-        document.querySelectorAll('#erStudyKit .hm-tab').forEach(b => b.classList.remove('on'));
-        if (btn) btn.classList.add('on');
-        document.querySelectorAll('#erKitList [data-kit-item]').forEach(row => {
-          row.style.display = (cat === 'all' || row.getAttribute('data-kit-item') === cat) ? 'flex' : 'none';
-        });
-      }
-    </script>
-    {% endif %}
-
-    <!-- 3. Quick Access -->
-    <section>
-      <div class="hm-sec"><h2>Quick access</h2></div>
-      <div class="hm-grid hm-g4 hm-qa-grid" data-tour="home-quick">
-        <a href="/library?category=papers" class="hm-card hm-pack">
-          <span class="hm-chip" style="background:#FEF0C7;color:#7A2E0E;align-self:flex-start;">PYQs</span>
-          <b class="hm-d" style="font-size:18px;">Previous year papers</b>
-          <span class="hm-mut">Solve past papers by subject and year</span>
-        </a>
-        <a href="/library?category=notes" class="hm-card hm-pack">
-          <span class="hm-chip" style="background:#D1FADF;color:#05603A;align-self:flex-start;">Notes</span>
-          <b class="hm-d" style="font-size:18px;">Student notes</b>
-          <span class="hm-mut">Handwritten notes, lab manuals, solved papers</span>
-        </a>
-        <a href="/library?category=syllabus" class="hm-card hm-pack">
-          <span class="hm-chip" style="background:#E8EEFF;color:#1D4ED8;align-self:flex-start;">Syllabus</span>
-          <b class="hm-d" style="font-size:18px;">Syllabus &amp; units</b>
-          <span class="hm-mut">Know exactly what is covered</span>
-        </a>
-        <a href="/study-kit/" class="hm-card hm-pack">
-          <span class="hm-chip" style="background:#EDE9FE;color:#5925DC;align-self:flex-start;">Study kits</span>
-          <b class="hm-d" style="font-size:18px;">Your study kits</b>
-          <span class="hm-mut">Multi-file workspaces for each exam</span>
-        </a>
-        <a href="/timetables" class="hm-card hm-pack">
-          <span class="hm-chip" style="background:#FEE4E2;color:#912018;align-self:flex-start;">Timetable</span>
-          <b class="hm-d" style="font-size:18px;">Exam timetable</b>
-          <span class="hm-mut">Dates, schedule, and upcoming exams</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- 4. Saved Study Kits -->
-    {% if saved_study_kits and saved_study_kits|length > 0 %}
-    <section id="section-study-kits">
+    {# 2. Missing Paper Requests (Up to 3 matched to student's subjects) #}
+    {% if session.get('user') %}
+    <section id="section-missing-upload" style="display:none">
       <div class="hm-sec">
         <div>
-          <h2>Your Study Kits</h2>
-          <span class="hm-mut">Saved subject workspaces that reopen your exact open files</span>
+          <h2>Missing papers your campus needs</h2>
+          <span class="hm-mut">Upload and keep 90%* (*new accounts from 2 Nov 2026, first 90 days, then 70%)</span>
         </div>
-        <a href="/study-kit" class="hm-link">Open workspace →</a>
+        <a href="/upload?category=papers" class="hm-link">Upload any paper →</a>
       </div>
-      <div class="hm-grid hm-g3 hm-hs">
-        {% for kit in saved_study_kits %}
-        {% set kit_url = '/study-kit' ~ ('/' ~ kit.subject_id if kit.subject_id else '') ~ '?kit=' ~ kit.id %}
-        <div class="hm-card hm-pack">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="hm-chip" style="background:#EDE9FE;color:#5925DC;">{{ kit.open_file_count or (kit.open_files|length if kit.open_files else 0) }} files open</span>
-            <span class="hm-mut">{{ kit.created_label or (kit.created_at[:10] if kit.created_at else '') }}</span>
-          </div>
-          <h3 style="font-size:19px;">{{ kit.name or kit.subject_name or 'Study Kit' }}</h3>
-          <span class="hm-mut">{{ kit.subject_name or 'Subject' }}{% if kit.college_name %} · {{ kit.college_name }}{% endif %}</span>
-          <div class="hm-row" style="margin-top:auto;padding-top:6px;">
-            <a href="{{ kit_url }}" class="hm-btn o s">Open study kit</a>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
+      <div id="missingUploadGrid" class="hm-grid hm-g3"></div>
     </section>
-    {% endif %}
 
-    <!-- 5. Coming Up Exams -->
-    {% if upcoming_exams and upcoming_exams|length > 1 %}
-    <section>
+    {# 3. Paid picks for your exams (Unlock ₹X CTA, no free-link leak) #}
+    <section id="section-paid-picks" style="display:none">
       <div class="hm-sec">
-        <h2>Coming up</h2>
-        <a href="/library" class="hm-link">Browse all materials →</a>
+        <div>
+          <h2>Unlock exam papers &amp; notes</h2>
+          <span class="hm-mut">Matched to your upcoming subjects{% if is_premium %} · Paid packs outside your Premium pass{% endif %}</span>
+        </div>
       </div>
-      <div class="hm-grid hm-g3 hm-hs">
-        {% for ex in upcoming_exams[1:4] %}
-        {% set sub = ex.get('subjects') or {} %}
-        <div class="hm-card hm-pack">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="hm-chip" style="background:#E8EEFF;color:#1D4ED8;">{{ ex.get('countdown_label') or ex.get('exam_date') }}</span>
-            <span class="hm-mut" style="text-transform:capitalize;">{{ (ex.get('exam_type') or 'THEORY')|lower }}</span>
+      <div id="paidPicksGrid" class="apple-cards-grid"></div>
+    </section>
+    <script>
+    fetch('/api/missing-paper-prompt?limit=3').then(r=>r.ok?r.json():null).then(d=>{
+      const list=(d&&d.prompts)||[];
+      if(!list.length)return;
+      const p0=list[0];
+      const ht=document.getElementById('heroUploadTitle'), hb=document.getElementById('heroUploadBtn');
+      const q0=new URLSearchParams({category:'papers',subject_id:p0.subject_id||'',subject_name:p0.subject_name||'',exam_type:p0.exam_type||'',year:p0.year||'',semester:p0.semester||''});
+      if(ht)ht.textContent=`Your ${p0.subject_name} ${p0.exam_type} paper is wanted.`;
+      if(hb)hb.href='/upload?'+q0.toString();
+      const sec=document.getElementById('section-missing-upload'), grid=document.getElementById('missingUploadGrid');
+      if(!sec||!grid)return;
+      grid.innerHTML=list.map(p=>{
+        const q=new URLSearchParams({category:'papers',subject_id:p.subject_id||'',subject_name:p.subject_name||'',exam_type:p.exam_type||'',year:p.year||'',semester:p.semester||''});
+        return `<div class="hm-card" style="padding:16px;display:flex;flex-direction:column;gap:8px;justify-content:space-between">
+          <div>
+            <span class="hm-chip" style="background:#FEF0C7;color:#7A2E0E;">Missing ${p.exam_type}${p.academic_year?' · '+p.academic_year:''}</span>
+            <div style="font-weight:700;font-size:15px;margin-top:6px">${p.subject_name}</div>
+            <div class="hm-mut" style="font-size:12px;margin-top:2px">${p.reason}</div>
           </div>
-          <h3 style="font-size:20px;">{{ sub.get('name') or 'Subject' }}</h3>
-          <span class="hm-mut">{{ sub.get('subject_code') or '' }}{% if sub.get('subject_code') %} · {% endif %}{{ ex.get('exam_date') }}{% if ex.get('start_time') %} · {{ ex.get('start_time')[:5] }}{% endif %}</span>
-          <div class="hm-row" style="margin-top:auto;padding-top:6px;">
-            <a href="/study-kit?subject_id={{ ex.get('subject_id') or '' }}&search={{ (sub.get('name') or '')|urlencode }}" class="hm-btn o s">Open study kit</a>
-            <a href="/upload?subject_id={{ ex.get('subject_id') or '' }}&subject_name={{ (sub.get('name') or '')|urlencode }}&category=notes&semester={{ (ex.get('semester') or '')|urlencode }}" class="hm-link">Add notes</a>
+          <a href="/upload?${q.toString()}" class="hm-btn s">Upload &amp; keep 90%* →</a>
+        </div>`;
+      }).join('');
+      sec.style.display='';
+    }).catch(()=>{});
+
+    fetch('/api/recommendations/paid?limit=3&surface=home').then(r=>r.ok?r.json():null).then(d=>{
+      const items=(d&&d.data)||[];
+      if(!items.length)return;
+      const sec=document.getElementById('section-paid-picks'), grid=document.getElementById('paidPicksGrid');
+      if(!sec||!grid)return;
+      grid.innerHTML=items.map(it=>`<div class="apple-card" style="padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:space-between">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:44px;height:56px;border-radius:8px;background:var(--hm-ico-bg,#EEF2FF);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--hm-primary);flex:none">${it.file_type||'PDF'}</div>
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:15px;line-height:1.3">${it.subject||it.title||'Study material'}</div>
+            <div class="hm-mut" style="font-size:12px;margin-top:2px">${[it.category,it.year].filter(Boolean).join(' · ')}</div>
           </div>
         </div>
-        {% endfor %}
-      </div>
-    </section>
+        <div class="hm-mut" style="font-size:12px">${it.reason||''}</div>
+        <div class="hm-row" style="justify-content:space-between;gap:8px;margin-top:2px">
+          <a href="/resources/${it.document_id}" class="hm-btn s" onclick="fetch('/api/recommendations/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_id:'${it.document_id}',event:'clicked',surface:'home'})})">${it.included_in_plan?'Open in plan →':'Unlock ₹'+it.price}</a>
+          <button type="button" class="hm-mut" style="background:none;border:none;cursor:pointer;font-size:12px" onclick="this.closest('.apple-card').remove();fetch('/api/recommendations/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_id:'${it.document_id}',event:'dismissed',surface:'home'})})">Not interested</button>
+        </div>
+      </div>`).join('');
+      sec.style.display='';
+    }).catch(()=>{});
+    </script>
     {% endif %}
 
-    <!-- 6. Picked for your semester (Study Packs & Notes) -->
+    {# 4. Picked for your semester (Primary Catalog) #}
     {% set fallback_recent_files = recently_added_files if recently_added_files is defined and recently_added_files else [] %}
-    {% set display_pool = recommended_files if (recommended_files and recommended_files|length > 0) else fallback_recent_files %}
+    {% set raw_pool = recommended_files if (recommended_files and recommended_files|length > 0) else fallback_recent_files %}
+    {% set non_general = raw_pool|rejectattr('subject', 'equalto', 'General')|list %}
+    {% set display_pool = non_general if non_general|length > 0 else raw_pool %}
     <section id="section-recommended">
       <div class="hm-sec">
         <div>
@@ -639,16 +115,23 @@
           </span>
         </div>
         <div class="hm-row">
+          <div class="hm-tabs" id="recFilterTabs" role="group" aria-label="Filter catalog">
+            <button type="button" class="hm-tab on" onclick="filterRecommended('all', this)">All</button>
+            <button type="button" class="hm-tab" onclick="filterRecommended('pyq', this)">PYQs</button>
+            <button type="button" class="hm-tab" onclick="filterRecommended('notes', this)">Notes</button>
+            <button type="button" class="hm-tab" onclick="filterRecommended('labs', this)">Labs &amp; QB</button>
+            <button type="button" class="hm-tab" onclick="filterRecommended('paid', this)">Paid</button>
+          </div>
           {% if display_pool and display_pool|length > 0 %}
-          <button type="button" class="hm-btn o s" aria-pressed="false" onclick="toggleGroupBySubject('section-recommended', this)">Group by Subject</button>
+          <button type="button" class="hm-btn o s" aria-pressed="false" onclick="toggleGroupBySubject('section-recommended', this)">Group</button>
           {% endif %}
-          <a href="/library" class="hm-link">View all files →</a>
+          <a href="/library" class="hm-link">View all →</a>
         </div>
       </div>
 
       {% if display_pool and display_pool|length > 0 %}
       <div class="apple-cards-grid" data-cards-container>
-        {% for file in display_pool[:12] %}
+        {% for file in display_pool[:8] %}
           {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
         {% endfor %}
       </div>
@@ -664,7 +147,124 @@
       {% endif %}
     </section>
 
-    <!-- 7. Finished an exam? Dark Banner -->
+    {# 5. Exam Radar & Study Kit #}
+    {% include 'app/partials/_home_exam_radar.html' %}
+
+    {# 6. Proof, Sample Pages & Refund Policy #}
+    {% include 'app/partials/_home_proof_strip.html' %}
+
+    {# 6. Premium Pass & Sell Notes #}
+    {% include 'app/partials/_home_premium.html' %}
+
+    {# 7. Included with Premium #}
+    {% if premium_included_files and premium_included_files|length > 0 %}
+    <section>
+      <div class="hm-sec">
+        <div>
+          <h2>Included with Premium</h2>
+          <span class="hm-mut">Top paid papers &amp; notes unlocked automatically with a pass</span>
+        </div>
+        <a href="/library?tier=premium" class="hm-link">Browse all →</a>
+      </div>
+      <div class="apple-cards-grid">
+        {% for file in premium_included_files[:4] %}
+          {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# 8. Tabbed Personal Workspace (Kits, Bookmarks, My Uploads capped at 8, Unlocked) #}
+    {% set has_kits = saved_study_kits and saved_study_kits|length > 0 %}
+    {% set has_bm = bookmarked_files and bookmarked_files|length > 0 %}
+    {% set has_up = user_uploads and user_uploads|length > 0 %}
+    {% set has_pur = purchased_files and purchased_files|length > 0 %}
+    {% if has_kits or has_bm or has_up or has_pur %}
+    {% set default_ws = 'kits' if has_kits else ('bookmarks' if has_bm else ('uploads' if has_up else 'purchased')) %}
+    <section id="section-workspace" aria-label="My Workspace">
+      <div class="hm-sec">
+        <div>
+          <h2>My Workspace</h2>
+          <span class="hm-mut">Your study kits, saved files, uploads, and unlocked packs</span>
+        </div>
+        <div class="hm-tabs" id="wsTabs" role="tablist">
+          {% if has_kits %}
+          <button type="button" class="hm-tab {{ 'on' if default_ws == 'kits' else '' }}" role="tab" aria-selected="{{ 'true' if default_ws == 'kits' else 'false' }}" onclick="switchWorkspaceTab('kits', this)">Study Kits ({{ saved_study_kits|length }})</button>
+          {% endif %}
+          {% if has_bm %}
+          <button type="button" class="hm-tab {{ 'on' if default_ws == 'bookmarks' else '' }}" role="tab" aria-selected="{{ 'true' if default_ws == 'bookmarks' else 'false' }}" onclick="switchWorkspaceTab('bookmarks', this)">Bookmarks ({{ bookmarked_files|length }})</button>
+          {% endif %}
+          {% if has_up %}
+          <button type="button" class="hm-tab {{ 'on' if default_ws == 'uploads' else '' }}" role="tab" aria-selected="{{ 'true' if default_ws == 'uploads' else 'false' }}" onclick="switchWorkspaceTab('uploads', this)">My Uploads ({{ user_uploads|length }})</button>
+          {% endif %}
+          {% if has_pur %}
+          <button type="button" class="hm-tab {{ 'on' if default_ws == 'purchased' else '' }}" role="tab" aria-selected="{{ 'true' if default_ws == 'purchased' else 'false' }}" onclick="switchWorkspaceTab('purchased', this)">Unlocked ({{ purchased_files|length }})</button>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if has_kits %}
+      <div data-ws-panel="kits" {% if default_ws != 'kits' %}hidden{% endif %}>
+        <div class="hm-grid hm-g3 hm-hs">
+          {% for kit in saved_study_kits[:6] %}
+          {% set kit_url = '/study-kit' ~ ('/' ~ kit.subject_id if kit.subject_id else '') ~ '?kit=' ~ kit.id %}
+          <div class="hm-card hm-pack">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="hm-chip" style="background:#EDE9FE;color:#5925DC;">{{ kit.open_file_count or (kit.open_files|length if kit.open_files else 0) }} files open</span>
+              <span class="hm-mut">{{ kit.created_label or (kit.created_at[:10] if kit.created_at else '') }}</span>
+            </div>
+            <h3 style="font-size:19px;">{{ kit.name or kit.subject_name or 'Study Kit' }}</h3>
+            <span class="hm-mut">{{ kit.subject_name or 'Subject' }}{% if kit.college_name %} · {{ kit.college_name }}{% endif %}</span>
+            <div class="hm-row" style="margin-top:auto;padding-top:6px;">
+              <a href="{{ kit_url }}" class="hm-btn o s">Open study kit</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if has_bm %}
+      <div id="section-bookmarks" data-ws-panel="bookmarks" {% if default_ws != 'bookmarks' %}hidden{% endif %}>
+        <div class="apple-cards-grid" data-cards-container>
+          {% for file in bookmarked_files[:8] %}
+            {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if has_up %}
+      <div data-ws-panel="uploads" {% if default_ws != 'uploads' %}hidden{% endif %}>
+        <div class="apple-cards-grid">
+          {% for file in user_uploads[:8] %}
+            {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
+          {% endfor %}
+        </div>
+        <div class="hm-row" style="justify-content:space-between;margin-top:14px;">
+          <span class="hm-mut">Showing {{ [user_uploads|length, 8]|min }} of {{ user_uploads|length }} uploads</span>
+          <div class="hm-row">
+            <a href="/upload" class="hm-btn o s">Add another</a>
+            <a href="/creator-hub#payouts" class="hm-btn s">Earnings</a>
+            <a href="/creator-hub" class="hm-link">Manage all {{ user_uploads|length }} uploads →</a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if has_pur %}
+      <div id="section-purchased" data-ws-panel="purchased" {% if default_ws != 'purchased' %}hidden{% endif %}>
+        <div class="apple-cards-grid">
+          {% for file in purchased_files[:8] %}
+            {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# 10. Finished an exam? Give-Back Banner #}
     {% if completed_exams_today %}
     <section class="hm-dark-banner" id="erGiveBack">
       <div>
@@ -687,307 +287,15 @@
     </section>
     {% endif %}
 
-    <!-- 8. Premium & Sell Notes Split -->
-    <style>
-      .ah{--card:#fff;--soft:#f5f5f7;--ink:#1d1d1f;--muted:#6e6e73;--line:rgba(0,0,0,.1);--blue:#0071e3;--tint:rgba(0,113,227,.09);--good:#1d8a3f;--grad:linear-gradient(100deg,#0071e3 0%,#6e4ff6 52%,#c13bc4 100%);color:var(--ink);font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
-      :root[data-theme="dark"] .ah{--card:#1c1c1e;--soft:#2c2c2e;--ink:#f5f5f7;--muted:#98989d;--line:rgba(255,255,255,.14);--blue:#2997ff;--tint:rgba(41,151,255,.16);--good:#32d74b}
-      .ah *{box-sizing:border-box;margin:0;padding:0}
-      .ah button{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit}
-      .ah :focus-visible{outline:3px solid rgba(0,113,227,.6);outline-offset:3px}
-      .ah .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;transition:transform .2s,filter .2s}
-      .ah .btn:hover{filter:brightness(1.08)}.ah .btn:active{transform:scale(.97)}
-      .ah .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-      .ah svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-      .ah [hidden]{display:none!important}
-      @media (prefers-reduced-motion:reduce){.ah *{transition:none!important;animation:none!important}}
-      .ah.panel{container-type:inline-size;width:100%;max-width:900px;margin:0 auto;background:var(--card);border-radius:32px;padding:clamp(22px,4vw,44px);box-shadow:0 2px 6px rgba(0,0,0,.04),0 24px 60px -24px rgba(0,0,0,.18)}
-      .ah.panel .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-      .ah.panel .status{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted)}
-      .ah.panel .status i{width:8px;height:8px;border-radius:50%;background:#aeaeb2}
-      .ah.panel .status.on i{background:#30d158}
-      .ah.panel .offer{font-size:13px;font-weight:600;color:#0062c4;background:var(--tint);border-radius:999px;padding:6px 14px}
-      .ah.panel h2{font-size:clamp(2.1rem,7cqi,3.5rem);font-weight:800;letter-spacing:-.05em;line-height:1.05;margin:28px 0 0;text-wrap:balance}
-      .ah.panel .lead{color:var(--muted);font-size:1.15rem;margin-top:12px}
-      .ah.panel .gift{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:28px;padding:20px 24px;border-radius:24px;background:linear-gradient(100deg,rgba(0,113,227,.09),rgba(193,59,196,.09))}
-      .ah.panel .gift b{display:block;font-size:1.2rem;letter-spacing:-.02em}
-      .ah.panel .gift span{color:var(--muted);font-size:14px}
-      .ah.panel .gift .btn{background:var(--ink);color:var(--card);min-height:44px}
-      .ah.panel .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px;border:0}
-      .ah.panel .plan{position:relative;display:block;border-radius:24px;padding:22px;border:2px solid var(--line);cursor:pointer;transition:border-color .25s,background .25s}
-      .ah.panel .plan input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
-      .ah.panel .plan:has(input:checked){border-color:var(--blue);background:rgba(0,113,227,.04)}
-      .ah.panel .plan:has(input:focus-visible){outline:3px solid rgba(0,113,227,.6);outline-offset:3px}
-      .ah.panel .plan .len{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
-      .ah.panel .plan .best{font-size:12px;color:#0062c4}
-      .ah.panel .plan strong{display:block;font-size:clamp(2.4rem,9cqi,3.4rem);font-weight:800;letter-spacing:-.05em;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums}
-      .ah.panel .plan small{display:block;color:var(--muted);font-size:14px}
-      .ah.panel .cta{width:100%;margin-top:16px}
-      .ah.panel .fine{text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
-      .ah.panel .all{font-size:1.6rem;font-weight:700;letter-spacing:-.035em;line-height:1.2;margin-top:40px;padding-top:32px;border-top:1px solid var(--line)}
-      .ah.panel .perks{display:grid;grid-template-columns:1fr 1fr;gap:24px 28px;margin-top:24px;list-style:none}
-      .ah.panel .perks li{display:grid;grid-template-columns:24px 1fr;gap:14px;align-content:start}
-      .ah.panel .perks em{font-style:normal;font-size:11px;font-weight:600;color:#0062c4;background:var(--tint);border-radius:999px;padding:1px 8px;margin-left:8px}
-      .ah.panel .more{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:32px;border-radius:999px;background:var(--tint);color:#0062c4;font-weight:600;text-decoration:none}
-      .ah.panel .perks svg{color:var(--blue)}.ah.panel .perks b{display:block;font-size:15px}.ah.panel .perks span{color:var(--muted);font-size:14px}
-      .ah.panel .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:32px}
-      .ah.panel .tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:210px;border:0;border-radius:24px;background:var(--soft);padding:24px;transition:transform .3s cubic-bezier(.32,.72,0,1)}
-      .ah.panel .tile:hover{transform:translateY(-4px)}
-      .ah.panel .tile svg{width:32px;height:32px;color:var(--blue);margin-bottom:auto}
-      .ah.panel .tile b{font-size:1.25rem;letter-spacing:-.025em;margin-top:24px}
-      .ah.panel .tile span{color:var(--muted);font-size:14px;margin-top:4px}
-      .ah.panel .tile em{font-style:normal;font-weight:600;color:#0062c4;font-size:14px;margin-top:14px}
-      .ah.panel .link{border:0;background:none;color:#0062c4!important;font-weight:600;min-height:44px;padding:0 4px}
-      @container (max-width:560px){.ah.panel .perks,.ah.panel .tiles{grid-template-columns:1fr}.ah.panel .tile{min-height:0}.ah.panel .tile svg{margin:0}.ah.panel .plans{gap:8px}.ah.panel .plan{padding:16px}.ah.panel .gift .btn{width:100%}}
-    </style>
-    <section class="hm-grid" id="section-premium-library" style="gap:20px;">
-      <section class="ah panel" aria-label="Premium">
-        <div id="hmPlanFree" {% if is_premium %}hidden{% endif %}>
-          <div class="top"><span class="status"><i></i>You are on Free</span><span class="offer" id="hmPlanOffer" hidden></span></div>
-          <h2>Make every study<br><span class="grad">day count.</span></h2>
-          <p class="lead">No ads. No queue. Just you and your notes.</p>
-          <div class="gift" id="hmPlanGift" {% if not active_premium_offer %}hidden{% endif %}><div><b id="hmPlanGiftTitle"></b><span>Try Premium before you pay.</span></div><button class="btn" id="hmPlanClaim" type="button">Claim free days</button></div>
-          <fieldset class="plans" id="hmPlanOptions" aria-label="Choose a length"></fieldset>
-          <button class="btn cta" id="hmPlanBuy" type="button"></button>
-          <p class="fine">Pay once · No auto-renew · Starts immediately</p>
-          <h3 class="all">Everything you get with Premium.</h3>
-          <ul class="perks"></ul>
-          <a class="more" data-more href="/premium#ppTiers">Know more and see all plans ›</a>
-        </div>
-
-        <div id="hmPlanPremium" {% if not is_premium %}hidden{% endif %}>
-          <div class="top"><span class="status on"><i></i>Premium is active</span><button class="link" id="hmPlanManage" type="button">Manage plan</button></div>
-          <h2>You are all set.<br><span class="grad">Go learn something.</span></h2>
-          <p class="lead">Everything is open. Pick up where you want.</p>
-          <div class="tiles">
-            <button class="tile" type="button" data-go="library"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>No queue wait</b><span>Instant access to papers and notes, every time.</span><em>Browse library ›</em></button>
-            <button class="tile" type="button" data-go="kit"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 13h18"/></svg><b>Study Kit</b><span>Full subject kits with no limits.</span><em>Open Study Kit ›</em></button>
-            <button class="tile" type="button" data-go="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><b>Premium notes</b><span>Paid notes and solved papers included.</span><em>Explore ›</em></button>
-          </div>
-          <h3 class="all">Everything in your plan.</h3>
-          <ul class="perks"></ul>
-          <a class="more" data-more href="/premium#ppTiers">Know more about your plan ›</a>
-        </div>
-      </section>
-
-      <div class="hm-card" id="section-sell" style="padding:28px;display:flex;flex-direction:column;gap:12px;justify-content:center;">
-        <span class="hm-eye">For students</span>
-        <h2 style="font-size:26px;line-height:1.2;">Sell notes you already have.</h2>
-        <p style="margin:0;color:var(--hm-muted);font-size:14px;line-height:1.5;">Upload handwritten notes, lab manuals or solved papers once and earn every time a classmate unlocks them.</p>
-        <div class="hm-row" style="margin-top:4px;">
-          <a href="/upload" class="hm-btn">Upload notes</a>
-          <a href="/creator-hub#payouts" class="hm-btn o">View earnings</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Premium Included Picks -->
-    {% if premium_relevant_files or premium_trending_files %}
-    <section>
-      <div class="hm-sec">
-        <div>
-          <h2>Included with Premium</h2>
-          <span class="hm-mut">Top paid papers &amp; notes unlocked automatically with a pass</span>
-        </div>
-        <a href="/library?tier=premium" class="hm-link">Browse all →</a>
-      </div>
-      <div class="apple-cards-grid">
-        {% for file in (premium_relevant_files or [])[:4] %}
-          {{ render_apple_card(file, default_college_abbr, premium_cta=true, viewer_is_premium=is_premium) }}
-        {% endfor %}
-        {% for file in (premium_trending_files or [])[:4] %}
-          {{ render_apple_card(file, default_college_abbr, premium_cta=true, viewer_is_premium=is_premium) }}
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    {% if not disable_ads and ads_allowed and ad_decision.show_ads and show_secondary_ads %}
-      {% include 'ads/compact_banner.html' %}
-    {% endif %}
-
-    <!-- 9. Bookmarked Files -->
-    {% if bookmarked_files and bookmarked_files|length > 0 %}
-    <section id="section-bookmarks">
-      <div class="hm-sec">
-        <div>
-          <h2>Bookmarked Files</h2>
-          <span class="hm-mut">Saved for quick access</span>
-        </div>
-        <button type="button" class="hm-btn o s" aria-pressed="false" onclick="toggleGroupBySubject('section-bookmarks', this)">Group by Subject</button>
-      </div>
-      <div class="apple-cards-grid" data-cards-container>
-        {% for file in bookmarked_files %}
-          {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- 10. User Uploads -->
-    {% if user_uploads and user_uploads|length > 0 %}
-    <section>
-      <div class="hm-sec">
-        <div>
-          <h2>Your Listed Files ({{ user_uploads|length }})</h2>
-          <span class="hm-mut">Materials you shared with your campus</span>
-        </div>
-        <a href="/upload" class="hm-link">Add another →</a>
-      </div>
-      <div class="apple-cards-grid">
-        {% for file in user_uploads[:4] %}
-          {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- 11. Unlocked Documents -->
-    {% if purchased_files and purchased_files|length > 0 %}
-    <section id="section-purchased">
-      <div class="hm-sec">
-        <div>
-          <h2>Unlocked Documents</h2>
-          <span class="hm-mut">Files you already own</span>
-        </div>
-      </div>
-      <div class="apple-cards-grid">
-        {% for file in purchased_files %}
-          {{ render_apple_card(file, default_college_abbr, viewer_is_premium=is_premium) }}
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
   </div>
 </div>
 
 <script>
-  function toggleGroupBySubject(secId, btn) {
-    const sec = document.getElementById(secId);
-    const grid = sec && sec.querySelector('[data-cards-container]');
-    if (!grid) return;
-
-    if (grid.dataset.grouped === '1') {
-      const cards = Array.from(grid.querySelectorAll('.arch-apple-card'));
-      grid.className = 'apple-cards-grid';
-      grid.innerHTML = '';
-      cards.forEach(c => grid.appendChild(c));
-      grid.dataset.grouped = '0';
-      if (btn) { btn.classList.remove('is-active'); btn.setAttribute('aria-pressed', 'false'); }
-      return;
-    }
-
-    const groups = new Map();
-    Array.from(grid.querySelectorAll('.arch-apple-card')).forEach(card => {
-      const subj = card.querySelector('.arch-card-title')?.textContent.trim() || 'Other';
-      if (!groups.has(subj)) groups.set(subj, []);
-      groups.get(subj).push(card);
-    });
-
-    grid.className = '';
-    grid.innerHTML = '';
-    groups.forEach((cards, subj) => {
-      const wrap = document.createElement('div');
-      wrap.className = 'subj-group';
-      const h = document.createElement('h3');
-      h.className = 'subj-group-title';
-      h.textContent = `${subj} (${cards.length})`;
-      const subGrid = document.createElement('div');
-      subGrid.className = 'apple-cards-grid';
-      cards.forEach(c => subGrid.appendChild(c));
-      wrap.append(h, subGrid);
-      grid.appendChild(wrap);
-    });
-    grid.dataset.grouped = '1';
-    if (btn) { btn.classList.add('is-active'); btn.setAttribute('aria-pressed', 'true'); }
-  }
-
-  (function () {
-    const el = document.getElementById('homeGreeting');
-    if (!el) return;
-    let cachedName = '';
-    try {
-      const raw = JSON.parse(localStorage.getItem('abhihub_user_profile_v1') || 'null');
-      const d = raw && raw.data ? raw.data : raw;
-      const u = d && d.user ? d.user : d;
-      const full = (u && (u.name || u.full_name)) || (d && (d.name || d.full_name)) || '';
-      if (typeof full === 'string' && full.trim() && full.trim().toLowerCase() !== 'student') {
-        cachedName = full.trim().split(/\s+/)[0];
-      }
-    } catch (_) {}
-    const h = new Date().getHours();
-    const fallbackName = {{ (first_name or (user_data.get('name', '').split()[0] if user_data and user_data.get('name') else '') or 'there') | tojson }};
-    const name = cachedName || fallbackName;
-    const msg = h >= 5 && h < 12 ? `Good morning, ${name}.`
-      : h >= 12 && h < 17 ? `Good afternoon, ${name}.`
-      : h >= 17 && h < 21 ? `Good evening, ${name}.`
-      : `Up late studying, ${name}?`;
-    el.textContent = msg;
-  })();
-
-  document.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      document.getElementById('homeSearchInput')?.focus();
-    }
-  });
-
-  /* ── Home Premium panel ── */
-  (function () {
-    const USER = {
-      plan: {{ ('premium' if is_premium else 'free') | tojson }},
-      freeDays: {{ ((active_premium_offer.offer_days or 6) if (active_premium_offer and not is_premium) else 0) | tojson }}
-    };
-    const OFFER_ENDS = '2027-01-31', DISCOUNT = 0.8;
-    const PLANS = [
-      { m: 1, d: 30, label: '1 month', regular: 95 },
-      { m: 3, d: 90, label: '3 months', regular: 245, best: true }
-    ];
-    const PREMIUM_PAGE = '/premium';
-    const GO_MAP = { library: '/library', kit: '/study-kit', notes: '/library?tier=premium' };
-    const BENEFITS = [
-      ['<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', 'Ad-free', 'Nothing between you and the page.'],
-      ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Direct access', 'Skip the free queue, every time.'],
-      ['<path d="M3 7h18v13H3zM8 7V4h8v3M3 13h18"/>', 'Study Kit', 'All your resources, organised in one place.'],
-      ['<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', 'Premium notes included', 'Open every premium note at no extra cost.'],
-      ['<rect x="3" y="4" width="13" height="10" rx="2"/><path d="M1 18h16M19 8h3v10h-3z"/>', 'Use it on every device', 'Phone and laptop at the same time, up to 3 devices.'],
-      ['<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 'Find any file in one click', 'Search all your notes, papers and kits at once.'],
-      ['<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'AI study assistant<em>Beta</em>', 'Practice exams and guidance. Up to 50 messages a month, subject to availability.'],
-      ['<path d="M4 5h16v11H9l-5 4z"/>', 'Ask your favourite AI<em>Beta</em>', 'Claude, Gemini, GPT and more, as each becomes available. Unlimited on paid plans, 4 a day on free.']
-    ];
-    const $ = id => document.getElementById(id);
-    if (!$('hmPlanOptions')) return;
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const left = Math.round((new Date(OFFER_ENDS + 'T00:00:00') - today) / 86400000), live = left >= 0;
-    const price = p => live ? Math.round(p.regular * (1 - DISCOUNT)) : p.regular;
-    let chosen = PLANS.find(p => p.best);
-    if (live && $('hmPlanOffer')) {
-      $('hmPlanOffer').hidden = false;
-      $('hmPlanOffer').textContent = `${Math.round(DISCOUNT * 100)}% off · ${left === 0 ? 'ends today' : left + (left === 1 ? ' day left' : ' days left')}`;
-    }
-    $('hmPlanOptions').innerHTML = PLANS.map((p, i) => `<label class="plan"><input type="radio" name="hmPlanLen" value="${i}" ${p === chosen ? 'checked' : ''}><span class="len">${p.label}${p.best ? '<span class="best">Best value</span>' : ''}</span><strong>₹${price(p)}</strong><small>${live ? `<s>₹${p.regular}</s> · ` : ''}₹${(price(p) / p.d).toFixed(2)} a day</small></label>`).join('');
-    const setBuyLabel = () => { if ($('hmPlanBuy')) $('hmPlanBuy').textContent = `Get ${chosen.label} · ₹${price(chosen)}`; };
-    $('hmPlanOptions').addEventListener('change', e => { chosen = PLANS[Number(e.target.value)]; setBuyLabel(); });
-    if ($('hmPlanBuy')) $('hmPlanBuy').onclick = () => location.assign(`${PREMIUM_PAGE}?months=${chosen.m}&src=home`);
-    if ($('hmPlanClaim')) $('hmPlanClaim').onclick = () => location.assign('/premium-offer');
-    if ($('hmPlanManage')) $('hmPlanManage').onclick = () => location.assign(PREMIUM_PAGE);
-    document.querySelectorAll('#section-premium-library [data-go]').forEach(b => (b.onclick = () => location.assign(GO_MAP[b.dataset.go] || '/library')));
-    if ($('hmPlanGift')) $('hmPlanGift').hidden = !USER.freeDays;
-    if ($('hmPlanGiftTitle')) $('hmPlanGiftTitle').textContent = `${USER.freeDays} free ${USER.freeDays === 1 ? 'day is' : 'days are'} yours.`;
-    document.querySelectorAll('#section-premium-library .perks').forEach(u => {
-      u.innerHTML = BENEFITS.map(([i, t, d]) => `<li><svg viewBox="0 0 24 24">${i}</svg><div><b>${t}</b><span>${d}</span></div></li>`).join('');
-    });
-    document.querySelectorAll('#section-premium-library [data-more]').forEach(a => (a.href = `${PREMIUM_PAGE}#ppTiers`));
-    setBuyLabel();
-  })();
-
+  window.__ABHI_HOME_CONFIG = {
+    fallbackName: {{ (first_name or (user_data.get('name', '').split()[0] if user_data and user_data.get('name') else '') or 'there') | tojson }},
+    hasUpcomingExam: {{ (true if upcoming_exams else false) | tojson }},
+    freeDays: {{ ((active_premium_offer.offer_days or 6) if (active_premium_offer and not is_premium) else 0) | tojson }}
+  };
 </script>
-{% if session.get('user') %}
-  <details class="visit-guide-hints">
-    <summary>More from Home</summary>
-    <p>Find requests in <a href="{{ url_for('app_pages.notes_in_demand_page') }}">Notes in Demand</a>,
-      check <a href="{{ url_for('app_pages.notifications_page') }}">notifications</a>,
-      or view your <a href="{{ url_for('app_pages.student_timetables_page') }}">timetable</a>.</p>
-  </details>
-{% endif %}
+<script src="{{ url_for('static', filename='js/pages/home.js') }}"></script>
 {% endblock %}

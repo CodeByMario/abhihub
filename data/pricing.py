@@ -148,7 +148,15 @@ def has_document_access(user_id, doc_id, document=None):
     if doc_id in purchased_docs:
         return True
 
-    # Check 4: Purchased (Transactions record in local store or Supabase)
+    # Check 4: Entitlements table (primary), then legacy transaction fallback
+    if u_uid:
+        try:
+            from data.entitlements import has_entitlement
+            if has_entitlement(u_uid, doc_id):
+                return True
+        except Exception:
+            pass
+
     if u_uid or u_email:
         try:
             from data.transactions import TRANSACTIONS_FILE

@@ -1804,10 +1804,12 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
     except Exception as e:
         log.debug(f'_doc_to_json: failed to parse description: {e}')
 
-    is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0)) > 0
-    price_val = float(pricing.get('price', 0)) if is_paid else 0.0
+    from data.pricing import extract_document_pricing
+    pricing = extract_document_pricing(doc)
+    is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0) or 0) > 0
+    price_val = float(pricing.get('price', 0) or 0) if is_paid else 0.0
 
-    file_path = url if url else f"Documents/{author}/{doc_type}/{year}/{subject}/{title}"
+    file_path = f"Documents/{author}/{doc_type}/{year}/{subject}/{title}"
     
     # Check interaction status if current_user_id is provided
     is_liked = False
@@ -1829,8 +1831,6 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
         'file-type': doc.get('file_type', 'pdf'),
         'file_type': doc.get('file_type', 'pdf'),
         'file-path': file_path,
-        'url': url,
-        'file_url': url,
         'type': doc_type,
         'category': doc_type.lower(),
         'document_category': doc.get('document_category') or doc_type.lower(),
@@ -1891,13 +1891,13 @@ def _load_all_files_merged(include_file_records=True, current_user_id=None) -> D
         # catalogue. Retry with progressively simpler projections.
         projections = (
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
-            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price, solution_markdown, '
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, is_paid, price, solution_markdown, '
             'subjects(name, subject_code), colleges(name, abbreviation)',
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
-            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price, '
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, is_paid, price, '
             'subjects(name, subject_code), colleges(name, abbreviation)',
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
-            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price',
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, is_paid, price',
         )
         res = None
         last_error = None
