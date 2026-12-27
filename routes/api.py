@@ -3215,7 +3215,11 @@ def view_doc(doc_id, filename=None):
                 payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
                 return Response(payload, status=200, content_type='application/json', headers=headers)
             mimetype = 'application/pdf' if is_local_pdf else None
-            return send_file(local_disk_path, mimetype=mimetype)
+            resp = make_response(send_file(local_disk_path, mimetype=mimetype, conditional=True))
+            resp.headers['Accept-Ranges'] = 'bytes'
+            if is_paid_doc:
+                resp.headers['Cache-Control'] = 'private, no-store'
+            return resp
 
     # In production environments without stream=1 flag, redirect directly to cloud storage
     if not file_url.startswith('http'):
@@ -3534,14 +3538,15 @@ def view_doc(doc_id, filename=None):
 
         response_headers = _secure_file_headers()
         response_headers['ETag'] = document_etag
-        response_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
-        response_headers['Vary'] = 'Cookie, Authorization'
+        response_headers['Cache-Control'] = 'private, no-store' if is_paid_doc else 'private, max-age=300, must-revalidate'
+        response_headers['Vary'] = 'Cookie, Authorization, Range'
+        response_headers['Accept-Ranges'] = 'bytes'
         if document.get('updated_at'):
             response_headers['Last-Modified'] = str(document['updated_at'])
         if is_pdf_doc:
             response_headers.pop('Content-Disposition', None)
             content_type = 'application/vnd.abhihub.stream'
-        if 'Content-Length' in upstream.headers and not upstream.headers.get('Content-Encoding') and not is_pdf_doc:
+        if 'Content-Length' in upstream.headers and not upstream.headers.get('Content-Encoding'):
             response_headers['Content-Length'] = upstream.headers['Content-Length']
         if upstream.status_code == 206:
             response_headers['Content-Range'] = upstream.headers.get('Content-Range', '')
