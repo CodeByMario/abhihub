@@ -299,7 +299,7 @@ html.is-offline .abhi-offline-pill {
     -webkit-backdrop-filter: blur(8px);
     z-index: 10999;
     opacity: 0;
-    transition: opacity var(--motion-duration-medium, 250ms) cubic-bezier(0.25, 0.1, 0.25, 1);
+    transition: opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 .shell-notif-backdrop.active {
     display: block;
@@ -307,9 +307,8 @@ html.is-offline .abhi-offline-pill {
 }
 
 body.notif-open .shell-iframe {
-    filter: blur(8px);
     transform: scale(0.99);
-    transition: filter var(--motion-duration-medium, 250ms) ease, transform var(--motion-duration-medium, 250ms) ease;
+    transition: transform 180ms ease, opacity 180ms ease;
 }
 
 .shell-notif-panel {
@@ -333,7 +332,7 @@ body.notif-open .shell-iframe {
     overflow: hidden;
     flex-direction: column;
     transform: translateY(-100%);
-    transition: transform var(--motion-duration-large, 380ms) var(--motion-ease-spring, cubic-bezier(0.175, 0.885, 0.32, 1.1)), visibility var(--motion-duration-large, 380ms) ease;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
     visibility: hidden;
     pointer-events: none;
     will-change: transform;
@@ -542,6 +541,21 @@ body.in-chat-mode #abhiAiDrawer {
     body.in-chat-mode .shell-iframe {
         height: 100% !important;
         height: 100dvh !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shell-header,
+    .shell-back-btn,
+    .shell-notif-backdrop,
+    .shell-notif-panel,
+    .shell-loader,
+    .shell-loader-icon,
+    .shell-spinner,
+    .shell-slow-msg,
+    .shell-iframe {
+        transition: none !important;
+        animation: none !important;
     }
 }
 
