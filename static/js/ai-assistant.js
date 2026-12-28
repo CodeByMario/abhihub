@@ -45,7 +45,6 @@
 })();
 
 (function() {
-  let activeTab = 'ask';
   let chatHistory = [];
   let isSubmitting = false;
   let currentConversationId = null;
@@ -90,7 +89,7 @@
     if (docId) {
       overrideDocCtx = { docId: String(docId), docTitle: docTitle || 'Active Document' };
     }
-    if (modelId) {
+    if (modelId && modelId.includes('|')) {
       const sel = document.getElementById('tarikaModelSelector');
       if (sel) {
         sel.value = modelId;
@@ -140,6 +139,7 @@
   }
 
   window.openTarikaDrawer = function(initialPrompt) {
+    loadAiModels();
     if (typeof window.closeSearchDrawer === 'function') {
       window.closeSearchDrawer();
     }
@@ -201,64 +201,9 @@
     }
   });
 
-  window.setTarikaTab = function(mode, btn) {
-    activeTab = mode;
-    document.querySelectorAll('.tarika-seg-tab').forEach(t => t.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-
-    const quizBar = document.getElementById('tarikaQuizBar');
-    if (quizBar) quizBar.style.display = mode === 'quiz' ? 'flex' : 'none';
-
-    const promptCards = document.getElementById('tarikaQuickCards');
-    if (!promptCards) return;
-
-    if (mode === 'quiz') {
-      promptCards.innerHTML = `
-        <button type="button" class="tarika-prompt-btn" onclick="window.startTarikaQuiz(1)">
-          <span>💬 Level 1: Quick In-Chat Quiz (5 MCQs)</span>
-        </button>
-        <button type="button" class="tarika-prompt-btn" onclick="window.startTarikaQuiz(2)">
-          <span>🎥 Level 2: Fullscreen Proctored Exam (Camera + Mic)</span>
-        </button>
-      `;
-    } else if (mode === 'solve') {
-      promptCards.innerHTML = `
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Step-by-step complete solution with all intermediate steps and explanations.')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span>Step-by-step complete solution with working</span>
-        </button>
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Highlight the tricky parts and common pitfalls students face.')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          <span>Common student mistakes &amp; tricky spots</span>
-        </button>
-      `;
-    } else if (mode === 'summary') {
-      promptCards.innerHTML = `
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Summarize key definitions, laws, and formulas into bullet points.')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-          <span>Key definitions, laws &amp; formula cheat-sheet</span>
-        </button>
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('What are the high-probability exam questions likely to appear?')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
-          <span>High-probability recurring exam questions</span>
-        </button>
-      `;
-    } else {
-      promptCards.innerHTML = `
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Explain the key concepts and formulas from this document.')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-          <span>Explain key concepts &amp; formulas</span>
-        </button>
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Solve the numerical problems step-by-step with formulas.')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span>Solve numerical questions step-by-step</span>
-        </button>
-        <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('Give me a 5-minute revision summary of high-yield exam topics.')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-          <span>5-minute exam revision summary</span>
-        </button>
-      `;
-    }
+  window.toggleTarikaQuizBar = function() {
+    const bar = document.getElementById('tarikaQuizBar');
+    if (bar) bar.style.display = bar.style.display === 'flex' ? 'none' : 'flex';
   };
 
   window.startNewTarikaChat = function() {
@@ -278,47 +223,161 @@
 
   const settingsPanel = document.getElementById('tarikaSettingsPanel');
 
-  function getSavedAiKeys() {
-    try {
-      return JSON.parse(localStorage.getItem('tarika_ai_keys') || '{}');
-    } catch(e) { return {}; }
+  // Keys live only on the server. The browser remembers which model was picked, as "provider|model".
+  const MODEL_KEY = 'tarika_preferred_model';
+  let aiProviders = [];
+  let modelsLoaded = null;
+
+  function selectedAiModel() {
+    const value = localStorage.getItem(MODEL_KEY) || '';
+    const at = value.indexOf('|');
+    return at > 0 ? { provider: value.slice(0, at), model: value.slice(at + 1) } : {};
   }
 
-  function populateKeyInputs() {
-    const keys = getSavedAiKeys();
-    if (document.getElementById('tarikaKeyGemini')) document.getElementById('tarikaKeyGemini').value = keys.gemini || '';
-    if (document.getElementById('tarikaKeyOpenAI')) document.getElementById('tarikaKeyOpenAI').value = keys.openai || '';
-    if (document.getElementById('tarikaKeyAnthropic')) document.getElementById('tarikaKeyAnthropic').value = keys.anthropic || '';
-    if (document.getElementById('tarikaKeyGroq')) document.getElementById('tarikaKeyGroq').value = keys.groq || '';
-    if (document.getElementById('tarikaKeyOpenRouter')) document.getElementById('tarikaKeyOpenRouter').value = keys.openrouter || '';
+  async function aiApi(url, options) {
+    const res = await fetch(url, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.message || 'Request failed. Please try again.');
+    return data;
   }
 
-  window.saveAllTarikaKeys = function() {
-    const keys = {
-      gemini: (document.getElementById('tarikaKeyGemini')?.value || '').trim(),
-      openai: (document.getElementById('tarikaKeyOpenAI')?.value || '').trim(),
-      anthropic: (document.getElementById('tarikaKeyAnthropic')?.value || '').trim(),
-      groq: (document.getElementById('tarikaKeyGroq')?.value || '').trim(),
-      openrouter: (document.getElementById('tarikaKeyOpenRouter')?.value || '').trim()
-    };
-    localStorage.setItem('tarika_ai_keys', JSON.stringify(keys));
-    const statusEl = document.getElementById('tarikaSettingsStatus');
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = 'rgba(5, 150, 105, 0.1)';
-      statusEl.style.color = '#059669';
-      statusEl.textContent = '✓ All AI keys saved successfully!';
-      setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
-    }
-    for (const [p, k] of Object.entries(keys)) {
-      if (k) {
-        fetch('/api/ai/key', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ provider: p, api_key: k })
-        }).catch(() => {});
+  function postAiKey(body) {
+    return aiApi('/api/ai/key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  }
+
+  // Older versions kept keys in localStorage. Move them to the server once, then forget them.
+  async function moveOldKeys() {
+    let old;
+    try { old = JSON.parse(localStorage.getItem('tarika_ai_keys') || 'null'); } catch (e) { old = null; }
+    for (const [provider, key] of Object.entries(old || {})) {
+      if (key && !aiProviders.some(p => p.id === provider && p.saved)) {
+        try { await postAiKey({ provider, api_key: key }); } catch (e) { /* user can add it again */ }
       }
     }
+    localStorage.removeItem('tarika_ai_keys');
+  }
+
+  function showAiStatus(message, isError) {
+    const el = document.getElementById('tarikaSettingsStatus');
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.color = isError ? '#dc2626' : '#059669';
+    el.textContent = message;
+  }
+
+  function updateModelTag() {
+    const tag = document.getElementById('tarikaModelTag');
+    const sel = document.getElementById('tarikaModelSelector');
+    if (tag && sel && sel.selectedIndex >= 0) tag.textContent = sel.options[sel.selectedIndex].text;
+  }
+
+  function filterModels() {
+    const query = (document.getElementById('tarikaModelFilter')?.value || '').toLowerCase();
+    document.querySelectorAll('#tarikaModelSelector optgroup option').forEach(o => {
+      o.hidden = !!query && !o.selected && !o.text.toLowerCase().includes(query);
+    });
+  }
+
+  function renderProviderSettings() {
+    const picker = document.getElementById('tarikaProviderSelect');
+    const list = document.getElementById('tarikaSavedKeys');
+    if (!picker || !list) return;
+    const current = picker.value;
+    picker.replaceChildren(...aiProviders.map(p => new Option(p.label, p.id)));
+    if (current) picker.value = current;
+    window.onTarikaProviderChange();
+    list.replaceChildren(...aiProviders.filter(p => p.saved).map(p => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; font-size:11.5px;';
+      const name = document.createElement('span');
+      name.textContent = `${p.label} · ${p.hint || 'saved'}`;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.style.cssText = 'background:none; border:none; color:#dc2626; cursor:pointer; font-size:11.5px;';
+      remove.onclick = () => removeAiKey(p.id);
+      row.append(name, remove);
+      return row;
+    }));
+  }
+
+  function loadAiModels(force) {
+    if (modelsLoaded && !force) return modelsLoaded;
+    modelsLoaded = (async () => {
+      const sel = document.getElementById('tarikaModelSelector');
+      if (!sel) return;
+      aiProviders = (await aiApi('/api/ai/providers')).providers;
+      if (localStorage.getItem('tarika_ai_keys')) {
+        await moveOldKeys();
+        aiProviders = (await aiApi('/api/ai/providers')).providers;
+      }
+      renderProviderSettings();
+      const groups = await Promise.all(aiProviders.filter(p => p.saved).map(async p => {
+        const group = document.createElement('optgroup');
+        group.label = p.label;
+        try {
+          const data = await aiApi('/api/ai/models?provider=' + encodeURIComponent(p.id));
+          group.append(...data.models.map(m => new Option(m.name, p.id + '|' + m.id)));
+        } catch (e) {
+          group.label = `${p.label}: ${e.message}`;
+        }
+        return group;
+      }));
+      sel.replaceChildren(new Option('Tarika default (free)', ''), ...groups);
+      const saved = localStorage.getItem(MODEL_KEY) || '';
+      sel.value = saved;
+      const choice = selectedAiModel();
+      if (choice.provider && sel.value !== saved) {
+        if (aiProviders.some(p => p.id === choice.provider && p.saved)) {
+          // The list did not load or no longer has it: keep the user's choice visible.
+          sel.add(new Option(choice.model, saved));
+          sel.value = saved;
+        } else {
+          localStorage.removeItem(MODEL_KEY);
+          sel.value = '';
+        }
+      } else if (!choice.provider) {
+        sel.value = '';
+      }
+      const filter = document.getElementById('tarikaModelFilter');
+      if (filter) filter.style.display = sel.options.length > 25 ? 'block' : 'none';
+      filterModels();
+      updateModelTag();
+    })().catch(e => { modelsLoaded = null; showAiStatus(e.message, true); });
+    return modelsLoaded;
+  }
+
+  async function removeAiKey(provider) {
+    try {
+      const data = await aiApi('/api/ai/key?provider=' + encodeURIComponent(provider), { method: 'DELETE' });
+      if (selectedAiModel().provider === provider) localStorage.removeItem(MODEL_KEY);
+      showAiStatus(data.message);
+      await loadAiModels(true);
+    } catch (e) { showAiStatus(e.message, true); }
+  }
+
+  window.onTarikaProviderChange = function() {
+    const custom = document.getElementById('tarikaProviderSelect')?.value === 'custom';
+    const url = document.getElementById('tarikaBaseUrl');
+    if (url) url.style.display = custom ? 'block' : 'none';
+  };
+
+  window.saveTarikaKey = async function() {
+    const provider = document.getElementById('tarikaProviderSelect')?.value;
+    const keyEl = document.getElementById('tarikaKeyInput');
+    const key = (keyEl?.value || '').trim();
+    if (!provider || !key) return showAiStatus('Choose a provider and paste its key.', true);
+    showAiStatus('Checking key…');
+    try {
+      const data = await postAiKey({ provider, api_key: key, base_url: document.getElementById('tarikaBaseUrl')?.value });
+      keyEl.value = '';
+      await loadAiModels(true);
+      showAiStatus(`${data.message} Pick one of its ${data.models.length} models above.`);
+    } catch (e) { showAiStatus(e.message, true); }
   };
 
   window.toggleTarikaSettings = function() {
@@ -329,7 +388,7 @@
       if (chatStream) chatStream.style.display = 'flex';
       if (footerEl) footerEl.style.display = 'flex';
     } else {
-      populateKeyInputs();
+      loadAiModels();
       if (historyPanel) historyPanel.style.display = 'none';
       if (chatStream) chatStream.style.display = 'none';
       if (footerEl) footerEl.style.display = 'none';
@@ -337,15 +396,17 @@
     }
   };
 
-  window.onTarikaModelChange = function(newModel) {
-    localStorage.setItem('tarika_preferred_model', newModel);
-    const tag = document.getElementById('tarikaModelTag');
-    if (tag) {
-      const sel = document.getElementById('tarikaModelSelector');
-      const text = sel ? sel.options[sel.selectedIndex]?.text : newModel;
-      tag.textContent = text || newModel;
-    }
+  window.openTarikaSettings = function() {
+    window.openTarikaDrawer();
+    if (settingsPanel && settingsPanel.style.display !== 'block') window.toggleTarikaSettings();
   };
+
+  window.onTarikaModelChange = function(value) {
+    localStorage.setItem(MODEL_KEY, value);
+    updateModelTag();
+  };
+
+  document.getElementById('tarikaModelFilter')?.addEventListener('input', filterModels);
 
   window.toggleTarikaHistory = async function() {
     const isHistoryOpen = historyPanel && historyPanel.style.display !== 'none';
@@ -456,7 +517,7 @@
     const opts = [];
     const seen = new Set();
     for (const rawLine of String(text || '').split('\n')) {
-      const m = rawLine.trim().match(/^(?:\(([a-dA-D1-4])\)|([a-dA-D1-4])[).])\s+(.+)$/);
+      const m = rawLine.trim().match(/^(?:\(([a-dA-D])\)|([a-dA-D])[).])\s+(.+)$/);
       if (!m) continue;
       const key = (m[1] || m[2]).toLowerCase();
       if (seen.has(key)) continue;
@@ -466,7 +527,7 @@
       const label = shortBody.length > 36 ? shortBody.slice(0, 35) + '…' : shortBody;
       opts.push({ key, label, sendText: `(${key}) ${shortBody}` });
     }
-    return opts.length >= 2 && opts.length <= 5 ? opts : [];
+    return String(text).includes('?') && opts.length >= 2 && opts.length <= 5 ? opts : [];
   }
 
   function appendMessage(role, text) {
@@ -483,7 +544,7 @@
     if (role === 'user') {
       bubble.textContent = text;
     } else {
-      bubble.innerHTML = renderSimpleMarkdown(text);
+      bubble.appendChild(window.renderTarikaReply(text));
     }
 
     wrap.appendChild(bubble);
@@ -512,24 +573,8 @@
     }
 
     chatStream.appendChild(wrap);
-    chatStream.scrollTop = chatStream.scrollHeight;
-  }
-
-  function renderSimpleMarkdown(raw) {
-    let out = String(raw || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // Bold
-    out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    // Italic
-    out = out.replace(/\*(.*?)\*/g, '<em>$1</em>');
-    // Inline code
-    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
-    // Line breaks
-    out = out.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
-    return out;
+    if (role === 'assistant') wrap.scrollIntoView({ block: 'start' });
+    else chatStream.scrollTop = chatStream.scrollHeight;
   }
 
   async function handleSend() {
@@ -548,12 +593,10 @@
 
     const ctx = getActiveDocContext();
 
-    const selectedModel = (document.getElementById('tarikaModelSelector')?.value) || localStorage.getItem('tarika_preferred_model') || 'mercury-3';
-    const userKeys = getSavedAiKeys();
-    const hasByok = Object.values(userKeys || {}).some(v => String(v || '').trim().length > 0);
+    const choice = selectedAiModel();
 
     let queueTicket = null;
-    if (!hasByok && window.AbhiHubQueue && window.AbhiHubQueue.joinAndAcquireTicket) {
+    if (!choice.provider && window.AbhiHubQueue && window.AbhiHubQueue.joinAndAcquireTicket) {
       try {
         queueTicket = await window.AbhiHubQueue.joinAndAcquireTicket('ai');
       } catch(qErr) {
@@ -577,8 +620,7 @@
           doc_id: ctx.docId,
           doc_title: ctx.docTitle,
           history: chatHistory.slice(-6),
-          model: selectedModel,
-          api_keys: userKeys,
+          ...choice,
           ticket: queueTicket,
           conversation_id: currentConversationId
         })
@@ -611,7 +653,6 @@
       isSubmitting = false;
       if (sendBtn) sendBtn.disabled = false;
       if (typingIndicator) typingIndicator.style.display = 'none';
-      chatStream.scrollTop = chatStream.scrollHeight;
     }
   }
 
@@ -626,13 +667,6 @@
         handleSend();
       }
     });
-  }
-
-  // Restore preferred model on initialization
-  const savedModel = localStorage.getItem('tarika_preferred_model');
-  if (savedModel && document.getElementById('tarikaModelSelector')) {
-    document.getElementById('tarikaModelSelector').value = savedModel;
-    window.onTarikaModelChange(savedModel);
   }
 
   // Global helper to trigger Tarika from anywhere (resource pages, app-shell, etc.)
@@ -968,15 +1002,17 @@
   window.startTarikaQuiz = async function(level) {
     const count = level === 2 ? 8 : 5;
     const ctx = getActiveDocContext();
-    const selectedModel = (document.getElementById('tarikaModelSelector')?.value) || localStorage.getItem('tarika_preferred_model') || 'mercury-3';
     if (typingIndicator) typingIndicator.style.display = 'block';
     appendMessage('user', level === 2 ? `Start Level 2 Proctored Test (${count} Qs)` : `Start Level 1 In-Chat Quiz (${count} Qs)`);
     const prompt = `Generate ${count} exam MCQs from the injected document/subject MATERIAL (mix real PYQs ~50% and new questions ~50%). Return ONLY a compact single-line JSON array with NO newlines or indentation and short 1-sentence explanations: [{"q":"...","options":["...","...","...","..."],"answer":0,"topic":"...","tag":"PYQ or Tarika","marks":2,"explanation":"short Hinglish explanation"}]`;
     try {
+      const choice = selectedAiModel();
+      const ticket = !choice.provider && window.AbhiHubQueue?.joinAndAcquireTicket
+        ? await window.AbhiHubQueue.joinAndAcquireTicket('ai') : null;
       const res = await fetch('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: prompt, doc_id: ctx.docId, doc_title: ctx.docTitle, model: selectedModel, api_keys: getSavedAiKeys() })
+        body: JSON.stringify({ ticket, message: prompt, doc_id: ctx.docId, doc_title: ctx.docTitle, ...choice })
       });
       const data = await res.json();
       if (!res.ok || !data.success) {

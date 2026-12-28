@@ -4259,8 +4259,6 @@ def set_user_ai_key(user_id: str, provider: str, key_ciphertext: str, key_hint: 
             'updated_at': datetime.now(timezone.utc).isoformat()
         }
         client.table('user_ai_keys').upsert(row, on_conflict='user_id,provider').execute()
-        # Also update profile to indicate byok is enabled
-        client.table('profiles').update({'ai_plan': 'byok', 'ai_provider': clean_provider}).eq('id', user_id).execute()
         return True
     except Exception as exc:
         logging.error(f'[supabase] set_user_ai_key error: {exc}')

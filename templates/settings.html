@@ -232,7 +232,7 @@
   };
   const PLAN = { name: U.isPremium ? 'AbhiHub Premium' : 'Free Plan', until: fmtDate(U.premiumUntil) };
   const W = { avail: '—', escrow: '—', life: '—', pct: null, isPromo: false, promoDays: 0, loaded: false };
-  const AI = { spend: '$0.0000', queries: 0, savedProviders: [], loaded: false };
+  const AI = { spend: '$0.0000', queries: 0, loaded: false };
   let OFFLINE_USAGE = 'What is saved on this device';
   let CREDIT_LOG = [], CREDIT_LOADED = false;
   let PAYOUT_LOG = [];
@@ -304,12 +304,11 @@
       ]
     },
     {
-      id: 'tarika', n: 'Tarika AI', c: '#af52de', sum: () => V.model || 'Auto',
+      id: 'tarika', n: 'Tarika AI', c: '#af52de', sum: () => '',
       hero: () => `<div class="st-ios-hero"><span class="st-ios-pill ok">Active</span><div class="big" style="margin-top:10px;font-size:32px">${esc(AI.spend)}<small>spent in 7 days (${AI.queries} queries)</small></div></div>`,
       groups: () => [
-        { h: 'Model', rows: [sel('Active model', 'model', ['Auto (free tier)', 'Gemini', 'OpenAI', 'Anthropic', 'Groq', 'OpenRouter'], 'Auto (free tier)'), act('Open Tarika AI', 'Ask a question now', 'Opening Tarika AI', { href: '/ai' })], f: 'Auto uses free-tier models and needs no key.' },
-        { h: 'Run locally', rows: [sw('Ollama on this computer', 'ol', false, 'Use models running on your machine'), sw('On-device model', 'od', false, 'Runs in your browser. No key, no credits.')] },
-        { h: 'Your own keys', rows: [nav('tarika-keys', 'Provider API keys', 'Bring your own key', () => { const c = new Set([...AI.savedProviders, ...['Gemini', 'OpenAI', 'Anthropic', 'Groq', 'OpenRouter'].filter(p => V['key' + p])]); return c.size + ' added'; })] }
+        { h: 'Model and keys', rows: [act('Provider keys and models', 'Add your own API key and pick a model', 'Opening Tarika AI', { action: 'openAiKeys' }), act('Open Tarika AI', 'Ask a question now', 'Opening Tarika AI', { href: '/ai' })], f: 'The free engine needs no key.' },
+        { h: 'Run locally', rows: [sw('Ollama on this computer', 'ol', false, 'Use models running on your machine'), sw('On-device model', 'od', false, 'Runs in your browser. No key, no credits.')] }
       ]
     },
     {
@@ -383,10 +382,6 @@
     'wallet-orders': {
       t: 'Orders & receipts', d: 'Document unlocks and official receipts.',
       groups: () => [{ rows: [list(ORDER_LOG, 'Purchases and receipts will appear here.')] }]
-    },
-    'tarika-keys': {
-      t: 'Provider API keys', d: 'Paste a key to use that provider.',
-      groups: () => [{ rows: ['Gemini', 'OpenAI', 'Anthropic', 'Groq', 'OpenRouter'].map(p => inp(p, 'key' + p, '', 'Paste key', { type: 'password' })), f: 'Leave blank to use the free tier.' }]
     }
   };
   Object.keys(LEAF).forEach(id => LEAF[id].sec = id.split('-')[0]);
@@ -585,13 +580,6 @@
           drawMain();
         }
       });
-      cachedFetch('ai_keys', '/api/ai/keys', d => {
-        const listKeys = d.keys || d.providers || [];
-        if (Array.isArray(listKeys)) {
-          AI.savedProviders = listKeys.map(x => typeof x === 'string' ? x : (x.provider || '')).filter(Boolean);
-          drawMain();
-        }
-      });
     } else if (secId === 'app' && navigator.storage && navigator.storage.estimate) {
       navigator.storage.estimate().then(e => {
         const next = ((e.usage || 0) / 1048576).toFixed(1) + ' MB of ' + ((e.quota || 0) / 1048576).toFixed(0) + ' MB used';
@@ -697,6 +685,8 @@
       } else if (r.action === 'copyInvite') {
         navigator.clipboard?.writeText(location.origin + '/join').catch(() => {});
         toast(r.m);
+      } else if (r.action === 'openAiKeys') {
+        window.openTarikaSettings ? window.openTarikaSettings() : (window.location.href = '/ai');
       } else if (r.action === 'openPremium') {
         window.location.href = '/premium';
       } else if (r.href) {
@@ -733,15 +723,9 @@
       try { localStorage.removeItem('abhihub_user_profile_v1'); } catch (_) {}
       postJson('/api/profile/update', { full_name: V.name ?? U.name, mobile: V.mobile ?? U.mobile }).catch(() => {});
       drawSide();
-    } else if (k === 'model') {
-      try { localStorage.setItem('tarika_preferred_model', v); localStorage.setItem('ai_preferred_model', v); } catch (_) {}
     } else if (k === 'lang') {
       try { localStorage.setItem('abhihub_lang', v); } catch (_) {}
-    } else if (k.startsWith('key') && v) {
-      ssDel('ai_keys');
-      postJson('/api/ai/key', { provider: k.slice(3).toLowerCase(), api_key: v }).catch(() => {});
     }
-    if (k === 'model' || k.startsWith('key')) drawSide();
     if (k === 'kycMethod') { drawMain(); return; }
     if (!['upi', 'kycName', 'pan', 'bank', 'acct', 'ifsc'].includes(k)) toast(e.target.tagName === 'SELECT' ? 'Updated' : 'Saved');
   });

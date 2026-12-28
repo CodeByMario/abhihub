@@ -1,7 +1,7 @@
 <!-- AbhiHub Native AI Assistant Component (Tarika - Mercury-3 Edition) -->
 <link rel="stylesheet" href="/static/css/queue_screen.css">
 <script src="/static/js/queue_screen.js"></script>
-<link rel="stylesheet" href="/static/css/ai-assistant.css?v=20261227">
+<link rel="stylesheet" href="/static/css/ai-assistant.css?v=20261228">
 
 <!-- Floating Launcher Pill -->
 <button type="button" id="abhiAiLauncher" aria-label="Open Tarika AI" title="Ask Tarika AI">
@@ -30,9 +30,8 @@
       <div class="tarika-title-group">
         <div class="tarika-brand-row">
           <h3 class="tarika-brand-name">Tarika</h3>
-          <span class="tarika-engine-tag">Mercury-3</span>
         </div>
-        <div class="tarika-sub-desc">Inception Labs Reasoning AI</div>
+        <div class="tarika-sub-desc">Your study partner</div>
       </div>
     </div>
 
@@ -64,53 +63,10 @@
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
       Model:
     </span>
-    <select id="tarikaModelSelector" style="background:var(--tarika-surface); color:var(--tarika-text); border:1px solid var(--tarika-border); border-radius:8px; padding:3px 8px; font-size:11px; font-weight:600; outline:none; cursor:pointer;" onchange="window.onTarikaModelChange && window.onTarikaModelChange(this.value)">
-      <optgroup label="Default Free Engine">
-        <option value="mercury-3" selected>⚡ Mercury-3 (Reasoning)</option>
-      </optgroup>
-      <optgroup label="Google Gemini">
-        <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-        <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
-      </optgroup>
-      <optgroup label="OpenAI">
-        <option value="gpt-4o">GPT-4o</option>
-        <option value="gpt-4o-mini">GPT-4o Mini</option>
-        <option value="o3-mini">o3-mini</option>
-      </optgroup>
-      <optgroup label="Anthropic">
-        <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
-        <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
-      </optgroup>
-      <optgroup label="Groq (Ultra-Fast)">
-        <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
-        <option value="mixtral-8x7b-32768">Mixtral 8x7B (Groq)</option>
-      </optgroup>
-      <optgroup label="OpenRouter">
-        <option value="openrouter/auto">OpenRouter Auto</option>
-        <option value="deepseek/deepseek-r1">DeepSeek R1 (OpenRouter)</option>
-        <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B (OpenRouter)</option>
-      </optgroup>
+    <input type="search" id="tarikaModelFilter" placeholder="Filter models" aria-label="Filter models" style="display:none; width:96px; margin-left:auto; margin-right:6px; background:var(--tarika-surface); color:var(--tarika-text); border:1px solid var(--tarika-border); border-radius:8px; padding:3px 8px; font-size:11px;">
+    <select id="tarikaModelSelector" aria-label="AI model" style="max-width:55%; background:var(--tarika-surface); color:var(--tarika-text); border:1px solid var(--tarika-border); border-radius:8px; padding:3px 8px; font-size:11px; font-weight:600; outline:none; cursor:pointer;" onchange="window.onTarikaModelChange && window.onTarikaModelChange(this.value)">
+      <option value="">Tarika default (free)</option>
     </select>
-  </div>
-
-  <!-- Segmented Control Study Tabs -->
-  <div class="tarika-tabs-row" role="tablist">
-    <button type="button" class="tarika-seg-tab active" data-tab-mode="ask" onclick="window.setTarikaTab('ask', this)">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-      <span>Ask Paper</span>
-    </button>
-    <button type="button" class="tarika-seg-tab" data-tab-mode="solve" onclick="window.setTarikaTab('solve', this)">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
-      <span>Step-by-Step</span>
-    </button>
-    <button type="button" class="tarika-seg-tab" data-tab-mode="summary" onclick="window.setTarikaTab('summary', this)">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-      <span>Summary</span>
-    </button>
-    <button type="button" class="tarika-seg-tab" data-tab-mode="quiz" onclick="window.setTarikaTab('quiz', this)">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-      <span>Quiz</span>
-    </button>
   </div>
 
   <!-- 2-Level Quiz Launcher Bar (shown on Quiz tab) -->
@@ -138,7 +94,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
       </div>
       <h4 class="tarika-welcome-title">Hi, I'm Tarika</h4>
-      <p class="tarika-welcome-text">Your AbhiHub study partner &amp; campus guide, powered by Mercury-3.</p>
+      <p class="tarika-welcome-text">Your AbhiHub study partner &amp; campus guide.</p>
       <div class="tarika-prompt-cards" id="tarikaQuickCards">
         <button type="button" class="tarika-prompt-btn" onclick="window.sendTarikaQuickPrompt('How does AbhiHub work, and how can I earn credits and extra AI questions?')">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
@@ -198,36 +154,17 @@
       </button>
     </div>
     <p style="font-size:11.5px; color:var(--tarika-text-sec); margin:0 0 12px; line-height:1.4;">
-      Configure API keys for your preferred AI providers. Providing your own keys unlocks unlimited queries with zero queue.
+      Add your own key for any provider, then pick one of its models. Requests use your key and your provider bills you; they do not use your daily Tarika limit.
     </p>
 
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <div>
-        <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--tarika-text);">Google Gemini API Key</label>
-        <input type="password" id="tarikaKeyGemini" placeholder="AIzaSy..." style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text); outline:none;">
-      </div>
-      <div>
-        <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--tarika-text);">OpenAI API Key</label>
-        <input type="password" id="tarikaKeyOpenAI" placeholder="sk-..." style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text); outline:none;">
-      </div>
-      <div>
-        <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--tarika-text);">Anthropic (Claude) API Key</label>
-        <input type="password" id="tarikaKeyAnthropic" placeholder="sk-ant-..." style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text); outline:none;">
-      </div>
-      <div>
-        <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--tarika-text);">Groq API Key</label>
-        <input type="password" id="tarikaKeyGroq" placeholder="gsk_..." style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text); outline:none;">
-      </div>
-      <div>
-        <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--tarika-text);">OpenRouter API Key</label>
-        <input type="password" id="tarikaKeyOpenRouter" placeholder="sk-or-..." style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text); outline:none;">
-      </div>
+      <div id="tarikaSavedKeys" style="display:flex; flex-direction:column; gap:4px;"></div>
+      <select id="tarikaProviderSelect" aria-label="Provider" onchange="window.onTarikaProviderChange && window.onTarikaProviderChange()" style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text);"></select>
+      <input type="url" id="tarikaBaseUrl" aria-label="Base URL" placeholder="https://your-server.com/v1" autocomplete="off" style="display:none; width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text);">
+      <input type="password" id="tarikaKeyInput" aria-label="API key" placeholder="Paste API key" autocomplete="off" style="width:100%; box-sizing:border-box; padding:7px 10px; font-size:12px; border:1px solid var(--tarika-border); border-radius:8px; background:var(--tarika-surface); color:var(--tarika-text);">
 
       <div style="margin-top:6px; display:flex; flex-direction:column; gap:8px;">
-        <button type="button" onclick="window.saveAllTarikaKeys && window.saveAllTarikaKeys()" style="width:100%; padding:9px 14px; background:var(--tarika-blue); color:#fff; border:none; border-radius:10px; font-size:12.5px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-          <span>Save All Keys at Once</span>
-        </button>
+        <button type="button" onclick="window.saveTarikaKey && window.saveTarikaKey()" style="width:100%; padding:9px 14px; background:var(--tarika-blue); color:#fff; border:none; border-radius:10px; font-size:12.5px; font-weight:600; cursor:pointer;">Check and save key</button>
         <div id="tarikaSettingsStatus" style="display:none; font-size:11.5px; text-align:center; padding:6px; border-radius:6px;"></div>
       </div>
     </div>
@@ -235,6 +172,14 @@
 
   <!-- Composer Input -->
   <div class="tarika-composer-box">
+    <div class="tarika-chips" aria-label="Quick actions">
+      <button type="button" onclick="window.sendTarikaQuickPrompt('Explain this simply with one example.')">💬 Explain</button>
+      <button type="button" onclick="window.sendTarikaQuickPrompt('Give me short revision notes on this.')">🗒️ Short notes</button>
+      <button type="button" onclick="window.sendTarikaQuickPrompt('Solve this step by step with the equations.')">🧮 Solve</button>
+      <button type="button" onclick="window.sendTarikaQuickPrompt('Explain this with a flowchart or diagram.')">🔀 Flowchart</button>
+      <button type="button" onclick="window.sendTarikaQuickPrompt('Compare the main ideas here in a table.')">📋 Table</button>
+      <button type="button" onclick="window.toggleTarikaQuizBar()">📝 Quiz</button>
+    </div>
     <div class="tarika-input-pill">
       <input type="text" id="tarikaInput" class="tarika-input-field" placeholder="Ask any question or problem..." autocomplete="off" spellcheck="false" aria-label="Ask Tarika AI">
       <button type="button" id="tarikaSendBtn" class="tarika-send-btn" aria-label="Send" title="Send (Enter)">
@@ -243,7 +188,7 @@
     </div>
     <div class="tarika-footer-meta">
       <span>Upload notes to earn +10 daily AI queries</span>
-      <span id="tarikaModelTag">Mercury-3 Reasoning</span>
+      <span id="tarikaModelTag">Tarika default (free)</span>
     </div>
   </div>
 </div>
@@ -319,4 +264,5 @@
   </div>
 </div>
 
-<script src="/static/js/ai-assistant.js?v=20261227" defer></script>
+<script src="/static/js/tarika-render.js?v=20261228" defer></script>
+<script src="/static/js/ai-assistant.js?v=20261228b" defer></script>

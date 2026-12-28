@@ -228,37 +228,73 @@ def is_tarika_enabled_for_user():
 
 # ─── Model Catalog & Key Management ──────────────────────────────────────────
 
+def _ai_user_id(user_data=None):
+    user = user_data or session.get('user', {})
+    return user.get('uid') or user.get('email')
+
+
+def _rate_limited(key, max_requests):
+    from methods.ai_safety import check_rate_limit
+    allowed, retry_after = check_rate_limit(key, max_requests=max_requests, window_seconds=60)
+    if allowed:
+        return None
+    return (jsonify({'success': False, 'message': 'Too many requests. Please wait a moment.'}),
+            429, {'Retry-After': str(retry_after)})
+
+
+@ai_bp.route('/api/ai/providers', methods=['GET'])
+@auth_required
+def api_ai_providers(user_data=None):
+    """Every supported provider, marked with whether this user has a key for it."""
+    from methods.ai_providers import CUSTOM, CUSTOM_LABEL, PROVIDERS
+    from methods.supabase_helper import list_user_ai_keys
+
+    user_id = _ai_user_id(user_data)
+    hints = {k['provider']: k.get('key_hint') for k in list_user_ai_keys(user_id) if k.get('is_active', True)}
+    profile = get_ai_profile(user_id)
+    if profile.get('ai_key_enc'):
+        hints.setdefault(profile.get('ai_provider'), 'Saved earlier')
+    rows = [(pid, name) for pid, (name, _) in PROVIDERS.items()] + [(CUSTOM, CUSTOM_LABEL)]
+    return jsonify({'success': True, 'providers': [
+        {'id': pid, 'label': name, 'saved': pid in hints, 'hint': hints.get(pid)} for pid, name in rows
+    ]}), 200
+
+
 @ai_bp.route('/api/ai/models', methods=['GET'])
-def api_ai_models():
-    """Fetch live model catalog from provider in real-time."""
-    from methods.ai_provider import fetch_live_models, decrypt_key
+@auth_required
+def api_ai_models(user_data=None):
+    """Live model list for a provider, using the key this user saved."""
+    from methods.ai_provider import KeyInvalidError, ProviderError
+    from methods.ai_providers import is_provider, list_models, saved_credentials
 
-    provider = request.args.get('provider', 'openrouter').strip().lower()
-    api_key = request.args.get('api_key', '').strip()
-
-    if not api_key:
-        user = session.get('user', {})
-        user_id = user.get('uid') or user.get('email')
-        if user_id:
-            profile = get_ai_profile(user_id)
-            if profile.get('ai_provider') == provider and profile.get('ai_key_enc'):
-                try:
-                    api_key = decrypt_key(profile['ai_key_enc'])
-                except Exception:
-                    pass
-
-    models = fetch_live_models(provider=provider, api_key=api_key)
+    user_id = _ai_user_id(user_data)
+    provider = request.args.get('provider', '').strip().lower()
+    if not is_provider(provider):
+        return jsonify({'success': False, 'message': 'Unknown provider'}), 400
+    limited = _rate_limited(f"models:{user_id}", 60)
+    if limited:
+        return limited
+    try:
+        creds = saved_credentials(user_id, provider)
+        if not creds:
+            return jsonify({'success': False, 'message': 'No saved key for this provider'}), 404
+        models = list_models(provider, *creds)
+    except KeyInvalidError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 400
+    except ProviderError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 502
     return jsonify({'success': True, 'provider': provider, 'models': models}), 200
 
 
 @ai_bp.route('/api/ai/key', methods=['POST'])
 @auth_required
 def api_ai_key_set(user_data=None):
-    """Save a BYOK API key for any supported provider."""
-    from methods.ai_provider import get_adapter, KeyInvalidError, encrypt_key
-    from methods.supabase_helper import set_ai_key_enc
+    """Check a user's key against the provider, then save it encrypted."""
+    from methods.ai_provider import KeyInvalidError, ProviderError
+    from methods.ai_providers import CUSTOM, clean_base_url, is_provider, label, list_models, seal
+    from methods.supabase_helper import clear_ai_key, set_user_ai_key
 
-    user_id = (user_data or {}).get('uid') or session.get('user', {}).get('uid')
+    user_id = _ai_user_id(user_data)
     if not user_id:
         return jsonify({'success': False, 'message': 'Not authenticated'}), 401
 
@@ -268,60 +304,47 @@ def api_ai_key_set(user_data=None):
         if not any(domain in origin.lower() for domain in [host.lower(), 'localhost', '127.0.0.1', 'abhihub']):
             return jsonify({'success': False, 'message': 'Cross-site request rejected'}), 403
 
-    from methods.ai_safety import check_rate_limit
-    client_ip = request.headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip()
-    rate_key = f"key_set:{user_id or client_ip}"
-    allowed, retry_after = check_rate_limit(rate_key, max_requests=5, window_seconds=60)
-    if not allowed:
-        return jsonify({'success': False, 'message': 'Too many key configuration requests. Please wait a moment.'}), 429, {'Retry-After': str(retry_after)}
+    limited = _rate_limited(f"key_set:{user_id}", 5)
+    if limited:
+        return limited
 
     data = request.get_json(silent=True) or {}
-    raw_key = (data.get('api_key') or '').strip()
-    provider = (data.get('provider') or 'openrouter').strip().lower()
+    provider = str(data.get('provider') or '').strip().lower()
+    raw_key = str(data.get('api_key') or '').strip()
+    if not is_provider(provider):
+        return jsonify({'success': False, 'message': 'Unknown provider'}), 400
+    if not raw_key or len(raw_key) > 500 or any(c.isspace() for c in raw_key):
+        return jsonify({'success': False, 'message': 'Enter a valid API key'}), 400
 
-    if provider in ('webllm', 'ondevice', 'browser'):
-        raw_key = 'browser_webgpu'
-    elif provider in ('ollama', 'local', 'ollama_local'):
-        raw_key = 'http://127.0.0.1:11434'
-    elif not raw_key:
-        return jsonify({'success': False, 'message': 'api_key is required'}), 400
-
-    validation_warning = None
-    if provider not in ('webllm', 'ondevice', 'browser', 'ollama', 'local', 'ollama_local'):
+    base_url = None
+    if provider == CUSTOM:
         try:
-            adapter = get_adapter(provider=provider, api_key=raw_key)
-            adapter.validate()
-        except KeyInvalidError:
-            return jsonify({
-                'success': False,
-                'message': f'{provider.capitalize()} API key validation failed — provider rejected the key.'
-            }), 401
-        except Exception as exc:
-            logging.warning(
-                '[ai/key] Validation call failed (error_type=%s); saving anyway',
-                type(exc).__name__,
-            )
-    elif provider in ('ollama', 'local', 'ollama_local'):
-        validation_warning = 'Local Ollama endpoint configured. Probing will be performed directly from your browser.'
-    else:
-        validation_warning = 'On-Device WebLLM mode activated! Models run inside your browser via WebGPU.'
+            base_url = clean_base_url(str(data.get('base_url') or ''))
+        except ValueError as exc:
+            return jsonify({'success': False, 'message': str(exc)}), 400
 
     try:
-        key_enc = encrypt_key(raw_key)
-    except RuntimeError as exc:
-        return jsonify({'success': False, 'message': str(exc)}), 500
+        models = list_models(provider, raw_key, base_url)
+    except KeyInvalidError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 400
+    except ProviderError as exc:
+        return jsonify({'success': False, 'message': f'{exc}. The key was not saved.'}), 502
 
-    from methods.supabase_helper import set_ai_key_enc, set_user_ai_key
+    try:
+        key_enc = seal(provider, raw_key, base_url)
+    except RuntimeError:
+        logging.error('[ai/key] Key encryption is not configured')
+        return jsonify({'success': False, 'message': 'Key storage is not configured'}), 500
 
-    if not set_ai_key_enc(user_id, key_enc, provider=provider):
+    hint = f"...{raw_key[-4:]}" if len(raw_key) >= 8 else 'Configured'
+    if not set_user_ai_key(user_id, provider, key_enc, key_hint=hint):
         return jsonify({'success': False, 'message': 'Failed to save key — database error'}), 500
-
-    masked_key = f"...{raw_key[-4:]}" if len(raw_key) >= 4 and not raw_key.startswith('http') and raw_key != 'browser_webgpu' else 'Configured'
-    set_user_ai_key(user_id, provider, key_enc, key_hint=masked_key)
+    if get_ai_profile(user_id).get('ai_provider') == provider:
+        clear_ai_key(user_id)  # drop the older copy of this provider's key
 
     logging.info('[ai/key] BYOK key saved (provider=%s)', provider)
-    success_msg = validation_warning or f'{provider.capitalize()} API key verified & saved.'
-    return jsonify({'success': True, 'message': success_msg, 'provider': provider, 'key_masked': masked_key}), 200
+    return jsonify({'success': True, 'message': f'{label(provider)} key saved.',
+                    'provider': provider, 'key_masked': hint, 'models': models}), 200
 
 
 @ai_bp.route('/api/ai/keys', methods=['GET'])
@@ -330,12 +353,10 @@ def api_ai_keys_list(user_data=None):
     """List all configured BYOK provider keys for current authenticated user."""
     from methods.supabase_helper import list_user_ai_keys
 
-    user_id = (user_data or {}).get('uid') or session.get('user', {}).get('uid')
+    user_id = _ai_user_id(user_data)
     if not user_id:
         return jsonify({'success': False, 'message': 'Not authenticated'}), 401
-
-    keys = list_user_ai_keys(user_id)
-    return jsonify({'success': True, 'keys': keys}), 200
+    return jsonify({'success': True, 'keys': list_user_ai_keys(user_id)}), 200
 
 
 @ai_bp.route('/api/ai/local/status', methods=['GET', 'POST'])
@@ -361,10 +382,16 @@ def api_ai_key_delete(user_data=None):
 
     provider = (request.args.get('provider') or (request.get_json(silent=True) or {}).get('provider') or '').strip().lower()
     if provider:
-        delete_user_ai_key(user_id, provider)
+        if not delete_user_ai_key(user_id, provider):
+            return jsonify({'success': False, 'message': 'Failed to remove key'}), 500
+        if get_ai_profile(user_id).get('ai_provider') == provider:
+            clear_ai_key(user_id)
         logging.info('[ai/key] BYOK key removed (provider=%s)', provider)
         return jsonify({'success': True, 'message': f'{provider.capitalize()} key removed.'}), 200
 
+    from methods.supabase_helper import list_user_ai_keys
+    for row in list_user_ai_keys(user_id):
+        delete_user_ai_key(user_id, row['provider'])
     if not clear_ai_key(user_id):
         return jsonify({'success': False, 'message': 'Failed to remove key'}), 500
 
@@ -586,7 +613,7 @@ def api_ai_assistant(user_data=None):
 
     t0 = time.monotonic()
     t_cpu_0 = time.thread_time()
-    from methods.ai_provider import resolve_provider, KeyInvalidError, RateLimitError
+    from methods.ai_provider import resolve_provider, KeyInvalidError, ProviderError, RateLimitError
     from methods.ai_usage import check_ceiling, log_turn, CostCeilingError
     from methods.ai_safety import check_input, clean_output, check_rate_limit
     from methods.supabase_helper import search_file_records
@@ -607,11 +634,23 @@ def api_ai_assistant(user_data=None):
         }), 429, {'Retry-After': str(retry_after)}
 
     data = request.get_json(silent=True) or {}
-    user_keys_pre = data.get('api_keys') or {}
-    has_byok = bool(
-        (data.get('api_key') or request.headers.get('X-OpenRouter-Key') or '').strip()
-        or any(str(v).strip() for v in user_keys_pre.values() if v)
-    )
+    # Only a key this user saved on the server counts as "bring your own key".
+    # Keys sent in the request are ignored.
+    byok_adapter = None
+    req_provider = str(data.get('provider') or '').strip().lower()
+    if req_provider:
+        from methods.ai_providers import UserKeyAdapter, is_provider, saved_credentials
+        model = str(data.get('model') or '').strip()
+        if not is_provider(req_provider) or not model or len(model) > 200:
+            return jsonify({'success': False, 'message': 'Choose a model in AI settings.'}), 400
+        try:
+            creds = saved_credentials(user_id, req_provider)
+        except KeyInvalidError as exc:
+            return jsonify({'success': False, 'message': str(exc)}), 400
+        if not creds:
+            return jsonify({'success': False, 'message': 'No saved key for that provider. Add it in AI settings.'}), 400
+        byok_adapter = UserKeyAdapter(req_provider, creds[0], model, creds[1])
+    has_byok = byok_adapter is not None
 
     # Dynamic Daily Limit Check (Notes Consumption & Value Tier)
     profile = get_ai_profile(user_id) if user_id else {}
@@ -639,7 +678,6 @@ def api_ai_assistant(user_data=None):
     doc_id = (data.get('doc_id') or '').strip()
     doc_title_req = (data.get('doc_title') or data.get('title') or '').strip()
     conversation_id = (data.get('conversation_id') or '').strip() or None
-    preferred_model = (data.get('model') or data.get('preferred_model') or '').strip() or None
     memory_context = None
 
     ai_cache_key = None
@@ -1002,7 +1040,8 @@ def api_ai_assistant(user_data=None):
                 type(doc_err).__name__,
             )
 
-    if doc_id and doc_context and len(message) > 3 and not (data.get('history') or []):
+    # The answer cache is shared between users, so own-key replies stay out of it.
+    if not has_byok and doc_id and doc_context and len(message) > 3 and not (data.get('history') or []):
         import hashlib
         from methods.redis_client import cache_get_json
         q_norm = re.sub(r'[^a-z0-9]+', ' ', message.lower()).strip()
@@ -1052,6 +1091,19 @@ def api_ai_assistant(user_data=None):
         "- Reuse real PYQs (~50%) and write new questions on <important_topics>/uncovered units (~50%), labeling each (\"PYQ <year>\" or \"Tarika's question\") and matching real marks.\n"
         "- Grade against <notes> key points with partial marks, and include PYQ coverage + Important topics status (Ready / Revise / Weak) in the readiness report.\n"
     )
+    system_prompt += (
+        "\n# REPLY FORMAT (the app draws each of these as its own design; use one only when it helps)\n"
+        "- Normal chat: short plain paragraphs. Headings with ## and bullet lists for longer answers.\n"
+        "- Short notes: a ```notes block holding brief bullets.\n"
+        "- Equations: $...$ inside a sentence, $$...$$ on its own line.\n"
+        "- Code: a fenced block with its language. If it prints something, follow it with a ```output block.\n"
+        "- Flowcharts and diagrams: a ```mermaid block. Put node labels in double quotes.\n"
+        "- Comparisons: a Markdown table.\n"
+        "- Graphs: a ```chart block with JSON {\"type\":\"bar\" or \"line\",\"title\":\"\",\"labels\":[],\"values\":[]}. "
+        "Use only numbers from the material or worked out in your answer, never invented ones.\n"
+        "- Highlights: a quote starting with [!DEFINITION], [!EXAM], [!TIP], [!EXAMPLE] or [!WARNING].\n"
+        "- Images: ![caption](url) only with a URL given to you here. Never make up an image link.\n"
+    )
     if memory_context:
         system_prompt += f"\n\n{memory_context}"
 
@@ -1069,46 +1121,15 @@ def api_ai_assistant(user_data=None):
     ai_profile = get_ai_profile(user_id) if user_id else {}
     tier, is_excess_load = _get_tarika_load_tier(user_id, ai_profile)
 
-    user_keys = data.get('api_keys') or {}
-    user_provided_key = (data.get('api_key') or request.headers.get('X-OpenRouter-Key') or '').strip()
-    selected_model = preferred_model or (data.get('model') or '').strip()
-
-    req_provider = (data.get('provider') or '').strip().lower()
-    if not req_provider and selected_model:
-        sm = selected_model.lower()
-        if sm.startswith('gemini'):
-            req_provider = 'gemini'
-        elif any(sm.startswith(p) for p in ('gpt-', 'o1', 'o3')):
-            req_provider = 'openai'
-        elif sm.startswith('claude'):
-            req_provider = 'anthropic'
-        elif any(k in sm for k in ('groq', 'llama-3.3-70b-versatile', 'mixtral')):
-            req_provider = 'groq'
-        elif any(k in sm for k in ('openrouter', 'deepseek', 'meta-llama')):
-            req_provider = 'openrouter'
-
-    active_key = (user_keys.get(req_provider) if isinstance(user_keys, dict) else None) or user_provided_key
-    if active_key and req_provider and req_provider not in ('inceptionlabs', 'mercury'):
-        try:
-            from methods.ai_provider import get_adapter
-            adapter = get_adapter(provider=req_provider, api_key=active_key, model=selected_model or None)
-            cost_ceiling = None
-        except Exception as exc:
-            logging.warning("[AI-ASSISTANT] BYOK provider error (%s): %s, fallback to default", req_provider, exc)
-            try:
-                adapter, cost_ceiling = resolve_provider(ai_profile, preferred_model=preferred_model)
-            except Exception as res_err:
-                return jsonify({'success': False, 'message': str(res_err)}), 500
-    elif user_provided_key and user_provided_key.startswith('sk-or-'):
-        from methods.ai_provider import OpenRouterAdapter
-        models_list = [selected_model] if selected_model else ["google/gemma-4-31b-it:free"]
-        adapter = OpenRouterAdapter(api_key=user_provided_key, models=models_list)
-        cost_ceiling = None
+    if byok_adapter:
+        adapter = byok_adapter
     else:
+        # The free engine never takes a model name from the request.
         try:
-            adapter, cost_ceiling = resolve_provider(ai_profile, preferred_model=preferred_model)
+            adapter, _ = resolve_provider({'ai_provider': 'openrouter'})
         except Exception as exc:
-            return jsonify({'success': False, 'message': str(exc)}), 500
+            logging.error('[AI Assistant] No provider available (error_type=%s)', type(exc).__name__)
+            return jsonify({'success': False, 'message': 'Temporary service unavailable, please try again.'}), 503
 
     history = data.get('history') or []
     is_test_intent = bool(re.search(
@@ -1167,8 +1188,10 @@ def api_ai_assistant(user_data=None):
     try:
         resp = adapter.complete(messages, max_tokens=max_tok, temperature=0.2)
     except KeyInvalidError:
-        return jsonify({'success': False, 'message': "Check your API key in settings."}), 401
-    except RateLimitError:
+        return jsonify({'success': False, 'message': "Check your API key in settings."}), 400
+    except RateLimitError as exc:
+        if has_byok:
+            return jsonify({'success': False, 'message': str(exc)}), 429
         msg = random.choice([
             "Hmm... I'm busy right now, stop spamming me.",
             "Please wait a moment before sending another message.",
@@ -1179,6 +1202,8 @@ def api_ai_assistant(user_data=None):
             "[AI Assistant] Provider request failed (error_type=%s)",
             type(exc).__name__,
         )
+        if has_byok and isinstance(exc, ProviderError):
+            return jsonify({'success': False, 'message': str(exc)}), 502
         return jsonify({'success': False, 'message': "Temporary service unavailable, please try again."}), 503
     finally:
         with _tarika_lock:
@@ -1275,8 +1300,12 @@ def api_ai_assistant(user_data=None):
             pass
 
     # Deduct 1 credit for AI inference + 35% safety buffer
+    # Own-key requests cost the platform nothing: no credit, quota or usage charge.
     credits_remaining = None
+    charged = 0 if has_byok else 1
     try:
+        if has_byok:
+            raise LookupError
         import app
         from methods.cost_metering_engine import cost_engine
         ai_cost = cost_engine.calculate_ai_credits(len(message) // 4, len(final_text) // 4)
@@ -1288,10 +1317,10 @@ def api_ai_assistant(user_data=None):
     # Record successful query in daily usage meter + update AI study streak
     now_day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with _daily_ai_lock:
-        _daily_ai_usage[f"{user_id or 'anon'}:{now_day}"] = daily_used + 1
+        _daily_ai_usage[f"{user_id or 'anon'}:{now_day}"] = daily_used + charged
     ai_streak = _record_ai_streak(user_id)
 
-    if user_id:
+    if user_id and not has_byok:
         try:
             from methods.load_governor import increment_user_op_usage
             increment_user_op_usage(user_id, 'ai')
@@ -1317,8 +1346,8 @@ def api_ai_assistant(user_data=None):
         'reply': final_text,
         'daily_usage': {
             'limit': daily_limit,
-            'used': daily_used + 1,
-            'remaining': max(0, daily_limit - (daily_used + 1)),
+            'used': daily_used + charged,
+            'remaining': max(0, daily_limit - (daily_used + charged)),
             'streak': ai_streak,
             'breakdown': limit_breakdown
         },
@@ -1328,9 +1357,9 @@ def api_ai_assistant(user_data=None):
         'cards': cards,
         'auto_open': auto_open,
         'model_used': resp.model_used,
-        'credits_deducted': 1,
+        'credits_deducted': charged,
         'credits_remaining': credits_remaining,
-        'cost_notice': '1 Credit (real-time compute + 35% safety buffer)'
+        'cost_notice': 'Your own API key' if has_byok else '1 Credit (real-time compute + 35% safety buffer)'
     }), 200
 
 
