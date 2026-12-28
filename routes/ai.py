@@ -643,15 +643,6 @@ def api_ai_assistant(user_data=None):
     memory_context = None
 
     ai_cache_key = None
-    if doc_id and len(message) > 3 and not (data.get('history') or []):
-        import hashlib
-        q_norm = re.sub(r'[^a-z0-9]+', ' ', message.lower()).strip()
-        ai_cache_key = f"cache:ai:{doc_id}:{hashlib.sha256(q_norm.encode()).hexdigest()[:16]}"
-        from methods.redis_client import cache_get_json
-        cached_ai = cache_get_json(ai_cache_key)
-        if cached_ai and isinstance(cached_ai, dict):
-            cached_ai['cached'] = True
-            return jsonify(cached_ai)
 
     # Phase 3 Queue Ticket Enforcement for platform free pool requests (only on cache miss)
     from methods.load_governor import get_user_tier
@@ -874,8 +865,35 @@ def api_ai_assistant(user_data=None):
                     q_bigrams = {f"{q_tokens[i]} {q_tokens[i+1]}" for i in range(len(q_tokens) - 1)}
 
                     rag_sources = []
-                    file_url = _resolve_signed_url(doc_meta.get('file_url', ''), log_tag="AI")
-                    if file_url or doc_meta.get('image_alt'):
+                    subj_id = doc_meta.get('subject_id')
+                    rel_docs = []
+                    if subj_id:
+                        try:
+                            rel_res = (
+                                client.table('documents')
+                                .select('id, title, document_category, exam_type, is_paid, price, uploader_id')
+                                .eq('subject_id', subj_id)
+                                .eq('status', 'approved')
+                                .neq('id', doc_meta.get('id'))
+                                .limit(12)
+                                .execute()
+                            )
+                            rel_docs = [
+                                d for d in (rel_res.data or [])
+                                if has_document_access(user_id, d.get('id'), d)
+                            ]
+                        except Exception as rel_err:
+                            logging.debug("[Tarika] Related subject lookup skipped (%s)", type(rel_err).__name__)
+
+                    from methods.tarika_rag import retrieve
+                    # Only files that passed the access check are searchable.
+                    rag_hits = retrieve(f"{message} {hist_tail}"[:2000],
+                                        [str(doc_meta.get('id'))] + [str(d['id']) for d in rel_docs])
+                    if not any(str(h['document_id']) == str(doc_meta.get('id')) for h in rag_hits):
+                        rag_hits = []  # this file is not indexed yet: use the old path
+
+                    file_url = '' if rag_hits else _resolve_signed_url(doc_meta.get('file_url', ''), log_tag="AI")
+                    if not rag_hits and (file_url or doc_meta.get('image_alt')):
                         try:
                             from methods.ai_ocr import get_or_extract_document_text
                             extracted_text, fallback_img = get_or_extract_document_text(doc_meta.get('id'), file_url, doc_meta)
@@ -898,54 +916,46 @@ def api_ai_assistant(user_data=None):
                             )
 
                     # Also gather OCR from related files in the same subject for RAG retrieval
-                    subj_id = doc_meta.get('subject_id')
-                    if subj_id:
+                    if rel_docs and not rag_hits:
                         try:
-                            rel_res = (
-                                client.table('documents')
-                                .select('id, title, document_category, exam_type, is_paid, price, uploader_id')
-                                .eq('subject_id', subj_id)
-                                .eq('status', 'approved')
-                                .neq('id', doc_meta.get('id'))
-                                .limit(12)
+                            rel_ids = [str(d['id']) for d in rel_docs]
+                            ocr_rows = (
+                                client.table('document_ocr')
+                                .select('file_id, extracted_text')
+                                .in_('file_id', rel_ids)
+                                .eq('status', 'done')
                                 .execute()
-                            )
-                            rel_docs = [
-                                d for d in (rel_res.data or [])
-                                if has_document_access(user_id, d.get('id'), d)
-                            ]
-                            if rel_docs:
-                                rel_ids = [str(d['id']) for d in rel_docs]
-                                ocr_rows = (
-                                    client.table('document_ocr')
-                                    .select('file_id, extracted_text')
-                                    .in_('file_id', rel_ids)
-                                    .eq('status', 'done')
-                                    .execute()
-                                ).data or []
-                                ocr_map = {
-                                    str(r['file_id']): (r.get('extracted_text') or '').strip()
-                                    for r in ocr_rows if (r.get('extracted_text') or '').strip()
-                                }
-                                for d in rel_docs:
-                                    txt = ocr_map.get(str(d['id']))
-                                    if not txt:
-                                        continue
-                                    r_title = _sanitize_untrusted(d.get('title'))
-                                    r_cat = _sanitize_untrusted(d.get('document_category') or '')
-                                    r_exam = _sanitize_untrusted(d.get('exam_type') or '')
-                                    is_rel_pyq = any(k in f"{r_cat} {r_exam} {r_title}".lower() for k in ("pyq", "paper", "exam", "ese", "cae", "mse"))
-                                    rag_sources.append({
-                                        "title": r_title,
-                                        "exam": r_exam,
-                                        "tag": "question_papers" if is_rel_pyq else "notes",
-                                        "text": _sanitize_untrusted(txt),
-                                        "primary": False,
-                                    })
+                            ).data or []
+                            ocr_map = {
+                                str(r['file_id']): (r.get('extracted_text') or '').strip()
+                                for r in ocr_rows if (r.get('extracted_text') or '').strip()
+                            }
+                            for d in rel_docs:
+                                txt = ocr_map.get(str(d['id']))
+                                if not txt:
+                                    continue
+                                r_title = _sanitize_untrusted(d.get('title'))
+                                r_cat = _sanitize_untrusted(d.get('document_category') or '')
+                                r_exam = _sanitize_untrusted(d.get('exam_type') or '')
+                                is_rel_pyq = any(k in f"{r_cat} {r_exam} {r_title}".lower() for k in ("pyq", "paper", "exam", "ese", "cae", "mse"))
+                                rag_sources.append({
+                                    "title": r_title,
+                                    "exam": r_exam,
+                                    "tag": "question_papers" if is_rel_pyq else "notes",
+                                    "text": _sanitize_untrusted(txt),
+                                    "primary": False,
+                                })
                         except Exception as rel_err:
                             logging.debug("[Tarika] Related subject OCR fetch skipped (%s)", type(rel_err).__name__)
 
-                    if rag_sources:
+                    if rag_hits:
+                        meta_by_id = {str(d['id']): d for d in [doc_meta] + rel_docs}
+                        for hit in rag_hits:
+                            src = meta_by_id.get(str(hit['document_id']), {})
+                            kind = f"{src.get('document_category')} {src.get('exam_type')} {src.get('title')}".lower()
+                            tag = "question_papers" if any(k in kind for k in ("pyq", "paper", "exam", "ese", "cae", "mse")) else "notes"
+                            doc_context += f'<{tag} source="{_sanitize_untrusted(src.get("title"))}">\n{_sanitize_untrusted(hit["content"])}\n</{tag}>\n'
+                    elif rag_sources:
                         doc_context += "<subject_files>\n" + "\n".join(
                             f"- {s['title']} ({s['tag']}{' · ' + s['exam'] if s['exam'] else ''})"
                             for s in rag_sources
@@ -991,6 +1001,18 @@ def api_ai_assistant(user_data=None):
                 "[Tarika] Document context lookup failed (error_type=%s)",
                 type(doc_err).__name__,
             )
+
+    if doc_id and doc_context and len(message) > 3 and not (data.get('history') or []):
+        import hashlib
+        from methods.redis_client import cache_get_json
+        q_norm = re.sub(r'[^a-z0-9]+', ' ', message.lower()).strip()
+        ai_cache_key = f"cache:ai:{doc_id}:{hashlib.sha256((q_norm + chr(0) + doc_context).encode()).hexdigest()}"
+        cached_ai = cache_get_json(ai_cache_key)
+        if cached_ai and isinstance(cached_ai, dict):
+            if user_id and conversation_id:
+                save_ai_message(conversation_id=conversation_id, user_id=user_id,
+                                role='assistant', content=cached_ai.get('reply') or '')
+            return jsonify({**cached_ai, 'cached': True, 'conversation_id': conversation_id})
 
     system_prompt = (
         "You are Tarika — the official, friendly, and enthusiastic campus study partner for AbhiHub (https://abhihub.edu.eu.org).\n"
