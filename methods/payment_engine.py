@@ -214,6 +214,14 @@ class PaymentEngine:
 
         # ── Document purchase → credit creator ──────────────────────────────
         elif doc_id:
+            if user_id:
+                try:
+                    from data.entitlements import grant_entitlement
+                    from services.paid_recommender import invalidate_user_recommendations
+                    grant_entitlement(user_id, doc_id, order_id=order_id)
+                    invalidate_user_recommendations(user_id)
+                except Exception as e:
+                    log.warning(f"[ENGINE] entitlement grant failed: {e}")
             try:
                 self.credit_creator(order_id, doc_id, amount, customer_id=user_id)
             except Exception as e:

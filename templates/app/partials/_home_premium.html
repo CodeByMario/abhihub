@@ -1,0 +1,30 @@
+<section id="section-premium-library" aria-label="Premium and Creator Hub">
+  {% if is_premium %}
+  {# Premium status is shown in hero header; keep section clean #}
+  {% else %}
+  <div class="hm-grid hm-g2" style="align-items:stretch;">
+    <section class="ah panel" aria-label="Premium" style="max-width:none;">
+      <div id="hmPlanFree">
+        <div class="top"><span class="status"><i></i>You are on Free</span><span class="offer" id="hmPlanOffer" hidden></span></div>
+        <h2>Make every study<br><span class="grad">day count.</span></h2>
+        <p class="lead">No ads. No queue. Just you and your notes.</p>
+        <div class="gift" id="hmPlanGift" {% if not active_premium_offer %}hidden{% endif %}><div><b id="hmPlanGiftTitle"></b><span>Try Premium before you pay.</span></div><button class="btn" id="hmPlanClaim" type="button">Claim free days</button></div>
+        <fieldset class="plans" id="hmPlanOptions" aria-label="Choose a length"></fieldset>
+        <button class="btn cta" id="hmPlanBuy" type="button"></button>
+        <p class="fine">Pay once via UPI/Card · No auto-renew · Starts immediately</p>
+        <a class="more" data-more href="/premium#ppTiers">See all benefits &amp; plans ›</a>
+      </div>
+    </section>
+
+    <div class="hm-card" id="section-sell" style="padding:28px;display:flex;flex-direction:column;gap:12px;justify-content:center;">
+      <span class="hm-eye">For students</span>
+      <h2 style="font-size:26px;line-height:1.2;">Sell notes you already have.</h2>
+      <p style="margin:0;color:var(--hm-muted);font-size:14px;line-height:1.5;">Upload handwritten notes, lab manuals or solved papers once and earn every time a classmate unlocks them.</p>
+      <div class="hm-row" style="margin-top:4px;">
+        <a href="/upload" class="hm-btn">Upload notes</a>
+        <a href="/creator-hub#payouts" class="hm-btn o">View earnings</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</section>

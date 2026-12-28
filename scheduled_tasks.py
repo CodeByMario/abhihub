@@ -315,6 +315,24 @@ def setup_jobs(scheduler):
     )
     logging.info("📅 Scheduled job: Exam countdown reminders (daily)")
 
+    # Job 8: Recompute paid recommendations for recently active students (daily)
+    def _run_paid_recommendations_nightly():
+        try:
+            from services.paid_recommender import recompute_active_users_paid_recommendations
+            count = recompute_active_users_paid_recommendations(days=30)
+            logging.info(f"[PAID_REC] Nightly recompute complete: {count} users updated.")
+        except Exception as e:
+            logging.error(f"[PAID_REC] Nightly recompute error: {e}")
+
+    scheduler.add_job(
+        func=_run_paid_recommendations_nightly,
+        trigger=IntervalTrigger(hours=24),
+        id='paid_recommendations_nightly',
+        name='Recompute paid file recommendations for active students',
+        replace_existing=True
+    )
+    logging.info("📅 Scheduled job: Paid recommendations recompute (daily)")
+
 
 def shutdown_scheduler():
     """

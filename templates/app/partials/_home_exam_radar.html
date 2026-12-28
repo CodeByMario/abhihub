@@ -1,0 +1,126 @@
+{% if upcoming_exams %}
+{% set next_ex = upcoming_exams[0] %}
+{% set next_sub = next_ex.get('subjects') or {} %}
+{% set next_days = next_ex.get('days_until_exam', 0) %}
+{% set next_sid = (next_ex.get('subject_id') or '')|string %}
+{% set next_code = (next_sub.get('subject_code') or '')|trim|lower %}
+{% set next_name = (next_sub.get('name') or '')|trim|lower %}
+{% if 'top_files' in next_ex %}
+  {% set kit_pool = next_ex.get('top_files') or [] %}
+{% else %}
+  {% set kit_pool = [] %}
+  {% for _f in (recommended_files or []) %}
+    {% set _fsid = (_f.get('subject_id') or '')|string %}
+    {% set _fcode = (_f.get('subject_code') or '')|trim|lower %}
+    {% set _fname = (_f.get('subject_name') or _f.get('subject') or '')|trim|lower %}
+    {% if (next_sid and _fsid == next_sid) or (next_code and _fcode == next_code) or (next_name and _fname == next_name) %}
+      {% set _ = kit_pool.append(_f) %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+<section class="hm-card hm-split" id="section-upcoming-exams" aria-label="Exam Radar">
+  <div class="hm-split-dark">
+    <div class="hm-row" style="gap:10px;">
+      <span class="hm-chip" style="{% if next_ex.get('status') in ['TODAY', 'TOMORROW'] %}background:#FEE4E2;color:#912018{% else %}background:#FEF0C7;color:#7A2E0E{% endif %}">
+        {% if next_days == 0 %}Today{% elif next_days == 1 %}Tomorrow{% else %}Next exam{% endif %}
+      </span>
+      <span style="font-size:13px;color:#CBD5E1;text-transform:capitalize;">{{ (next_ex.get('exam_type') or 'THEORY')|lower }} exam</span>
+    </div>
+
+    <div class="hm-row" style="align-items:baseline;gap:12px;">
+      {% if next_days == 0 %}
+        <span class="hm-d" style="font-size:56px;line-height:1;font-weight:700;color:#ffffff;">Today</span>
+      {% else %}
+        <span class="hm-d" style="font-size:clamp(64px,7vw,96px);line-height:1;font-weight:700;color:#ffffff;">{{ next_days }}</span>
+        <span style="font-size:18px;color:#CBD5E1;">{{ 'day' if next_days == 1 else 'days' }} to go</span>
+      {% endif %}
+    </div>
+
+    <h2 style="font-size:clamp(22px,2.6vw,30px);line-height:1.2;color:#ffffff;">{{ next_sub.get('name') or 'Upcoming Examination' }}</h2>
+
+    <div style="display:flex;gap:28px;flex-wrap:wrap;font-size:14px;">
+      <div><div style="color:#94A3B8;font-size:12px;">Date</div><b>{{ next_ex.get('exam_date') }}</b></div>
+      {% if next_ex.get('start_time') %}
+      <div><div style="color:#94A3B8;font-size:12px;">Time</div><b>{{ next_ex.get('start_time')[:5] }}</b></div>
+      {% endif %}
+      {% if next_sub.get('subject_code') %}
+      <div><div style="color:#94A3B8;font-size:12px;">Subject code</div><b>{{ next_sub.get('subject_code') }}</b></div>
+      {% endif %}
+    </div>
+
+    <div class="hm-row" style="margin-top:auto;">
+      <a href="/study-kit?subject_id={{ next_ex.get('subject_id') or '' }}&search={{ (next_sub.get('name') or '')|urlencode }}" class="hm-btn w">Start revising</a>
+      <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes&semester={{ (next_ex.get('semester') or '')|urlencode }}" style="color:#BFDBFE;font-size:14px;font-weight:500;text-decoration:none;">Have notes? Add them →</a>
+    </div>
+  </div>
+
+  <div class="hm-split-kit" id="erStudyKit">
+    <div class="hm-sec" style="margin:0;align-items:baseline;">
+      <h3 style="font-size:20px;font-weight:700;">Your study kit</h3>
+      <span class="hm-mut">{{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }}</span>
+    </div>
+    <div class="hm-tabs" role="group" aria-label="Resource type">
+      <button type="button" class="hm-tab on" data-kit-cat="all" onclick="filterStudyKit('all', this)">All</button>
+      <button type="button" class="hm-tab" data-kit-cat="papers" onclick="filterStudyKit('papers', this)">PYQs</button>
+      <button type="button" class="hm-tab" data-kit-cat="notes" onclick="filterStudyKit('notes', this)">Notes</button>
+      <button type="button" class="hm-tab" data-kit-cat="syllabus" onclick="filterStudyKit('syllabus', this)">Syllabus</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;" id="erKitList">
+      {% if kit_pool %}
+        {% for f in kit_pool[:3] %}
+        {% set fcat = (f.get('document_category') or f.get('type') or f.get('category') or 'notes')|lower %}
+        {% set fnorm = 'papers' if ('pyq' in fcat or 'paper' in fcat) else ('syllabus' if 'syllab' in fcat else 'notes') %}
+        {% set fid = f.get('document_id') or f.get('id') or f.get('record_id') %}
+        <a href="{{ '/resources/' ~ (f.get('canonical_slug') or fid) if (f.get('canonical_slug') or fid) else '#' }}" class="hm-file" data-kit-item="{{ fnorm }}">
+          <span class="hm-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>
+          </span>
+          <div style="flex:1;min-width:0;">
+            <div class="hm-file-t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.get('title') or f.get('file_name') or 'Study Material' }}</div>
+            <div class="hm-mut">{{ fnorm|capitalize }} · {{ f.get('subject_name') or next_sub.get('name') or 'Resource' }}</div>
+          </div>
+          <span class="hm-link">Open</span>
+        </a>
+        {% endfor %}
+      {% else %}
+        <div class="hm-file" style="flex-direction:column;align-items:flex-start;gap:12px;padding:18px;color:#475569;">
+          <div style="font-size:14px;color:var(--hm-text);font-weight:500;">No study files for {{ next_sub.get('name') or 'this exam' }} yet.</div>
+          <div class="hm-row" style="gap:10px;flex-wrap:wrap;">
+            <a href="/upload?subject_id={{ next_ex.get('subject_id') or '' }}&subject_name={{ (next_sub.get('name') or '')|urlencode }}&category=notes&semester={{ (next_ex.get('semester') or '')|urlencode }}" class="hm-btn s">Upload file &amp; start learning</a>
+            <a href="{{ url_for('app_pages.search', search=next_sub.get('name') or next_sub.get('subject_code') or '') }}" class="hm-btn o s" onclick="if(window.openSearchDrawer){event.preventDefault();window.openSearchDrawer({{ (next_sub.get('name') or next_sub.get('subject_code') or '')|tojson }}, {allColleges: true});}">Fetch from other college</a>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+    {% if kit_pool %}
+    <a href="/study-kit?subject_id={{ next_ex.get('subject_id') or '' }}&search={{ (next_sub.get('name') or '')|urlencode }}" class="hm-link" style="margin-top:auto;">See all {{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }} →</a>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if upcoming_exams and upcoming_exams|length > 1 %}
+<section aria-label="Upcoming exams">
+  <div class="hm-sec">
+    <h2>Coming up</h2>
+    <a href="/library" class="hm-link">Browse all materials →</a>
+  </div>
+  <div class="hm-grid hm-g3 hm-hs">
+    {% for ex in upcoming_exams[1:4] %}
+    {% set sub = ex.get('subjects') or {} %}
+    <div class="hm-card hm-pack">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="hm-chip" style="background:#E8EEFF;color:#1D4ED8;">{{ ex.get('countdown_label') or ex.get('exam_date') }}</span>
+        <span class="hm-mut" style="text-transform:capitalize;">{{ (ex.get('exam_type') or 'THEORY')|lower }}</span>
+      </div>
+      <h3 style="font-size:19px;">{{ sub.get('name') or 'Subject' }}</h3>
+      <span class="hm-mut">{{ sub.get('subject_code') or '' }}{% if sub.get('subject_code') %} · {% endif %}{{ ex.get('exam_date') }}{% if ex.get('start_time') %} · {{ ex.get('start_time')[:5] }}{% endif %}</span>
+      <div class="hm-row" style="margin-top:auto;padding-top:6px;">
+        <a href="/study-kit?subject_id={{ ex.get('subject_id') or '' }}&search={{ (sub.get('name') or '')|urlencode }}" class="hm-btn o s">Open study kit</a>
+        <a href="/upload?subject_id={{ ex.get('subject_id') or '' }}&subject_name={{ (sub.get('name') or '')|urlencode }}&category=notes&semester={{ (ex.get('semester') or '')|urlencode }}" class="hm-link">Add notes</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

@@ -458,7 +458,7 @@ def home():
 
     premium_relevant_files = []
     premium_trending_files = []
-    prem_recs_c_key = f"home:prem_recs:{college_id or '*'}:{branch_id or '*'}"
+    prem_recs_c_key = f"home:prem_recs:{current_user_id or 'anon'}:{college_id or '*'}:{branch_id or '*'}"
     cached_prem_recs, _ = cache.l1.get(prem_recs_c_key) if cache else (None, False)
     if cached_prem_recs is not None:
         raw_rel, raw_trend = cached_prem_recs
@@ -578,6 +578,8 @@ def home():
         relevant_papers=relevant_papers,
         trending_papers=trending_papers,
         recent_papers=recent_papers,
+        relevant_labs=summary.get('relevant_labs', []),
+        paid_files=summary.get('paid_files', []),
         relevant_notes=relevant_notes,
         trending_notes=trending_notes,
         recent_notes=recent_notes,

@@ -163,7 +163,7 @@
             {{ formatted_price }}
           {% endif %}
         </div>
-        <div class="arch-card-submeta">{{ uploader_name }} · {{ file.get('view_count', 0) }} views</div>
+        <div class="arch-card-submeta">{{ uploader_name }}{% if file.get('view_count', 0)|int > 0 %} · {{ file.get('view_count') }} views{% endif %}</div>
       </div>
       <span class="button button-reduced">{% if premium_cta %}{{ 'View file' if viewer_is_premium else 'Buy' }}{% else %}{{ 'Read' if viewer_has_premium and is_free_for_premium else ('Unlock' if is_paid else 'View') }}{% endif %}</span>
     </div>

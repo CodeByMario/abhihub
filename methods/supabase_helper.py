@@ -1804,10 +1804,12 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
     except Exception as e:
         log.debug(f'_doc_to_json: failed to parse description: {e}')
 
-    is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0)) > 0
-    price_val = float(pricing.get('price', 0)) if is_paid else 0.0
+    from data.pricing import extract_document_pricing
+    pricing = extract_document_pricing(doc)
+    is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0) or 0) > 0
+    price_val = float(pricing.get('price', 0) or 0) if is_paid else 0.0
 
-    file_path = url if url else f"Documents/{author}/{doc_type}/{year}/{subject}/{title}"
+    file_path = f"Documents/{author}/{doc_type}/{year}/{subject}/{title}"
     
     # Check interaction status if current_user_id is provided
     is_liked = False
@@ -1829,8 +1831,6 @@ def _doc_to_json(doc: dict, current_user_id: str = None) -> dict:
         'file-type': doc.get('file_type', 'pdf'),
         'file_type': doc.get('file_type', 'pdf'),
         'file-path': file_path,
-        'url': url,
-        'file_url': url,
         'type': doc_type,
         'category': doc_type.lower(),
         'document_category': doc.get('document_category') or doc_type.lower(),
@@ -1891,13 +1891,13 @@ def _load_all_files_merged(include_file_records=True, current_user_id=None) -> D
         # catalogue. Retry with progressively simpler projections.
         projections = (
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
-            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price, solution_markdown, '
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, is_paid, price, solution_markdown, '
             'subjects(name, subject_code), colleges(name, abbreviation)',
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
-            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price, '
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, is_paid, price, '
             'subjects(name, subject_code), colleges(name, abbreviation)',
             'id, title, document_category, file_type, storage_provider, file_url, view_count, status, '
-            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, price',
+            'college_id, subject_id, department_id, exam_type, created_at, updated_at, bookmark_count, uploader_id, is_paid, price',
         )
         res = None
         last_error = None
@@ -1985,7 +1985,32 @@ def get_dashboard_summary_data(college_name: str = None) -> Dict:
     pool_for_recent = [f for f in files if f.get('college', '').lower() == college_name.lower()] if college_name else files
     recently_added_files = sorted(pool_for_recent, key=lambda f: f.get('date') or '', reverse=True)[:10]
 
-    premium_files = [f for f in files if f.get('is_paid') or (f.get('price') and float(f.get('price', 0)) > 0)]
+    def _is_lab_or_qb(f):
+        t = (f.get('type') or f.get('document_category') or '').lower()
+        title = (f.get('title') or '').lower()
+        return any(k in t for k in ('practical', 'lab', 'manual', 'question', 'qb', 'qbank', 'syllab', 'assignment')) or any(
+            k in title for k in ('practical', 'lab manual', 'question bank', 'qbank', 'syllabus')
+        )
+
+    all_labs = sorted([f for f in files if _is_lab_or_qb(f)], key=lambda f: f.get('view_count', 0), reverse=True)
+    if college_name:
+        college_labs = [f for f in all_labs if f.get('college', '').lower() == college_name.lower()]
+        relevant_labs = (college_labs or all_labs)[:8]
+    else:
+        relevant_labs = all_labs[:8]
+
+    all_paid = sorted(
+        [f for f in files if f.get('is_paid') or (f.get('price') and float(f.get('price', 0)) > 0)],
+        key=lambda f: f.get('view_count', 0),
+        reverse=True,
+    )
+    if college_name:
+        college_paid = [f for f in all_paid if f.get('college', '').lower() == college_name.lower()]
+        paid_files = (college_paid + [f for f in all_paid if f not in college_paid])[:8]
+    else:
+        paid_files = all_paid[:8]
+
+    premium_files = list(all_paid)
     if len(premium_files) < 8:
         curated_extra = [f for f in sorted(files, key=lambda x: x.get('view_count', 0), reverse=True)
                          if f.get('verified') and f.get('record_id') not in {p.get('record_id') for p in premium_files}]
@@ -2007,6 +2032,8 @@ def get_dashboard_summary_data(college_name: str = None) -> Dict:
         'relevant_notes': relevant_notes,
         'trending_notes': trending_notes,
         'recent_notes': recent_notes,
+        'relevant_labs': relevant_labs,
+        'paid_files': paid_files,
         'recently_added_files': recently_added_files,
         'premium_files': premium_files,
         'top_authors': top_authors,

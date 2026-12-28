@@ -9,7 +9,8 @@ import re
 import json
 import hashlib
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from werkzeug.exceptions import HTTPException
 
 from flask import (
     Blueprint,
@@ -2387,7 +2388,7 @@ def _is_client_ts_fresh(ts_val):
     if not ts_val:
         return True
     try:
-        from datetime import datetime, timezone
+        from datetime import datetime, timezone, timedelta
         s = str(ts_val).strip().replace('Z', '+00:00')
         dt = datetime.fromisoformat(s)
         if dt.tzinfo is None:
@@ -2624,68 +2625,9 @@ def _secure_file_headers(extra=None):
 from data.pricing import extract_document_pricing
 
 def has_document_access(user_id, doc_id, document=None):
-    """Check if user has full access to a document (free, owner, admin, or purchased)."""
-    from methods.supabase_helper import get_document_by_id_rich
-    from data.pricing import has_premium_file_access
-
-    if not document:
-        doc_res = get_document_by_id_rich(doc_id)
-        if not doc_res.get('success'):
-            return False
-        document = doc_res.get('data', {})
-
-    pricing = extract_document_pricing(document)
-    is_paid = bool(pricing.get('is_paid')) and float(pricing.get('price', 0)) > 0
-    if not is_paid:
-        return True
-
-    if not document.get('id'):
-        document['id'] = doc_id
-    if has_premium_file_access(user_id, document):
-        return True
-
-    user = session.get('user', {})
-    user_role = (user.get('role') or user.get('user_metadata', {}).get('role') or '').lower()
-    if session.get('is_admin') or user_role == 'admin':
-        return True
-
-    u_uid = str(user_id or user.get('uid') or user.get('id') or '').strip()
-    u_email = str(user.get('email') or '').strip().lower()
-    seller_id = str(pricing.get('seller_id') or '').strip()
-    uploader_id = str(document.get('uploader_id') or '').strip()
-    uploader_email = str(document.get('uploader_email') or '').strip().lower()
-
-    if u_uid and (u_uid == seller_id or u_uid == uploader_id):
-        return True
-    if u_email and uploader_email and u_email == uploader_email:
-        return True
-
-    if u_uid or u_email:
-        try:
-            from data.transactions import TRANSACTIONS_FILE
-            if os.path.exists(TRANSACTIONS_FILE):
-                with open(TRANSACTIONS_FILE, 'r', encoding='utf-8') as f:
-                    all_tx = json.load(f)
-                    for tx in all_tx.values():
-                        if tx.get('status') == 'completed':
-                            tx_uid = str(tx.get('user_id') or '')
-                            tx_notes = str(tx.get('admin_notes') or '') + ' ' + str(tx.get('purpose') or '')
-                            if (not tx_uid or tx_uid == u_uid) and doc_id in tx_notes:
-                                return True
-        except Exception:
-            pass
-
-        try:
-            from methods.supabase_helper import init_supabase, supabase as sb_client
-            client = init_supabase() or sb_client
-            if client:
-                res = client.table('credit_transactions').select('id, status').eq('user_id', u_uid).ilike('admin_notes', f'%{doc_id}%').execute()
-                if res.data and any(t.get('status') == 'completed' for t in res.data):
-                    return True
-        except Exception:
-            pass
-
-    return False
+    """Delegate document access checks to the canonical pricing helper."""
+    from data.pricing import has_document_access as _has_document_access
+    return _has_document_access(user_id, doc_id, document=document)
 
 def generate_pdf_token(doc_id):
     """Generate session-bound HMAC access token valid for 30 minutes."""
@@ -2724,6 +2666,7 @@ def _verify_pdf_token(doc_id, token):
 
 
 @api_bp.route('/api/files/all', methods=['GET'])
+@auth_required
 def get_all_files():
     """Get all documents exclusively from Supabase abhihub.documents table."""
     try:
@@ -3272,7 +3215,11 @@ def view_doc(doc_id, filename=None):
                 payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
                 return Response(payload, status=200, content_type='application/json', headers=headers)
             mimetype = 'application/pdf' if is_local_pdf else None
-            return send_file(local_disk_path, mimetype=mimetype)
+            resp = make_response(send_file(local_disk_path, mimetype=mimetype, conditional=True))
+            resp.headers['Accept-Ranges'] = 'bytes'
+            if is_paid_doc:
+                resp.headers['Cache-Control'] = 'private, no-store'
+            return resp
 
     # In production environments without stream=1 flag, redirect directly to cloud storage
     if not file_url.startswith('http'):
@@ -3591,19 +3538,22 @@ def view_doc(doc_id, filename=None):
 
         response_headers = _secure_file_headers()
         response_headers['ETag'] = document_etag
-        response_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
-        response_headers['Vary'] = 'Cookie, Authorization'
+        response_headers['Cache-Control'] = 'private, no-store' if is_paid_doc else 'private, max-age=300, must-revalidate'
+        response_headers['Vary'] = 'Cookie, Authorization, Range'
+        response_headers['Accept-Ranges'] = 'bytes'
         if document.get('updated_at'):
             response_headers['Last-Modified'] = str(document['updated_at'])
         if is_pdf_doc:
             response_headers.pop('Content-Disposition', None)
             content_type = 'application/vnd.abhihub.stream'
-        if 'Content-Length' in upstream.headers and not upstream.headers.get('Content-Encoding') and not is_pdf_doc:
+        if 'Content-Length' in upstream.headers and not upstream.headers.get('Content-Encoding'):
             response_headers['Content-Length'] = upstream.headers['Content-Length']
         if upstream.status_code == 206:
             response_headers['Content-Range'] = upstream.headers.get('Content-Range', '')
 
         return Response(generate(), status=upstream.status_code, content_type=content_type, headers=response_headers)
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(
             "[VIEW-DOC] Exception streaming document (error_type=%s)",
@@ -4776,7 +4726,7 @@ def api_get_active_ad_popups():
     if not client:
         return jsonify({'success': False, 'popups': []}), 200
     try:
-        from datetime import datetime, timezone
+        from datetime import datetime, timezone, timedelta
         now_iso = datetime.now(timezone.utc).isoformat()
         res = client.table('ad_campaigns')\
             .select('id, title, banner_type, content, targeting, delivery, priority, starts_at, ends_at')\
@@ -4865,7 +4815,9 @@ def api_missing_paper_prompt():
         prof['branch_name'] = dept_obj.get('name') or ''
 
         from services.recommendation_service import get_completed_exam_subjects_for_user, get_current_kolkata_date
-        today_str = get_current_kolkata_date().strftime('%Y-%m-%d')
+        now_kolkata = get_current_kolkata_date()
+        today_str = now_kolkata.strftime('%Y-%m-%d')
+        since_14d = (now_kolkata - timedelta(days=14)).isoformat()
 
         completed = get_completed_exam_subjects_for_user(user_id=user_id, prof_data=prof) or []
         completed_by_sid = {}
@@ -4873,6 +4825,58 @@ def api_missing_paper_prompt():
             sid = str(ex.get('subject_id') or '')
             if sid and sid not in completed_by_sid:
                 completed_by_sid[sid] = ex
+
+        upcoming_by_sid = {}
+        try:
+            uq = (
+                client.table('exam_schedules')
+                .select('subject_id, exam_date, exam_type')
+                .eq('is_active', True)
+                .gte('exam_date', today_str)
+                .order('exam_date', desc=False)
+                .limit(20)
+            )
+            if prof.get('college_id'):
+                uq = uq.eq('college_id', prof['college_id'])
+            if prof.get('department_id'):
+                uq = uq.eq('department_id', prof['department_id'])
+            for ux in (uq.execute().data or []):
+                sid = str(ux.get('subject_id') or '')
+                if sid and sid not in upcoming_by_sid:
+                    upcoming_by_sid[sid] = ux
+        except Exception:
+            pass
+
+        global_search_counts = {}
+        user_search_counts = {}
+        try:
+            sa_rows = (
+                client.table('search_analytics')
+                .select('query, user_id')
+                .gte('created_at', since_14d)
+                .order('created_at', desc=True)
+                .limit(500)
+                .execute()
+                .data or []
+            )
+            for row in sa_rows:
+                q_txt = str(row.get('query') or '').strip().lower()
+                if len(q_txt) < 2:
+                    continue
+                global_search_counts[q_txt] = global_search_counts.get(q_txt, 0) + 1
+                if str(row.get('user_id') or '') == str(user_id):
+                    user_search_counts[q_txt] = user_search_counts.get(q_txt, 0) + 1
+        except Exception:
+            pass
+
+        uploaded_sids = set()
+        try:
+            up_rows = client.table('documents').select('subject_id').eq('uploader_id', user_id).limit(50).execute().data or []
+            for ur in up_rows:
+                if ur.get('subject_id'):
+                    uploaded_sids.add(str(ur['subject_id']))
+        except Exception:
+            pass
 
         activity_sids = []
         try:
@@ -4892,11 +4896,25 @@ def api_missing_paper_prompt():
         except Exception:
             pass
 
-        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + activity_sids))
-        if not candidate_sids:
-            return jsonify({'success': True, 'prompt': None}), 200
+        # Profile-matched subjects (department + semester) as baseline candidates
+        profile_sids = []
+        if prof.get('department_id'):
+            try:
+                sq = client.table('subjects').select('id, semester').eq('department_id', prof['department_id']).limit(40).execute()
+                u_sem = str(prof.get('semester') or '').strip().upper()
+                for srow in (sq.data or []):
+                    sems = srow.get('semester')
+                    sem_list = [str(x).strip().upper() for x in sems] if isinstance(sems, list) else ([str(sems).strip().upper()] if sems else [])
+                    if not u_sem or not sem_list or u_sem in sem_list:
+                        profile_sids.append(str(srow['id']))
+            except Exception:
+                pass
 
-        # Check upcoming exams so we don't ask for a paper whose exam hasn't happened yet
+        candidate_sids = list(dict.fromkeys(list(completed_by_sid.keys()) + list(upcoming_by_sid.keys()) + activity_sids + profile_sids))
+        if not candidate_sids:
+            return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
+
+        # Check upcoming exams so we don't ask for a current-year paper whose exam hasn't happened yet
         future_exams = set()
         try:
             fq = client.table('exam_schedules').select('subject_id, exam_type').eq('is_active', True).gt('exam_date', today_str).in_('subject_id', candidate_sids[:30])
@@ -4919,58 +4937,165 @@ def api_missing_paper_prompt():
             .data or []
         )
         if not slots:
-            return jsonify({'success': True, 'prompt': None}), 200
+            return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
+
+        def _search_hits(subj_obj):
+            s_name = clean_subject_name((subj_obj or {}).get('name') or '').lower()
+            s_code = str((subj_obj or {}).get('subject_code') or '').strip().lower()
+            g_hits = 0
+            u_hits = 0
+            if not s_name and not s_code:
+                return 0, 0
+            for q_txt, cnt in global_search_counts.items():
+                if (s_name and (q_txt in s_name or s_name in q_txt)) or (s_code and (q_txt in s_code or s_code in q_txt)):
+                    g_hits += cnt
+                    u_hits += user_search_counts.get(q_txt, 0)
+            return g_hits, u_hits
+
+        cur_year_str = str(now_kolkata.year)
 
         def _slot_score(sl):
             sid = str(sl.get('subject_id') or '')
             et = str(sl.get('exam_type') or '').upper()
-            if (sid, et) in future_exams:
-                return (-1, '')
+            ay = str(sl.get('academic_year') or '')
+            if (sid, et) in future_exams and cur_year_str in ay:
+                return (-1.0, '', '')
+            subj = sl.get('subjects') if isinstance(sl.get('subjects'), dict) else {}
+            g_hits, u_hits = _search_hits(subj)
+
+            score = 0.0
             ex = completed_by_sid.get(sid)
             if ex:
                 ex_et = str(ex.get('exam_type') or '').upper()
-                et_match = 1 if (et == ex_et or (et == 'ESE' and 'END' in ex_et) or (et.startswith('MSE') and 'MID' in ex_et)) else 0
-                return (3 + et_match, str(sl.get('academic_year') or ''))
+                et_match = 1.0 if (et == ex_et or (et == 'ESE' and 'END' in ex_et) or (et.startswith('MSE') and 'MID' in ex_et)) else 0.0
+                score += 4.0 + et_match
+            elif sid in upcoming_by_sid:
+                score += 2.5
+
+            score += min(4.0, g_hits * 0.4) + min(3.0, u_hits * 1.5)
             if sid in activity_sids:
-                return (1, str(sl.get('academic_year') or ''))
-            return (0, '')
+                score += 2.0
+            if sid in profile_sids:
+                score += 1.0
+            if sid in uploaded_sids:
+                score -= 3.0
+
+            tie = hashlib.md5(f"{user_id}:{sl.get('id')}".encode()).hexdigest()[:8]
+            return (round(score, 2), ay, tie)
 
         slots.sort(key=_slot_score, reverse=True)
-        best = slots[0]
-        if _slot_score(best)[0] < 1:
-            return jsonify({'success': True, 'prompt': None}), 200
 
-        sid = str(best.get('subject_id') or '')
-        subj = best.get('subjects') if isinstance(best.get('subjects'), dict) else {}
-        ex = completed_by_sid.get(sid)
-        sems = subj.get('semester')
-        sem_val = sems[0] if isinstance(sems, list) and sems else (sems or prof.get('semester') or '')
-        ay = str(best.get('academic_year') or '')
-        yr_m = re.search(r'(20\d{2})', ay)
-        year_val = yr_m.group(1) if yr_m else ''
-
-        return jsonify({
-            'success': True,
-            'prompt': {
-                'slot_id': best.get('id'),
+        def _slot_payload(sl):
+            sid = str(sl.get('subject_id') or '')
+            subj = sl.get('subjects') if isinstance(sl.get('subjects'), dict) else {}
+            ex = completed_by_sid.get(sid)
+            up_ex = upcoming_by_sid.get(sid)
+            g_hits, u_hits = _search_hits(subj)
+            sems = subj.get('semester')
+            sem_val = sems[0] if isinstance(sems, list) and sems else (sems or prof.get('semester') or '')
+            ay = str(sl.get('academic_year') or '')
+            yr_m = re.search(r'(20\d{2})', ay)
+            if u_hits > 0:
+                reason = 'Matches your recent search'
+            elif ex:
+                reason = f"Recent exam ({ex.get('exam_date')})"
+            elif g_hits >= 2:
+                reason = f"Most searched recently ({g_hits} searches)"
+            elif up_ex:
+                reason = f"Upcoming exam ({up_ex.get('exam_date')}) · PYQ needed"
+            elif sid in activity_sids:
+                reason = 'Based on your recent study activity'
+            else:
+                reason = 'Matches your department & semester'
+            return {
+                'slot_id': sl.get('id'),
                 'subject_id': sid,
                 'subject_name': clean_subject_name(subj.get('name') or (ex or {}).get('subject_name') or 'Subject'),
                 'subject_code': subj.get('subject_code') or (ex or {}).get('subject_code') or '',
-                'exam_type': best.get('exam_type') or 'ESE',
+                'exam_type': sl.get('exam_type') or 'ESE',
                 'academic_year': ay,
-                'year': year_val,
+                'year': yr_m.group(1) if yr_m else '',
                 'semester': str(sem_val or ''),
-                'exam_date': (ex or {}).get('exam_date') or '',
+                'exam_date': (ex or up_ex or {}).get('exam_date') or '',
                 'college_id': prof.get('college_id') or '',
                 'college_name': col_obj.get('name') or '',
                 'college_abbr': col_obj.get('abbreviation') or '',
                 'department_id': prof.get('department_id') or subj.get('department_id') or '',
                 'department_name': dept_obj.get('name') or '',
                 'department_abbr': dept_obj.get('abbreviation') or '',
-                'reason': f"Recent exam ({ex.get('exam_date')})" if ex else 'Based on your recent study activity',
+                'reason': reason,
             }
+
+        limit = max(1, min(request.args.get('limit', 1, type=int) or 1, 5))
+        eligible = [sl for sl in slots if _slot_score(sl)[0] >= 1.0]
+        picked = []
+        seen_sids = set()
+        for sl in eligible:
+            sid = str(sl.get('subject_id') or '')
+            if sid not in seen_sids:
+                picked.append(sl)
+                seen_sids.add(sid)
+                if len(picked) >= limit:
+                    break
+        if len(picked) < limit:
+            picked_ids = {sl.get('id') for sl in picked}
+            for sl in eligible:
+                if sl.get('id') not in picked_ids:
+                    picked.append(sl)
+                    if len(picked) >= limit:
+                        break
+        prompts = [_slot_payload(sl) for sl in picked]
+        if not prompts:
+            return jsonify({'success': True, 'prompt': None, 'prompts': []}), 200
+
+        return jsonify({
+            'success': True,
+            'prompt': prompts[0],
+            'prompts': prompts,
         }), 200
     except Exception as e:
         logging.warning(f"[/api/missing-paper-prompt] {e}")
         return jsonify({'success': True, 'prompt': None}), 200
+
+
+@api_bp.route('/api/recommendations/paid', methods=['GET'])
+@auth_required
+def get_paid_recommendations_api():
+    uid = (session.get('user') or {}).get('uid')
+    if not uid:
+        return jsonify({'success': False, 'message': 'Authentication required'}), 401
+    limit = request.args.get('limit', 3, type=int)
+    from services.paid_recommender import get_paid_recommendations
+    picks = get_paid_recommendations(uid, limit=limit)
+    return jsonify({'success': True, 'data': picks}), 200
+
+
+@api_bp.route('/api/recommendations/events', methods=['POST'])
+@auth_required
+def record_recommendation_event_api():
+    uid = (session.get('user') or {}).get('uid')
+    if not uid:
+        return jsonify({'success': False, 'message': 'Authentication required'}), 401
+    body = request.get_json(silent=True) or {}
+    doc_id = str(body.get('document_id') or '').strip()
+    event = str(body.get('event') or '').strip()
+    surface = str(body.get('surface') or 'home').strip()
+    if not validate_uuid(doc_id):
+        return jsonify({'success': False, 'message': 'Invalid document_id'}), 400
+    from services.paid_recommender import record_recommendation_event, VALID_EVENTS
+    if event not in VALID_EVENTS:
+        return jsonify({'success': False, 'message': 'Invalid event'}), 400
+    ok = record_recommendation_event(uid, doc_id, event, surface=surface)
+    return jsonify({'success': ok}), 200 if ok else 500
+
+
+@api_bp.route('/api/recommendations/opt-out', methods=['POST'])
+@auth_required
+def opt_out_paid_rec_notifications():
+    uid = (session.get('user') or {}).get('uid')
+    if not uid:
+        return jsonify({'success': False}), 401
+    from methods.supabase_helper import log_notification
+    log_notification(uid, 'paid_rec_opt_out', 'Paid pick notifications paused', 'You will no longer receive weekly paid pick notifications.', url='/')
+    return jsonify({'success': True}), 200
 
