@@ -644,6 +644,8 @@ def college_files(college_slug):
         cur_page = min(page, tot_pages)
         offset = (cur_page - 1) * page_size
         items = q.limit(page_size).offset(offset).execute().data or []
+        from methods.supabase_helper import attach_ocr_flags
+        attach_ocr_flags(items, client=client)
         return {'files': items, 'total_count': total_cnt, 'page': cur_page, 'total_pages': tot_pages}
 
     query_error = False

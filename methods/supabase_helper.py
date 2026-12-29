@@ -671,7 +671,9 @@ def get_recent_college_files(college_id: str, limit: int = 5) -> Dict:
             .order('created_at', desc=True)\
             .limit(limit)\
             .execute()
-        out = {"success": True, "data": response.data}
+        items = response.data or []
+        attach_ocr_flags(items, client=client)
+        out = {"success": True, "data": items}
         if cache and c_key:
             cache.l1.set(c_key, out, ttl=180)
         return out
@@ -835,7 +837,9 @@ def get_recent_subject_files(subject_ids: list, limit: int = 10) -> Dict:
             .order('created_at', desc=True)\
             .limit(limit)\
             .execute()
-        out = {"success": True, "data": response.data}
+        items = response.data or []
+        attach_ocr_flags(items, client=client)
+        out = {"success": True, "data": items}
         if cache and c_key:
             cache.l1.set(c_key, out, ttl=180)
         return out
@@ -1934,6 +1938,7 @@ def _load_all_files_merged(include_file_records=True, current_user_id=None) -> D
                 logging.warning(f"[Supabase] Batch profile fetch failed: {pe}")
 
         files = [_doc_to_json(d, None) for d in documents]
+        attach_ocr_flags(files, client=client)
         _cache[cache_key] = {'val': files, 'ts': _time.time() - (_CACHE_TTL - _FILES_CACHE_TTL)}
         return {'success': True, 'data': files, 'count': len(files)}
     except Exception as e:
@@ -3271,6 +3276,48 @@ def update_document_metadata(file_path: str, update_data: dict) -> Dict:
         return {'success': True}
     except Exception as e:
         return {'success': False, 'message': str(e)}
+
+
+def attach_ocr_flags(docs: list, client=None) -> list:
+    """Batch-populate `has_ocr` on a list of document dicts from `document_ocr`."""
+    if not docs:
+        return docs
+    ids = []
+    for d in docs:
+        if isinstance(d, dict):
+            did = d.get('id') or d.get('document_id') or d.get('record_id')
+            if did:
+                ids.append(str(did))
+    if not ids:
+        return docs
+    c = client or init_supabase()
+    if not c:
+        return docs
+    ocr_ids = set()
+    try:
+        unique_ids = list(dict.fromkeys(ids))
+        for i in range(0, len(unique_ids), 200):
+            batch = unique_ids[i:i + 200]
+            res = (
+                c.table('document_ocr')
+                .select('file_id')
+                .in_('file_id', batch)
+                .eq('status', 'done')
+                .neq('extracted_text', '')
+                .not_.is_('extracted_text', 'null')
+                .execute()
+            )
+            for row in (res.data or []):
+                if row.get('file_id'):
+                    ocr_ids.add(str(row['file_id']))
+    except Exception:
+        return docs
+    for d in docs:
+        if isinstance(d, dict):
+            did = d.get('id') or d.get('document_id') or d.get('record_id')
+            if did and str(did) in ocr_ids:
+                d['has_ocr'] = True
+    return docs
 
 
 def extract_solution_markdown(document: dict) -> str:

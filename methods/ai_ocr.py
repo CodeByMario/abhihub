@@ -71,11 +71,54 @@ def transcribe_image_bytes(image_bytes: bytes, mime_type: str = "image/jpeg") ->
     return ""
 
 
-def convert_image_to_text(file_url: str) -> str:
-    """Download image from URL and transcribe via Gemini Vision."""
-    if not file_url:
+def transcribe_with_adapter(adapter, image_bytes: bytes, mime_type: str = "image/jpeg") -> str:
+    """Use a user/provider AI adapter with vision support to transcribe image bytes."""
+    if not adapter or not image_bytes or len(image_bytes) > 6 * 1024 * 1024:
         return ""
     try:
+        clean_mime = (mime_type or "image/jpeg").split(";")[0].strip().lower()
+        if not clean_mime.startswith("image/"):
+            clean_mime = "image/jpeg"
+        b64 = base64.b64encode(image_bytes).decode("ascii")
+        prompt = (
+            "Transcribe all text from this study/exam image verbatim. "
+            "Correct OCR errors, broken words, and irregular spacing. "
+            "Format math equations in clean LaTeX ($...$ or $$...$$). "
+            "Return ONLY the transcribed text."
+        )
+        resp = adapter.complete(
+            [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": f"data:{clean_mime};base64,{b64}"}}
+                ]
+            }],
+            max_tokens=2048,
+            temperature=0.1,
+        )
+        return (getattr(resp, "text", "") or "").strip()
+    except Exception as e:
+        log.debug("[ai_ocr] Adapter OCR fallback failed (%s)", type(e).__name__)
+        return ""
+
+
+def convert_image_to_text(file_url: str) -> str:
+    """Download image from public HTTP(S) URL and transcribe via Gemini Vision."""
+    if not file_url or not file_url.lower().startswith(("http://", "https://")):
+        return ""
+    try:
+        from urllib.parse import urlparse
+        import ipaddress
+        host = (urlparse(file_url).hostname or "").strip().lower()
+        if not host or host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+            return ""
+        try:
+            ip = ipaddress.ip_address(host)
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+                return ""
+        except ValueError:
+            pass
         resp = requests.get(file_url, timeout=15, headers={"User-Agent": "AbhiHub-OCR/1.0"})
         if resp.ok and resp.content:
             mime = resp.headers.get("Content-Type", "image/jpeg")
@@ -85,11 +128,16 @@ def convert_image_to_text(file_url: str) -> str:
     return ""
 
 
-def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_meta: dict | None = None) -> tuple[str, str | None]:
+def get_or_extract_document_text(
+    doc_id: str | None,
+    file_url: str = "",
+    doc_meta: dict | None = None,
+    ocr_adapter=None,
+) -> tuple[str, str | None]:
     """
-    1. Check Supabase for cached OCR/extracted text (image_alt). If present, return it immediately.
-    2. If missing, extract text from PDF or transcribe image via Gemini Vision.
-    3. Persist extracted text to Supabase `documents.image_alt` for permanent instant reuse.
+    1. Check doc_meta, Redis cache, and Supabase for cached OCR/extracted text.
+    2. If missing, extract text from PDF or transcribe image via Gemini Vision (or ocr_adapter fallback).
+    3. Persist extracted text to Supabase `documents.image_alt` and Redis for instant reuse.
     Returns (extracted_text, fallback_image_url).
     """
     from methods.supabase_helper import init_supabase
@@ -98,6 +146,28 @@ def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_met
     cached_alt = (meta.get("image_alt") or "").strip()
     if cached_alt and len(cached_alt) > 10:
         return cached_alt, None
+
+    if doc_id:
+        try:
+            from methods.redis_client import get_redis_client
+            r_cached = get_redis_client().get(f"cache:ocr:{doc_id}")
+            if isinstance(r_cached, bytes):
+                r_cached = r_cached.decode("utf-8", errors="ignore")
+            r_cached = (r_cached or "").strip()
+            if len(r_cached) > 10:
+                if meta is not None:
+                    meta["image_alt"] = r_cached
+                return r_cached, None
+        except Exception:
+            pass
+
+    def _warm_redis_ocr(txt: str):
+        if txt and doc_id:
+            try:
+                from methods.redis_client import get_redis_client
+                get_redis_client().setex(f"cache:ocr:{doc_id}", 86400 * 30, txt)
+            except Exception:
+                pass
 
     client = init_supabase()
     if client and doc_id:
@@ -115,6 +185,7 @@ def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_met
                 if ocr_text and len(ocr_text) > 10:
                     if meta is not None:
                         meta["image_alt"] = ocr_text
+                    _warm_redis_ocr(ocr_text)
                     return ocr_text, None
         except Exception as ocr_err:
             log.debug(f"[ai_ocr] document_ocr lookup error for {doc_id}: {ocr_err}")
@@ -127,6 +198,7 @@ def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_met
                 if text and len(text) > 10:
                     if meta is not None:
                         meta["image_alt"] = text
+                    _warm_redis_ocr(text)
                     return text, None
                 if not file_url and row.get("file_url"):
                     file_url = str(row["file_url"])
@@ -158,12 +230,18 @@ def get_or_extract_document_text(doc_id: str | None, file_url: str = "", doc_met
             if pdf_text and len(pdf_text.strip()) > 30:
                 extracted_text = pdf_text.strip()
             elif pdf_img_bytes:
-                extracted_text = transcribe_image_bytes(pdf_img_bytes, pdf_img_mime or "image/png")
+                img_mime = pdf_img_mime or "image/png"
+                extracted_text = transcribe_image_bytes(pdf_img_bytes, img_mime)
+                if not extracted_text and ocr_adapter:
+                    extracted_text = transcribe_with_adapter(ocr_adapter, pdf_img_bytes, img_mime)
                 if not extracted_text:
                     b64 = base64.b64encode(pdf_img_bytes).decode("ascii")
-                    fallback_image_url = f"data:{pdf_img_mime or 'image/png'};base64,{b64}"
+                    fallback_image_url = f"data:{img_mime};base64,{b64}"
         elif content_type.startswith("image/") or any(resolved_url.lower().endswith(ext) for ext in (".jpg", ".jpeg", ".png", ".webp")):
-            extracted_text = transcribe_image_bytes(content_bytes, content_type or "image/jpeg")
+            img_mime = content_type or "image/jpeg"
+            extracted_text = transcribe_image_bytes(content_bytes, img_mime)
+            if not extracted_text and ocr_adapter:
+                extracted_text = transcribe_with_adapter(ocr_adapter, content_bytes, img_mime)
             if not extracted_text:
                 fallback_image_url = resolved_url
         elif "text/" in content_type or resolved_url.lower().endswith((".txt", ".csv", ".json", ".md")):

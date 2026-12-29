@@ -14,6 +14,7 @@
   --tarika-green: #059669;
   --tarika-purple: #8b5cf6;
   --tarika-shadow: -8px 0 32px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --tarika-drawer-w: 30vw;
 }
 
 [data-theme="dark"] {
@@ -73,12 +74,10 @@
 
 body.image-editor-open #abhiAiLauncher,
 body.modal-open #abhiAiLauncher,
-body.has-active-modal #abhiAiLauncher {
+body.has-active-modal #abhiAiLauncher,
+body.tarika-open #abhiAiLauncher,
+body.tarika-docked-open #abhiAiLauncher {
   display: none !important;
-}
-
-:root {
-  --tarika-drawer-w: 30vw;
 }
 
 /* ── Dimming Backdrop (Mobile only; hidden on desktop docked mode) ───────────────────────────────────────────── */
@@ -142,12 +141,63 @@ body.has-active-modal #abhiAiLauncher {
   transform: translateX(0);
 }
 
-/* ── Laptop / Desktop Docked Mode (30% Tarika, 70% App/Document) ── */
+/* ── Laptop / Desktop Docked Mode (Resizable on PC, default 30vw) ── */
+.tarika-resize-handle {
+  display: none;
+}
+
 @media (min-width: 861px) {
   #abhiAiDrawer {
-    width: var(--tarika-drawer-w, 30vw) !important;
-    min-width: 320px !important;
-    max-width: 35vw !important;
+    width: var(--tarika-drawer-w, 30vw);
+    min-width: 320px;
+    max-width: 65vw;
+  }
+
+  .tarika-resize-handle {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 6px;
+    z-index: 10;
+    cursor: ew-resize;
+    touch-action: none;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+  .tarika-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 2px;
+    height: 36px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+  .tarika-resize-handle:hover::after,
+  .tarika-resize-handle:focus-visible::after,
+  body.tarika-resizing .tarika-resize-handle::after {
+    background: var(--tarika-blue);
+  }
+  .tarika-resize-handle:focus-visible {
+    outline: none;
+  }
+
+  body.tarika-resizing {
+    user-select: none !important;
+    cursor: ew-resize !important;
+  }
+  body.tarika-resizing,
+  body.tarika-resizing #abhiAiDrawer,
+  body.tarika-resizing .navbar--bottom {
+    transition: none !important;
+  }
+  body.tarika-resizing iframe {
+    pointer-events: none !important;
   }
 
   body.tarika-open,
@@ -167,7 +217,6 @@ body.has-active-modal #abhiAiLauncher {
   body.tarika-open .apple-container,
   body.tarika-open .container,
   body.tarika-open main,
-  body.tarika-open header,
   body.tarika-open .main-nav,
   body.tarika-open .site-header,
   body.tarika-open .shell-header,
@@ -185,7 +234,6 @@ body.has-active-modal #abhiAiLauncher {
   body.tarika-docked-open .apple-container,
   body.tarika-docked-open .container,
   body.tarika-docked-open main,
-  body.tarika-docked-open header,
   body.tarika-docked-open .main-nav,
   body.tarika-docked-open .site-header,
   body.tarika-docked-open .shell-header,
@@ -240,10 +288,11 @@ body.has-active-modal #abhiAiLauncher {
 
 /* ── Drawer Header ──────────────────────────────────────────────── */
 .tarika-hdr {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--tarika-border);
   flex-shrink: 0;
   gap: 10px;
@@ -276,7 +325,8 @@ body.has-active-modal #abhiAiLauncher {
   gap: 6px;
 }
 .tarika-brand-name {
-  font-size: 14.5px;
+  flex: 1;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: inherit;
@@ -321,11 +371,12 @@ body.has-active-modal #abhiAiLauncher {
   letter-spacing: 0.01em;
 }
 .tarika-icon-btn {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: none;
-  background: rgba(0, 0, 0, 0.05);
+  background: transparent;
   color: var(--tarika-text-sec);
   display: flex;
   align-items: center;
@@ -334,7 +385,7 @@ body.has-active-modal #abhiAiLauncher {
   transition: all 0.15s ease;
 }
 [data-theme="dark"] .tarika-icon-btn {
-  background: rgba(255, 255, 255, 0.08);
+  background: transparent;
   color: var(--tarika-text-sec);
 }
 .tarika-icon-btn:hover {
@@ -399,6 +450,11 @@ body.has-active-modal #abhiAiLauncher {
   color: var(--tarika-blue);
   font-weight: 500;
   flex-shrink: 0;
+}
+.tarika-doc-banner--empty {
+  background: var(--tarika-amber-subtle);
+  border-bottom-color: rgba(217, 119, 6, 0.18);
+  color: var(--tarika-amber);
 }
 .tarika-doc-banner-left {
   display: flex;
@@ -466,6 +522,68 @@ body.has-active-modal #abhiAiLauncher {
   max-width: 280px;
   line-height: 1.4;
 }
+.tarika-guide-card {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: var(--tarika-surface);
+  border: 1px solid var(--tarika-border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
+}
+.tarika-guide-card[hidden] { display: none; }
+.tarika-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tarika-text);
+  margin-bottom: 8px;
+}
+.tarika-guide-close {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tarika-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tarika-guide-close:hover { color: var(--tarika-text); background: var(--tarika-subtle); }
+.tarika-guide-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tarika-guide-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--tarika-text-sec);
+}
+.tarika-guide-list svg { flex-shrink: 0; margin-top: 2px; color: var(--tarika-blue); }
+.tarika-guide-actions { display: flex; gap: 6px; }
+.tarika-guide-btn-primary,
+.tarika-guide-btn-sec {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tarika-guide-btn-primary { border: none; background: var(--tarika-blue); color: #fff; }
+.tarika-guide-btn-sec { border: 1px solid var(--tarika-border); background: transparent; color: var(--tarika-text); }
 .tarika-prompt-cards {
   display: flex;
   flex-direction: column;
@@ -529,14 +647,19 @@ body.has-active-modal #abhiAiLauncher {
   border-bottom-right-radius: 4px;
 }
 .tarika-msg-wrap.assistant .tarika-msg-bubble {
-  background: var(--tarika-surface);
-  border: 1px solid var(--tarika-border);
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px;
+  font-size: 14px;
+  line-height: 1.6;
   color: inherit;
-  border-bottom-left-radius: 4px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 [data-theme="dark"] .tarika-msg-wrap.assistant .tarika-msg-bubble {
-  background: rgba(255, 255, 255, 0.05);
+  background: none;
 }
 
 .tarika-msg-bubble pre, .tarika-msg-bubble code {
@@ -582,21 +705,23 @@ body.has-active-modal #abhiAiLauncher {
 
 /* ── Composer Form ──────────────────────────────────────────────── */
 .tarika-composer-box {
-  padding: 8px 14px 12px;
-  border-top: 1px solid var(--tarika-border);
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  border-top: 0;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .tarika-input-pill {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   background: rgba(0, 0, 0, 0.04);
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 20px;
-  padding: 4px 6px 4px 14px;
+  border-radius: 22px;
+  padding: 10px 8px 6px;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-theme="dark"] .tarika-input-pill {
@@ -612,23 +737,42 @@ body.has-active-modal #abhiAiLauncher {
   background: #1c1c24;
 }
 
-.tarika-input-field {
-  flex: 1;
+#abhiAiDrawer .tarika-input-field {
+  flex: none;
+  width: 100%;
+  min-height: 22px;
+  max-height: 120px;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  margin: 0;
+  resize: none;
   border: none;
+  border-radius: 0;
   background: transparent;
-  font-size: 13px;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 500;
   color: inherit;
   outline: none;
   line-height: 1.4;
+}
+#abhiAiDrawer .tarika-input-field:hover,
+#abhiAiDrawer .tarika-input-field:focus,
+#abhiAiDrawer .tarika-input-field:focus-visible {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
 }
 .tarika-input-field::placeholder {
   color: var(--tarika-text-muted);
 }
 
 .tarika-send-btn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
   border-radius: 50%;
   border: none;
   background: #0071e3;
@@ -652,6 +796,8 @@ body.has-active-modal #abhiAiLauncher {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
   padding: 0 4px;
   font-size: 10.5px;
   color: var(--tarika-text-muted);
@@ -699,11 +845,6 @@ body.has-active-modal #abhiAiLauncher {
 }
 
 /* ── Reply blocks ───────────────────────────────────────────────── */
-.tarika-msg-wrap.assistant .tarika-msg-bubble {
-  max-width: 100%; width: 100%; box-sizing: border-box; padding: 2px; font-size: 14px; line-height: 1.6;
-  background: none; border: 0; box-shadow: none;
-}
-[data-theme="dark"] .tarika-msg-wrap.assistant .tarika-msg-bubble { background: none; }
 .tk > * { margin: 0 0 10px; }
 .tk > *:last-child, .tk-card > *:last-child { margin-bottom: 0; }
 .tk p { margin: 0 0 8px; }
@@ -765,8 +906,57 @@ body.has-active-modal #abhiAiLauncher {
 .tk-think { font-size: 12px; color: var(--tarika-text-sec); }
 .tk-think div { white-space: pre-wrap; }
 
-/* ── Quick actions ──────────────────────────────────────────────── */
-.tarika-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.tarika-chips button { flex: 0 0 auto; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
-  border-radius: 999px; border: 1px solid var(--tarika-border); background: var(--tarika-surface); color: var(--tarika-text); }
-.tarika-chips button:hover { border-color: var(--tarika-blue); color: var(--tarika-blue); }
+/* ── Layout: menus & composer overrides ─────────────────────────── */
+.tarika-menu { position: absolute; z-index: 5; min-width: 210px; padding: 6px; background: var(--tarika-surface);
+  border: 1px solid var(--tarika-border); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
+.tarika-menu[hidden] { display: none; }
+.tarika-menu--top { top: calc(100% - 4px); right: 10px; }
+.tarika-menu--bottom { bottom: 52px; left: 8px; max-height: 45dvh; overflow-y: auto; }
+.tarika-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px;
+  border: 0; border-radius: 9px; background: none; color: var(--tarika-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.tarika-menu button:hover { background: var(--tarika-blue-subtle); }
+
+.tarika-composer-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#abhiAiDrawer #tarikaModelSelector,
+#abhiAiDrawer #tarikaModelFilter {
+  min-width: 0;
+  min-height: 0;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tarika-text-sec);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+#abhiAiDrawer #tarikaModelSelector { max-width: 60%; text-overflow: ellipsis; cursor: pointer; }
+#abhiAiDrawer #tarikaModelSelector:focus,
+#abhiAiDrawer #tarikaModelFilter:focus { box-shadow: none; border-color: transparent; }
+#tarikaModelSelector option, #tarikaModelSelector optgroup { background: var(--tarika-surface); color: var(--tarika-text); }
+#abhiAiDrawer #tarikaModelFilter { width: 100px; border: 1px solid var(--tarika-border); }
+.tarika-field-label { font-size: 11.5px; font-weight: 600; color: var(--tarika-text-sec); margin-bottom: -6px; }
+
+.tarika-panel-open #tarikaQuizBar, .tarika-panel-open #tarikaDocBanner,
+.tarika-panel-open #tarikaTypingIndicator { display: none !important; }
+
+#abhiAiDrawer :is(button, select, input[type="search"]):focus:not(:focus-visible) { outline: none; box-shadow: none; }
+#abhiAiDrawer :is(button, select, input[type="search"]):focus-visible { outline: 2px solid var(--tarika-blue); outline-offset: 2px; }
+#abhiAiDrawer :is(button, select, .tarika-hdr, .tarika-footer-meta, .tarika-menu) {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+@media (max-width: 860px) {
+  .tarika-icon-btn, .tarika-send-btn { width: 44px; height: 44px; }
+  .tarika-menu button { min-height: 44px; }
+  .tarika-menu--bottom { bottom: 60px; }
+  /* 16px stops iOS zooming in on focus */
+  .tarika-input-field { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #abhiAiDrawer, #abhiAiDrawer * { transition: none !important; animation: none !important; }
+}
+.tarika-msg-wrap.user .tarika-msg-bubble { white-space: pre-wrap; }

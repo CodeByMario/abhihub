@@ -124,31 +124,114 @@
     window.openTarikaWithDoc(docId, docTitle, prompt, modelId);
   };
 
+  function formatQuotaPill(q) {
+    if (!q || !quotaPill) return;
+    const pct = typeof q.percent_left === 'number'
+      ? Math.max(0, Math.min(100, Math.round(q.percent_left)))
+      : (q.limit > 0 ? Math.max(0, Math.min(100, Math.round((q.remaining / q.limit) * 100))) : 0);
+    const sTxt = q.streak > 0 ? `${q.streak}d streak · ` : '';
+    const qText = document.getElementById('tarikaDailyQuotaText') || quotaPill;
+    qText.textContent = `${sTxt}${pct}% left`;
+    if (q.breakdown || typeof q.remaining === 'number') {
+      const rem = typeof q.remaining === 'number' ? q.remaining.toLocaleString() : '?';
+      const lim = typeof q.limit === 'number' ? q.limit.toLocaleString() : '?';
+      quotaPill.title = `${q.breakdown ? q.breakdown + ' · ' : ''}${rem} / ${lim} tokens left`;
+    }
+  }
+
   // Fetch daily rate limit quota based on notes consumption and uploads
   async function refreshDailyQuota() {
     try {
       const res = await fetch('/api/ai/daily-quota');
       if (!res.ok) return;
       const data = await res.json();
-      if (data && data.success && quotaPill) {
-        const sTxt = data.streak > 0 ? `🔥 ${data.streak}d · ` : '';
-        quotaPill.textContent = `${sTxt}⚡ ${data.remaining}/${data.limit} left`;
-        quotaPill.title = data.breakdown || `${data.remaining} queries remaining today`;
-      }
+      if (data && data.success) formatQuotaPill(data);
     } catch(e) {}
   }
 
+  const settingsPanel = document.getElementById('tarikaSettingsPanel');
+
+  // Show exactly one view: 'chat', 'history' or 'settings'.
+  function showView(view) {
+    const chat = view === 'chat';
+    if (chatStream) chatStream.style.display = chat ? 'flex' : 'none';
+    if (footerEl) footerEl.style.display = chat ? 'flex' : 'none';
+    if (historyPanel) historyPanel.style.display = view === 'history' ? 'block' : 'none';
+    if (settingsPanel) settingsPanel.style.display = view === 'settings' ? 'block' : 'none';
+    drawer?.classList.toggle('tarika-panel-open', !chat);
+    document.getElementById('tarikaHistoryBtn')?.setAttribute('aria-expanded', String(view === 'history'));
+    closeMenus();
+  }
+
+  function closeMenus(except) {
+    let closed = false;
+    document.querySelectorAll('[data-tarika-menu]').forEach(btn => {
+      const menu = document.getElementById(btn.dataset.tarikaMenu);
+      if (!menu || menu === except || menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      closed = true;
+    });
+    return closed;
+  }
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tarika-menu]');
+    if (btn) {
+      const menu = document.getElementById(btn.dataset.tarikaMenu);
+      closeMenus(menu);
+      menu.hidden = !menu.hidden;
+      btn.setAttribute('aria-expanded', String(!menu.hidden));
+      if (!menu.hidden) menu.querySelector('button')?.focus();
+    } else {
+      closeMenus(); // outside click, or a menu item was chosen
+    }
+  });
+
+  // A closed drawer is only off-screen, so keep it out of the tab order and screen readers.
+  // Watching the class covers every script that opens or closes it.
+  if (drawer) {
+    let opener = null;
+    const sync = () => {
+      const open = drawer.classList.contains('active');
+      if (open === !drawer.inert) return;
+      if (open) opener = document.activeElement;
+      const hadFocus = drawer.contains(document.activeElement);
+      drawer.inert = !open;
+      drawer.setAttribute('aria-modal', String(open && window.innerWidth <= 860));
+      if (!open) {
+        closeMenus();
+        if (hadFocus) opener?.focus?.();
+      }
+    };
+    new MutationObserver(sync).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+
+  // Grow the message box with its text.
+  function fitInput() {
+    if (!inputEl) return;
+    inputEl.style.height = 'auto';
+    if (inputEl.value) inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+  }
+  inputEl?.addEventListener('input', fitInput);
+
   window.openTarikaDrawer = function(initialPrompt) {
+    if (initialPrompt) showView('chat');
     loadAiModels();
     if (typeof window.closeSearchDrawer === 'function') {
       window.closeSearchDrawer();
     }
     const ctx = getActiveDocContext();
-    if (ctx.docId && docBanner && docTitleEl) {
-      docTitleEl.textContent = ctx.docTitle || 'Active Document';
+    if (docBanner && docTitleEl) {
+      if (ctx.docId) {
+        docTitleEl.textContent = ctx.docTitle || 'Active Document';
+        docBanner.classList.remove('tarika-doc-banner--empty');
+      } else {
+        docTitleEl.textContent = 'No document open — open a note or paper first so I can help';
+        docBanner.classList.add('tarika-doc-banner--empty');
+      }
       docBanner.style.display = 'flex';
-    } else if (docBanner) {
-      docBanner.style.display = 'none';
     }
 
     if (backdrop) backdrop.classList.add('active');
@@ -165,8 +248,7 @@
     refreshDailyQuota();
 
     if (initialPrompt) {
-      if (inputEl) inputEl.value = initialPrompt;
-      setTimeout(handleSend, 150);
+      setTimeout(() => handleSend(initialPrompt), 150);
     } else {
       setTimeout(() => inputEl && inputEl.focus(), 250);
     }
@@ -197,7 +279,7 @@
   // Keyboard shortcut: Esc to close
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && drawer && drawer.classList.contains('active')) {
-      window.closeTarikaDrawer();
+      if (!closeMenus()) window.closeTarikaDrawer();
     }
   });
 
@@ -214,14 +296,13 @@
       if (welcomeBox) chatStream.appendChild(welcomeBox);
     }
     if (inputEl) inputEl.value = '';
-    if (historyPanel) historyPanel.style.display = 'none';
-    if (settingsPanel) settingsPanel.style.display = 'none';
-    if (chatStream) chatStream.style.display = 'flex';
-    if (footerEl) footerEl.style.display = 'flex';
+    fitInput();
+    showView('chat');
+    const quizBar = document.getElementById('tarikaQuizBar');
+    if (quizBar) quizBar.style.display = 'none';
     refreshDailyQuota();
   };
 
-  const settingsPanel = document.getElementById('tarikaSettingsPanel');
 
   // Keys live only on the server. The browser remembers which model was picked, as "provider|model".
   const MODEL_KEY = 'tarika_preferred_model';
@@ -269,12 +350,6 @@
     el.textContent = message;
   }
 
-  function updateModelTag() {
-    const tag = document.getElementById('tarikaModelTag');
-    const sel = document.getElementById('tarikaModelSelector');
-    if (tag && sel && sel.selectedIndex >= 0) tag.textContent = sel.options[sel.selectedIndex].text;
-  }
-
   function filterModels() {
     const query = (document.getElementById('tarikaModelFilter')?.value || '').toLowerCase();
     document.querySelectorAll('#tarikaModelSelector optgroup option').forEach(o => {
@@ -294,7 +369,8 @@
       const row = document.createElement('div');
       row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; font-size:11.5px;';
       const name = document.createElement('span');
-      name.textContent = `${p.label} · ${p.hint || 'saved'}`;
+      name.textContent = `${p.label} · ${p.error || p.hint || 'saved'}`;
+      if (p.error) name.style.color = '#dc2626';
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = 'Remove';
@@ -319,15 +395,17 @@
       const groups = await Promise.all(aiProviders.filter(p => p.saved).map(async p => {
         const group = document.createElement('optgroup');
         group.label = p.label;
+        p.error = '';
         try {
           const data = await aiApi('/api/ai/models?provider=' + encodeURIComponent(p.id));
           group.append(...data.models.map(m => new Option(m.name, p.id + '|' + m.id)));
         } catch (e) {
-          group.label = `${p.label}: ${e.message}`;
+          p.error = e.message;
         }
         return group;
       }));
-      sel.replaceChildren(new Option('Tarika default (free)', ''), ...groups);
+      sel.replaceChildren(new Option('Tarika default (free)', ''), ...groups.filter(g => g.children.length));
+      renderProviderSettings(); // show any key errors
       const saved = localStorage.getItem(MODEL_KEY) || '';
       sel.value = saved;
       const choice = selectedAiModel();
@@ -346,7 +424,6 @@
       const filter = document.getElementById('tarikaModelFilter');
       if (filter) filter.style.display = sel.options.length > 25 ? 'block' : 'none';
       filterModels();
-      updateModelTag();
     })().catch(e => { modelsLoaded = null; showAiStatus(e.message, true); });
     return modelsLoaded;
   }
@@ -376,24 +453,15 @@
       const data = await postAiKey({ provider, api_key: key, base_url: document.getElementById('tarikaBaseUrl')?.value });
       keyEl.value = '';
       await loadAiModels(true);
-      showAiStatus(`${data.message} Pick one of its ${data.models.length} models above.`);
+      showAiStatus(`${data.message} Close settings and pick one of its ${data.models.length} models under the message box.`);
     } catch (e) { showAiStatus(e.message, true); }
   };
 
   window.toggleTarikaSettings = function() {
     if (!settingsPanel) return;
-    const isShowing = settingsPanel.style.display === 'block';
-    if (isShowing) {
-      settingsPanel.style.display = 'none';
-      if (chatStream) chatStream.style.display = 'flex';
-      if (footerEl) footerEl.style.display = 'flex';
-    } else {
-      loadAiModels();
-      if (historyPanel) historyPanel.style.display = 'none';
-      if (chatStream) chatStream.style.display = 'none';
-      if (footerEl) footerEl.style.display = 'none';
-      settingsPanel.style.display = 'block';
-    }
+    if (settingsPanel.style.display === 'block') return showView('chat');
+    loadAiModels();
+    showView('settings');
   };
 
   window.openTarikaSettings = function() {
@@ -403,23 +471,14 @@
 
   window.onTarikaModelChange = function(value) {
     localStorage.setItem(MODEL_KEY, value);
-    updateModelTag();
   };
 
   document.getElementById('tarikaModelFilter')?.addEventListener('input', filterModels);
 
   window.toggleTarikaHistory = async function() {
-    const isHistoryOpen = historyPanel && historyPanel.style.display !== 'none';
-    if (isHistoryOpen) {
-      historyPanel.style.display = 'none';
-      if (chatStream) chatStream.style.display = 'flex';
-      if (footerEl) footerEl.style.display = 'flex';
-      return;
-    }
-    if (settingsPanel) settingsPanel.style.display = 'none';
-    if (chatStream) chatStream.style.display = 'none';
-    if (footerEl) footerEl.style.display = 'none';
-    historyPanel.style.display = 'block';
+    if (!historyPanel) return;
+    if (historyPanel.style.display !== 'none') return showView('chat');
+    showView('history');
     await loadConversationsList();
   };
 
@@ -499,9 +558,7 @@
         appendMessage(m.role, m.content);
         chatHistory.push({ role: m.role, content: m.content });
       });
-      if (historyPanel) historyPanel.style.display = 'none';
-      if (chatStream) chatStream.style.display = 'flex';
-      if (footerEl) footerEl.style.display = 'flex';
+      showView('chat');
       chatStream.scrollTop = chatStream.scrollHeight;
     } catch(err) {
       alert('Could not open conversation. Please try again.');
@@ -542,7 +599,12 @@
 
     // Simple markdown escape and formatting
     if (role === 'user') {
-      bubble.textContent = text;
+      if (text.startsWith('You are Tarika, my best-friend classmate and tutor from AbhiHub')) {
+        const goalMatch = text.match(/Goal:\s*teach me\s*"([^"]+)"/i);
+        bubble.textContent = goalMatch ? `📚 Teach me "${goalMatch[1]}"` : '📚 Start learning with Tarika';
+      } else {
+        bubble.textContent = text;
+      }
     } else {
       bubble.appendChild(window.renderTarikaReply(text));
     }
@@ -577,12 +639,16 @@
     else chatStream.scrollTop = chatStream.scrollHeight;
   }
 
-  async function handleSend() {
+  async function handleSend(overrideText) {
     if (isSubmitting) return;
-    const text = (inputEl.value || '').trim();
+    const isOverride = typeof overrideText === 'string';
+    const text = (isOverride ? overrideText : (inputEl.value || '')).trim();
     if (!text) return;
 
-    inputEl.value = '';
+    if (!isOverride) {
+      inputEl.value = '';
+      fitInput();
+    }
     appendMessage('user', text);
     chatHistory.push({ role: 'user', content: text });
 
@@ -592,6 +658,13 @@
     chatStream.scrollTop = chatStream.scrollHeight;
 
     const ctx = getActiveDocContext();
+    if (!ctx.docId && /\b(this document|this paper|these notes|explain|solve|summary|revision|flowchart|table|quiz|pyq|formula|notes)\b/i.test(text) && !/\b(abhihub|credit|upload|streak|quota|rank|store\s*room)\b/i.test(text)) {
+      if (typingIndicator) typingIndicator.style.display = 'none';
+      if (sendBtn) sendBtn.disabled = false;
+      isSubmitting = false;
+      appendMessage('assistant', "Please open a document or paper first so I can read it and help you.");
+      return;
+    }
 
     const choice = selectedAiModel();
 
@@ -599,12 +672,8 @@
     if (!choice.provider && window.AbhiHubQueue && window.AbhiHubQueue.joinAndAcquireTicket) {
       try {
         queueTicket = await window.AbhiHubQueue.joinAndAcquireTicket('ai');
-      } catch(qErr) {
-        appendMessage('assistant', qErr.message || "Queue wait interrupted.");
-        isSubmitting = false;
-        if (sendBtn) sendBtn.disabled = false;
-        if (typingIndicator) typingIndicator.style.display = 'none';
-        return;
+      } catch (_) {
+        queueTicket = null;
       }
     }
 
@@ -626,13 +695,13 @@
         })
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.success) {
-        const errorMsg = data.message || "I'm having trouble connecting right now. Please try again!";
-        appendMessage('assistant', errorMsg);
+        appendMessage('assistant', friendlyTarikaError(res.status, data));
         if (data.daily_limit_reached && quotaPill) {
-          quotaPill.textContent = `⚡ 0/${data.limit} left`;
+          const qText = document.getElementById('tarikaDailyQuotaText') || quotaPill;
+          qText.textContent = '0% left';
         }
       } else {
         if (data.conversation_id) {
@@ -642,17 +711,15 @@
         appendMessage('assistant', reply);
         chatHistory.push({ role: 'assistant', content: reply });
 
-        if (data.daily_usage && quotaPill) {
-          const sTxt = data.daily_usage.streak > 0 ? `🔥 ${data.daily_usage.streak}d · ` : '';
-          quotaPill.textContent = `${sTxt}⚡ ${data.daily_usage.remaining}/${data.daily_usage.limit} left`;
-        }
+        if (data.daily_usage) formatQuotaPill(data.daily_usage);
       }
     } catch(err) {
-      appendMessage('assistant', "Network connection error. Please verify your internet and try again.");
+      appendMessage('assistant', friendlyTarikaError(0, null, err));
     } finally {
       isSubmitting = false;
       if (sendBtn) sendBtn.disabled = false;
       if (typingIndicator) typingIndicator.style.display = 'none';
+      if (inputEl && window.innerWidth >= 861) inputEl.focus();
     }
   }
 
@@ -662,7 +729,7 @@
 
   if (inputEl) {
     inputEl.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         handleSend();
       }
@@ -832,15 +899,15 @@
   function onProctorFocusLoss() {
     if (document.hidden && !proctorState.submitted) {
       proctorState.warnings++;
-      const w = document.getElementById('tarikaProctorWarn');
-      if (w) w.textContent = `⚠️ Warnings: ${proctorState.warnings} (Tab switch)`;
+      const w = document.getElementById('tarikaProctorWarnText') || document.getElementById('tarikaProctorWarn');
+      if (w) w.textContent = `Warnings: ${proctorState.warnings} (Tab switch)`;
     }
   }
   function onProctorFsChange() {
     if (!document.fullscreenElement && !proctorState.submitted) {
       proctorState.warnings++;
-      const w = document.getElementById('tarikaProctorWarn');
-      if (w) w.textContent = `⚠️ Warnings: ${proctorState.warnings} (Exited fullscreen)`;
+      const w = document.getElementById('tarikaProctorWarnText') || document.getElementById('tarikaProctorWarn');
+      if (w) w.textContent = `Warnings: ${proctorState.warnings} (Exited fullscreen)`;
     }
   }
 
@@ -993,43 +1060,168 @@
     if (beginBtn) beginBtn.disabled = true;
     const metaEl = document.getElementById('tarikaSetupMeta');
     if (metaEl) metaEl.textContent = `Questions: ${questions.length} · Duration: ${Math.floor(totalSec / 60)}:00`;
-    const warnEl = document.getElementById('tarikaProctorWarn');
-    if (warnEl) warnEl.textContent = '⚠️ Warnings: 0';
+    const warnEl = document.getElementById('tarikaProctorWarnText') || document.getElementById('tarikaProctorWarn');
+    if (warnEl) warnEl.textContent = 'Warnings: 0';
     const tEl = document.getElementById('tarikaProctorTimer');
     if (tEl) tEl.textContent = `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:00`;
+  }
+
+  function friendlyTarikaError(status, data, err) {
+    if (err && typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return "You're offline. Check your internet and try again.";
+    }
+    const msg = (data && data.message) ? String(data.message).trim() : '';
+    if (data && data.daily_limit_reached) {
+      return "You've used today's free AI limit. Add your own key in Settings or upload notes for more.";
+    }
+    if (status === 401 || status === 403 || /api key|unauthorized/i.test(msg)) {
+      if (/locked|unlock|purchase/i.test(msg)) {
+        return "This document is locked. Please unlock it on AbhiHub first.";
+      }
+      return "Your sign-in or API key didn't work. Please check it in Settings.";
+    }
+    if (status === 429 || /rate limit|too many|spamming/i.test(msg)) {
+      return "Too many messages at once. Wait a few seconds and try again.";
+    }
+    if (status === 400 && /outside academic|guidelines/i.test(msg)) {
+      return "I can only help with studying, notes, and AbhiHub.";
+    }
+    const modelDown = status === 404 || status >= 500 ||
+      /unavailable|overload|capacity|timeout|provider|model|gateway|queue/i.test(msg);
+    if (modelDown || !msg) {
+      const replies = [
+        "I couldn't reach the AI right now. Try again in a moment or pick another model below.",
+        "This model isn't responding right now. Try once more or switch models below.",
+        "Something went wrong on our side. Please try again in a few seconds."
+      ];
+      return replies[Math.floor(Math.random() * replies.length)];
+    }
+    return msg.length > 140 ? "Something went wrong. Please try again." : msg;
   }
 
   window.startTarikaQuiz = async function(level) {
     const count = level === 2 ? 8 : 5;
     const ctx = getActiveDocContext();
+    if (!ctx.docId) {
+      appendMessage('assistant', "Please open a document or paper first so I can make a quiz from it.");
+      return;
+    }
     if (typingIndicator) typingIndicator.style.display = 'block';
     appendMessage('user', level === 2 ? `Start Level 2 Proctored Test (${count} Qs)` : `Start Level 1 In-Chat Quiz (${count} Qs)`);
     const prompt = `Generate ${count} exam MCQs from the injected document/subject MATERIAL (mix real PYQs ~50% and new questions ~50%). Return ONLY a compact single-line JSON array with NO newlines or indentation and short 1-sentence explanations: [{"q":"...","options":["...","...","...","..."],"answer":0,"topic":"...","tag":"PYQ or Tarika","marks":2,"explanation":"short Hinglish explanation"}]`;
     try {
       const choice = selectedAiModel();
-      const ticket = !choice.provider && window.AbhiHubQueue?.joinAndAcquireTicket
-        ? await window.AbhiHubQueue.joinAndAcquireTicket('ai') : null;
+      let ticket = null;
+      if (!choice.provider && window.AbhiHubQueue?.joinAndAcquireTicket) {
+        try { ticket = await window.AbhiHubQueue.joinAndAcquireTicket('ai'); } catch (_) { ticket = null; }
+      }
       const res = await fetch('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ticket, message: prompt, doc_id: ctx.docId, doc_title: ctx.docTitle, ...choice })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        appendMessage('assistant', data.message || 'Quiz questions generate nahi ho paaye, ek baar phir try karo!');
+        appendMessage('assistant', friendlyTarikaError(res.status, data));
         return;
       }
       const questions = parseQuizJson(data.reply || data.answer || '');
       if (!questions || !questions.length) {
-        appendMessage('assistant', data.reply || 'Quiz questions generate nahi ho paaye, ek baar phir try karo!');
+        appendMessage('assistant', data.reply || "Couldn't put that quiz together — try once more!");
         return;
       }
       if (level === 2) openProctorModal(questions);
       else renderInChatQuiz(questions);
-    } catch (_) {
-      appendMessage('assistant', 'Network error while generating quiz. Please try again.');
+    } catch (err) {
+      appendMessage('assistant', friendlyTarikaError(0, null, err));
     } finally {
       if (typingIndicator) typingIndicator.style.display = 'none';
     }
   };
+
+  // First-time welcome guide (features + BYOK key shortcut)
+  (function initTarikaWelcomeGuide() {
+    const GUIDE_KEY = 'tarika_welcome_guide_seen';
+    const guide = document.getElementById('tarikaFirstRunGuide');
+    if (!guide) return;
+    try {
+      if (localStorage.getItem(GUIDE_KEY) !== '1') guide.hidden = false;
+    } catch (_) {
+      guide.hidden = false;
+    }
+    window.dismissTarikaGuide = function(openSettings) {
+      guide.hidden = true;
+      try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
+      if (openSettings && typeof window.toggleTarikaSettings === 'function') {
+        window.toggleTarikaSettings();
+      }
+    };
+  })();
+
+  // PC Drawer Resize (drag left edge, double-click to reset, ArrowLeft/ArrowRight keys)
+  (function initTarikaResize() {
+    const handle = document.getElementById('tarikaResizeHandle');
+    if (!handle || !drawer) return;
+    const WIDTH_KEY = 'tarika_drawer_width';
+    const MIN_W = 320;
+    const maxW = () => Math.max(MIN_W, Math.floor(window.innerWidth * 0.65));
+    const clampW = (px) => Math.min(maxW(), Math.max(MIN_W, Math.round(px)));
+
+    function applyWidth(px, save) {
+      if (window.innerWidth < 861) return;
+      const w = clampW(px);
+      document.documentElement.style.setProperty('--tarika-drawer-w', `${w}px`);
+      if (save) {
+        try { localStorage.setItem(WIDTH_KEY, String(w)); } catch (_) {}
+      }
+      return w;
+    }
+
+    function resetWidth() {
+      document.documentElement.style.removeProperty('--tarika-drawer-w');
+      try { localStorage.removeItem(WIDTH_KEY); } catch (_) {}
+    }
+
+    try {
+      const saved = parseInt(localStorage.getItem(WIDTH_KEY) || '', 10);
+      if (saved && window.innerWidth >= 861) applyWidth(saved, false);
+    } catch (_) {}
+
+    let dragging = false;
+    handle.addEventListener('pointerdown', (e) => {
+      if (window.innerWidth < 861 || e.button !== 0) return;
+      e.preventDefault();
+      dragging = true;
+      document.body.classList.add('tarika-resizing');
+      handle.setPointerCapture?.(e.pointerId);
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      applyWidth(window.innerWidth - e.clientX, false);
+    });
+
+    function stopDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      document.body.classList.remove('tarika-resizing');
+      if (e && typeof e.clientX === 'number') {
+        applyWidth(window.innerWidth - e.clientX, true);
+      }
+    }
+    handle.addEventListener('pointerup', stopDrag);
+    handle.addEventListener('pointercancel', stopDrag);
+    handle.addEventListener('dblclick', resetWidth);
+    handle.addEventListener('keydown', (e) => {
+      if (window.innerWidth < 861) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const cur = drawer.getBoundingClientRect().width;
+        applyWidth(cur + (e.key === 'ArrowLeft' ? 24 : -24), true);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        resetWidth();
+      }
+    });
+  })();
 })();

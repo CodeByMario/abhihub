@@ -5,9 +5,9 @@
     "hash": "f1fe6e06d588"
   },
   "premium-search": {
-    "path": "/static/js/bundles/premium-search.2963fbd7892d.min.js",
+    "path": "/static/js/bundles/premium-search.ecf9474e09fb.min.js",
     "stablePath": "/static/js/bundles/premium-search.min.js",
-    "hash": "2963fbd7892d"
+    "hash": "ecf9474e09fb"
   },
-  "premiumSearch": "/static/js/bundles/premium-search.2963fbd7892d.min.js"
+  "premiumSearch": "/static/js/bundles/premium-search.ecf9474e09fb.min.js"
 }

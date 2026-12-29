@@ -80,13 +80,14 @@
     const price = r.is_paid && parseFloat(r.price) > 0 ? Math.round(parseFloat(r.price)) : 0;
     const sem = r.semester ? `Sem ${r.semester}` : '';
     const exam = r.exam_type || '';
+    const ai = (r.has_ocr || r.ocr_text) ? '✦ AI' : '';
     return `<button type="button" class="sd-res" role="option" id="sd-r-${i}" data-idx="${i}" aria-selected="${i === S.cur}">
       <span class="sd-ico ty-${ty}">${ic(ty)}</span>
       <span class="sd-tx">
         <span class="sd-t">${hl(title)}</span>
         <span class="sd-m">${hl([subj, code].filter(Boolean).join(' · ') || TL[ty])}</span>
         ${(author || dateStr) ? `<span class="sd-m">${hl([author, dateStr].filter(Boolean).join(' · '))}</span>` : ''}
-        ${(sem || exam) ? `<span class="sd-tg">${sem ? `<i>${esc(sem)}</i>` : ''}${exam ? `<i>${esc(exam)}</i>` : ''}</span>` : ''}
+        ${(sem || exam || ai) ? `<span class="sd-tg">${sem ? `<i>${esc(sem)}</i>` : ''}${exam ? `<i>${esc(exam)}</i>` : ''}${ai ? `<i style="background:rgba(99,102,241,0.14);color:#4f46e5;">${ai}</i>` : ''}</span>` : ''}
       </span>
       <span class="sd-end"><span class="sd-pr ${price ? 'paid' : 'free'}">${price ? '₹' + price : 'Free'}</span>${ic('chev')}</span>
     </button>`;

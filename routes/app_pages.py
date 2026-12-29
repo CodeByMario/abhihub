@@ -102,6 +102,8 @@ def home():
                             'price_inr': d.get('price', 0)
                         })
                         user_files.append(norm_doc)
+                    from methods.supabase_helper import attach_ocr_flags
+                    attach_ocr_flags(user_files, client=client)
                     if cache:
                         cache.l1.set(uploads_c_key, (user_files, user_notes_count, user_papers_count, user_practicals_count, user_subjects), ttl=300)
             except Exception as e:
@@ -149,6 +151,8 @@ def home():
                                 'price_inr': p.get('price', 0)
                             })
                             purchased_files.append(np)
+                        from methods.supabase_helper import attach_ocr_flags
+                        attach_ocr_flags(purchased_files, client=client)
                         if cache:
                             cache.l1.set(purch_c_key, purchased_files, ttl=300)
                 except Exception as e:
@@ -174,6 +178,8 @@ def home():
                             np = dict(p)
                             np.update({'record_id': p.get('id'), 'document_id': p.get('id'), 'file-name': p.get('title'), 'file_name': p.get('title'), 'price_inr': p.get('price', 0)})
                             bookmarked_files.append(np)
+                        from methods.supabase_helper import attach_ocr_flags
+                        attach_ocr_flags(bookmarked_files, client=client)
                     if cache:
                         cache.l1.set(bm_c_key, bookmarked_files, ttl=300)
             except Exception as e:
@@ -670,6 +676,8 @@ def history():
                             'price': 0,
                             'is_paid': False
                         })
+                from methods.supabase_helper import attach_ocr_flags
+                attach_ocr_flags(history_files, client=client)
                 if cache and hist_c_key:
                     cache.l1.set(hist_c_key, history_files, ttl=120)
         except Exception as e:
@@ -1906,12 +1914,19 @@ def upload():
         if user_id:
             try:
                 from methods.payment_plans import grant_study_kit_access
-                if cat in ('notes', 'note'):
-                    grant_study_kit_access(client_sb, user_id, 3)
-                elif cat in ('papers', 'paper', 'pyq', 'question_paper', 'question_bank'):
-                    grant_study_kit_access(client_sb, user_id, 2)
-            except Exception:
-                pass
+                sk_client = init_supabase_admin() or init_supabase()
+                sk_days = 3 if cat in ('notes', 'note') else (2 if cat in ('papers', 'paper', 'pyq', 'question_paper', 'question_bank') else 0)
+                if sk_days and sk_client:
+                    sk_until = grant_study_kit_access(sk_client, user_id, sk_days)
+                    if sk_until:
+                        if isinstance(session.get('profile'), dict):
+                            session['profile']['study_kit_expires_at'] = sk_until
+                            session.modified = True
+                        if isinstance(session.get('user'), dict):
+                            session['user']['study_kit_expires_at'] = sk_until
+                            session.modified = True
+            except Exception as sk_err:
+                logging.warning(f"[UPLOAD] Study Kit grant failed: {sk_err}")
 
         raw_pts = getattr(app, 'POINTS_MAP', {}).get(cat, getattr(app, 'DEFAULT_POINTS', 50))
         xp_gained = round(raw_pts * 0.5, 2)

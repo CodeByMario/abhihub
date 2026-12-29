@@ -1101,6 +1101,9 @@ const SearchManager = {
         const priceBadge = isPaid
             ? `<span class="arch-price-tag paid">₹${priceNum}</span>`
             : `<span class="arch-price-tag">● Free</span>`;
+        const aiBadge = (file.has_ocr || file.ocr_text)
+            ? `<span class="arch-ai-pill" style="padding:2px 6px;border-radius:980px;background:rgba(99,102,241,0.14);color:#4f46e5;font-size:10px;font-weight:700;" title="AI &amp; OCR text available">✦ AI</span>`
+            : '';
 
         const rawSubj = file.subject || file.title || 'Document';
         const fileTitle = file['file-name'] || file.file_name || file.title || 'Verified Resource';
@@ -1132,6 +1135,7 @@ const SearchManager = {
               </div>
               <div class="arch-badge-group">
                 <span class="arch-type-pill">${typeLabel}</span>
+                ${aiBadge}
                 ${priceBadge}
               </div>
             </div>
