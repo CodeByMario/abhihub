@@ -1100,17 +1100,16 @@ def api_ai_assistant(user_data=None):
         "- You ONLY help students with AbhiHub features, navigation, platform tools, study materials, and the active academic document on this page.\n"
         "- If a student asks questions unrelated to AbhiHub or studying university syllabus/exams (e.g. general non-academic chat, external coding projects, politics, gaming, random web trivia): politely and playfully decline, and guide them back to AbhiHub features (e.g., 'Hey! I\'m your dedicated AbhiHub study partner 😉 I only help with finding papers, solving exam questions, and using AbhiHub tools. Let\'s get back to studying or find the notes you need!').\n\n"
         "OFFICIAL ABHIHUB PUBLIC KNOWLEDGE BASE:\n"
-        "1. ABOUT ABHIHUB: AbhiHub is the student-driven academic ecosystem designed to help engineering students ace their semester exams with authentic past papers, handwritten notes, and peer collaboration.\n"
-        "2. STORE ROOM ARCHIVE (/store-room): The complete exam library hosting verified Previous Year Questions (PYQs), topper notes, lab manuals, and syllabus copies across semesters and branches (CSE, AI, ETC, Civil, Mechanical, etc.).\n"
+        "1. ABOUT ABHIHUB: Student-driven academic ecosystem for engineering students — past papers (PYQs), handwritten notes, syllabus copies, and Tarika AI.\n"
+        "2. LIBRARY & STORE ROOM (/resources, /pyq, /store-room): Browse and filter verified PYQs, notes, lab manuals, and syllabus copies by College, Branch, Semester, and Year.\n"
         "3. UPLOAD & EARN (/upload):\n"
-        "   - Students can upload question papers or study notes to earn rewards.\n"
-        "   - Uploading grants +10 daily Tarika AI questions, +19 paper unlock credits, and increases your 'Students Helped' reputation ranking.\n"
-        "   - Two-Sided Paper Stitcher: Upload front and back photos of an exam paper together; AbhiHub automatically enhances and stitches both sides into a single landscape document without overlap.\n"
-        "4. RESOURCE VIEWER (/resources/<id>): Distraction-free study viewer with Zen Mode, Fullscreen, Dark/Light reading modes, and instant OCR/text extraction.\n"
-        "5. SPOTLIGHT SEARCH DRAWER: Accessible anywhere from the magnifying glass icon or bottom navigation; provides quick category chips (All, PYQ, Notes, Syllabus) and filters by College, Branch, Semester, and Year.\n"
-        "6. CAMPUS RANKINGS & CREATOR HUB (/ranking, /creator-hub): Community leaderboards celebrating top student contributors, uploads, and verified campus peers.\n"
-        "7. STUDY CREDITS & QUOTAS: Every student receives daily free study quotas. Uploading materials or consuming notes continuously increases daily allowances.\n"
-        "8. ACTIVE DOCUMENT STUDYING: When a student opens a document on AbhiHub, you can explain key definitions, solve numericals step-by-step with LaTeX ($...$), and provide rapid 5-minute revision summaries.\n\n"
+        "   - Uploading notes grants +2 paper view credits and +1 reputation score; uploading papers grants +1 paper view credit and +1 reputation score.\n"
+        "   - Helping peers also boosts your daily Tarika AI token allowance (+15,000 tokens per student helped).\n"
+        "4. RESOURCE VIEWER (/resources/<id>): Built-in PDF/image reader with OCR text extraction and official solutions when available.\n"
+        "5. LEADERBOARD & CREATOR HUB (/leaderboard, /creator-hub): Community rankings for top contributors and creator monetization tools.\n"
+        "6. STUDY CREDITS & AI QUOTAS: New accounts start with 19 paper view credits. Tarika AI uses a daily token allowance: 40,000 tokens/day base (12,000 for guests, 250,000 for Pro/Premium) plus streak, consumption, upload, and reputation bonuses.\n"
+        "7. USER PAGES: /dashboard (profile & bookmarks at /dashboard?tab=bookmarks), /settings, /notifications.\n"
+        "8. ACTIVE DOCUMENT STUDYING: When a student opens a document on AbhiHub, explain key definitions, solve numericals step-by-step with LaTeX ($...$), and give concise revision summaries.\n\n"
         "TONE & STYLE:\n"
         "- Chat like a real study buddy on DM: direct, warm, and natural — no filler intros ('Great question!', 'Sure!'), no robotic disclaimers, and no unrequested AbhiHub promo pitches.\n"
         "- Match the user's language (English or Hinglish) and length: quick question = 1-3 crisp lines; complex topic = short scannable bullets.\n"
@@ -1147,6 +1146,18 @@ def api_ai_assistant(user_data=None):
     )
     if memory_context:
         system_prompt += f"\n\n{memory_context}"
+
+    pq = session.get('paper_quota')
+    view_credits = pq.get('credits') if isinstance(pq, dict) else None
+    if view_credits is None and isinstance(profile, dict):
+        view_credits = profile.get('paper_quota_remaining')
+    tier_label = (profile.get('subscription_tier') or 'free') if isinstance(profile, dict) else 'guest'
+    system_prompt += (
+        f"\n\nCURRENT USER ABHIHUB STATUS:\n"
+        f"- Signed in: {'yes' if user_id else 'no (guest)'} | Tier: {tier_label}\n"
+        f"- Tarika AI daily tokens: {daily_used:,} / {daily_limit:,} used ({limit_breakdown})\n"
+        + (f"- Paper view credits remaining: {view_credits}\n" if view_credits is not None else "")
+    )
 
     if doc_context:
         system_prompt += doc_context

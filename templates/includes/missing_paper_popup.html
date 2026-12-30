@@ -26,7 +26,7 @@
 
 <script>
 (() => {
-  if (location.pathname.startsWith('/upload')) return;
+  if (/^\/(upload|resource|study-kit)/i.test(location.pathname)) return;
   const dlg = document.getElementById('missingPaperDlg');
   if (!dlg || typeof dlg.showModal !== 'function') return;
 
@@ -54,10 +54,13 @@
     return '/upload?' + q.toString();
   }
 
-  dlg.addEventListener('close', () => {
+  const snoozeNow = () => {
     try { localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS)); } catch (_) {}
     if (window.OverlayManager) window.OverlayManager.dismiss(OVERLAY_ID, SNOOZE_MS);
-  });
+  };
+  dlg.addEventListener('close', snoozeNow);
+  document.getElementById('mpCamCta')?.addEventListener('click', snoozeNow);
+  document.getElementById('mpFileCta')?.addEventListener('click', snoozeNow);
   document.getElementById('mpDismiss')?.addEventListener('click', () => dlg.close());
 
   setTimeout(async () => {
@@ -78,8 +81,10 @@
       document.getElementById('mpFileCta').href = buildUploadUrl(p, false);
 
       const show = () => {
-        if (dlg.open || document.querySelector('dialog[open]')) return;
-        if (window.OverlayManager && window.OverlayManager.isBlocking()) return;
+        if (dlg.open || document.querySelector('dialog[open]')) {
+          if (window.OverlayManager) window.OverlayManager.release(OVERLAY_ID);
+          return;
+        }
         dlg.showModal();
       };
       if (window.OverlayManager) {

@@ -4,9 +4,12 @@
     <title>Logging out...</title>
     <script>
         (function() {
-            // 1. Clear LocalStorage and SessionStorage
+            // 1. Clear LocalStorage, SessionStorage, and user IndexedDB
             try { localStorage.clear(); } catch(e) {}
             try { sessionStorage.clear(); } catch(e) {}
+            if (window.indexedDB) {
+                try { indexedDB.deleteDatabase('AbhiHubDataStore'); } catch(e) {}
+            }
 
             // 2. Clear all cache databases in CacheStorage
             if (window.caches) {

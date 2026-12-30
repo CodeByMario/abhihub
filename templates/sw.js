@@ -9,9 +9,9 @@ const PAGE_FRESH_MS = 120000; // 2 min: serve from browser cache with zero serve
 const API_FRESH_MS = 60000;   // 1 min: serve API from browser cache with zero server hit
 
 // Never cached, always network: auth, money, admin, private mutations/streams.
-const NEVER = [/^\/api\/(?!papers|search|v2\/search|colleges|branches|departments|subjects|catalog|badges|timetables|notes-in-demand|profile|profile-status|notifications|followup\/pending-tasks)/, /^\/(login|logout|signup|forgot-password|reset-password|delete-account|admin|wallet|passbook|premium|premium-offer|payment|upload)/];
-// Read-mostly / user-cached APIs: serve fresh from browser cache, SWR when stale.
-const SWR_API = [/^\/api\/(papers|search|v2\/search|colleges|branches|departments|subjects|catalog|badges|timetables|notes-in-demand|profile|profile-status|notifications|followup\/pending-tasks)/];
+const NEVER = [/^\/api\/(?!papers|search|v2\/search|colleges|branches|departments|subjects|catalog|badges|timetables|notes-in-demand)/, /^\/(login|logout|signup|forgot-password|reset-password|delete-account|admin|wallet|passbook|premium|premium-offer|payment|upload)/];
+// Read-mostly public APIs: serve fresh from browser cache, SWR when stale.
+const SWR_API = [/^\/api\/(papers|search|v2\/search|colleges|branches|departments|subjects|catalog|badges|timetables|notes-in-demand)/];
 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
@@ -42,6 +42,7 @@ self.addEventListener('message', e => {
   if (t === 'SKIP_WAITING') self.skipWaiting();
   if (t === 'CLEAR_USER') e.waitUntil(caches.delete(PAGES));        // call on logout
   if (t === 'REPRECACHE') e.waitUntil(precache());                   // call after "Clear cached files"
+  if (t === 'CLEAR_AI_MODEL_CACHE') e.waitUntil(caches.delete('abhihub-ai-models-v1'));
 });
 
 self.addEventListener('fetch', e => {
@@ -60,8 +61,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   const p = url.pathname;
-  if (SWR_API.some(r => r.test(p))) return e.respondWith(swr(req));
   if (NEVER.some(r => r.test(p))) return;
+  if (SWR_API.some(r => r.test(p))) return e.respondWith(swr(req));
   if (p.startsWith('/static/')) return e.respondWith(cacheFirst(req));
   if (req.mode === 'navigate') return e.respondWith(navigate(e));
 });

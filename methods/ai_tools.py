@@ -242,7 +242,7 @@ def execute_search_resources(params: Dict[str, Any], user_context: Dict[str, Any
                 "subject": r.get("subject_name") or r.get("subject") or "General",
                 "semester": r.get("semester") or r.get("year"),
                 "college": r.get("college_name") or r.get("college_id"),
-                "url": f"/document/{r.get('id')}",
+                "url": f"/resources/{r.get('id')}",
                 "download_url": r.get("file_url") or r.get("public_url"),
                 "views": r.get("views", 0),
                 "likes": r.get("likes_count", 0)
@@ -282,7 +282,7 @@ def execute_get_resource_details(params: Dict[str, Any], user_context: Dict[str,
             "subject": item.get("subject_name") or "General",
             "semester": item.get("semester"),
             "college": item.get("college_name"),
-            "url": f"/document/{item.get('id')}",
+            "url": f"/resources/{item.get('id')}",
             "description": item.get("description") or "No description provided."
         }
         return ToolExecutionResult(
@@ -408,9 +408,9 @@ def execute_navigate_page(params: Dict[str, Any], user_context: Dict[str, Any]) 
         "profile": "/dashboard",
         "settings": "/settings",
         "notifications": "/notifications",
-        "ranking": "/ranking",
-        "store_room": "/storeroom",
-        "document": f"/document/{target_id}" if target_id else "/pyq",
+        "ranking": "/leaderboard",
+        "store_room": "/store-room",
+        "document": f"/resources/{target_id}" if target_id else "/pyq",
         "subject": f"/subject/{target_id}" if target_id else "/pyq",
         "college": f"/college/{target_id}" if target_id else "/pyq",
     }

@@ -2139,7 +2139,8 @@
     return d.title.trim() !== (item.title || '').trim()
       || Number(d.price || 0) !== Number(item.price || 0)
       || (d.coupon_code || '').trim().toUpperCase() !== (item.coupon_code || '').trim().toUpperCase()
-      || Number(d.coupon_discount || 50) !== Number(item.coupon_discount || 50);
+      || Number(d.coupon_discount || 50) !== Number(item.coupon_discount || 50)
+      || Boolean(d.allow_download) !== Boolean(item.allow_download);
   }
 
   function upStepper(st) {
@@ -2181,7 +2182,8 @@
         title: item.title || '',
         price: String(item.price || 0),
         coupon_code: item.coupon_code || '',
-        coupon_discount: String(item.coupon_discount || 50)
+        coupon_discount: String(item.coupon_discount || 50),
+        allow_download: Boolean(item.allow_download)
       };
     }
     const d = window._ciDraft;
@@ -2215,7 +2217,17 @@
         <div class="ch-up-opts">${discs.map(dv => `<button type="button" class="ch-up-opt" data-ci-disc="${dv}" aria-pressed="${Number(d.coupon_discount) === dv}" ${isFree ? 'disabled' : ''}>${dv}%</button>`).join('')}</div>
         <input class="ch-up-field" type="text" maxlength="12" data-ci-field="coupon_code" value="${upEsc(d.coupon_code)}" placeholder="e.g. EXAM50" style="text-transform:uppercase" aria-label="Coupon code" ${isFree ? 'disabled' : ''}>
       </section>
-    </div>`;
+    </div>
+    <section class="ch-up-card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div>
+        <h3 style="margin-bottom:2px">Download access</h3>
+        <p class="ch-up-note" style="margin:0">${isFree ? 'Allow students to download this file directly.' : 'Allow download after a student purchases this file.'}</p>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px">
+        <input type="checkbox" data-ci-field="allow_download" ${d.allow_download ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--u-blue)">
+        <span>${d.allow_download ? 'Enabled' : 'Disabled'}</span>
+      </label>
+    </section>`;
 
     let body = `<div class="ch-up-mbar"><button type="button" class="ch-up-btn" data-ci-action="back">${upIc('back')}Uploads</button></div>`;
     if (st === 'ok') {
@@ -2267,7 +2279,7 @@
       const res = await fetch(`/api/documents/${d.id}/edit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: d.title.trim(), price, coupon_code, coupon_discount })
+        body: JSON.stringify({ title: d.title.trim(), price, coupon_code, coupon_discount, allow_download: Boolean(d.allow_download) })
       });
       const data = await res.json();
       if (data.success) {
@@ -2316,7 +2328,8 @@
     if (list) list.style.display = 'none';
 
     try {
-      const res = await fetch('/api/user/uploads');
+      const urlDoc = new URLSearchParams(location.search).get('doc');
+      const res = await fetch(urlDoc ? `/api/user/uploads?doc=${encodeURIComponent(urlDoc)}` : '/api/user/uploads');
       const data = await res.json();
       if (loading) loading.style.display = 'none';
 
@@ -2325,6 +2338,10 @@
         if (hSearchEl && hSearchEl.hasAttribute('readonly')) hSearchEl.value = '';
         window._allUploadsData = data.data;
         window._histPage = 1;
+        if (urlDoc && !window._ciSelectedId && data.data.some(i => i.id === urlDoc)) {
+          window._ciSelectedId = urlDoc;
+          document.getElementById('ch-panel-uploads')?.classList.add('is-open');
+        }
         if (countEl) countEl.textContent = data.data.length;
 
         const totalViews = data.data.reduce((acc, it) => acc + (it.views || 0), 0);
@@ -2362,6 +2379,7 @@
     };
 
     document.addEventListener('input', (e) => {
+      if (e.target.type === 'checkbox') return;
       const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
       if (!fld || !window._ciDraft) return;
       window._ciDraft[fld] = fld === 'coupon_code' ? e.target.value.toUpperCase() : e.target.value;
@@ -2371,8 +2389,8 @@
     document.addEventListener('change', (e) => {
       const fld = e.target.getAttribute && e.target.getAttribute('data-ci-field');
       if (!fld || !window._ciDraft) return;
-      window._ciDraft[fld] = e.target.value;
-      if (fld === 'price') renderCiDetail();
+      window._ciDraft[fld] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (fld === 'price' || fld === 'allow_download') renderCiDetail();
       else syncCiDirtyBtns();
     });
 

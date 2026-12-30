@@ -131,10 +131,10 @@
 
       {% set rec_panels = [
         ('all', display_pool[:8], 'No files found yet.'),
-        ('pyq', (relevant_papers or [])[:8], 'No PYQs or exam papers found yet.'),
-        ('notes', (relevant_notes or [])[:8], 'No revision notes found yet.'),
-        ('labs', (relevant_labs or [])[:8], 'No labs, manuals, or question banks found yet.'),
-        ('paid', (paid_files or [])[:8], 'No paid packs available yet.')
+        ('pyq', ((relevant_papers or [])|rejectattr('subject', 'equalto', 'General')|list or (relevant_papers or []))[:8], 'No PYQs or exam papers found yet.'),
+        ('notes', ((relevant_notes or [])|rejectattr('subject', 'equalto', 'General')|list or (relevant_notes or []))[:8], 'No revision notes found yet.'),
+        ('labs', ((relevant_labs or [])|rejectattr('subject', 'equalto', 'General')|list or (relevant_labs or []))[:8], 'No labs, manuals, or question banks found yet.'),
+        ('paid', ((paid_files or [])|rejectattr('subject', 'equalto', 'General')|list or (paid_files or []))[:8], 'No paid packs available yet.')
       ] %}
       {% if display_pool and display_pool|length > 0 %}
         {% for panel_key, panel_items, empty_msg in rec_panels %}

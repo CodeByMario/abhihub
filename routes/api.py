@@ -2713,8 +2713,28 @@ def authorize_document_access(doc_id, filename=None):
     if not _document_is_visible(document):
         return {'success': False, 'error': 'not_found', 'message': 'Document not found'}, 404
 
-    current_uid = session.get('user', {}).get('uid') or session.get('user', {}).get('id')
+    user_info = session.get('user', {}) or {}
+    current_uid = user_info.get('uid') or user_info.get('id')
     has_access = has_document_access(current_uid, doc_id, document)
+    is_download_req = (request.args.get('download') == '1')
+    viewer_is_premium = bool(
+        user_info.get('is_premium') or user_info.get('premium') or user_info.get('tier') in {'premium', 'ultra'}
+    )
+    if is_download_req:
+        from data.pricing import get_live_allow_download
+        if not get_live_allow_download(doc_id, document):
+            abort(403, description="Downloads are disabled for this file.")
+        if not has_access:
+            return jsonify({
+                'success': False,
+                'message': 'Payment required to view or download this document.'
+            }), 402
+        if current_uid and not viewer_is_premium:
+            try:
+                from services.plans import get_user_plan
+                viewer_is_premium = bool(get_user_plan(current_uid).get('is_active'))
+            except Exception:
+                viewer_is_premium = False
     user = session.get('user', {})
     premium = bool(user.get('is_premium') or user.get('premium') or user.get('tier') in {'premium','ultra'})
     if current_uid and not premium:
@@ -3082,8 +3102,28 @@ def view_doc(doc_id, filename=None):
     if not _document_is_visible(document):
         abort(404)
 
-    current_uid = session.get('user', {}).get('uid') or session.get('user', {}).get('id')
+    user_info = session.get('user', {}) or {}
+    current_uid = user_info.get('uid') or user_info.get('id')
     has_access = has_document_access(current_uid, doc_id, document)
+    is_download_req = (request.args.get('download') == '1')
+    viewer_is_premium = bool(
+        user_info.get('is_premium') or user_info.get('premium') or user_info.get('tier') in {'premium', 'ultra'}
+    )
+    if is_download_req:
+        from data.pricing import get_live_allow_download
+        if not get_live_allow_download(doc_id, document):
+            abort(403, description="Downloads are disabled for this file.")
+        if not has_access:
+            return jsonify({
+                'success': False,
+                'message': 'Payment required to view or download this document.'
+            }), 402
+        if current_uid and not viewer_is_premium:
+            try:
+                from services.plans import get_user_plan
+                viewer_is_premium = bool(get_user_plan(current_uid).get('is_active'))
+            except Exception:
+                viewer_is_premium = False
     is_preview_mode = False
     is_image_preview = False
 
@@ -3126,7 +3166,11 @@ def view_doc(doc_id, filename=None):
         str(document.get(field) or '')
         for field in ('updated_at', 'file_hash', 'file_size', 'file_url')
     )
-    response_variant = 'image-preview' if is_image_preview else ('pdf-preview' if is_preview_mode else 'full')
+    response_variant = (
+        ('download-prem' if viewer_is_premium else 'download-free')
+        if is_download_req
+        else ('image-preview' if is_image_preview else ('pdf-preview' if is_preview_mode else 'full'))
+    )
     document_etag = '"' + hashlib.sha256(
         f"{doc_id}:{document_version}:{response_variant}".encode('utf-8')
     ).hexdigest() + '"'
@@ -3204,16 +3248,21 @@ def view_doc(doc_id, filename=None):
                     return Response(payload, status=200, content_type='application/json', headers=preview_headers)
                 preview_headers['Content-Length'] = str(len(preview_data))
                 return Response(preview_data, status=200, content_type='application/vnd.abhihub.stream', headers=preview_headers)
-            if is_local_pdf and request.args.get('masked') == '1':
+            if is_local_pdf and (request.args.get('masked') == '1' or is_download_req):
                 import base64
                 with open(local_disk_path, 'rb') as f:
                     raw_pdf = f.read()
+                if is_download_req:
+                    from methods.pdf_branding import apply_download_branding
+                    raw_pdf = apply_download_branding(raw_pdf, document, user_info, viewer_is_premium)
                 headers = _secure_file_headers()
                 headers.pop('Content-Disposition', None)
                 headers['ETag'] = document_etag
-                headers['X-AbhiHub-Masked'] = '1'
-                payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
-                return Response(payload, status=200, content_type='application/json', headers=headers)
+                if request.args.get('masked') == '1':
+                    headers['X-AbhiHub-Masked'] = '1'
+                    payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
+                    return Response(payload, status=200, content_type='application/json', headers=headers)
+                return Response(raw_pdf, status=200, content_type='application/pdf', headers=headers)
             mimetype = 'application/pdf' if is_local_pdf else None
             resp = make_response(send_file(local_disk_path, mimetype=mimetype, conditional=True))
             resp.headers['Accept-Ranges'] = 'bytes'
@@ -3514,19 +3563,24 @@ def view_doc(doc_id, filename=None):
             preview_headers['Content-Length'] = str(len(preview_data))
             return Response(preview_data, status=200, content_type='application/vnd.abhihub.stream', headers=preview_headers)
 
-        if is_pdf_doc and is_masked:
+        if is_pdf_doc and (is_masked or is_download_req):
             import base64
             raw_pdf = b''.join(c for c in upstream.iter_content(chunk_size=65536) if c)
+            if is_download_req:
+                from methods.pdf_branding import apply_download_branding
+                raw_pdf = apply_download_branding(raw_pdf, document, user_info, viewer_is_premium)
             response_headers = _secure_file_headers()
             response_headers.pop('Content-Disposition', None)
             response_headers['ETag'] = document_etag
             response_headers['Cache-Control'] = 'private, max-age=300, must-revalidate'
             response_headers['Vary'] = 'Cookie, Authorization'
-            response_headers['X-AbhiHub-Masked'] = '1'
             if document.get('updated_at'):
                 response_headers['Last-Modified'] = str(document['updated_at'])
-            payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
-            return Response(payload, status=200, content_type='application/json', headers=response_headers)
+            if is_masked:
+                response_headers['X-AbhiHub-Masked'] = '1'
+                payload = json.dumps({"d": base64.b64encode(raw_pdf).decode('ascii')})
+                return Response(payload, status=200, content_type='application/json', headers=response_headers)
+            return Response(raw_pdf, status=200, content_type='application/pdf', headers=response_headers)
 
         def generate():
             try:
@@ -4555,11 +4609,17 @@ def api_get_user_uploads():
         if not u_id:
             return jsonify({'success': True, 'data': [], 'count': 0}), 200
 
-        res = client.table('documents').select(
-            'id, title, document_category, file_type, file_size_bytes, status, view_count, like_count, is_paid, price, coupon_code, coupon_discount, created_at, subjects(name)'
-        ).eq('uploader_id', u_id).in_('status', ['approved', 'pending']).order('created_at', desc=True).limit(200).execute()
+        from data.pricing import extract_allow_download
+        select_cols = 'id, title, document_category, file_type, file_size_bytes, status, view_count, like_count, is_paid, price, coupon_code, coupon_discount, description, created_at, subjects(name)'
+        res = client.table('documents').select(select_cols).eq('uploader_id', u_id).in_('status', ['approved', 'pending']).order('created_at', desc=True).limit(200).execute()
 
         raw_data = res.data or []
+        target_doc_id = (request.args.get('doc') or '').strip()
+        if target_doc_id and is_admin_user(user_info) and not any(str(r.get('id')) == target_doc_id for r in raw_data):
+            extra_res = client.table('documents').select(select_cols).eq('id', target_doc_id).limit(1).execute()
+            if extra_res.data:
+                raw_data = list(extra_res.data) + list(raw_data)
+
         items = []
         for r in raw_data:
             subj = (r.get('subjects') or {}).get('name') if isinstance(r.get('subjects'), dict) else ''
@@ -4576,6 +4636,7 @@ def api_get_user_uploads():
                 'price': float(r.get('price') or 0),
                 'coupon_code': r.get('coupon_code') or '',
                 'coupon_discount': int(r.get('coupon_discount') or 50),
+                'allow_download': extract_allow_download(r),
                 'created_at': r.get('created_at', '')
             })
 
@@ -4880,14 +4941,6 @@ def api_missing_paper_prompt():
 
         activity_sids = []
         try:
-            ev_rows = client.table('user_activity_events').select('resource_id, subject').eq('user_id', user_id).order('created_at', desc=True).limit(15).execute().data or []
-            for ev in ev_rows:
-                rid = str(ev.get('resource_id') or '').strip()
-                if len(rid) == 36 and rid not in activity_sids:
-                    activity_sids.append(rid)
-        except Exception:
-            pass
-        try:
             sk_rows = client.table('study_kits').select('subject_id').eq('created_by', user_id).order('created_at', desc=True).limit(5).execute().data or []
             for sk in sk_rows:
                 sid = str(sk.get('subject_id') or '').strip()
@@ -5027,7 +5080,8 @@ def api_missing_paper_prompt():
             }
 
         limit = max(1, min(request.args.get('limit', 1, type=int) or 1, 5))
-        eligible = [sl for sl in slots if _slot_score(sl)[0] >= 1.0]
+        min_score = 2.5 if limit == 1 else 1.0
+        eligible = [sl for sl in slots if _slot_score(sl)[0] >= min_score]
         picked = []
         seen_sids = set()
         for sl in eligible:

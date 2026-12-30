@@ -867,6 +867,25 @@ def get_document_by_id_rich(doc_id: str) -> Dict:
         return doc
 
     def _attach_premium_file_access(doc):
+        if not doc.get('semester'):
+            sems = doc.get('subject_semesters') or (doc.get('subject') or {}).get('semester')
+            if isinstance(sems, list) and sems:
+                doc['semester'] = sems[0]
+            elif sems:
+                doc['semester'] = sems
+            elif doc.get('ocr_semester'):
+                os_val = doc.get('ocr_semester')
+                doc['semester'] = os_val[0] if isinstance(os_val, list) and os_val else os_val
+        raw_d = doc.get('description')
+        if (not doc.get('semester') or not doc.get('unit')) and isinstance(raw_d, str) and raw_d.strip().startswith('{'):
+            try:
+                d_json = json.loads(raw_d)
+                if not doc.get('semester') and d_json.get('semester'):
+                    doc['semester'] = d_json['semester']
+                if not doc.get('unit') and d_json.get('unit'):
+                    doc['unit'] = d_json['unit']
+            except Exception:
+                pass
         if doc.get('premium_free_access') is None:
             try:
                 flag_res = client.table('documents').select(

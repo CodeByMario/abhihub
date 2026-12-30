@@ -48,6 +48,42 @@ def extract_document_pricing(document):
     return {}
 
 
+def extract_allow_download(document):
+    """Return True if the file owner/admin enabled downloads for this document."""
+    if not isinstance(document, dict):
+        return False
+    if 'allow_download' in document and document.get('allow_download') is not None:
+        return bool(document.get('allow_download'))
+    desc_raw = document.get('description')
+    if isinstance(desc_raw, dict):
+        return bool(desc_raw.get('allow_download', False))
+    if isinstance(desc_raw, str):
+        trimmed = desc_raw.strip()
+        if trimmed.startswith('{') and trimmed.endswith('}'):
+            try:
+                parsed = json.loads(trimmed)
+                if isinstance(parsed, dict):
+                    return bool(parsed.get('allow_download', False))
+            except Exception:
+                pass
+    return False
+
+
+def get_live_allow_download(doc_id, document=None):
+    """Read allow_download from the source documents row so Creator Hub changes apply immediately."""
+    if doc_id:
+        try:
+            from methods.supabase_helper import init_supabase_admin, init_supabase
+            client = init_supabase_admin() or init_supabase()
+            if client:
+                res = client.table('documents').select('description').eq('id', str(doc_id)).limit(1).execute()
+                if res.data:
+                    return extract_allow_download(res.data[0])
+        except Exception:
+            pass
+    return extract_allow_download(document)
+
+
 def has_premium_file_access(user_id, document):
     """Return whether an active Premium subscriber qualifies for a document's Premium inclusion."""
     if not isinstance(document, dict) or not user_id:

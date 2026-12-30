@@ -160,8 +160,10 @@
   };
 
   function showDialog(manual) {
-    if (dlg.open || document.querySelector('dialog[open]')) return;
-    if (!manual && window.OverlayManager && window.OverlayManager.isBlocking()) return;
+    if (dlg.open || document.querySelector('dialog[open]')) {
+      if (!manual && window.OverlayManager) window.OverlayManager.release(OVERLAY_ID);
+      return;
+    }
     if (manual && window.OverlayManager) window.OverlayManager.acquire(OVERLAY_ID);
     loadUserReferral();
     dlg.showModal();

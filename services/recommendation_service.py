@@ -96,7 +96,9 @@ def calculate_file_exam_match_score(doc: dict, exam: dict) -> float:
     elif days_left <= 30:
         score += 10.0
 
-    # 4. Quality score (views and likes)
+    # 4. Paid-first priority + quality score (views and likes)
+    if doc.get('is_paid') or float(doc.get('price') or 0) > 0:
+        score += 150.0
     likes = int(doc.get('like_count') or 0)
     views = int(doc.get('view_count') or 0)
     score += min(15.0, (likes * 1.5) + (views * 0.02))

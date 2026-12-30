@@ -19,6 +19,7 @@ else 'Notes'))))) %}
 {% set watermark_email = viewer_user.get('email', '') %}
 {% set watermark_student_id = viewer_profile.get('registration_number') or viewer_profile.get('student_id') or viewer_user.get('uid', '') %}
 {% set is_paid_locked = (pricing and pricing.is_paid and not has_access) %}
+{% set can_download = (allow_download and not is_paid_locked) %}
 
 {% macro resource_watermark(label='') %}
 <div class="r2-watermark-overlay" aria-hidden="true">
@@ -253,6 +254,12 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></svg>
         </button>
       </div>
+      {% if can_download %}
+      <button type="button" class="res-read" id="resDownloadBtn" style="margin-top:8px;width:100%;background:var(--tint-bg);color:var(--tint);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        Download file
+      </button>
+      {% endif %}
     </section>
 
     <section class="res-viewer" id="resViewer" aria-label="Document reader">
@@ -399,6 +406,7 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
       <div class="res-group">
         <button type="button" class="res-fr" id="reportIssueBtn"><span class="t" style="color:var(--label2)">Report an issue</span></button>
         {% if is_admin or can_manage %}
+        <a class="res-fr" href="/creator-hub?doc={{ document.id }}#uploads" style="text-decoration:none;"><span class="t" style="color:var(--tint)">File overview in Creator Hub</span><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg></a>
         <button type="button" class="res-fr" id="adminToolsBtn"><span class="t" style="color:var(--tint)">Admin &amp; author tools</span></button>
         {% endif %}
       </div>
@@ -484,6 +492,7 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
   const RECS = {{ (custom_recommendations or {}) | tojson }};
   const IS_ADMIN = {{ 'true' if is_admin else 'false' }};
   const CAN_MANAGE = {{ 'true' if can_manage else 'false' }};
+  const CAN_DOWNLOAD = {{ 'true' if can_download else 'false' }};
   const $ = s => document.querySelector(s);
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -555,7 +564,7 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
           if (overlay) overlay.style.display = 'none';
           if ($('#paidPdfPreviewStatus')) $('#paidPdfPreviewStatus').style.display = 'none';
         });
-        iframe.src = base + '?file=&download=false';
+        iframe.src = base + '?file=&download=' + (CAN_DOWNLOAD ? 'true' : 'false');
       })
       .catch(err => {
         if ($('#pdfSpinner')) $('#pdfSpinner').style.display = 'none';
@@ -571,6 +580,44 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     $('#imgZoomIn')?.addEventListener('click', () => v.show());
     $('#imgZoomOut')?.addEventListener('click', () => v.show());
   }
+
+  // Download file when enabled & unlocked
+  $('#resDownloadBtn')?.addEventListener('click', async () => {
+    const btn = $('#resDownloadBtn');
+    if (!btn || !CAN_DOWNLOAD) return;
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Preparing download…';
+    try {
+      const isPdf = {{ 'true' if document.viewer_type == 'pdf' else 'false' }};
+      const url = `/api/view-doc/${encodeURIComponent(DOC_ID)}/stream?token={{ pdf_access_token or '' }}&stream=1&download=1` + (isPdf ? '&masked=1' : '');
+      const r = await fetch(url, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('Download failed (' + r.status + ')');
+      let blob;
+      if (r.headers.get('X-AbhiHub-Masked') === '1') {
+        const obj = await r.json();
+        const bin = atob((obj && obj.d) || '');
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        blob = new Blob([bytes], { type: 'application/pdf' });
+      } else {
+        blob = await r.blob();
+      }
+      const ext = isPdf ? '.pdf' : '';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = ({{ (document.title or 'document') | tojson }}).replace(/[\\/:*?"<>|]+/g, '_') + ext;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (err) {
+      toast(err.message || 'Could not download file');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  });
 
   // Like & Bookmark (optimistic + existing API)
   document.addEventListener('click', async e => {
@@ -682,7 +729,7 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     { k: 'videos', l: 'Video Lectures' },
     { k: 'faculty', l: 'Faculty Mentors' }
   ];
-  let activeTab = 0;
+  let activeTab = {{ 0 if (suggested_papers or suggested_docs) else (1 if suggested_notes else (2 if suggested_labs else 0)) }};
   function drawRelated() {
     const tabsEl = $('#resTabs'), cardsEl = $('#resCards');
     if (!tabsEl || !cardsEl) return;

@@ -673,6 +673,7 @@
               for (const k of await caches.keys()) if (k.startsWith('abhihub-')) await caches.delete(k);
             }
             Object.keys(localStorage).filter(k => k.startsWith('abhihub_')).forEach(k => localStorage.removeItem(k));
+            try { window.indexedDB?.deleteDatabase('AbhiHubDataStore'); } catch (_) {}
             navigator.serviceWorker?.controller?.postMessage({ type: 'REPRECACHE' });
             if (navigator.storage?.estimate) {
               const e = await navigator.storage.estimate();

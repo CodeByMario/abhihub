@@ -31,7 +31,9 @@
   {% set dept_code = (dept_dict.get('abbreviation') or dept_dict.get('name')) if dept_dict is mapping else (dept_val if dept_val is string else None) %}
   {% set subj_code = (subj_dict.get('subject_code') if subj_dict is mapping else None) or file.get('subject_code') or file.get('code') or dept_code or file.get('search_code') or file.get('branch_name') or '' %}
   {% set raw_subj = subj_name or (file.get('subject') if file.get('subject') is string else None) or file.get('subject_name') %}
-  {% set display_subject_base = raw_subj if (raw_subj and raw_subj not in ('General Engineering', 'General', 'Other', 'Uncategorized', 'Recent')) else (file.get('subject_name') or (subj_code ~ ' Subject' if subj_code else 'Academic Subject')) %}
+  {% set _generic_subjs = ('General Engineering', 'General', 'Other', 'Uncategorized', 'Recent') %}
+  {% set _fallback_sn = file.get('subject_name') if (file.get('subject_name') and file.get('subject_name') not in _generic_subjs) else (file_title if (file_title and file_title != 'Document') else (subj_code ~ ' Subject' if subj_code else 'Academic Subject')) %}
+  {% set display_subject_base = raw_subj if (raw_subj and raw_subj not in _generic_subjs) else _fallback_sn %}
   {% set display_subject = display_subject_base[:-4]|trim if (not is_practical and display_subject_base|lower|length > 4 and display_subject_base[-4:]|lower == ' lab' and 'lab' not in orig_title|lower) else display_subject_base %}
 
   {% set college_val = file.get('college') or file.get('colleges') or {} %}

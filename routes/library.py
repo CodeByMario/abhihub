@@ -881,7 +881,7 @@ def resource_landing(slug):
     """Dynamic SEO-optimized resource landing page"""
     import app
     log_document_view = getattr(app, 'log_document_view', None)
-    from data.pricing import has_document_access, extract_document_pricing
+    from data.pricing import has_document_access, extract_document_pricing, get_live_allow_download
     from routes.ai import AI_MODELS, get_best_ai_model
 
     clean_slug = re.sub(r'-view$', '', slug.lower().strip())
@@ -1148,7 +1148,7 @@ def resource_landing(slug):
     suggested_labs = []
     store_room_docs = []
     subj_id = document.get('subject_id')
-    sug_cache_key = f"sug_docs_v2:{subj_id or 'none'}:{doc_id}"
+    sug_cache_key = f"sug_docs_v3:{subj_id or 'none'}:{doc_id}"
     if cache:
         cached_sug = cache.get_cached(sug_cache_key, level=cache.L1, ttl=600)
         if isinstance(cached_sug, dict):
@@ -1171,6 +1171,7 @@ def resource_landing(slug):
                     .eq('status', 'approved')
                     .eq('subject_id', subj_id)
                     .neq('id', doc_id)
+                    .order('is_paid', desc=True)
                     .order('view_count', desc=True)
                     .limit(40)
                     .execute()
@@ -1181,7 +1182,12 @@ def resource_landing(slug):
                 q = client.table('documents').select(select_rich_fields).eq('status', 'approved').neq('id', doc_id)
                 if col_id:
                     q = q.eq('college_id', col_id)
-                raw_sug = q.order('view_count', desc=True).limit(24).execute().data or []
+                raw_sug = q.order('is_paid', desc=True).order('view_count', desc=True).limit(24).execute().data or []
+
+            raw_sug.sort(
+                key=lambda d: (1 if (d.get('is_paid') or float(d.get('price') or 0) > 0) else 0, int(d.get('view_count') or 0)),
+                reverse=True,
+            )
 
             for sd in raw_sug:
                 kind = _classify_study_kit_doc(sd)
@@ -1240,6 +1246,7 @@ def resource_landing(slug):
         document['display_description'] = desc_raw
 
     has_access = has_document_access(current_user_id, doc_id, document)
+    allow_download = get_live_allow_download(doc_id, document)
 
     all_colleges = []
     all_branches = []
@@ -1388,6 +1395,7 @@ def resource_landing(slug):
         pdf_access_token=pdf_access_token,
         pricing=pricing,
         has_access=has_access,
+        allow_download=allow_download,
         can_manage=can_manage,
         is_admin=is_admin,
         is_uploader=is_uploader,
@@ -1721,7 +1729,7 @@ def api_edit_document(doc_id):
                 update_payload['description'] = json.dumps(desc_obj)
 
         # Ensure description JSON and pricing are synced if either is provided
-        if 'description' in data or 'is_paid' in data or 'price' in data:
+        if 'description' in data or 'is_paid' in data or 'price' in data or 'allow_download' in data:
             desc_raw = doc.get('description') or ''
             desc_obj = {}
             if isinstance(desc_raw, str) and desc_raw.strip().startswith('{'):
@@ -1732,6 +1740,11 @@ def api_edit_document(doc_id):
 
             if 'description' in data:
                 desc_obj['text_description'] = str(data.get('description') or '').strip()
+            if 'allow_download' in data:
+                desc_obj['allow_download'] = bool(data.get('allow_download'))
+                update_payload['description'] = json.dumps(desc_obj)
+
+        if 'description' in data or 'is_paid' in data or 'price' in data:
 
             is_paid = bool(data.get('is_paid', doc.get('is_paid', False)))
             try:
@@ -2042,7 +2055,7 @@ def api_suggest_document_metadata(doc_id):
 
     def _apply_meta_bg():
         try:
-            res = client.table('documents').select('id, document_category, exam_type, description').eq('id', doc_id).limit(1).execute()
+            res = client.table('documents').select('id, subject_id, document_category, exam_type, description').eq('id', doc_id).limit(1).execute()
             if not res.data:
                 with _SUGGEST_META_LOCK:
                     _SUGGEST_META_JOBS[job_key]['status'] = 'done'
@@ -2083,11 +2096,23 @@ def api_suggest_document_metadata(doc_id):
                 desc['unit'] = submitted['unit']
                 updated_fields.append('unit')
 
-            if 'semester' in submitted and not str(desc.get('semester') or '').strip():
+            if 'semester' in submitted:
                 sem_digits = ''.join(ch for ch in submitted['semester'] if ch.isdigit())
                 if sem_digits and 1 <= int(sem_digits) <= 8:
-                    desc['semester'] = int(sem_digits)
-                    updated_fields.append('semester')
+                    sem_int = int(sem_digits)
+                    subj_id = row.get('subject_id')
+                    if subj_id:
+                        s_row = client.table('subjects').select('semester').eq('id', subj_id).limit(1).execute()
+                        cur_sems = (s_row.data[0].get('semester') if s_row.data else None) or []
+                        if not isinstance(cur_sems, list):
+                            cur_sems = [cur_sems] if cur_sems else []
+                        if sem_int not in cur_sems:
+                            new_sems = sorted({int(x) for x in cur_sems if str(x).isdigit()} | {sem_int})
+                            client.table('subjects').update({'semester': new_sems}).eq('id', subj_id).execute()
+                            updated_fields.append('subject_semester')
+                    elif not str(desc.get('semester') or '').strip():
+                        desc['semester'] = sem_int
+                        updated_fields.append('semester')
 
             if 'year' in submitted and not str(desc.get('year') or '').strip():
                 yr_digits = ''.join(ch for ch in submitted['year'] if ch.isdigit())
@@ -2099,9 +2124,10 @@ def api_suggest_document_metadata(doc_id):
                 desc['subject'] = submitted['subject']
                 updated_fields.append('subject')
 
-            if updated_fields:
+            if [f for f in updated_fields if f != 'subject_semester']:
                 patch['description'] = json.dumps(desc)
                 client.table('documents').update(patch).eq('id', doc_id).execute()
+            if updated_fields:
                 try:
                     import app
                     c = getattr(app, 'cache', None)
