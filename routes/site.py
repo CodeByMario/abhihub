@@ -366,11 +366,23 @@ def features():
     except Exception as e:
         logging.warning(f"Error fetching landing page docs: {e}")
 
+    youtube_videos = []
+    try:
+        from methods.channel_service import fetch_youtube_channel_videos
+        youtube_videos = cache.get_cached(
+            'landing:youtube_videos:v1',
+            ttl=3600,
+            fetcher=lambda: fetch_youtube_channel_videos('@abhihub_edu_eu_org')
+        ) or []
+    except Exception as e:
+        logging.warning(f"Error fetching landing YouTube videos: {e}")
+
     return render_template(
         'site/landing.html',
         colleges=top_colleges,
         branches=branches[:8],
         recent_docs=recent_docs,
+        youtube_videos=youtube_videos,
         seo_title="AbhiHub — PYQs, Notes & Study Platform for Students, Colleges & Coaching",
         seo_description="AbhiHub is an academic platform for students, colleges, coaching institutes, and developers. Access verified engineering PYQs, handwritten notes, practicals, and protected study material.",
         seo_keywords="AbhiHub, engineering PYQs, previous year question papers, college notes, engineering practicals, coaching study material, protected PDF notes, semester exam preparation, student developer platform",
