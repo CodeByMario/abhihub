@@ -1,0 +1,217 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .simple-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .chart-box { position: relative; height: 260px; }
+  @media (max-width: 768px) {
+    .simple-grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-header-row">
+  <div>
+    <h1>Analytics</h1>
+    <div class="mu">Feature usage over time, daily active users, search words, and feature drop-offs.</div>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <select class="fl" id="periodSelect" onchange="loadSimpleAnalytics()">
+      <option value="7">Last 7 days</option>
+      <option value="30" selected>Last 30 days</option>
+      <option value="90">Last 90 days</option>
+    </select>
+    <button class="b p" onclick="loadSimpleAnalytics()"><i class="fas fa-arrows-rotate"></i> Refresh</button>
+  </div>
+</div>
+
+<!-- 2 & 4: Daily Users Graph + Feature Visit vs Left-in-Middle Graph -->
+<div class="simple-grid-2">
+  <div class="card">
+    <h2>Users per day (IST)</h2>
+    <div class="chart-box">
+      <canvas id="dailyUsersChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Feature page visits vs left in middle</h2>
+    <div class="chart-box">
+      <canvas id="featureDropoffChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- 1 & 3: Feature Usage Table + Search Words Table -->
+<div class="simple-grid-2">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+      <h2 style="margin:0;">Feature usage over time</h2>
+      <input type="text" id="featureFilter" class="filter-input" placeholder="Filter feature..." oninput="renderFeatureTable()">
+    </div>
+    <div class="table-responsive" style="max-height:360px;">
+      <table class="t">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th style="text-align:right;">Uses</th>
+            <th style="text-align:right;">Users</th>
+            <th style="text-align:right;">Active Days</th>
+            <th style="text-align:right;">Visited</th>
+            <th style="text-align:right;">Left Middle</th>
+          </tr>
+        </thead>
+        <tbody id="featureTableBody">
+          <tr><td colspan="6" class="mu" style="text-align:center; padding:20px;">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+      <h2 style="margin:0;">Search words</h2>
+      <input type="text" id="searchWordFilter" class="filter-input" placeholder="Filter search word..." oninput="renderSearchTable()">
+    </div>
+    <div class="table-responsive" style="max-height:360px;">
+      <table class="t">
+        <thead>
+          <tr>
+            <th>Search Word</th>
+            <th style="text-align:right;">Searches</th>
+            <th style="text-align:right;">Zero Results</th>
+          </tr>
+        </thead>
+        <tbody id="searchWordsBody">
+          <tr><td colspan="3" class="mu" style="text-align:center; padding:20px;">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let analyticsData = { daily_users: [], features: [], search_words: [] };
+let dailyChart = null;
+let dropoffChart = null;
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadSimpleAnalytics() {
+  const days = document.getElementById('periodSelect').value || '30';
+  try {
+    const res = await fetch(`/api/admin/analytics/simple?days=${encodeURIComponent(days)}`);
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load');
+    analyticsData = data;
+    renderDailyUsersChart();
+    renderDropoffChart();
+    renderFeatureTable();
+    renderSearchTable();
+  } catch (err) {
+    document.getElementById('featureTableBody').innerHTML = `<tr><td colspan="6" class="mu" style="text-align:center; padding:20px;">Error: ${esc(err.message)}</td></tr>`;
+    document.getElementById('searchWordsBody').innerHTML = `<tr><td colspan="3" class="mu" style="text-align:center; padding:20px;">Error: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+function renderDailyUsersChart() {
+  const ctx = document.getElementById('dailyUsersChart');
+  if (!ctx) return;
+  if (dailyChart) dailyChart.destroy();
+  const rows = analyticsData.daily_users || [];
+  dailyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: rows.map(r => r.date.slice(5)),
+      datasets: [{
+        label: 'Users / day',
+        data: rows.map(r => r.users),
+        borderColor: '#4F46E5',
+        backgroundColor: 'rgba(79, 70, 229, 0.14)',
+        fill: true,
+        tension: 0.25,
+        pointRadius: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+}
+
+function renderDropoffChart() {
+  const ctx = document.getElementById('featureDropoffChart');
+  if (!ctx) return;
+  if (dropoffChart) dropoffChart.destroy();
+  const rows = (analyticsData.features || []).slice(0, 10);
+  dropoffChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.feature),
+      datasets: [
+        { label: 'Visited', data: rows.map(r => r.visited), backgroundColor: '#4F46E5' },
+        { label: 'Completed', data: rows.map(r => r.completed), backgroundColor: '#1A8F4C' },
+        { label: 'Left in middle', data: rows.map(r => r.left_middle), backgroundColor: '#D32F2F' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+}
+
+function renderFeatureTable() {
+  const q = (document.getElementById('featureFilter').value || '').trim().toLowerCase();
+  const rows = (analyticsData.features || []).filter(r => !q || String(r.feature).toLowerCase().includes(q));
+  const body = document.getElementById('featureTableBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" class="mu" style="text-align:center; padding:20px;">No feature usage recorded in this period.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${esc(r.feature)}</strong></td>
+      <td style="text-align:right;">${r.uses}</td>
+      <td style="text-align:right;">${r.unique_users}</td>
+      <td style="text-align:right;">${r.active_days}</td>
+      <td style="text-align:right;">${r.visited}</td>
+      <td style="text-align:right; color:${r.left_middle > 0 ? 'var(--accent-rose)' : 'inherit'};">${r.left_middle}</td>
+    </tr>
+  `).join('');
+}
+
+function renderSearchTable() {
+  const q = (document.getElementById('searchWordFilter').value || '').trim().toLowerCase();
+  const rows = (analyticsData.search_words || []).filter(r => !q || String(r.query).toLowerCase().includes(q));
+  const body = document.getElementById('searchWordsBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="3" class="mu" style="text-align:center; padding:20px;">No search words recorded.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(r => `
+    <tr>
+      <td>${esc(r.query)}</td>
+      <td style="text-align:right;">${r.count}</td>
+      <td style="text-align:right; color:${r.zero_results > 0 ? 'var(--accent-amber)' : 'inherit'};">${r.zero_results}</td>
+    </tr>
+  `).join('');
+}
+
+document.addEventListener('DOMContentLoaded', loadSimpleAnalytics);
+</script>
+{% endblock %}

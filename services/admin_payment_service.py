@@ -323,7 +323,13 @@ def list_all_orders(
         if status:
             q = q.eq('status', status.strip().lower())
         if gateway:
-            q = q.eq('gateway', gateway.strip().lower())
+            gw = gateway.strip().lower()
+            if gw == 'razorpay':
+                q = q.ilike('order_id', 'order_%')
+            elif gw == 'phonepe':
+                q = q.ilike('admin_notes', '%phonepe%')
+            elif gw == 'manual_upi':
+                q = q.not_.ilike('order_id', 'order_%')
         if search:
             s = search.strip()
             import uuid

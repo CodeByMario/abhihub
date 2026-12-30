@@ -1,20 +1,37 @@
 {% extends 'admin/base.html' %}
 
-{% block title %}Payments & Refunds Management{% endblock %}
+{% block title %}Payments &amp; Ledger{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
 
 {% block admin_content %}
 <div class="page-header-row">
     <div>
         <h1>Finance &amp; payments</h1>
-        <div class="mu">Unified income, creator payouts, refunds, AI expense, day-wise collections, and manual UTR queue.</div>
+        <div class="mu">Interlinked payment ledger by source, reason, completion state (completed, partial, failed), and user-reported issues.</div>
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
-        <select id="financeDaysFilter" class="fl" onchange="loadFinanceSummary(); loadDailySummary();">
+        <select id="financeDaysFilter" class="fl" onchange="loadFinanceSummary(); loadOrders(1); loadDailySummary();">
             <option value="7">Last 7 Days</option>
             <option value="30" selected>Last 30 Days</option>
             <option value="90">Last 90 Days</option>
+            <option value="365">Last 365 Days</option>
         </select>
-        <button class="b" onclick="loadFinanceSummary(); loadOrders(); loadPendingManual(); loadDailySummary();"><i class="fas fa-sync-alt"></i> Refresh</button>
+        <button class="b" onclick="loadFinanceSummary(); loadOrders(currentOrdersPage); loadPendingManual(); loadDailySummary();"><i class="fas fa-sync-alt"></i> Refresh</button>
+    </div>
+</div>
+
+<!-- Real-Data Visuals -->
+<div class="g2" style="margin-bottom:14px;">
+    <div class="card">
+        <h2>By reason (completed vs partial vs failed)</h2>
+        <div style="position:relative; height:220px;"><canvas id="payReasonChart"></canvas></div>
+    </div>
+    <div class="card">
+        <h2>By source &amp; completion state</h2>
+        <div style="position:relative; height:220px;"><canvas id="paySourceChart"></canvas></div>
     </div>
 </div>
 
@@ -37,31 +54,33 @@
 <!-- TAB 1: ALL ORDERS -->
 <div id="tabOrders">
     <div class="bar">
-        <input type="text" id="orderSearch" class="filter-input" style="flex:1; min-width:200px;" placeholder="Order ID or User ID..." onkeydown="if(event.key==='Enter') loadOrders(1);">
-        <select id="orderStatusFilter" class="fl" onchange="loadOrders(1);">
-            <option value="">All Statuses</option>
-            <option value="completed">Completed</option>
-            <option value="submitted">Submitted (Manual)</option>
-            <option value="refunded">Refunded</option>
-            <option value="failed">Failed</option>
-            <option value="rejected">Rejected</option>
+        <input type="text" id="orderSearch" class="filter-input" style="flex:1; min-width:180px;" placeholder="User, Email, Order ID, or UTR..." onkeydown="if(event.key==='Enter') loadOrders(1);">
+        <select id="orderReasonFilter" class="fl" onchange="loadOrders(1);">
+            <option value="">All Reasons</option>
+            <option value="premium">Premium Plan</option>
+            <option value="book_purchase">Book / File Purchase</option>
+            <option value="credits_pack">Credits / Pack</option>
+            <option value="extension">Extension Plan</option>
+            <option value="other">Other</option>
         </select>
         <select id="orderGatewayFilter" class="fl" onchange="loadOrders(1);">
-            <option value="">All Gateways</option>
+            <option value="">All Sources</option>
             <option value="razorpay">Razorpay</option>
-            <option value="phonepe">PhonePe</option>
             <option value="manual_upi">Manual UPI</option>
+            <option value="phonepe">PhonePe</option>
+            <option value="other">Other</option>
         </select>
-        <select id="orderSortBy" class="fl" onchange="loadOrders(1);" aria-label="Sort orders by">
-            <option value="created_at">Sort: Order Date</option>
-            <option value="amount">Sort: Order Amount</option>
-            <option value="user_name">Sort: User Name</option>
-            <option value="email">Sort: Email</option>
-            <option value="user_id">Sort: User ID</option>
+        <select id="orderStatusFilter" class="fl" onchange="loadOrders(1);">
+            <option value="">All Completion</option>
+            <option value="completed">Completed</option>
+            <option value="partial">Partial (Initiated / Pending)</option>
+            <option value="failed">Failed / Rejected</option>
+            <option value="refunded">Refunded</option>
         </select>
-        <select id="orderSortDir" class="fl" onchange="loadOrders(1);" aria-label="Sort direction">
-            <option value="desc">Desc</option>
-            <option value="asc">Asc</option>
+        <select id="orderIssueFilter" class="fl" onchange="loadOrders(1);">
+            <option value="">All Issues</option>
+            <option value="yes">Has Reported Issue</option>
+            <option value="no">No Issue</option>
         </select>
         <button class="b p" onclick="loadOrders(1);"><i class="fas fa-filter"></i> Apply</button>
     </div>
@@ -72,17 +91,17 @@
                 <thead>
                     <tr>
                         <th>Date</th>
-                        <th>File URL</th>
+                        <th>User</th>
+                        <th>Source &amp; Order</th>
+                        <th>Reason &amp; Target</th>
                         <th>Amount</th>
-                        <th>User name</th>
-                        <th>Description</th>
-                        <th>Gateway</th>
-                        <th>Status</th>
+                        <th>Completion</th>
+                        <th>Issues</th>
                         <th style="text-align:right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="ordersTableBody">
-                    <tr><td colspan="8" style="text-align:center; padding:24px;" class="mu">Loading orders...</td></tr>
+                    <tr><td colspan="8" style="text-align:center; padding:24px;" class="mu">Loading ledger...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -245,76 +264,113 @@ function parseOrderNotes(notes) {
     return { type, detail, docId: kv.doc_id ? esc(kv.doc_id) : '' };
 }
 
+let payReasonChart = null;
+let paySourceChart = null;
+
+function renderLedgerCharts(byReason, bySource) {
+    const ctxR = document.getElementById('payReasonChart');
+    if (ctxR) {
+        if (payReasonChart) payReasonChart.destroy();
+        payReasonChart = new Chart(ctxR, {
+            type: 'bar',
+            data: {
+                labels: (byReason || []).map(r => r.label),
+                datasets: [
+                    { label: 'Completed', data: (byReason || []).map(r => r.completed_count), backgroundColor: '#1A8F4C' },
+                    { label: 'Partial', data: (byReason || []).map(r => r.partial_count), backgroundColor: '#B25E00' },
+                    { label: 'Failed', data: (byReason || []).map(r => r.failed_count), backgroundColor: '#D32F2F' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    }
+    const ctxS = document.getElementById('paySourceChart');
+    if (ctxS) {
+        if (paySourceChart) paySourceChart.destroy();
+        paySourceChart = new Chart(ctxS, {
+            type: 'bar',
+            data: {
+                labels: (bySource || []).map(s => s.source.toUpperCase()),
+                datasets: [
+                    { label: 'Completed', data: (bySource || []).map(s => s.completed_count), backgroundColor: '#4F46E5' },
+                    { label: 'Partial', data: (bySource || []).map(s => s.partial_count), backgroundColor: '#B25E00' },
+                    { label: 'Failed', data: (bySource || []).map(s => s.failed_count), backgroundColor: '#D32F2F' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    }
+}
+
 async function loadOrders(page = 1) {
     currentOrdersPage = page;
+    const days = document.getElementById('financeDaysFilter')?.value || '30';
     const search = document.getElementById('orderSearch').value.trim();
-    const status = document.getElementById('orderStatusFilter').value;
-    const gateway = document.getElementById('orderGatewayFilter').value;
-    const sortBy = document.getElementById('orderSortBy')?.value || 'created_at';
-    const sortDir = document.getElementById('orderSortDir')?.value || 'desc';
+    const reason = document.getElementById('orderReasonFilter')?.value || '';
+    const source = document.getElementById('orderGatewayFilter').value;
+    const completionState = document.getElementById('orderStatusFilter').value;
+    const hasIssue = document.getElementById('orderIssueFilter')?.value || '';
 
-    const params = new URLSearchParams({ page, limit: 12, sort_by: sortBy, sort_dir: sortDir });
-    if (search) params.append('search', search);
-    if (status) params.append('status', status);
-    if (gateway) params.append('gateway', gateway);
+    const params = new URLSearchParams({ page, limit: 20, days });
+    if (search) params.set('search', search);
+    if (reason) params.set('reason', reason);
+    if (source) params.set('source', source);
+    if (completionState) params.set('completion_state', completionState);
+    if (hasIssue) params.set('has_issue', hasIssue);
+
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
 
     const tbody = document.getElementById('ordersTableBody');
     try {
-        const res = await fetch(`/api/admin/payments/orders?${params.toString()}`);
+        const res = await fetch(`/api/admin/payments/ledger?${params.toString()}`);
         const data = await res.json();
-        const orders = data.orders || [];
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed loading ledger');
 
-        if (!orders.length) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--text-muted);">No orders found matching criteria.</td></tr>`;
-            document.getElementById('ordersCount').textContent = 'Showing 0 orders';
+        renderLedgerCharts(data.by_reason || [], data.by_source || []);
+        const rows = data.rows || [];
+
+        if (!rows.length) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted);">No payments found matching criteria.</td></tr>`;
+            document.getElementById('ordersCount').textContent = 'Showing 0 payments';
             document.getElementById('ordersPagination').innerHTML = '';
             return;
         }
 
-        tbody.innerHTML = orders.map(o => {
-            const isCompleted = o.status === 'completed';
-            const isRefunded = o.status === 'refunded';
-            let badgeClass = 'student';
-            if (isCompleted) badgeClass = 'admin';
-            else if (isRefunded) badgeClass = 'moderator';
-            else if (o.status === 'failed' || o.status === 'rejected') badgeClass = 'superadmin';
-
-            const info = parseOrderNotes(o.admin_notes);
-            const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-            const fileCell = o.file_url
-                ? `<a href="${esc(o.file_url)}" target="_blank" style="color:var(--accent-indigo); font-family:var(--font-mono); font-size:0.75rem;">${esc(o.file_url)}</a>`
-                : '<span class="mu">—</span>';
-            const descLines = [
-                `<strong style="color:var(--text-primary);">${info.type}</strong>`,
-                info.detail ? `<span style="font-size:0.74rem; color:var(--text-muted);">${info.detail}</span>` : '',
-                `<span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">order: ${esc(o.order_id || '—')}</span>`,
-                o.utr && o.utr !== o.order_id ? `<span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">utr: ${esc(o.utr)}</span>` : '',
-            ].filter(Boolean).join('<br>');
+        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        tbody.innerHTML = rows.map(o => {
+            const st = o.completion_state;
+            const chipCls = st === 'completed' ? 'ap' : (st === 'partial' ? 'pe' : (st === 'refunded' ? 'si' : 're'));
+            const userLink = o.user_url
+                ? `<a href="${esc(o.user_url)}" style="color:var(--accent-indigo); text-decoration:none; font-weight:600;">${esc(o.user_name)}</a>`
+                : esc(o.user_name);
+            const targetLink = o.doc_url
+                ? `<br><a href="${esc(o.doc_url)}" style="color:var(--accent-indigo); font-size:0.76rem; font-weight:500;">${esc(o.reason_detail || 'View File')} &rarr;</a>`
+                : (o.reason_detail ? `<br><small>${esc(o.reason_detail)}</small>` : '');
+            const issueCell = o.has_issue
+                ? `<a href="${esc(o.user_url || '/admin/file-reports')}" class="chip re" title="${esc(o.issue_summary)}">${o.issue_count} issue${o.issue_count > 1 ? 's' : ''}</a>`
+                : '<span class="mu">None</span>';
 
             return `
                 <tr>
-                    <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${(o.created_at || '').slice(0, 16).replace('T', ' ')}</span></td>
-                    <td>${fileCell}</td>
-                    <td><strong style="color:var(--text-primary);">₹${parseFloat(o.amount || 0).toFixed(2)}</strong></td>
-                    <td><a href="/admin/users/${o.user_id}" style="color:var(--accent-indigo); text-decoration:none; font-weight:600; font-size:0.82rem;">${esc(o.user_name || 'Student')}</a>${o.user_email ? `<br><span style="font-size:0.72rem; color:var(--text-secondary);">${esc(o.user_email)}</span>` : ''}<br><span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">${esc((o.user_id || '').slice(0, 12))}</span></td>
-                    <td style="font-size:0.8rem; line-height:1.35;">${descLines}</td>
-                    <td><span style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">${esc(o.gateway || 'UPI')}</span></td>
-                    <td><span class="role-badge ${badgeClass}">${esc(o.status)}</span></td>
+                    <td><span style="font-family:var(--font-mono); font-size:0.78rem;">${esc((o.created_at || '').slice(0, 16).replace('T', ' '))}</span></td>
+                    <td>${userLink}${o.user_email ? `<small>${esc(o.user_email)}</small>` : ''}</td>
+                    <td><strong style="text-transform:uppercase; font-size:0.78rem;">${esc(o.source)}</strong><small style="font-family:var(--font-mono);">${esc(o.order_id || o.utr || '—')}</small></td>
+                    <td><strong>${esc(o.reason_label)}</strong>${targetLink}</td>
+                    <td><strong>₹${Number(o.amount || 0).toFixed(2)}</strong></td>
+                    <td><span class="chip ${chipCls}">${esc(st)}</span><small>${esc(o.status)}</small></td>
+                    <td>${issueCell}</td>
                     <td style="text-align:right;">
-                        ${isCompleted ? `
-                            <button class="btn-action danger" onclick="openRefundModal('${o.order_id}', ${o.amount})" style="font-size:0.75rem; padding:0.25rem 0.55rem;"><i class="fas fa-undo"></i> Refund</button>
-                        ` : ''}
-                        ${isRefunded ? `<span style="font-size:0.75rem; color:var(--accent-amber);"><i class="fas fa-check-circle"></i> Refunded</span>` : ''}
+                        ${st === 'completed' ? `<button class="btn-action danger" onclick="openRefundModal('${esc(o.order_id)}', ${o.amount})" style="font-size:0.75rem; padding:0.25rem 0.55rem;"><i class="fas fa-undo"></i> Refund</button>` : ''}
                     </td>
                 </tr>
             `;
         }).join('');
 
-        const total = data.total || orders.length;
-        document.getElementById('ordersCount').textContent = `Showing ${(page - 1) * 12 + 1}-${Math.min(page * 12, total)} of ${total} orders`;
-        renderPagination(total, 12, page);
+        const total = data.total || rows.length;
+        document.getElementById('ordersCount').textContent = `Showing ${(page - 1) * 20 + 1}-${Math.min(page * 20, total)} of ${total} records`;
+        renderPagination(total, 20, page);
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--accent-rose);">Error loading orders: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--accent-rose);">Error loading ledger: ${e.message}</td></tr>`;
     }
 }
 
@@ -476,12 +532,15 @@ function openRefundModal(orderId, amount) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const qSearch = new URLSearchParams(window.location.search).get('search');
-    if (qSearch && document.getElementById('orderSearch')) {
-        document.getElementById('orderSearch').value = qSearch;
-    }
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get('search') && document.getElementById('orderSearch')) document.getElementById('orderSearch').value = qp.get('search');
+    if (qp.get('reason') && document.getElementById('orderReasonFilter')) document.getElementById('orderReasonFilter').value = qp.get('reason');
+    if (qp.get('source') && document.getElementById('orderGatewayFilter')) document.getElementById('orderGatewayFilter').value = qp.get('source');
+    if (qp.get('completion_state') && document.getElementById('orderStatusFilter')) document.getElementById('orderStatusFilter').value = qp.get('completion_state');
+    if (qp.get('has_issue') && document.getElementById('orderIssueFilter')) document.getElementById('orderIssueFilter').value = qp.get('has_issue');
+    if (qp.get('days') && document.getElementById('financeDaysFilter')) document.getElementById('financeDaysFilter').value = qp.get('days');
     loadFinanceSummary();
-    loadOrders(1);
+    loadOrders(parseInt(qp.get('page') || '1', 10) || 1);
     loadPendingManual();
 });
 </script>

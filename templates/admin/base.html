@@ -731,32 +731,43 @@
         <!-- Grouped Sidebar -->
         <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin">
             <nav class="sidebar-menu">
-                <div class="menu-heading">Operations</div>
+                <a href="/admin" class="menu-heading" style="text-decoration:none; display:block;">Today</a>
                 <a href="/admin" class="nav-link {% if request.path == '/admin' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-gauge-high"></i><span>Dashboard</span></span>
+                    <span class="nav-link-left"><i class="fas fa-gauge-high"></i><span>Attention queue</span></span>
                     <span class="nav-badge" id="badgePendingItems" style="display:none;">0</span>
                 </a>
-                <a href="/admin/users" class="nav-link {% if request.path.startswith('/admin/users') %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-users"></i><span>Users</span></span>
-                </a>
-                <a href="/admin/files" class="nav-link {% if request.path.startswith('/admin/files') %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-file-lines"></i><span>Files</span></span>
-                    <span class="nav-badge" id="badgePendingFiles" style="display:none;">0</span>
-                </a>
 
-                <div class="menu-heading">Content &amp; academics</div>
-                <a href="/admin/timetables" class="nav-link {% if request.path.startswith('/admin/timetables') %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-calendar-alt"></i><span>Timetables</span></span>
+                <a href="/admin/users" class="menu-heading" style="text-decoration:none; display:block;">Users</a>
+                <a href="/admin/users" class="nav-link {% if request.path.startswith('/admin/users') %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-users"></i><span>Users &amp; profiles</span></span>
+                </a>
+                <a href="/admin/reports" class="nav-link {% if request.path == '/admin/reports' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-circle-exclamation"></i><span>Support &amp; reports</span></span>
+                    <span class="nav-badge" id="badgeOpenReports" style="display:none;">0</span>
                 </a>
                 <a href="/admin/reviews" class="nav-link {% if request.path == '/admin/reviews' %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-star-half-stroke"></i><span>Reviews</span></span>
                 </a>
-                <a href="/admin/reports" class="nav-link {% if request.path == '/admin/reports' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-circle-exclamation"></i><span>Reports &amp; support</span></span>
-                    <span class="nav-badge" id="badgeOpenReports" style="display:none;">0</span>
+
+                <a href="/admin/files" class="menu-heading" style="text-decoration:none; display:block;">Documents</a>
+                <a href="/admin/files" class="nav-link {% if request.path == '/admin/files' or (request.path.startswith('/admin/files/') and not request.path.startswith('/admin/files/duplicates')) %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-file-lines"></i><span>Files &amp; approval</span></span>
+                    <span class="nav-badge" id="badgePendingFiles" style="display:none;">0</span>
+                </a>
+                <a href="/admin/file-reports" class="nav-link {% if request.path == '/admin/file-reports' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-flag"></i><span>File reports</span></span>
+                </a>
+                <a href="/admin/duplicates" class="nav-link {% if request.path in ['/admin/duplicates', '/admin/files/duplicates'] %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-copy"></i><span>Duplicates</span></span>
+                </a>
+                <a href="/admin/taxonomy" class="nav-link {% if request.path == '/admin/taxonomy' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-tags"></i><span>Taxonomy</span></span>
+                </a>
+                <a href="/admin/timetables" class="nav-link {% if request.path.startswith('/admin/timetables') %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-calendar-alt"></i><span>Timetables</span></span>
                 </a>
 
-                <div class="menu-heading">Monetization &amp; finance</div>
+                <a href="/admin/payments" class="menu-heading" style="text-decoration:none; display:block;">Finance</a>
                 <a href="/admin/payments" class="nav-link {% if request.path == '/admin/payments' %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-receipt"></i><span>Payments</span></span>
                     <span class="nav-badge" id="badgePendingUtr" style="display:none;">0</span>
@@ -765,38 +776,33 @@
                     <span class="nav-link-left"><i class="fas fa-wallet"></i><span>Payouts &amp; KYC</span></span>
                     <span class="nav-badge" id="badgePendingPayouts" style="display:none;">0</span>
                 </a>
-                <a href="/admin/promotions" class="nav-link {% if request.path == '/admin/promotions' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-bullhorn"></i><span>Promotions</span></span>
-                </a>
                 <a href="/admin/premium-offer" class="nav-link {% if request.path.startswith('/admin/premium-offer') %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-crown"></i><span>Premium offer</span></span>
+                </a>
+                <a href="/admin/economy" class="nav-link {% if request.path == '/admin/economy' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-coins"></i><span>Economy</span></span>
+                </a>
+
+                <a href="/admin/analytics" class="menu-heading" style="text-decoration:none; display:block;">Growth</a>
+                <a href="/admin/analytics" class="nav-link {% if request.path == '/admin/analytics' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-chart-simple"></i><span>Analytics</span></span>
+                </a>
+                <a href="/admin/insights" class="nav-link {% if request.path in ['/admin/insights', '/admin/search'] %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-chart-line"></i><span>Insights &amp; search</span></span>
+                </a>
+                <a href="/admin/promotions" class="nav-link {% if request.path == '/admin/promotions' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-bullhorn"></i><span>Promotions</span></span>
                 </a>
                 <a href="/admin/ads" class="nav-link {% if request.path == '/admin/ads' %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-rectangle-ad"></i><span>Ads</span></span>
                 </a>
 
-                <div class="menu-heading">Growth &amp; insights</div>
-                <a href="/admin/insights" class="nav-link {% if request.path == '/admin/insights' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-chart-line"></i><span>Insights &amp; search</span></span>
-                </a>
-                <a href="/admin/analytics" class="nav-link {% if request.path == '/admin/analytics' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-chart-simple"></i><span>Analytics</span></span>
-                </a>
-
-                <div class="menu-heading">System &amp; security</div>
+                <a href="/admin/settings" class="menu-heading" style="text-decoration:none; display:block;">System</a>
                 <a href="/admin/settings" class="nav-link {% if request.path == '/admin/settings' %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-sliders"></i><span>Settings</span></span>
                 </a>
-                <a href="/admin/security" class="nav-link {% if request.path == '/admin/security' %}active{% endif %}">
+                <a href="/admin/security" class="nav-link {% if request.path in ['/admin/security', '/admin/audit'] %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-lock"></i><span>Security &amp; audit</span></span>
-                </a>
-
-                <div class="menu-heading">Secondary tools</div>
-                <a href="/admin/taxonomy" class="nav-link {% if request.path == '/admin/taxonomy' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-tags"></i><span>Taxonomy</span></span>
-                </a>
-                <a href="/admin/economy" class="nav-link {% if request.path == '/admin/economy' %}active{% endif %}">
-                    <span class="nav-link-left"><i class="fas fa-coins"></i><span>Economy &amp; scoring</span></span>
                 </a>
                 <a href="/admin/developer" class="nav-link {% if request.path == '/admin/developer' %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-code"></i><span>Developer</span></span>

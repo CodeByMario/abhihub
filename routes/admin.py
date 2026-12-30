@@ -10,7 +10,7 @@ import logging
 import re
 import tempfile
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import (
     Blueprint,
@@ -383,7 +383,127 @@ def admin_legacy_redirects():
 @admin_required
 def admin_analytics_dashboard():
     """Admin analytics dashboard page."""
-    return render_template('admin_analytics.html')
+    return render_template('admin/analytics.html')
+
+
+@admin_bp.route('/api/admin/analytics/simple', methods=['GET'])
+@auth_required
+@admin_required
+def api_admin_analytics_simple():
+    """Simple analytics: feature usage & drop-off, daily users (IST), and search words."""
+    days = min(max(1, request.args.get('days', 30, type=int)), 90)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now_utc = datetime.now(timezone.utc)
+    since_iso = (now_utc - timedelta(days=days)).isoformat()
+
+    client = init_supabase_admin()
+    daily_sets = {}
+    for i in range(days):
+        d = (now_utc - timedelta(days=days - 1 - i)).astimezone(ist).strftime('%Y-%m-%d')
+        daily_sets[d] = set()
+
+    def _add_daily(ts_str, uid):
+        if not ts_str or not uid:
+            return
+        try:
+            dt = datetime.fromisoformat(str(ts_str).replace('Z', '+00:00'))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            d_key = dt.astimezone(ist).strftime('%Y-%m-%d')
+            if d_key in daily_sets:
+                daily_sets[d_key].add(str(uid))
+        except Exception:
+            pass
+
+    search_map = {}
+    feat_stats = {}
+
+    if client:
+        try:
+            sess_res = client.table('user_sessions').select('user_id, login_time').gte('login_time', since_iso).limit(5000).execute()
+            for r in (sess_res.data or []):
+                _add_daily(r.get('login_time'), r.get('user_id'))
+        except Exception:
+            pass
+
+        try:
+            dv_res = client.table('document_views').select('user_id, accessed_at').gte('accessed_at', since_iso).limit(5000).execute()
+            for r in (dv_res.data or []):
+                _add_daily(r.get('accessed_at'), r.get('user_id'))
+        except Exception:
+            pass
+
+        try:
+            sq_res = client.table('search_analytics').select('query, results_count').gte('created_at', since_iso).limit(5000).execute()
+            for r in (sq_res.data or []):
+                q = str(r.get('query') or '').strip().lower()
+                if not q:
+                    continue
+                entry = search_map.setdefault(q, {'query': q, 'count': 0, 'zero_results': 0})
+                entry['count'] += 1
+                if int(r.get('results_count') or 0) == 0:
+                    entry['zero_results'] += 1
+        except Exception:
+            pass
+
+        try:
+            fe_res = client.table('feature_events').select('feature, action, user_id, created_at').gte('created_at', since_iso).limit(5000).execute()
+            for r in (fe_res.data or []):
+                feat = str(r.get('feature') or 'general').strip()
+                act = str(r.get('action') or 'interact').lower()
+                uid = r.get('user_id')
+                st = feat_stats.setdefault(feat, {'feature': feat, 'uses': 0, 'users': set(), 'visited': 0, 'completed': 0, 'left_middle': 0, 'days': set()})
+                st['uses'] += 1
+                if uid:
+                    st['users'].add(str(uid))
+                if r.get('created_at'):
+                    st['days'].add(str(r.get('created_at'))[:10])
+                if act in ('page_view', 'visit', 'initiate', 'open'):
+                    st['visited'] += 1
+                elif act in ('completed', 'complete', 'submit', 'interact', 'click'):
+                    st['completed'] += 1
+                elif act in ('abandoned', 'leave', 'bounce', 'exit'):
+                    st['left_middle'] += 1
+        except Exception:
+            pass
+
+    if not feat_stats:
+        try:
+            from methods.feature_telemetry import get_feature_analytics_summary
+            ft = get_feature_analytics_summary(days=days)
+            for row in (ft.get('feature_rows') or []):
+                f_name = row.get('feature')
+                cnt = int(row.get('count') or 0)
+                feat_stats[f_name] = {
+                    'feature': f_name,
+                    'uses': cnt,
+                    'users': set(),
+                    'unique_users_override': int(row.get('unique_users') or 0),
+                    'visited': cnt,
+                    'completed': 0,
+                    'left_middle': 0,
+                    'days': set(),
+                }
+        except Exception:
+            pass
+
+    daily_users = [{'date': d, 'users': len(daily_sets[d])} for d in sorted(daily_sets.keys())]
+    search_words = sorted(search_map.values(), key=lambda x: x['count'], reverse=True)[:100]
+    features = []
+    for st in sorted(feat_stats.values(), key=lambda x: x['uses'], reverse=True):
+        visited = st['visited'] or st['uses']
+        left_mid = st['left_middle'] if st['left_middle'] else max(0, visited - st['completed']) if st['completed'] else 0
+        features.append({
+            'feature': st['feature'],
+            'uses': st['uses'],
+            'unique_users': st.get('unique_users_override', len(st['users'])),
+            'active_days': len(st['days']),
+            'visited': visited,
+            'completed': st['completed'],
+            'left_middle': left_mid,
+        })
+
+    return jsonify({'success': True, 'days': days, 'daily_users': daily_users, 'search_words': search_words, 'features': features})
 
 
 @admin_bp.route('/admin/economy')
@@ -391,7 +511,7 @@ def admin_analytics_dashboard():
 @admin_required
 def admin_economy_dashboard():
     """Admin economy dashboard: edit scoring config, view level distribution."""
-    return render_template('admin_economy.html')
+    return render_template('admin/economy.html')
 
 
 @admin_bp.route('/api/admin/ads/views', methods=['GET'])
@@ -412,7 +532,7 @@ def admin_get_ads_config():
     """Retrieve ad intensity config, throttle status, and live waiting telemetry."""
     from methods.ad_manager import get_ad_config, check_and_apply_auto_guard
     from methods.redis_client import get_redis_client
-    from datetime import datetime, timezone
+    from datetime import datetime, timedelta, timezone
 
     # Evaluate auto-guard within admin routine (no cron)
     check_and_apply_auto_guard()
@@ -464,7 +584,7 @@ def admin_set_ads_config():
 @admin_required
 def admin_ads_dashboard():
     """Admin portal for persistent global, page, and user ad overrides."""
-    return render_template('admin_ads.html')
+    return render_template('admin/ads.html')
 
 
 @admin_bp.route('/api/admin/ads/overrides', methods=['GET'])
@@ -551,18 +671,18 @@ def admin_developer_panel():
     """Admin Developer Panel: cloud stats, feature health, live logs."""
     prod_env = os.getenv('PRODUCTION_ENVIRONMENT', os.getenv('PRODUCTION_ENV', '')).lower()
     if prod_env in ('developer', 'development', 'dev'):
-        return render_template('admin_developer.html')
+        return render_template('admin/developer.html')
     env_name = os.getenv('FLASK_ENV', os.getenv('APP_ENV', os.getenv('ENV', 'development'))).lower()
     if env_name in ('production', 'prod') and env_name != 'developer':
         abort(403, description="Developer panel is disabled in production mode.")
-    return render_template('admin_developer.html')
+    return render_template('admin/developer.html')
 
 
 @admin_bp.route('/admin/file-reports')
 @admin_required
 def admin_file_reports_page():
     """Admin page for viewing all file reports and logs."""
-    return render_template('admin_file_reports.html')
+    return render_template('admin/file_reports.html')
 
 
 @admin_bp.route('/admin/payments')
@@ -795,12 +915,18 @@ def admin_payments_daily_summary():
     try:
         from datetime import timedelta
         since_iso = (datetime.utcnow() - timedelta(days=days)).isoformat() + 'Z'
-        q = client.table('payment_transactions').select('amount, status, gateway, created_at, user_id').gte('created_at', since_iso)
-        if gateway:
-            q = q.eq('gateway', gateway)
+        q = client.table('credit_transactions').select('amount, status, order_id, payment_id, admin_notes, created_at, user_id').gte('created_at', since_iso)
         if user_id and validate_uuid(user_id):
             q = q.eq('user_id', user_id)
         rows = (q.order('created_at', desc=True).limit(2000).execute().data) or []
+        if gateway:
+            gw_low = gateway.lower()
+            rows = [
+                r for r in rows
+                if (gw_low == 'razorpay' and (str(r.get('order_id') or '').startswith('order_') or r.get('payment_id')))
+                or (gw_low == 'manual_upi' and not str(r.get('order_id') or '').startswith('order_') and not r.get('payment_id'))
+                or (gw_low in str(r.get('admin_notes') or '').lower())
+            ]
 
         by_day = {}
         for r in rows:
@@ -840,6 +966,270 @@ def admin_payments_daily_summary():
     except Exception as e:
         logging.error(f"[admin_payments_daily_summary] Error: {e}", exc_info=True)
         return jsonify({'success': False, 'error': 'Failed computing daily payment summary'}), 500
+
+
+@admin_bp.route('/api/admin/payments/ledger', methods=['GET'])
+@auth_required
+@admin_required
+def admin_payments_ledger():
+    """Interlinked payment ledger: source, reason, completion state (completed/partial/failed), and user-reported issues."""
+    import re
+    days = min(max(1, request.args.get('days', 90, type=int)), 365)
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = min(max(1, request.args.get('limit', 20, type=int)), 100)
+    reason_filter = (request.args.get('reason') or '').strip().lower()
+    source_filter = (request.args.get('source') or '').strip().lower()
+    state_filter = (request.args.get('completion_state') or '').strip().lower()
+    issue_filter = (request.args.get('has_issue') or '').strip().lower()
+    search = (request.args.get('search') or '').strip().lower()
+    user_filter = (request.args.get('user_id') or '').strip()
+
+    db = init_supabase_admin()
+    if not db:
+        return jsonify({'success': False, 'error': 'Database unavailable'}), 500
+
+    try:
+        since_iso = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        q = db.table('credit_transactions').select('*').gte('created_at', since_iso).order('created_at', desc=True).limit(2000)
+        if user_filter and validate_uuid(user_filter):
+            q = q.eq('user_id', user_filter)
+        tx_rows = (q.execute().data) or []
+
+        user_ids = list({str(r.get('user_id')) for r in tx_rows if r.get('user_id')})
+        profile_map = {}
+        for i in range(0, len(user_ids), 200):
+            p_res = db.table('profiles').select('id, full_name, email').in_('id', user_ids[i:i+200]).execute()
+            for p in (p_res.data or []):
+                profile_map[str(p.get('id'))] = p
+
+        # Lookup premium_subscription_fulfillments for exact plan_id and expiry
+        fulfill_by_order = {}
+        fulfill_by_user = {}
+        try:
+            f_res = db.table('premium_subscription_fulfillments').select('order_id, user_id, plan_id, premium_expires_at').limit(1000).execute()
+            for f_row in (f_res.data or []):
+                if f_row.get('order_id'):
+                    fulfill_by_order[str(f_row['order_id'])] = f_row
+                if f_row.get('user_id'):
+                    fulfill_by_user[str(f_row['user_id'])] = f_row
+        except Exception:
+            pass
+
+        # Lookup document titles for any doc_id in admin_notes
+        doc_ids = set()
+        for r in tx_rows:
+            m = re.search(r'(?:doc_id|file_id)=([a-zA-Z0-9-]+)', str(r.get('admin_notes') or ''))
+            if m:
+                doc_ids.add(m.group(1))
+        doc_title_map = {}
+        doc_id_list = list(doc_ids)
+        for i in range(0, len(doc_id_list), 200):
+            try:
+                d_res = db.table('documents').select('id, title').in_('id', doc_id_list[i:i+200]).execute()
+                for d_row in (d_res.data or []):
+                    doc_title_map[str(d_row['id'])] = d_row.get('title') or 'Untitled File'
+            except Exception:
+                pass
+
+        # Cross-link user-reported issues (viewer_failure_reports + support_tickets)
+        issue_by_user = {}
+        try:
+            rep_res = db.table('viewer_failure_reports').select('id, reporter_id, doc_id, issue_type, status').limit(1000).execute()
+            for rep in (rep_res.data or []):
+                rid = str(rep.get('reporter_id') or '')
+                if rid:
+                    issue_by_user.setdefault(rid, []).append({'type': rep.get('issue_type') or 'File failure', 'status': rep.get('status') or 'open', 'doc_id': rep.get('doc_id')})
+        except Exception:
+            pass
+        try:
+            st_res = db.table('support_tickets').select('id, user_id, subject, status').limit(1000).execute()
+            for st in (st_res.data or []):
+                uid = str(st.get('user_id') or '')
+                if uid:
+                    issue_by_user.setdefault(uid, []).append({'type': st.get('subject') or 'Support ticket', 'status': st.get('status') or 'open'})
+        except Exception:
+            pass
+
+        REASON_LABELS = {
+            'premium': 'Premium Plan',
+            'book_purchase': 'Book / File Purchase',
+            'credits_pack': 'Credits / Pack',
+            'extension': 'Extension Plan',
+            'other': 'Other',
+        }
+
+        enriched = []
+        for r in tx_rows:
+            notes = str(r.get('admin_notes') or '')
+            notes_low = notes.lower()
+            oid = str(r.get('order_id') or '')
+            pid = str(r.get('payment_id') or '')
+            utr = str(r.get('utr') or '')
+
+            # Source classification
+            if 'phonepe' in notes_low or oid.startswith('pp_'):
+                source = 'phonepe'
+            elif oid.startswith('order_') or pid:
+                source = 'razorpay'
+            elif 'manual' in notes_low or (utr and not utr.startswith('order_')):
+                source = 'manual_upi'
+            else:
+                source = 'other'
+
+            # Reason classification
+            doc_match = re.search(r'(?:doc_id|file_id)=([a-zA-Z0-9-]+)', notes)
+            doc_id = doc_match.group(1) if doc_match else None
+            plan_match = re.search(r'(?:plan_id|premium_tier|extension_plan)=([a-zA-Z0-9_-]+)', notes)
+            plan_detail = plan_match.group(1) if plan_match else ''
+
+            if 'premium' in notes_low or 'plan_id=' in notes_low:
+                reason = 'premium'
+                ful = fulfill_by_order.get(oid) or fulfill_by_user.get(str(r.get('user_id') or '')) or {}
+                exp = ful.get('premium_expires_at') or profile_map.get(str(r.get('user_id') or ''), {}).get('premium_expires_at')
+                months_m = re.search(r'premium_months=(\d+)', notes_low)
+                if not exp and months_m and r.get('created_at'):
+                    try:
+                        c_dt = datetime.fromisoformat(str(r['created_at']).replace('Z', '+00:00'))
+                        exp = (c_dt + timedelta(days=30 * int(months_m.group(1)))).isoformat()
+                    except Exception:
+                        pass
+                plan_name = ful.get('plan_id') or plan_detail or (f"{months_m.group(1)} mo" if months_m else 'Premium')
+                exp_str = f" · Ends {str(exp)[:10]}" if exp else ''
+                reason_detail = f"{plan_name}{exp_str}"
+            elif doc_id or any(k in notes_low for k in ('book', 'doc', 'file', 'purchase')):
+                reason = 'book_purchase'
+                reason_detail = doc_title_map.get(str(doc_id or ''), '') or (f'File {doc_id[:8]}...' if doc_id else 'Book / File Purchase')
+            elif 'extension' in notes_low:
+                reason = 'extension'
+                reason_detail = plan_detail or 'Extension'
+            elif 'pack' in notes_low or 'credit' in notes_low:
+                reason = 'credits_pack'
+                reason_detail = 'Credits / Pack'
+            else:
+                reason = 'other'
+                reason_detail = notes[:48] or 'Direct payment'
+
+            # Completion state
+            raw_st = str(r.get('status') or 'pending').lower()
+            if raw_st in ('completed', 'success', 'paid'):
+                c_state = 'completed'
+            elif raw_st in ('initiated', 'pending', 'submitted', 'created'):
+                c_state = 'partial'
+            elif raw_st == 'refunded':
+                c_state = 'refunded'
+            else:
+                c_state = 'failed'
+
+            uid = str(r.get('user_id') or '')
+            prof = profile_map.get(uid, {})
+            u_issues = issue_by_user.get(uid, [])
+            item = {
+                'id': r.get('id'),
+                'order_id': oid,
+                'payment_id': pid,
+                'utr': utr,
+                'user_id': uid,
+                'user_name': prof.get('full_name') or 'Unknown User',
+                'user_email': prof.get('email') or '',
+                'user_url': f'/admin/users/{uid}' if uid else '',
+                'doc_id': doc_id,
+                'doc_url': f'/admin/files/{doc_id}' if doc_id else '',
+                'source': source,
+                'reason': reason,
+                'reason_label': REASON_LABELS.get(reason, 'Other'),
+                'reason_detail': reason_detail,
+                'amount': round(float(r.get('amount') or 0.0), 2),
+                'status': raw_st,
+                'completion_state': c_state,
+                'has_issue': len(u_issues) > 0,
+                'issue_count': len(u_issues),
+                'issue_summary': u_issues[0]['type'] if u_issues else '',
+                'created_at': r.get('created_at'),
+            }
+            enriched.append(item)
+
+        # Apply filters
+        filtered = []
+        for item in enriched:
+            if reason_filter and item['reason'] != reason_filter:
+                continue
+            if source_filter and item['source'] != source_filter:
+                continue
+            if state_filter and item['completion_state'] != state_filter:
+                continue
+            if issue_filter == 'yes' and not item['has_issue']:
+                continue
+            if issue_filter == 'no' and item['has_issue']:
+                continue
+            if search:
+                hay = f"{item['order_id']} {item['utr']} {item['user_id']} {item['user_name']} {item['user_email']} {item['reason_detail']}".lower()
+                if search not in hay:
+                    continue
+            filtered.append(item)
+
+        # Aggregate visuals on filtered dataset
+        summary = {
+            'total_count': len(filtered),
+            'completed_amount': 0.0, 'completed_count': 0,
+            'partial_amount': 0.0, 'partial_count': 0,
+            'failed_amount': 0.0, 'failed_count': 0,
+            'refunded_amount': 0.0, 'refunded_count': 0,
+            'issue_linked_count': 0,
+        }
+        reason_agg = {}
+        source_agg = {}
+
+        for item in filtered:
+            amt = item['amount']
+            st = item['completion_state']
+            summary[f'{st}_amount'] += amt
+            summary[f'{st}_count'] += 1
+            if item['has_issue']:
+                summary['issue_linked_count'] += 1
+
+            ra = reason_agg.setdefault(item['reason'], {
+                'reason': item['reason'], 'label': item['reason_label'],
+                'completed_amount': 0.0, 'completed_count': 0,
+                'partial_count': 0, 'failed_count': 0, 'refunded_count': 0
+            })
+            if st == 'completed':
+                ra['completed_amount'] += amt
+            ra[f'{st}_count'] += 1
+
+            sa = source_agg.setdefault(item['source'], {
+                'source': item['source'], 'completed_amount': 0.0,
+                'completed_count': 0, 'partial_count': 0, 'failed_count': 0, 'refunded_count': 0
+            })
+            if st == 'completed':
+                sa['completed_amount'] += amt
+            sa[f'{st}_count'] += 1
+
+        for k in ('completed_amount', 'partial_amount', 'failed_amount', 'refunded_amount'):
+            summary[k] = round(summary[k], 2)
+        for ra in reason_agg.values():
+            ra['completed_amount'] = round(ra['completed_amount'], 2)
+        for sa in source_agg.values():
+            sa['completed_amount'] = round(sa['completed_amount'], 2)
+
+        total = len(filtered)
+        start = (page - 1) * limit
+        page_rows = filtered[start:start + limit]
+
+        return jsonify({
+            'success': True,
+            'days': days,
+            'summary': summary,
+            'by_reason': sorted(reason_agg.values(), key=lambda x: x['completed_count'] + x['partial_count'], reverse=True),
+            'by_source': sorted(source_agg.values(), key=lambda x: x['completed_count'] + x['partial_count'], reverse=True),
+            'rows': page_rows,
+            'total': total,
+            'page': page,
+            'limit': limit,
+            'total_pages': max(1, (total + limit - 1) // limit),
+        })
+    except Exception as e:
+        logging.error(f"[admin_payments_ledger] Error: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Failed loading payment ledger'}), 500
 
 
 @admin_bp.route('/api/admin/finance/summary', methods=['GET'])
@@ -2551,7 +2941,7 @@ def get_engagement_intelligence():
 def get_creator_sales_escrow():
     """Fetches sold files, creator earnings, T+9 days escrow timer, and payout/KYC details."""
     try:
-        from datetime import datetime, timezone, timedelta
+        from datetime import datetime, timedelta, timezone, timedelta
         from cache_manager import get_cache
         cache = get_cache()
         cache_key = "admin:creator:sales:escrow:v1"

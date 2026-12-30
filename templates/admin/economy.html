@@ -1,4 +1,4 @@
-{% extends 'admin_base.html' %}
+{% extends 'admin/base.html' %}
 
 {% block title %}Economy & Scoring Engine{% endblock %}
 
@@ -47,11 +47,11 @@
     display: flex;
     gap: 0.5rem;
     padding: 0.35rem;
-    background: #f1f5f9;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
     border-radius: 14px;
     margin-bottom: 2rem;
     width: fit-content;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
     flex-wrap: wrap;
   }
 
@@ -73,7 +73,7 @@
 
   .tab-btn:hover {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.5);
+    background: var(--bg-card-hover);
   }
 
   .tab-btn.active {
@@ -103,8 +103,8 @@
   }
 
   .pill {
-    background: #e0e7ff;
-    color: #3730a3;
+    background: var(--accent-indigo-soft);
+    color: var(--accent-indigo);
     border-radius: 999px;
     padding: 0.35rem 0.85rem;
     font-size: 0.85rem;
@@ -124,29 +124,29 @@
   .data-table th {
     text-align: left;
     padding: 0.75rem 1rem;
-    background: #f8fafc;
+    background: var(--bg-subtle);
     color: var(--text-secondary);
     font-weight: 600;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .data-table td {
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--border-subtle);
     color: var(--text-primary);
   }
 
   .data-table tr:hover td {
-    background: #f8fafc;
+    background: var(--bg-subtle);
   }
 
   #config-list .cfg-row {
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
     border-radius: 12px;
     padding: 1.25rem;
     margin-bottom: 1rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    box-shadow: var(--card-shadow);
   }
 
   #config-list textarea {
@@ -154,18 +154,18 @@
     min-height: 80px;
     font-family: monospace;
     font-size: 0.85rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--border-subtle);
     border-radius: 8px;
     padding: 0.6rem;
     margin: 0.6rem 0;
-    background: #f8fafc;
-    color: #0f172a;
+    background: var(--input-bg);
+    color: var(--text-primary);
   }
 
   #config-list textarea:focus {
     outline: none;
-    border-color: #6366f1;
-    background: white;
+    border-color: var(--accent-indigo);
+    background: var(--bg-card);
   }
 
   .admin-container .btn-action {
@@ -176,8 +176,8 @@
 
   .form-input {
     padding: 0.55rem 0.9rem;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+    background: var(--input-bg);
+    border: 1px solid var(--border-subtle);
     border-radius: 8px;
     color: var(--text-primary);
     font-size: 0.9rem;
@@ -185,8 +185,8 @@
 
   .form-input:focus {
     outline: none;
-    border-color: #6366f1;
-    background: white;
+    border-color: var(--accent-indigo);
+    background: var(--bg-card);
   }
 
   .admin-grid-2 {
@@ -233,12 +233,12 @@
     <div id="level-dist" style="display:flex;gap:.75rem;flex-wrap:wrap;margin:.75rem 0 1.5rem 0;"></div>
 
     <div class="admin-grid-2">
-      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem;">
+      <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem;">
         <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-primary);"><i
             class="fas fa-trophy text-amber-500"></i> Top Contributors</h3>
         <ol id="top-contrib" style="font-size: 0.88rem; padding-left: 1.2rem; color: var(--text-secondary);"></ol>
       </div>
-      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem;">
+      <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem;">
         <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-primary);"><i
             class="fas fa-chart-line-down text-rose-500"></i> Most Consumer-Heavy (lowest CCR)</h3>
         <ol id="consumer-heavy" style="font-size: 0.88rem; padding-left: 1.2rem; color: var(--text-secondary);"></ol>

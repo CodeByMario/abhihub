@@ -3078,7 +3078,7 @@ def view_doc(doc_id, filename=None):
         allowed_hosts = ('abhihub.edu.eu.org', 'www.abhihub.edu.eu.org', 'localhost', '127.0.0.1', cur_host)
         if not any(ref_host == h or ref_host.endswith('.' + h) for h in allowed_hosts):
             abort(403, description="Access forbidden: file can only be loaded from its resource page.")
-        if not (ref_parsed.path.startswith('/resource/') or ref_parsed.path.startswith('/resources/') or ref_parsed.path.startswith('/study-kit') or '/pdfjs-' in ref_parsed.path):
+        if not (ref_parsed.path.startswith('/resource/') or ref_parsed.path.startswith('/resources/') or ref_parsed.path.startswith('/study-kit') or '/pdfjs-' in ref_parsed.path or (is_admin_user(session.get('user', {})) and ref_parsed.path.startswith('/admin/'))):
             abort(403, description="Access forbidden: file can only be loaded from its resource page.")
 
     doc_res = get_document_by_id_rich(doc_id)
@@ -3099,7 +3099,7 @@ def view_doc(doc_id, filename=None):
         abort(404)
     document = doc_res.get('data', {})
 
-    if not _document_is_visible(document):
+    if not _document_is_visible(document) and not is_admin_user(session.get('user', {})):
         abort(404)
 
     user_info = session.get('user', {}) or {}

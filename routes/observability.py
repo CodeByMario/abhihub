@@ -107,7 +107,7 @@ def admin_incidents():
 @admin_required
 def observability_dashboard():
     from flask import render_template
-    return render_template("admin_observability.html")
+    return render_template("admin/observability.html")
 
 
 @observability_bp.route("/api/admin/observability/summary", methods=["GET"])
