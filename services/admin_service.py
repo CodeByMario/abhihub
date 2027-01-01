@@ -909,7 +909,16 @@ DEFAULT_SETTINGS = {
     'site_announcement': '',
     'min_withdrawal_inr': 100,
     'creator_commission_pct': 90,
-    'promo_creator_pct': 90
+    'promo_creator_pct': 90,
+    'upload_pdf_watermark_enabled': False,
+    'upload_image_watermark_enabled': True,
+    'upload_watermark_type': 'logo',
+    'upload_watermark_text': 'AbhiHub',
+    'upload_watermark_location': 'bottom-right',
+    'upload_watermark_opacity': 0.40,
+    'upload_image_filter': 'gray',
+    'upload_deskew_enabled': True,
+    'upload_compression_enabled': True,
 }
 
 
@@ -954,6 +963,14 @@ def update_site_setting(actor_user: dict, key: str, value: Any) -> Tuple[bool, s
             value = int(num) if num.is_integer() else round(num, 2)
         except Exception:
             return False, "Invalid percentage value."
+    elif key == 'upload_watermark_opacity':
+        try:
+            num = float(value)
+            if num < 0.05 or num > 1.0:
+                return False, "Watermark opacity must be between 0.05 and 1.0."
+            value = round(num, 2)
+        except Exception:
+            return False, "Invalid opacity value."
     db = get_db()
     if not db:
         return False, "Database client unavailable"

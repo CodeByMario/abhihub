@@ -480,6 +480,22 @@ def get_cached_documents(force_refresh: bool = False) -> List[Dict[str, Any]]:
                 if len(raw_batch) < page_size:
                     break
                 page += 1
+            # Hydrate `description` JSON from `documents` so search results have Study Kit metadata
+            # (units, practical_kind, experiments, session, material_date, author, etc.)
+            try:
+                doc_ids = [str(d['id']) for d in docs if d.get('id')]
+                desc_map = {}
+                for i in range(0, len(doc_ids), 500):
+                    chunk = doc_ids[i:i + 500]
+                    d_res = client.table('documents').select('id, description').in_('id', chunk).execute()
+                    for row in (d_res.data or []):
+                        if row.get('id') and row.get('description'):
+                            desc_map[str(row['id'])] = row['description']
+                for d in docs:
+                    if not d.get('description') and str(d.get('id')) in desc_map:
+                        d['description'] = desc_map[str(d['id'])]
+            except Exception:
+                pass
             for d in docs:
                 d['title_norm'] = norm_text(d.get('title'))
                 st = f"{d.get('title') or ''} {d.get('subject_name') or ''} {d.get('subject_code') or ''} {d.get('ocr_term') or ''}"
@@ -1336,6 +1352,7 @@ def execute_search_v3(
         doc_year = str(doc.get('search_year') or '') or (str(doc.get('created_at', ''))[:4] if doc.get('created_at') else '')
         doc_sem = doc.get('semester') or subj.get('semester') or ''
         doc_subtype = doc.get('exam_type') or doc.get('unit') or ''
+        desc_json = {}
         try:
             if doc_desc_raw.startswith('{'):
                 desc_json = json.loads(doc_desc_raw)
@@ -1352,7 +1369,45 @@ def execute_search_v3(
             elif 'Year:' in doc_desc_raw:
                 doc_year = doc_desc_raw.split('Year:')[1].split('|')[0].strip()
         except Exception:
-            pass
+            desc_json = {}
+
+        # Extract Study Kit metadata (matching routes/library.py)
+        _cat_low = (doc.get('document_category') or doc.get('file_type') or '').strip().lower()
+        if 'practical' in _cat_low or 'lab' in _cat_low or 'manual' in _cat_low:
+            sk_dtype = 'lab'
+        elif 'syllab' in _cat_low or 'curriculum' in _cat_low:
+            sk_dtype = 'syl'
+        elif 'assignment' in _cat_low or 'question' in _cat_low or 'qb' in _cat_low:
+            sk_dtype = 'qb'
+        elif 'note' in _cat_low:
+            sk_dtype = 'notes'
+        else:
+            sk_dtype = 'pyq'
+
+        _raw_et = str(doc.get('exam_type') or desc_json.get('exam_type') or '').strip().upper()
+        if _raw_et in ('MSE1', 'MSE-1', 'CAE1', 'CAE-1', 'UNIT TEST', 'MID SEM', 'MID', 'MSE', 'CAE'):
+            sk_exam = 'MID'
+            sk_exam_code = 'MSE1' if _raw_et in ('MSE1', 'MSE-1', 'CAE1', 'CAE-1', 'UNIT TEST', 'MID SEM') else ''
+        elif _raw_et in ('MSE2', 'MSE-2', 'CAE2', 'CAE-2'):
+            sk_exam = 'MID'
+            sk_exam_code = 'MSE2'
+        elif _raw_et in ('ESE', 'END', 'END SEM', 'END-SEM', 'END SEMESTER', 'END-SEM (ESE)', 'ETE'):
+            sk_exam = 'END'
+            sk_exam_code = 'ESE'
+        elif _raw_et in ('REEXAM', 'RE-EXAM', 'RE', 'BACKLOG', 'VACATION EXAMINATION'):
+            sk_exam = 'RE'
+            sk_exam_code = 'REEXAM'
+        else:
+            sk_exam = ''
+            sk_exam_code = ''
+
+        _raw_units = desc_json.get('units') if isinstance(desc_json.get('units'), list) else doc.get('units')
+        sk_units = sorted({int(u) for u in (_raw_units or []) if str(u).isdigit() and 1 <= int(u) <= 5})
+        sk_kind = str(doc.get('practical_kind') or desc_json.get('practical_kind') or '').strip()
+        sk_exps = str(doc.get('experiments') or desc_json.get('experiments') or '').strip()
+        sk_session = str(doc.get('session') or desc_json.get('session') or doc.get('ocr_term') or doc.get('academic_year') or doc_year or '').strip()
+        sk_mat_date = str(doc.get('material_date') or desc_json.get('material_date') or '')[:10]
+        sk_author = str(doc.get('author') or desc_json.get('author') or '').strip()
 
         counts[tier] += 1
         counts['total'] += 1
@@ -1392,6 +1447,16 @@ def execute_search_v3(
             'department_abbr': dept_abbr,
             'semester': str(doc_sem) if doc_sem else '',
             'sub_type': str(doc_subtype).strip() if doc_subtype else '',
+            'dtype': sk_dtype,
+            'exam': sk_exam,
+            'exam_code': sk_exam_code,
+            'session': sk_session,
+            'material_date': sk_mat_date,
+            'units': sk_units,
+            'practical_kind': sk_kind,
+            'experiments': sk_exps,
+            'doc_author': sk_author,
+            'has_ocr': bool(doc.get('ocr_questions_count')),
             'author': uploader_name,
             'view_count': views,
             'like_count': likes,
@@ -1811,6 +1876,92 @@ def search_v2_endpoint():
     if cache_hit:
         logger.info('[SEARCH_CACHE] hit key=%s', search_cache_key[:12])
     return _search_response(payload, cache_hit)
+
+
+def search_college_scope_endpoint():
+    """Return the signed-in user's college and whether that college has approved files."""
+    from flask import session as _session
+    prof = _session.get('profile') if isinstance(_session.get('profile'), dict) else {}
+    usr = _session.get('user') if isinstance(_session.get('user'), dict) else {}
+    college_id = str(prof.get('college_id') or usr.get('college_id') or '').strip()
+    department_id = str(prof.get('department_id') or usr.get('department_id') or '').strip()
+    semester = str(prof.get('semester') or usr.get('semester') or '').strip()
+    uid = usr.get('id') or usr.get('uid') or prof.get('id')
+    user_email = str(usr.get('email') or prof.get('email') or '').strip()
+    college_abbr = ''
+
+    if (not college_id or not department_id or not semester) and (uid or user_email):
+        try:
+            client = init_supabase_admin() or init_supabase()
+            if client:
+                q = client.table('profiles').select('college_id, department_id, semester, colleges(abbreviation, name)')
+                p_res = (q.eq('id', uid) if uid else q.eq('email', user_email)).limit(1).execute()
+                if p_res.data:
+                    row = p_res.data[0]
+                    if not college_id and row.get('college_id'):
+                        college_id = str(row['college_id']).strip()
+                    if not department_id and row.get('department_id'):
+                        department_id = str(row['department_id']).strip()
+                    if not semester and row.get('semester'):
+                        semester = str(row['semester']).strip()
+                    c_obj = row.get('colleges') if isinstance(row.get('colleges'), dict) else {}
+                    college_abbr = (c_obj.get('abbreviation') or c_obj.get('name') or '').strip()
+        except Exception:
+            pass
+
+    has_files = False
+    recommended = []
+    if college_id:
+        docs = get_cached_documents() or []
+        doc_by_id = {}
+        college_docs = []
+        for d in docs:
+            did = str(d.get('id') or d.get('record_id') or '')
+            if did:
+                doc_by_id[did] = d
+            if str(d.get('college_id') or '') == college_id:
+                has_files = True
+                college_docs.append(d)
+                if not college_abbr:
+                    college_abbr = (d.get('college_abbr') or '').strip()
+        try:
+            from methods.supabase_helper import get_peer_recommended_files
+            rec_ids = get_peer_recommended_files(
+                user_id=uid,
+                college_id=college_id,
+                department_id=department_id or None,
+                semester=semester or None,
+                limit=4,
+            )
+            recommended = [doc_by_id[str(rid)] for rid in rec_ids if str(rid) in doc_by_id][:4]
+        except Exception:
+            recommended = []
+        if not recommended and college_docs:
+            # Fallback to most-viewed files in the same college/department/semester
+            scoped = [
+                d for d in college_docs
+                if (not department_id or str(d.get('department_id') or '') == department_id)
+                and (not semester or str(d.get('semester') or '') == semester)
+            ] or college_docs
+            recommended = sorted(scoped, key=lambda d: int(d.get('view_count') or 0), reverse=True)[:4]
+        if not college_abbr:
+            try:
+                client = init_supabase_admin() or init_supabase()
+                if client:
+                    c_res = client.table('colleges').select('abbreviation, name').eq('id', college_id).limit(1).execute()
+                    if c_res.data:
+                        college_abbr = (c_res.data[0].get('abbreviation') or c_res.data[0].get('name') or '').strip()
+            except Exception:
+                pass
+
+    resp = make_response(jsonify({
+        'college_id': college_id,
+        'college_abbr': college_abbr,
+        'has_files': has_files,
+        'recommended': recommended,
+    }))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 def search_version_endpoint():

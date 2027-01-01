@@ -9,7 +9,7 @@ import logging
 import traceback
 import time
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Optional, List, Any
 from dotenv import load_dotenv
 
@@ -648,37 +648,42 @@ def get_college_stats(college_id: str) -> Dict:
     except Exception as e:
         return {"success": False, "message": str(e)}
 
-def get_recent_college_files(college_id: str, limit: int = 5) -> Dict:
+def _get_recent_files(cache_key: str, select_cols: str, apply_filter, limit: int = 5, use_admin: bool = False) -> Dict:
     cache = None
-    c_key = f"college:recent:{college_id}:{limit}" if college_id else None
     try:
         from cache_manager import get_cache
         cache = get_cache()
-        if c_key:
-            cached, _ = cache.l1.get(c_key)
+        if cache_key:
+            cached, _ = cache.l1.get(cache_key)
             if cached is not None:
                 return cached
     except Exception:
         cache = None
 
-    client = init_supabase_admin() or init_supabase()
-    if not client: return {"success": False}
+    client = (init_supabase_admin() or init_supabase()) if use_admin else init_supabase()
+    if not client:
+        return {"success": False}
     try:
-        response = client.table('documents')\
-            .select('*, subject:subjects(name, subject_code), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)')\
-            .eq('college_id', college_id)\
-            .eq('status', 'approved')\
-            .order('created_at', desc=True)\
-            .limit(limit)\
-            .execute()
+        q = apply_filter(client.table('documents').select(select_cols))
+        response = q.order('created_at', desc=True).limit(limit).execute()
         items = response.data or []
         attach_ocr_flags(items, client=client)
         out = {"success": True, "data": items}
-        if cache and c_key:
-            cache.l1.set(c_key, out, ttl=180)
+        if cache and cache_key:
+            cache.l1.set(cache_key, out, ttl=180)
         return out
     except Exception as e:
         return {"success": False, "message": str(e)}
+
+
+def get_recent_college_files(college_id: str, limit: int = 5) -> Dict:
+    return _get_recent_files(
+        cache_key=f"college:recent:{college_id}:{limit}" if college_id else None,
+        select_cols='*, subject:subjects(name, subject_code), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)',
+        apply_filter=lambda q: q.eq('college_id', college_id).eq('status', 'approved'),
+        limit=limit,
+        use_admin=True,
+    )
 
 def get_department_by_slug(slug: str, college_id: str = None) -> Dict:
     client = init_supabase_admin() or init_supabase()
@@ -816,35 +821,14 @@ def get_subject_stats(subject_ids: list) -> Dict:
         return {"success": False, "message": str(e)}
 
 def get_recent_subject_files(subject_ids: list, limit: int = 10) -> Dict:
-    cache = None
     c_key = f"subject:recent:{','.join(sorted(map(str, subject_ids or [])))}:{limit}" if subject_ids else None
-    try:
-        from cache_manager import get_cache
-        cache = get_cache()
-        if c_key:
-            cached, _ = cache.l1.get(c_key)
-            if cached is not None:
-                return cached
-    except Exception:
-        cache = None
-
-    client = init_supabase()
-    if not client: return {"success": False}
-    try:
-        response = client.table('documents')\
-            .select('*, college:colleges(name, abbreviation), subject:subjects(name, subject_code, semester), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)')\
-            .in_('subject_id', subject_ids)\
-            .order('created_at', desc=True)\
-            .limit(limit)\
-            .execute()
-        items = response.data or []
-        attach_ocr_flags(items, client=client)
-        out = {"success": True, "data": items}
-        if cache and c_key:
-            cache.l1.set(c_key, out, ttl=180)
-        return out
-    except Exception as e:
-        return {"success": False, "message": str(e)}
+    return _get_recent_files(
+        cache_key=c_key,
+        select_cols='*, college:colleges(name, abbreviation), subject:subjects(name, subject_code, semester), uploader:profiles!documents_uploader_id_fkey(full_name, subscription_tier, subscription_expires_at)',
+        apply_filter=lambda q: q.in_('subject_id', subject_ids),
+        limit=limit,
+        use_admin=False,
+    )
 
 def get_document_by_id_rich(doc_id: str) -> Dict:
     client = init_supabase()
@@ -2190,7 +2174,10 @@ def search_file_records(search_query='', document_type=None, college_id=None, br
         if branch_id and validate_uuid(branch_id): q = q.eq('department_id', branch_id)
         if program: q = q.eq('program', program)
         if search_query:
-            q = q.or_(f"title.ilike.%{search_query}%,description.ilike.%{search_query}%")
+            safe_q = re.sub(r'[,"\'\(\)\\*%]+', ' ', str(search_query))
+            safe_q = re.sub(r'\s+', ' ', safe_q).strip()
+            if safe_q:
+                q = q.or_(f"title.ilike.%{safe_q}%,description.ilike.%{safe_q}%")
         res = q.order('created_at', desc=True).limit(limit).execute()
         return res.data if res.data else []
     except Exception as e:
@@ -3420,7 +3407,7 @@ def _notify_uploader_of_view(doc_id: str, viewer_id: str, viewer_email: str):
             return
 
         # Throttle: if uploader already got a file_view notification in last 10 min, skip
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timezone, timedelta, timezone
         cutoff = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
         recent = client.table('notifications') \
             .select('id') \
@@ -3726,12 +3713,12 @@ def get_user_file_history(user_email: str = '', user_id: str = None, limit: int 
         logging.error(f"Error in get_user_file_history: {e}", exc_info=True)
         return {'success': False, 'data': [], 'message': str(e)}
 
-def get_peer_recommended_files(user_id: str = None, college_id: str = None, department_id: str = None, limit: int = 8) -> List[str]:
+def get_peer_recommended_files(user_id: str = None, college_id: str = None, department_id: str = None, semester: str = None, limit: int = 8) -> List[str]:
     """
-    Get document IDs recommended based on what other students from the same college or department viewed.
+    Get document IDs recommended based on what other students from the same college, department, or semester viewed.
     """
     cache = None
-    c_key = f"peer_recs:{college_id or '*'}:{department_id or '*'}:{limit}"
+    c_key = f"peer_recs:{college_id or '*'}:{department_id or '*'}:{semester or '*'}:{limit}"
     try:
         from cache_manager import get_cache
         cache = get_cache()
@@ -3747,21 +3734,24 @@ def get_peer_recommended_files(user_id: str = None, college_id: str = None, depa
     try:
         peer_ids = []
         if college_id and validate_uuid(str(college_id)):
-            q = client.table('profiles').select('id').eq('college_id', college_id)
-            if department_id and validate_uuid(str(department_id)):
-                q = q.eq('department_id', department_id)
-            if user_id and validate_uuid(str(user_id)):
-                q = q.neq('id', user_id)
-            res = q.limit(50).execute()
-            peer_ids = [r['id'] for r in (res.data or []) if r.get('id')]
-
-            if not peer_ids and department_id:
-                # Fallback to entire college if specific department has few/no peers
-                q2 = client.table('profiles').select('id').eq('college_id', college_id)
+            dept_ok = department_id if (department_id and validate_uuid(str(department_id))) else None
+            sem_ok = str(semester).strip() if semester else None
+            seen_scopes = set()
+            for d_id, sem_v in ((dept_ok, sem_ok), (dept_ok, None), (None, None)):
+                if (d_id, sem_v) in seen_scopes:
+                    continue
+                seen_scopes.add((d_id, sem_v))
+                q = client.table('profiles').select('id').eq('college_id', college_id)
+                if d_id:
+                    q = q.eq('department_id', d_id)
+                if sem_v:
+                    q = q.eq('semester', sem_v)
                 if user_id and validate_uuid(str(user_id)):
-                    q2 = q2.neq('id', user_id)
-                res2 = q2.limit(50).execute()
-                peer_ids = [r['id'] for r in (res2.data or []) if r.get('id')]
+                    q = q.neq('id', user_id)
+                res = q.limit(50).execute()
+                peer_ids = [r['id'] for r in (res.data or []) if r.get('id')]
+                if peer_ids:
+                    break
 
         if not peer_ids:
             return []

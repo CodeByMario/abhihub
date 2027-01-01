@@ -280,8 +280,20 @@ def api_ai_models(user_data=None):
             return jsonify({'success': False, 'message': 'No saved key for this provider'}), 404
         models = list_models(provider, *creds)
     except KeyInvalidError as exc:
+        try:
+            from tarika_api import record_tarika_event
+            record_tarika_event(user_id or "anon", f"GET /api/ai/models?provider={provider}", status="error",
+                                error_message=f"KeyInvalidError: {exc}", provider=provider, endpoint="/api/ai/models")
+        except Exception:
+            pass
         return jsonify({'success': False, 'message': str(exc)}), 400
     except ProviderError as exc:
+        try:
+            from tarika_api import record_tarika_event
+            record_tarika_event(user_id or "anon", f"GET /api/ai/models?provider={provider}", status="error",
+                                error_message=f"ProviderError: {exc}", provider=provider, endpoint="/api/ai/models")
+        except Exception:
+            pass
         return jsonify({'success': False, 'message': str(exc)}), 502
     return jsonify({'success': True, 'provider': provider, 'models': models}), 200
 
@@ -504,6 +516,15 @@ def get_user_daily_tarika_limit(user_id: str | None, profile_data: dict = None) 
 
     limit = base + upload_bonus + consumption_bonus + rep_bonus + streak_bonus
     breakdown = f"Base {base:,} + Streak {streak}d (+{streak_bonus:,}) + Uploads +{upload_bonus:,} + Consumption +{consumption_bonus:,} tokens"
+    if user_id:
+        try:
+            from tarika_api import get_db
+            q = get_db().table("tarika_quota").select("token_limit").eq("user_id", str(user_id)).execute().data
+            if q and q[0].get("token_limit") is not None:
+                limit = int(q[0]["token_limit"])
+                breakdown = f"Admin custom limit ({limit:,} tokens)"
+        except Exception:
+            pass
     return limit, used, breakdown
 
 @ai_bp.route('/api/ai/daily-quota', methods=['GET'])
@@ -646,12 +667,33 @@ def api_ai_assistant(user_data=None):
         from methods.ai_providers import UserKeyAdapter, is_provider, saved_credentials
         model = str(data.get('model') or '').strip()
         if not is_provider(req_provider) or not model or len(model) > 200:
+            try:
+                from tarika_api import record_tarika_event
+                record_tarika_event(user_id or "anon", str(data.get('message') or ''), status="error",
+                                    error_message=f"Invalid provider/model: provider={req_provider}, model={model}",
+                                    provider=req_provider, model=model, endpoint=request.path)
+            except Exception:
+                pass
             return jsonify({'success': False, 'message': 'Choose a model in AI settings.'}), 400
         try:
             creds = saved_credentials(user_id, req_provider)
         except KeyInvalidError as exc:
+            try:
+                from tarika_api import record_tarika_event
+                record_tarika_event(user_id or "anon", str(data.get('message') or ''), status="error",
+                                    error_message=f"BYOK KeyInvalidError: {exc}", provider=req_provider,
+                                    model=model, endpoint=request.path)
+            except Exception:
+                pass
             return jsonify({'success': False, 'message': str(exc)}), 400
         if not creds:
+            try:
+                from tarika_api import record_tarika_event
+                record_tarika_event(user_id or "anon", str(data.get('message') or ''), status="error",
+                                    error_message=f"No saved BYOK key for {req_provider}", provider=req_provider,
+                                    model=model, endpoint=request.path)
+            except Exception:
+                pass
             return jsonify({'success': False, 'message': 'No saved key for that provider. Add it in AI settings.'}), 400
         byok_adapter = UserKeyAdapter(req_provider, creds[0], model, creds[1])
     has_byok = byok_adapter is not None
@@ -1178,6 +1220,11 @@ def api_ai_assistant(user_data=None):
     else:
         # The free engine never takes a model name from the request.
         try:
+            from tarika_api import sync_platform_keys_to_env
+            sync_platform_keys_to_env()
+        except Exception:
+            pass
+        try:
             adapter, _ = resolve_provider({'ai_provider': 'openrouter'})
         except Exception as exc:
             logging.error('[AI Assistant] No provider available (error_type=%s)', type(exc).__name__)
@@ -1242,9 +1289,21 @@ def api_ai_assistant(user_data=None):
 
     try:
         resp = adapter.complete(messages, max_tokens=max_tok, temperature=0.2 if is_test_intent else 0.45)
-    except KeyInvalidError:
+    except KeyInvalidError as exc:
+        try:
+            from tarika_api import record_tarika_event
+            record_tarika_event(user_id or "anon", message, status="error", error_message=f"KeyInvalidError: {exc}",
+                                provider=getattr(adapter, 'provider_name', None), model=getattr(adapter, 'model', None), endpoint=request.path)
+        except Exception:
+            pass
         return jsonify({'success': False, 'message': "Check your API key in settings."}), 400
     except RateLimitError as exc:
+        try:
+            from tarika_api import record_tarika_event
+            record_tarika_event(user_id or "anon", message, status="rate", error_message=f"RateLimitError: {exc}",
+                                provider=getattr(adapter, 'provider_name', None), model=getattr(adapter, 'model', None), endpoint=request.path)
+        except Exception:
+            pass
         if has_byok:
             return jsonify({'success': False, 'message': str(exc)}), 429
         msg = random.choice([
@@ -1257,6 +1316,12 @@ def api_ai_assistant(user_data=None):
             "[AI Assistant] Provider request failed (error_type=%s)",
             type(exc).__name__,
         )
+        try:
+            from tarika_api import record_tarika_event
+            record_tarika_event(user_id or "anon", message, status="error", error_message=f"{type(exc).__name__}: {exc}",
+                                provider=getattr(adapter, 'provider_name', None), model=getattr(adapter, 'model', None), endpoint=request.path)
+        except Exception:
+            pass
         if has_byok and isinstance(exc, ProviderError):
             safe_err = re.sub(r'(?:sk-|AIza|gsk_|xai-|Bearer\s+)[A-Za-z0-9._-]{8,}', '[redacted]', str(exc))[:240]
             return jsonify({'success': False, 'message': safe_err}), 502
@@ -1381,6 +1446,21 @@ def api_ai_assistant(user_data=None):
     with _daily_ai_lock:
         _daily_ai_usage[f"{user_id or 'anon'}:{now_day}"] = new_used
     ai_streak = _record_ai_streak(user_id)
+    try:
+        from tarika_api import record_tarika_event
+        record_tarika_event(
+            user_id or "anon",
+            message,
+            reply=final_text,
+            tokens_in=int(getattr(resp, 'tokens_in', 0) or 0),
+            tokens_out=int(getattr(resp, 'tokens_out', 0) or 0),
+            status="ok",
+            provider=getattr(adapter, 'provider_name', 'openrouter'),
+            model=getattr(resp, 'model_used', None),
+            endpoint=request.path,
+        )
+    except Exception:
+        pass
 
     if user_id and not has_byok:
         try:

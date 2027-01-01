@@ -270,10 +270,10 @@
                 var shellEnabled = isInstalledPwa && {{ 'true' if (config.get('APP_SHELL_ENABLED', True) and session.get('user')) else 'false' }};
                 if (shellEnabled) {
                     var path = window.location.pathname;
-                    var skipPatterns = [/^\/app-shell/, /^\/home(\/|$)/, /^\/upload(\/|$)/, /^\/upload-gate(\/|$)/, /^\/login/, /^\/signup/, /^\/logout/, /^\/auth/, /^\/reset-password/, /^\/reset-password-confirm/, /^\/offline/, /^\/api\//, /^\/(about|terms|privacy|contact)?$/, /^\/($|landing(\/|$))/];
+                    var skipPatterns = [/^\/app-shell/, /^\/upload(\/|$)/, /^\/upload-gate(\/|$)/, /^\/login/, /^\/signup/, /^\/logout/, /^\/auth/, /^\/reset-password/, /^\/reset-password-confirm/, /^\/offline/, /^\/api\//, /^\/(about|terms|privacy|contact)?$/, /^\/($|landing(\/|$))/];
                     var shouldSkip = skipPatterns.some(function(re) { return re.test(path); });
                     if (!shouldSkip) {
-                        var tabPatterns = [/^\/dashboard/, /^\/leaderboard/, /^\/rank/, /^\/profile/, /^\/account/, /^\/creator/, /^\/store-room/, /^\/admin/, /^\/settings/, /^\/setting/, /^\/pdf-reader/, /^\/preview/, /^\/notifications/];
+                        var tabPatterns = [/^\/home(\/|$)/, /^\/dashboard/, /^\/pyq(\/|$)/, /^\/library(\/|$)/, /^\/trend(\/|$)/, /^\/study-kit(\/|$)/, /^\/leaderboard/, /^\/rank/, /^\/profile/, /^\/account/, /^\/creator/, /^\/store-room/, /^\/admin/, /^\/settings/, /^\/setting/, /^\/pdf-reader/, /^\/preview/, /^\/notifications/];
                         var isTabOrChild = tabPatterns.some(function(re) { return re.test(path); });
                         if (isTabOrChild) {
                             var currentPath = window.location.pathname + window.location.search + window.location.hash;

@@ -38,7 +38,7 @@
 
   {% set college_val = file.get('college') or file.get('colleges') or {} %}
   {% set college_dict = college_val if college_val is mapping else (college_val[0] if (college_val is iterable and college_val is not string and college_val|length > 0) else {}) %}
-  {% set college_label = (college_dict.get('abbreviation') or college_dict.get('name')) if college_dict is mapping else college_abbr %}
+  {% set college_label = file.get('college_abbr') or (college_dict.get('abbreviation') or college_dict.get('name') if college_dict is mapping else '') or college_abbr %}
   {% set card_heading = display_subject %}
   {% set raw_year = file.get('exam_year') or file.get('academic_year') or file.get('year') %}
   {% set yr_ns = namespace(y=raw_year) %}
@@ -72,7 +72,12 @@
   {% set cr = 3 if mb > 25 else (2 if mb > 10 else 1) %}
 
   {# Resolve Sub-Type (CAE 1, CAE 2, ESE, Unit 1..6, Practical 1..10, Output, All Practicals) #}
-  {% set explicit_sub = file.get('exam_type') or file.get('sub_type') or file.get('unit') or file.get('assignment_num') or file.get('practical_number') or '' %}
+  {% set raw_units = file.get('units') if (file.get('units') is iterable and file.get('units') is not string) else [] %}
+  {% set p_kind = (file.get('practical_kind') or '')|string|trim %}
+  {% set p_exps = (file.get('experiments') or '')|string|trim %}
+  {% set unit_str = ('Unit ' ~ raw_units[0]) if raw_units|length == 1 else (('Units ' ~ raw_units[0] ~ '–' ~ raw_units[-1]) if raw_units|length > 1 else '') %}
+  {% set prac_str = ((p_kind ~ (' · ' if p_kind and p_exps else '') ~ ('Exp ' ~ p_exps if p_exps else ''))|trim) %}
+  {% set explicit_sub = prac_str or unit_str or file.get('exam_type') or file.get('sub_type') or file.get('unit') or file.get('assignment_num') or file.get('practical_number') or '' %}
   {% set ns = namespace(sub=(explicit_sub|string|trim)) %}
   {% if not ns.sub %}
     {% if is_pyq %}
@@ -116,59 +121,56 @@
   {% set viewer_has_premium = (viewer_is_premium or premium_included) %}
   {% set formatted_price = (price_val|int if price_val == price_val|int else price_val) if is_paid else (cr ~ ' Credit' ~ ('s' if cr > 1 else '')) %}
 
+  {% set doc_sem = file.get('semester') or file.get('sem') or '' %}
+  {% set doc_dept = file.get('department_abbr') or file.get('dept') or dept_code or '' %}
+  {% set doc_sess = file.get('session') or resource_year or '' %}
+  {% set views_n = file.get('view_count', 0)|int %}
+  {% set res_info = (sub_label ~ (' · ' ~ doc_sess if (doc_sess and doc_sess|string not in sub_label) else '')) if sub_label else (doc_sess|string if doc_sess else '') %}
+  {% set row2_parts = [uploader_name, (views_n ~ ' views') if views_n > 0 else '', res_info, (file.get('page_count') ~ ' pages') if file.get('page_count') else ''] %}
+  {% set loc_parts = [college_label or college_abbr, doc_dept, ('Sem ' ~ doc_sem) if doc_sem else ''] %}
+
   <a href="{{ card_href }}"
-     class="arch-apple-card note-card {% if premium_included and (not premium_cta or viewer_is_premium) %}premium-included-card {% endif %}{% if subject_detail %}subject-detail-card {% endif %}{% if is_pyq %}type-pyq{% elif is_practical %}type-practical{% elif is_syllabus %}type-syllabus{% else %}type-notes{% endif %}"
+     class="arch-apple-card note-card {% if premium_included and (not premium_cta or viewer_is_premium) %}premium-included-card {% endif %}{% if subject_detail %}subject-detail-card {% endif %}{% if is_pyq %}type-pyq{% elif is_practical %}type-practical{% elif is_qb %}type-qb{% elif is_syllabus %}type-syllabus{% else %}type-notes{% endif %}"
      data-title="{{ (card_heading ~ ' ' ~ subj_code)|lower }}"
      data-subject="{{ card_heading }}"
      data-category="{{ cat }}">
 
-    <div>
-      <div class="arch-card-top">
-        <span class="arch-type-badge">
-          {% if is_pyq %}PYQ{% elif is_qb %}Question Bank{% elif is_practical %}Practical{% elif is_syllabus %}Syllabus{% elif is_assignment %}Assignment{% else %}Notes{% endif %}{% if sub_label %} · {{ sub_label }}{% endif %}
-          {% if file.get('has_solution') or file.get('solution_markdown') %}<span style="margin-left:5px; padding:1px 6px; border-radius:980px; background:rgba(16,185,129,0.14); color:#059669; font-size:10px; font-weight:700;">✓ Solved</span>{% endif %}
-          {% if file.get('has_ocr') or file.get('ocr_text') %}<span style="margin-left:5px; padding:1px 6px; border-radius:980px; background:rgba(99,102,241,0.14); color:#4f46e5; font-size:10px; font-weight:700;" title="AI &amp; OCR text available">✦ AI</span>{% endif %}
-          {% if is_free_for_premium %}<span style="margin-left:5px;">{{ premium_identity_badge(true, true) }}</span>{% endif %}
-        </span>
-        <span class="arch-card-code">{{ subj_code ~ ' · ' if subj_code else '' }}{{ college_label or college_abbr }}</span>
-      </div>
-
-      <h3 class="arch-card-title" style="margin-top:8px;">{{ card_heading }}</h3>
-
-  {% set explicit_abbr = (subj_dict.get('abbreviation') if subj_dict is mapping else None) or file.get('subject_abbr') or file.get('subject_abbreviation') %}
-  {% set abbr_ns = namespace(val=(explicit_abbr|string|trim if explicit_abbr else '')) %}
-  {% if not abbr_ns.val %}
-    {% set words = card_heading.replace('&', ' ').split() %}
-    {% set stop = ['and', 'of', 'for', 'in', 'the', 'to', 'with', 'on', 'a', 'an'] %}
-    {% set letters = namespace(s='') %}
-    {% for w in words %}
-      {% if w|lower not in stop and w|length > 0 %}
-        {% set letters.s = letters.s ~ w[0]|upper %}
+    <span class="arch-card-ico" aria-hidden="true">
+      {% if is_pyq %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+      {% elif is_practical %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg>
+      {% elif is_qb %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+      {% elif is_syllabus %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 11h6M9 15h4"/></svg>
+      {% else %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13v-4"/></svg>
       {% endif %}
-    {% endfor %}
-    {% set abbr_ns.val = letters.s if letters.s|length >= 2 else (subj_code or card_heading) %}
-  {% endif %}
-  {% set subj_abbr = abbr_ns.val %}
+    </span>
 
-      <p class="arch-card-desc">
-        {{ subj_abbr }}{% if resource_year %} · {{ resource_year }}{% endif %}
-      </p>
-    </div>
+    <span class="arch-card-tx">
+      <h3 class="arch-card-title">{{ card_heading }}</h3>
+      <p class="arch-card-desc">{{ row2_parts|select|join(' · ') }}</p>
+      {% if raw_units|length > 0 or cat == 'notes' or loc_parts|select|list|length > 0 %}
+      <span class="arch-card-r3">
+        {% if raw_units|length > 0 or cat == 'notes' %}
+          <span class="arch-units" aria-hidden="true">{% for n in range(1, 6) %}<i class="{{ 'has' if n in raw_units else '' }}">U{{ n }}</i>{% endfor %}</span>
+        {% endif %}
+        {% if loc_parts|select|list|length > 0 %}
+          <span>{{ loc_parts|select|join(' · ') }}</span>
+        {% endif %}
+      </span>
+      {% endif %}
+    </span>
 
-    <div class="arch-card-footer">
-      <div style="min-width:0;">
-        <div class="arch-card-price">
-          {% if is_free_for_premium and viewer_has_premium %}
-            <s style="color:#64748B;font-weight:500;margin-right:4px;">{{ ('₹' ~ formatted_price) if is_paid else formatted_price }}</s><span style="color:#059669;font-weight:700;">{{ '₹00' if is_paid else '00' }}</span>
-          {% elif is_paid %}
-            ₹{{ formatted_price }}
-          {% else %}
-            {{ formatted_price }}
-          {% endif %}
-        </div>
-        <div class="arch-card-submeta">{{ uploader_name }}{% if file.get('view_count', 0)|int > 0 %} · {{ file.get('view_count') }} views{% endif %}</div>
-      </div>
-      <span class="button button-reduced">{% if premium_cta %}{{ 'View file' if viewer_is_premium else 'Buy' }}{% else %}{{ 'Read' if viewer_has_premium and is_free_for_premium else ('Unlock' if is_paid else 'View') }}{% endif %}</span>
-    </div>
+    <span class="arch-card-end">
+      {% if is_paid and not (is_free_for_premium and viewer_has_premium) %}
+        <span class="arch-card-pill paid">₹{{ formatted_price }}</span>
+      {% else %}
+        <span class="arch-card-pill free">Free</span>
+      {% endif %}
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </span>
   </a>
 {% endmacro %}

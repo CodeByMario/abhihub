@@ -141,6 +141,25 @@ def get_user_plan(user_id: str) -> Dict[str, Any]:
     free = {"tier": "free", "status": "free", "starts_at": None, "ends_at": None, "days_left": None, "is_active": False}
     if not user_id:
         return free
+    cache_key = f"user:plan:{user_id}"
+    try:
+        from cache_manager import get_cache
+        l1 = getattr(get_cache(), "l1", None)
+        if l1:
+            hit, _ = l1.get(cache_key)
+            if hit is not None:
+                return hit
+    except Exception:
+        l1 = None
+
+    def _cache_return(plan: Dict[str, Any]) -> Dict[str, Any]:
+        if l1:
+            try:
+                l1.set(cache_key, plan, ttl=120)
+            except Exception:
+                pass
+        return plan
+
     try:
         from methods.supabase_helper import init_supabase_admin, init_supabase
         client = init_supabase_admin() or init_supabase()
@@ -170,14 +189,14 @@ def get_user_plan(user_id: str) -> Dict[str, Any]:
                         else:
                             days_left = max(0, (ends_dt.date() - now_dt.date()).days)
                     if active:
-                        return {
+                        return _cache_return({
                             "tier":      row.get("tier", "premium"),
                             "status":    row.get("status", "active"),
                             "starts_at": row.get("starts_at"),
                             "ends_at":   ends_at_str,
                             "days_left": days_left,
                             "is_active": True,
-                        }
+                        })
             except Exception as exc:
                 if "PGRST205" in str(exc):
                     _SUBSCRIPTIONS_TABLE_EXISTS = False
@@ -199,15 +218,15 @@ def get_user_plan(user_id: str) -> Dict[str, Any]:
                     days_left = max(0, (ends_dt.date() - datetime.now(timezone.utc).date()).days)
                 except Exception:
                     pass
-            return {
+            return _cache_return({
                 "tier":      (profile or {}).get("subscription_tier") or "premium",
                 "status":    "active",
                 "starts_at": None,
                 "ends_at":   until_str,
                 "days_left": days_left,
                 "is_active": True,
-            }
-        return free
+            })
+        return _cache_return(free)
     except Exception as exc:
         logger.warning("[plans] get_user_plan failed (%s)", type(exc).__name__)
         return free
@@ -322,8 +341,11 @@ def activate_subscription(
         except Exception:
             pass
         try:
-            from cache_manager import invalidate_home_cache
+            from cache_manager import invalidate_home_cache, get_cache
             invalidate_home_cache(str(user_id), section="premium")
+            l1 = getattr(get_cache(), "l1", None)
+            if l1:
+                l1.delete(f"user:plan:{user_id}")
         except Exception:
             pass
 

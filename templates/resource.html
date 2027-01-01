@@ -144,6 +144,27 @@ body.resource-page{background:#f5f5f7}
 .res-wrap .res-vb iframe.preview-iframe{width:100%;height:100%;min-height:100%;max-height:none;flex:1 1 auto;border:0;background:#fff;display:block}
 .res-vb .image-canvas{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative;padding:16px}
 .res-viewer.full{position:fixed;inset:0;top:0;height:100dvh;min-height:0;z-index:2147483640;border-radius:0;background:var(--stage)}
+.res-viewer.is-switching{opacity:.55;transform:scale(.94);transition:transform .2s ease,opacity .2s ease}
+.res-genie-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483646}
+.res-yt-mini{position:fixed;right:20px;bottom:20px;width:272px;z-index:2147483630;background:var(--card);border:.5px solid var(--sep);border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.22),0 0 0 .5px rgba(255,255,255,.08);overflow:hidden;transition:width .34s cubic-bezier(.22,1,.36,1),box-shadow .34s ease,transform .34s cubic-bezier(.22,1,.36,1)}
+.res-yt-mini:hover{width:min(500px,calc(100vw - 32px));box-shadow:0 28px 70px rgba(0,0,0,.32);transform:translateY(-6px)}
+.res-yt-mini-bar{display:flex;align-items:center;gap:6px;padding:7px 12px;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);font-size:12px;font-weight:600;color:var(--label)}
+.res-yt-mini-bar .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-yt-mini-bar button,.res-yt-mini-bar a{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;color:var(--label2);text-decoration:none;flex:none}
+.res-yt-mini-bar button:hover,.res-yt-mini-bar a:hover{background:var(--fill);color:var(--label)}
+.res-yt-mini iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+.res-yt-section{margin-top:16px;background:var(--card);border:.5px solid var(--sep);border-radius:16px;padding:16px 18px}
+.res-yt-unit{margin:0 0 10px;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--label)}
+.res-yt-topic{display:inline-block;margin:8px 0 8px;padding:3px 10px;border-radius:999px;background:var(--fill);font-size:12px;font-weight:600;color:var(--label2)}
+.res-yt-card{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:12px;padding:10px;border:.5px solid var(--sep);text-decoration:none;color:inherit;transition:border-color .18s ease,transform .18s ease}
+.res-yt-card:hover{border-color:var(--tint);transform:translateY(-1px)}
+.res-yt-thumb{position:relative;flex:none;width:116px;height:66px;border-radius:9px;overflow:hidden;background:#000}
+.res-yt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.res-yt-dur{position:absolute;right:4px;bottom:4px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.78);color:#fff;font-size:10px;font-weight:600;letter-spacing:.02em}
+.res-yt-info{flex:1;min-width:0}
+.res-yt-info .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:14px;line-height:1.3;color:var(--label)}
+.res-yt-info .m{display:block;color:var(--label2);font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes resAppGrow{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:scale(1)}}
 body.res-full-open #main{transform:none;filter:none;z-index:auto}
 body.res-full-open>header,body.res-full-open>nav{display:none}
 .res-viewer.full .ttl,.res-viewer.full .done{display:inline-flex;align-items:center}
@@ -163,19 +184,39 @@ body.res-full-open>header,body.res-full-open>nav{display:none}
 .res-seg button[aria-pressed="true"]{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .res-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
 .res-more .file-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.res-grid-collapsed .file-grid>:nth-child(n+7){display:none}
+.res-show-more{margin-top:12px;width:100%;min-height:42px;border-radius:12px;background:var(--card);border:.5px solid var(--sep);color:var(--tint);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center}
 .res-card{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:14px 16px;border:.5px solid var(--sep);text-decoration:none;color:inherit}
 .res-card:hover{border-color:var(--tint)}
 .res-card .k{font-size:12px;font-weight:600;color:var(--tint)}
 .res-card .n{display:block;font-weight:600;font-size:16px;margin-top:2px}
 .res-card .m{display:block;color:var(--label2);font-size:13px;margin-top:2px}
 .res-empty{margin-top:16px;background:var(--card);border-radius:14px;padding:28px 20px;text-align:center;color:var(--label2);border:.5px solid var(--sep)}
+.res-syl-card{margin-top:16px;background:var(--card);border-radius:14px;padding:20px;border:.5px solid var(--sep)}
+.res-syl-md{font-size:15px;line-height:1.6;color:var(--label);overflow-wrap:anywhere}
+.res-syl-md h1,.res-syl-md h2,.res-syl-md h3{margin:16px 0 8px;font-weight:700;line-height:1.25}
+.res-syl-md h1{font-size:20px}.res-syl-md h2{font-size:17px}.res-syl-md h3{font-size:15px}
+.res-syl-md h1:first-child,.res-syl-md h2:first-child,.res-syl-md h3:first-child{margin-top:0}
+.res-syl-md ul,.res-syl-md ol{margin:6px 0 12px;padding-left:20px}
+.res-syl-md p{margin:6px 0}
+.res-syl-form h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.res-syl-form p{margin:0 0 12px;color:var(--label2);font-size:14px}
+.res-syl-form textarea{width:100%;min-height:180px;padding:12px;border:1px solid var(--sep);border-radius:12px;background:var(--bg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;box-sizing:border-box;resize:vertical}
+.res-syl-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.res-syl-actions button{min-height:38px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px}
+.res-syl-actions .alt{background:var(--fill);color:var(--label)}
+.res-syl-actions .pri{background:var(--tint);color:#fff}
 .res-rowlink{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:0 16px;min-height:50px;color:var(--tint);font-weight:500;margin-top:12px;border:.5px solid var(--sep);text-decoration:none}
 details.res-studio{margin-top:28px;background:var(--card);border-radius:14px;overflow:hidden;border:.5px solid var(--sep)}
 details.res-studio summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px}
 details.res-studio summary::-webkit-details-marker{display:none}
 details.res-studio summary span{color:var(--label2);font-size:13px;display:block}
-.res-sheet-wrap{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);padding:16px}
-.res-sheet{width:100%;max-width:440px;background:var(--bg);color:var(--label);border-radius:18px;padding:14px;max-height:88vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.res-sheet-wrap{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:16px;animation:resFadeIn .22s ease both}
+.res-sheet{width:100%;max-width:440px;background:rgba(245,245,247,.92);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);color:var(--label);border-radius:18px;padding:14px;max-height:88vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:resSheetIn .3s cubic-bezier(.22,1,.36,1) both}
+@keyframes resFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes resSheetIn{from{opacity:0;transform:scale(.95) translateY(10px);filter:blur(4px)}to{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}
+.res-sq,.res-read,.res-chip,.res-card{transition:transform .18s cubic-bezier(.22,1,.36,1),background .16s ease,border-color .16s ease}
+.res-sq:active,.res-read:active,.res-chip:active,.res-card:active{transform:scale(.97)}
 .res-sheet h4{margin:4px 8px 12px;text-align:center;font-size:14px;font-weight:600;color:var(--label2)}
 .res-srow{display:flex;align-items:center;min-height:48px;padding:0 16px;width:100%;color:var(--tint);font-weight:600;font-size:15px;gap:10px;background:var(--card)}
 .res-srow.danger{color:var(--red)}
@@ -294,6 +335,7 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
             <div id="pdfStatusOverlay" style="position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--stage);">
               <div id="pdfSpinner" style="width:32px;height:32px;border:3px solid var(--sep);border-top-color:var(--tint);border-radius:50%;animation:spin .8s linear infinite;"></div>
               <p id="pdfStatusMsg" style="margin-top:12px;font-size:13px;color:var(--label2);">Loading document…</p>
+              <button type="button" id="pdfSlowRetryBtn" style="display:none;margin-top:10px;padding:8px 18px;border-radius:999px;background:var(--tint);color:#fff;font-size:13px;font-weight:600;">Retry</button>
               <div id="pdfErrorMsg" style="display:none;text-align:center;padding:16px;">
                 <p id="pdfErrorDetail" style="color:var(--red);font-size:13px;margin-bottom:8px;"></p>
                 <button type="button" onclick="location.reload()" style="padding:8px 16px;border-radius:999px;background:var(--tint);color:#fff;">Retry</button>
@@ -413,12 +455,27 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     </section>
   </div>
 
-  {% if subj_name or suggested_docs or suggested_notes or suggested_labs %}
+  {% if subj_name or all_subject_files or suggested_docs or suggested_notes or suggested_labs or suggested_syllabus %}
   <section class="res-more" aria-labelledby="resMoreHead">
     <h2 id="resMoreHead">More in {{ subj_name or coll_abbr }}</h2>
-    <p class="lead">Related papers, notes and study materials for this subject.</p>
+    <p class="lead">Related papers, notes, syllabus and study materials for this subject.</p>
     <div class="res-seg" id="resTabs" role="group" aria-label="Material type"></div>
-    <div id="resPapersPane">
+    <div id="resAllPane" class="res-grid-collapsed">
+      {% set all_pool = all_subject_files if all_subject_files is defined else ((suggested_papers or []) + (suggested_notes or []) + (suggested_labs or []) + (suggested_syllabus or [])) %}
+      {% if all_pool %}
+      <div class="file-grid">
+        {% for file in all_pool %}
+          {{ render_apple_card(file, coll_abbr, true) }}
+        {% endfor %}
+      </div>
+      {% if all_pool|length > 6 %}
+      <button type="button" class="res-show-more" data-expand-pane="resAllPane" data-total="{{ all_pool|length }}">Show all {{ all_pool|length }} files</button>
+      {% endif %}
+      {% else %}
+      <div class="res-empty">No other files yet for this subject.</div>
+      {% endif %}
+    </div>
+    <div id="resPapersPane" class="res-grid-collapsed" style="display:none;">
       {% set papers_pool = suggested_papers if suggested_papers is defined else suggested_docs %}
       {% if papers_pool %}
       <div class="file-grid">
@@ -426,30 +483,68 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
           {{ render_apple_card(file, coll_abbr, true) }}
         {% endfor %}
       </div>
+      {% if papers_pool|length > 6 %}
+      <button type="button" class="res-show-more" data-expand-pane="resPapersPane" data-total="{{ papers_pool|length }}">Show all {{ papers_pool|length }} papers</button>
+      {% endif %}
       {% else %}
       <div class="res-empty">No papers or PYQs yet for this subject.</div>
       {% endif %}
     </div>
-    <div id="resNotesPane" style="display:none;">
+    <div id="resNotesPane" class="res-grid-collapsed" style="display:none;">
       {% if suggested_notes %}
       <div class="file-grid">
         {% for file in suggested_notes %}
           {{ render_apple_card(file, coll_abbr, true) }}
         {% endfor %}
       </div>
+      {% if suggested_notes|length > 6 %}
+      <button type="button" class="res-show-more" data-expand-pane="resNotesPane" data-total="{{ suggested_notes|length }}">Show all {{ suggested_notes|length }} notes</button>
+      {% endif %}
       {% else %}
       <div class="res-empty">No revision notes yet for this subject.</div>
       {% endif %}
     </div>
-    <div id="resLabsPane" style="display:none;">
+    <div id="resLabsPane" class="res-grid-collapsed" style="display:none;">
       {% if suggested_labs %}
       <div class="file-grid">
         {% for file in suggested_labs %}
           {{ render_apple_card(file, coll_abbr, true) }}
         {% endfor %}
       </div>
+      {% if suggested_labs|length > 6 %}
+      <button type="button" class="res-show-more" data-expand-pane="resLabsPane" data-total="{{ suggested_labs|length }}">Show all {{ suggested_labs|length }} items</button>
+      {% endif %}
       {% else %}
       <div class="res-empty">No labs, manuals, or question banks yet for this subject.</div>
+      {% endif %}
+    </div>
+    <div id="resSyllabusPane" style="display:none;">
+      {% if syllabus_text %}
+      <div class="res-syl-card">
+        <div class="res-syl-md" id="resSylMd"></div>
+      </div>
+      {% endif %}
+      {% if suggested_syllabus %}
+      <div class="file-grid">
+        {% for file in suggested_syllabus %}
+          {{ render_apple_card(file, coll_abbr, true) }}
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if not syllabus_text and not suggested_syllabus %}
+      <div class="res-syl-card res-syl-form" id="resSylFormWrap">
+        <h3>No syllabus yet for {{ subj_name or 'this subject' }}</h3>
+        <p>Help fellow students by entering the syllabus in Markdown format.</p>
+        <textarea id="resSylInput" placeholder="## Unit 1: Introduction&#10;- Classes &amp; Objects&#10;- Constructors &amp; Destructors&#10;&#10;## Unit 2: Inheritance&#10;- Single &amp; Multiple Inheritance"></textarea>
+        <div class="res-syl-md" id="resSylPreview" style="display:none;padding:12px;border:1px solid var(--sep);border-radius:12px;background:var(--bg);"></div>
+        <div class="res-syl-actions">
+          <button type="button" class="alt" id="resSylPreviewBtn">Preview</button>
+          <button type="button" class="pri" id="resSylSubmitBtn">Save Syllabus</button>
+        </div>
+      </div>
+      <div class="res-syl-card" id="resSylSavedWrap" style="display:none;">
+        <div class="res-syl-md" id="resSylMd"></div>
+      </div>
       {% endif %}
     </div>
     <div id="resCards" style="display:none;"></div>
@@ -479,15 +574,16 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
 {% if document.viewer_type == 'image' %}
 <script src="/static/vendor/viewerjs/viewer.min.js"></script>
 {% endif %}
-{% if solution_markdown %}
+{% if solution_markdown or syllabus_text or subj_name %}
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 {% endif %}
-<script>
+<script id="resPageScript">
 (function () {
   const DOC_ID = {{ (document.id | string) | tojson }};
   const DOC_TITLE = {{ (display_title or resource_title) | tojson }};
   const DOC_OCR = {{ (ocr_text or '') | tojson }};
   const SOLUTION_MD = {{ (solution_markdown or '') | tojson }};
+  const SYLLABUS_MD = {{ (syllabus_text or '') | tojson }};
   const SUGGESTED = {{ (suggested_docs or []) | tojson }};
   const RECS = {{ (custom_recommendations or {}) | tojson }};
   const IS_ADMIN = {{ 'true' if is_admin else 'false' }};
@@ -542,35 +638,55 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     const maskedUrl = fileUrl + (fileUrl.includes('masked=1') ? '' : sep + 'masked=1');
     const overlay = $('#pdfStatusOverlay');
     const status = $('#paidPdfPreviewStatus') || $('#pdfStatusMsg');
+    const slowBtn = $('#pdfSlowRetryBtn');
+    let slowTimer = 0;
 
-    fetch(maskedUrl, { credentials: 'same-origin', cache: 'no-store' })
-      .then(r => {
-        if (!r.ok || r.status === 204) throw new Error('Failed to load (' + r.status + ')');
-        if (r.headers.get('X-AbhiHub-Masked') === '1') {
-          return r.json().then(obj => {
-            const bin = atob((obj && obj.d) || '');
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return bytes;
+    function loadPdf() {
+      clearTimeout(slowTimer);
+      if (slowBtn) slowBtn.style.display = 'none';
+      if ($('#pdfSpinner')) $('#pdfSpinner').style.display = 'block';
+      if ($('#pdfErrorMsg')) $('#pdfErrorMsg').style.display = 'none';
+      if (status) status.textContent = 'Loading document…';
+      slowTimer = setTimeout(() => {
+        if (status) status.textContent = 'Taking longer than usual…';
+        if (slowBtn) slowBtn.style.display = 'inline-flex';
+      }, 6000);
+
+      fetch(maskedUrl, { credentials: 'same-origin', cache: 'no-store' })
+        .then(r => {
+          if (!r.ok || r.status === 204) throw new Error('Failed to load (' + r.status + ')');
+          if (r.headers.get('X-AbhiHub-Masked') === '1') {
+            return r.json().then(obj => {
+              const bin = atob((obj && obj.d) || '');
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              return bytes;
+            });
+          }
+          return r.arrayBuffer().then(b => new Uint8Array(b));
+        })
+        .then(bytes => {
+          if (!bytes.length) throw new Error('Empty document');
+          iframe.addEventListener('load', function onLoad() {
+            iframe.removeEventListener('load', onLoad);
+            clearTimeout(slowTimer);
+            if (slowBtn) slowBtn.style.display = 'none';
+            iframe.contentWindow?.postMessage({ abhihubPdfData: bytes }, location.origin, [bytes.buffer]);
+            if (overlay) overlay.style.display = 'none';
+            if ($('#paidPdfPreviewStatus')) $('#paidPdfPreviewStatus').style.display = 'none';
           });
-        }
-        return r.arrayBuffer().then(b => new Uint8Array(b));
-      })
-      .then(bytes => {
-        if (!bytes.length) throw new Error('Empty document');
-        iframe.addEventListener('load', function onLoad() {
-          iframe.removeEventListener('load', onLoad);
-          iframe.contentWindow?.postMessage({ abhihubPdfData: bytes }, location.origin, [bytes.buffer]);
-          if (overlay) overlay.style.display = 'none';
-          if ($('#paidPdfPreviewStatus')) $('#paidPdfPreviewStatus').style.display = 'none';
+          iframe.src = base + '?file=&download=' + (CAN_DOWNLOAD ? 'true' : 'false');
+        })
+        .catch(err => {
+          clearTimeout(slowTimer);
+          if (slowBtn) slowBtn.style.display = 'none';
+          if ($('#pdfSpinner')) $('#pdfSpinner').style.display = 'none';
+          if (status) status.textContent = err.message || 'Could not load PDF.';
+          if ($('#pdfErrorMsg')) { $('#pdfErrorMsg').style.display = 'block'; $('#pdfErrorDetail').textContent = err.message; }
         });
-        iframe.src = base + '?file=&download=' + (CAN_DOWNLOAD ? 'true' : 'false');
-      })
-      .catch(err => {
-        if ($('#pdfSpinner')) $('#pdfSpinner').style.display = 'none';
-        if (status) status.textContent = err.message || 'Could not load PDF.';
-        if ($('#pdfErrorMsg')) { $('#pdfErrorMsg').style.display = 'block'; $('#pdfErrorDetail').textContent = err.message; }
-      });
+    }
+    if (slowBtn) slowBtn.onclick = loadPdf;
+    loadPdf();
   });
 
   // ViewerJS for images
@@ -692,11 +808,38 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     }
   };
 
-  // Help improve AbhiHub (1 question at a time)
+  // Help improve AbhiHub (1 question at a time, tailored by document category)
   (function () {
     const qs = [];
-    if (!{{ (document.semester or '') | tojson }}) qs.push({ field: 'semester', prompt: 'Which semester is this file for?', opts: ['1','2','3','4','5','6','7','8'].map(n => ({ l: 'Sem ' + n, v: n })) });
-    if (!{{ (document.exam_type or document.unit or '') | tojson }}) qs.push({ field: 'exam_type', prompt: 'Which exam is this?', opts: ['ESE','MSE','ISE','Other'].map(v => ({ l: v, v })) });
+    const docCat = {{ (document.document_category or document.doc_type or '') | tojson }}.toLowerCase();
+    const isExamPaper = ['papers', 'paper', 'pyq', 'exam', 'question_paper'].includes(docCat);
+    const isPractical = ['practical', 'lab', 'lab_manual', 'practicals'].includes(docCat);
+
+    if (!{{ (document.semester or '') | tojson }}) {
+      qs.push({ field: 'semester', prompt: 'Which semester is this file for?', opts: ['1','2','3','4','5','6','7','8'].map(n => ({ l: 'Sem ' + n, v: n })) });
+    }
+    if (isExamPaper || !docCat) {
+      if (!{{ (document.exam_type or '') | tojson }}) {
+        qs.push({ field: 'exam_type', prompt: 'Which exam is this?', opts: ['ESE','MSE','ISE','Other'].map(v => ({ l: v, v })) });
+      }
+      if (!{{ (document.year or '') | tojson }}) {
+        qs.push({ field: 'year', prompt: 'Which year is this paper from?', opts: ['2026','2025','2024','2023'].map(v => ({ l: v, v })) });
+      }
+    } else if (isPractical) {
+      if (!{{ (document.unit or '') | tojson }}) {
+        qs.push({ field: 'unit', prompt: 'Which practical / experiment is this?', opts: ['Exp 1-3','Exp 4-6','Exp 7-10','All Experiments'].map(v => ({ l: v, v })) });
+      }
+      if (!{{ (document.year or '') | tojson }}) {
+        qs.push({ field: 'year', prompt: 'Which academic year is this from?', opts: ['2026','2025','2024','2023'].map(v => ({ l: v, v })) });
+      }
+    } else {
+      if (!{{ (document.unit or '') | tojson }}) {
+        qs.push({ field: 'unit', prompt: 'Which unit does this cover?', opts: ['Unit 1','Unit 2','Unit 3','Unit 4','Unit 5','All Units'].map(v => ({ l: v, v })) });
+      }
+      if (!{{ (document.year or '') | tojson }}) {
+        qs.push({ field: 'year', prompt: 'Which year is this from?', opts: ['2026','2025','2024','2023'].map(v => ({ l: v, v })) });
+      }
+    }
     if (!qs.length) return;
     let idx = 0;
     const card = $('#missingMetaCard');
@@ -722,21 +865,23 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
 
   // Related tabs
   const TABS = [
+    { k: 'all', l: 'All Files', pane: 'resAllPane' },
     { k: 'papers', l: 'Papers & PYQs', pane: 'resPapersPane' },
     { k: 'notes', l: 'Revision Notes', pane: 'resNotesPane' },
     { k: 'labs', l: 'Labs & QB', pane: 'resLabsPane' },
+    { k: 'syllabus', l: 'Syllabus', pane: 'resSyllabusPane' },
     { k: 'books', l: 'Reference Books' },
     { k: 'videos', l: 'Video Lectures' },
     { k: 'faculty', l: 'Faculty Mentors' }
   ];
-  let activeTab = {{ 0 if (suggested_papers or suggested_docs) else (1 if suggested_notes else (2 if suggested_labs else 0)) }};
+  let activeTab = 0;
   function drawRelated() {
     const tabsEl = $('#resTabs'), cardsEl = $('#resCards');
     if (!tabsEl || !cardsEl) return;
     tabsEl.innerHTML = TABS.map((t, i) => `<button type="button" data-t="${i}" aria-pressed="${i === activeTab}">${t.l}</button>`).join('');
     tabsEl.querySelectorAll('button').forEach(b => { b.onclick = () => { activeTab = +b.dataset.t; drawRelated(); }; });
     const cur = TABS[activeTab];
-    ['resPapersPane', 'resNotesPane', 'resLabsPane'].forEach(pid => {
+    ['resAllPane', 'resPapersPane', 'resNotesPane', 'resLabsPane', 'resSyllabusPane'].forEach(pid => {
       const el = document.getElementById(pid);
       if (el) el.style.display = (cur.pane === pid) ? 'block' : 'none';
     });
@@ -747,11 +892,63 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     cardsEl.style.display = 'block';
     const key = cur.k;
     const list = RECS[key] || [];
+    if (key === 'videos') {
+      const renderVideoGroups = (groups) => {
+        const htmlParts = [];
+        const allItems = [];
+        (groups || []).forEach(g => {
+          const topicHtml = (g.topics || []).map(tp => {
+            const cardsHtml = (tp.videos || []).map(v => {
+              const i = allItems.push(v) - 1;
+              const meta = [v.channel, v.views].filter(Boolean).join(' · ');
+              const thumb = v.video_id ? `https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/mqdefault.jpg` : '';
+              return `<a class="res-yt-card" href="${esc(v.url)}" data-yt-idx="${i}"><div class="res-yt-thumb">${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : ''}${v.duration ? `<span class="res-yt-dur">${esc(v.duration)}</span>` : ''}</div><div class="res-yt-info"><span class="n">${esc(v.title)}</span><span class="m">${esc(meta || 'YouTube')}</span></div></a>`;
+            }).join('');
+            return `<div class="res-yt-topic">${esc(tp.topic)}</div><div class="res-cards" style="margin-top:0;">${cardsHtml}</div>`;
+          }).join('');
+          htmlParts.push(`<div class="res-yt-section"><h4 class="res-yt-unit">${esc(g.unit)}</h4>${topicHtml}</div>`);
+        });
+        if (list.length) {
+          const extraCards = list.map(r => {
+            const i = allItems.push(r) - 1;
+            const meta = [r.badge || '', r.store || ''].filter(Boolean).join(' · ');
+            return `<a class="res-card" href="${esc(r.url || '#')}" data-yt-idx="${i}"><span style="flex:1;min-width:0"><span class="k">${esc(r.badge || 'Video')}</span><span class="n">${esc(r.title || 'Lecture')}</span><span class="m">${esc(meta)}</span></span><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.4"><path d="M1 1l6 6-6 6"/></svg></a>`;
+          }).join('');
+          htmlParts.push(`<div class="res-yt-section"><h4 class="res-yt-unit">Playlists &amp; Channels</h4><div class="res-cards" style="margin-top:0;">${extraCards}</div></div>`);
+        }
+        cardsEl.innerHTML = htmlParts.length ? htmlParts.join('') : `<div class="res-empty">No video lectures yet for this subject.</div>`;
+        cardsEl.querySelectorAll('[data-yt-idx]').forEach(a => {
+          a.onclick = e => {
+            e.preventDefault();
+            const item = allItems[+a.dataset.ytIdx];
+            if (item && window.openYtMiniPlayer) window.openYtMiniPlayer(item.url, item.title, a.getBoundingClientRect());
+          };
+        });
+      };
+
+      window.__resSylVideosCache = window.__resSylVideosCache || {};
+      if (window.__resSylVideosCache[DOC_ID]) {
+        renderVideoGroups(window.__resSylVideosCache[DOC_ID]);
+        return;
+      }
+      cardsEl.innerHTML = `<div class="res-empty">Finding YouTube lectures for syllabus units &amp; topics…</div>`;
+      fetch(`/api/documents/${encodeURIComponent(DOC_ID)}/syllabus-videos`, { credentials: 'same-origin' })
+        .then(r => r.json())
+        .then(d => {
+          const groups = (d && d.success && Array.isArray(d.groups)) ? d.groups : [];
+          window.__resSylVideosCache[DOC_ID] = groups;
+          if (TABS[activeTab]?.k === 'videos') renderVideoGroups(groups);
+        })
+        .catch(() => {
+          if (TABS[activeTab]?.k === 'videos') renderVideoGroups([]);
+        });
+      return;
+    }
     if (!list.length) {
       cardsEl.innerHTML = `<div class="res-empty">No ${TABS[activeTab].l.toLowerCase()} yet for this subject.</div>`;
       return;
     }
-    cardsEl.innerHTML = `<div class="res-cards">${list.map(r => {
+    cardsEl.innerHTML = `<div class="res-cards">${list.map((r, idx) => {
       const href = r.url || (r.id ? `/resource/${r.id}` : '#');
       const title = r.title || r.name || 'Study Material';
       const meta = [r.document_category || r.badge || '', r.store || '', r.view_count != null ? r.view_count + ' views' : ''].filter(Boolean).join(' · ');
@@ -759,6 +956,227 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
     }).join('')}</div>`;
   }
   drawRelated();
+
+  if (!window.playVerticalGenie) {
+    window.playVerticalGenie = function (targetEl, originRect, isVideo) {
+      if (!targetEl) return Promise.resolve();
+      const W = targetEl.getBoundingClientRect();
+      if (W.width <= 0 || W.height <= 0) return Promise.resolve();
+      const defW = Math.min(200, W.width * 0.45);
+      const S = originRect ? {
+        left: originRect.left,
+        right: originRect.right ?? (originRect.left + (originRect.width || defW)),
+        top: originRect.top,
+        bottom: originRect.bottom ?? (originRect.top + (originRect.height || 48)),
+        width: originRect.width || defW,
+        height: originRect.height || 48
+      } : {
+        left: W.left + (W.width - defW) / 2,
+        right: W.left + (W.width + defW) / 2,
+        top: window.innerHeight - 56,
+        bottom: window.innerHeight - 10,
+        width: defW,
+        height: 46
+      };
+      const downward = S.top < W.top;
+      const yBot = downward ? W.bottom : Math.max(S.bottom, W.bottom + 8);
+      const sTop = downward ? S.top : Math.min(S.top, yBot - 44);
+      const sBot = downward ? S.bottom : yBot;
+      const DURATION = 500, ROWS = 96, BEND_END = 0.5, SLIDE_START = 0.4;
+      const ease = t => 0.5 - 0.5 * Math.cos(Math.PI * t);
+      const clamp = t => Math.min(Math.max(t, 0), 1);
+
+      const snap = document.createElement('canvas');
+      snap.width = Math.max(2, Math.round(W.width));
+      snap.height = Math.max(2, Math.round(W.height));
+      const sctx = snap.getContext('2d');
+      sctx.save();
+      sctx.beginPath();
+      if (typeof sctx.roundRect === 'function') sctx.roundRect(0, 0, snap.width, snap.height, 18);
+      else sctx.rect(0, 0, snap.width, snap.height);
+      sctx.clip();
+      sctx.fillStyle = isVideo ? '#111113' : '#ffffff';
+      sctx.fillRect(0, 0, snap.width, snap.height);
+      sctx.strokeStyle = isVideo ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)';
+      sctx.lineWidth = 2;
+      if (typeof sctx.roundRect === 'function') { sctx.beginPath(); sctx.roundRect(1, 1, snap.width - 2, snap.height - 2, 18); sctx.stroke(); }
+      sctx.fillStyle = isVideo ? 'rgba(255,255,255,0.16)' : 'rgba(0,113,227,0.14)';
+      sctx.fillRect(24, 24, Math.min(200, snap.width - 48), 16);
+      sctx.fillStyle = isVideo ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+      for (let y = 56; y < snap.height - 28; y += 24) sctx.fillRect(24, y, snap.width - 48 - ((y * 13) % 90), 10);
+      sctx.restore();
+
+      let cvs = document.getElementById('resGenieCanvas');
+      if (!cvs) {
+        cvs = document.createElement('canvas');
+        cvs.id = 'resGenieCanvas';
+        cvs.className = 'res-genie-canvas';
+        document.body.appendChild(cvs);
+      }
+      const dpr = window.devicePixelRatio || 1;
+      cvs.width = Math.round(window.innerWidth * dpr);
+      cvs.height = Math.round(window.innerHeight * dpr);
+      const ctx = cvs.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      if (window.__resGenieRaf) cancelAnimationFrame(window.__resGenieRaf);
+      const fTop = downward ? sTop : W.top;
+      const fH = Math.max(1, yBot - fTop);
+      let p = 1, last = performance.now();
+      targetEl.style.opacity = '0';
+
+      function meshAt(prog) {
+        const bend = ease(clamp(prog / BEND_END));
+        const slide = ease(clamp((prog - SLIDE_START) / (1 - SLIDE_START)));
+        const top = W.top + slide * (sTop - W.top);
+        const bot = W.bottom + slide * (sBot - W.bottom);
+        const lb = W.left + (S.left - W.left) * bend;
+        const rb = W.right + (S.right - W.right) * bend;
+        const xL = y => W.left + (lb - W.left) * ease(clamp(downward ? (yBot - y) / fH : (y - fTop) / fH));
+        const xR = y => W.right + (rb - W.right) * ease(clamp(downward ? (yBot - y) / fH : (y - fTop) / fH));
+        const rows = [];
+        for (let i = 0; i <= ROWS; i++) {
+          const t = i / ROWS, y = top + (bot - top) * t;
+          rows.push({ y, l: xL(y), r: xR(y), t });
+        }
+        return rows;
+      }
+
+      function draw(rows) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(rows[0].l, rows[0].y);
+        for (let i = 1; i <= ROWS; i++) ctx.lineTo(rows[i].l, rows[i].y);
+        for (let i = ROWS; i >= 0; i--) ctx.lineTo(rows[i].r, rows[i].y);
+        ctx.closePath();
+        ctx.clip();
+        for (let i = 0; i < ROWS; i++) {
+          const a = rows[i], b = rows[i + 1];
+          const sy = a.t * snap.height, sh = (b.t - a.t) * snap.height;
+          const x = Math.min(a.l, b.l), w = Math.max(a.r, b.r) - x;
+          if (w > 0.5 && b.y - a.y > 0.1) {
+            ctx.drawImage(snap, 0, sy, snap.width, sh + 1, x, a.y, w, (b.y - a.y) + 1.5);
+          }
+        }
+        ctx.restore();
+      }
+
+      return new Promise(resolve => {
+        const rev = Boolean(arguments[3]);
+        p = rev ? 0 : 1;
+        function frame(now) {
+          const dt = now - last; last = now;
+          p = clamp(p + (rev ? 1 : -1) * dt / DURATION);
+          draw(meshAt(p));
+          if (!rev && p < 0.25) targetEl.style.opacity = String((0.25 - p) / 0.25);
+          if ((rev && p < 1) || (!rev && p > 0)) {
+            window.__resGenieRaf = requestAnimationFrame(frame);
+          } else {
+            ctx.clearRect(0, 0, cvs.width, cvs.height);
+            if (!rev) targetEl.style.opacity = '';
+            window.__resGenieRaf = 0;
+            resolve();
+          }
+        }
+        window.__resGenieRaf = requestAnimationFrame(frame);
+      });
+    };
+  }
+
+  if (!window.openYtMiniPlayer) {
+    function toYtEmbedUrl(rawUrl, title) {
+      try {
+        const u = new URL(rawUrl, window.location.origin);
+        if (u.searchParams.get('list')) return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(u.searchParams.get('list'))}&autoplay=1`;
+        if (u.searchParams.get('v')) return `https://www.youtube.com/embed/${encodeURIComponent(u.searchParams.get('v'))}?autoplay=1`;
+        if (u.hostname.includes('youtu.be') && u.pathname.length > 1) return `https://www.youtube.com/embed/${encodeURIComponent(u.pathname.slice(1))}?autoplay=1`;
+        if (u.pathname.startsWith('/shorts/')) return `https://www.youtube.com/embed/${encodeURIComponent(u.pathname.split('/')[2] || '')}?autoplay=1`;
+        if (u.searchParams.get('search_query')) return `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(u.searchParams.get('search_query'))}&autoplay=1`;
+      } catch (_) {}
+      return `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(title || 'lecture playlist')}&autoplay=1`;
+    }
+    window.openYtMiniPlayer = function (rawUrl, title, originRect) {
+      let box = document.getElementById('resYtMiniPlayer');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'resYtMiniPlayer';
+        box.className = 'res-yt-mini';
+        document.body.appendChild(box);
+      }
+      const embedUrl = toYtEmbedUrl(rawUrl, title);
+      const safeTitle = String(title || 'YouTube Lecture').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const safeExt = String(rawUrl || '#').replace(/"/g, '&quot;');
+      box.innerHTML = `<div class="res-yt-mini-bar"><span class="ttl">${safeTitle}</span><a href="${safeExt}" target="_blank" rel="noopener" title="Open on YouTube">↗</a><button type="button" id="resYtMiniClose" aria-label="Close video">✕</button></div><iframe src="${embedUrl}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="${safeTitle}"></iframe>`;
+      box._originRect = originRect || box._originRect || null;
+      box.querySelector('#resYtMiniClose').onclick = () => {
+        if (box._originRect && window.playVerticalGenie) {
+          window.playVerticalGenie(box, box._originRect, true, true).then(() => box.remove());
+        } else {
+          box.remove();
+        }
+      };
+      if (originRect && window.playVerticalGenie) window.playVerticalGenie(box, originRect, true);
+    };
+  }
+  document.querySelectorAll('[data-expand-pane]').forEach(btn => {
+    btn.onclick = () => {
+      const pane = document.getElementById(btn.dataset.expandPane);
+      if (!pane) return;
+      const collapsed = pane.classList.toggle('res-grid-collapsed');
+      btn.textContent = collapsed ? `Show all ${btn.dataset.total} files` : 'Show fewer';
+    };
+  });
+
+  function renderMdSafe(el, md) {
+    if (!el) return;
+    const safe = String(md || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    el.innerHTML = (window.marked && typeof marked.parse === 'function') ? marked.parse(safe) : `<pre style="white-space:pre-wrap;margin:0">${safe}</pre>`;
+  }
+  if (SYLLABUS_MD) renderMdSafe($('#resSylMd'), SYLLABUS_MD);
+  (() => {
+    const inp = $('#resSylInput'), prev = $('#resSylPreview'), prevBtn = $('#resSylPreviewBtn'), subBtn = $('#resSylSubmitBtn');
+    if (!inp || !subBtn) return;
+    let previewing = false;
+    if (prevBtn && prev) {
+      prevBtn.onclick = () => {
+        previewing = !previewing;
+        if (previewing) {
+          renderMdSafe(prev, inp.value.trim() || '_Nothing to preview yet._');
+          inp.style.display = 'none'; prev.style.display = 'block'; prevBtn.textContent = 'Edit';
+        } else {
+          inp.style.display = 'block'; prev.style.display = 'none'; prevBtn.textContent = 'Preview';
+        }
+      };
+    }
+    subBtn.onclick = async () => {
+      const md = inp.value.trim();
+      if (!md) { toast('Please enter syllabus in Markdown format.'); return; }
+      subBtn.disabled = true; subBtn.textContent = 'Saving…';
+      try {
+        const res = await fetch(`/api/documents/${encodeURIComponent(DOC_ID)}/suggest-syllabus`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ syllabus_text: md })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          toast(data.message || 'Could not save syllabus.');
+          subBtn.disabled = false; subBtn.textContent = 'Save Syllabus';
+          return;
+        }
+        $('#resSylFormWrap').style.display = 'none';
+        const savedWrap = $('#resSylSavedWrap');
+        savedWrap.style.display = 'block';
+        renderMdSafe($('#resSylMd'), data.syllabus_text || md);
+        toast('Syllabus saved! Thanks for helping.');
+      } catch (_) {
+        toast('Network error while saving syllabus.');
+        subBtn.disabled = false; subBtn.textContent = 'Save Syllabus';
+      }
+    };
+  })();
 
   // Report issue sheet
   $('#reportIssueBtn')?.addEventListener('click', () => {
@@ -791,6 +1209,85 @@ details.res-studio summary span{color:var(--label2);font-size:13px;display:block
       toast(res.ok ? 'Report submitted' : 'Could not submit report');
     };
   });
+
+  if (!window.__resInitialGeniePlayed) {
+    window.__resInitialGeniePlayed = true;
+    const vEl = document.getElementById('resViewer');
+    if (vEl && typeof window.playVerticalGenie === 'function') {
+      let savedOrigin = null;
+      try {
+        const raw = sessionStorage.getItem('abhihub_genie_origin');
+        if (raw) { savedOrigin = JSON.parse(raw); sessionStorage.removeItem('abhihub_genie_origin'); }
+      } catch (_) {}
+      requestAnimationFrame(() => window.playVerticalGenie(vEl, savedOrigin, false));
+    }
+  }
+
+  if (!window.__resNavBound) {
+    window.__resNavBound = true;
+    window.loadResourceInPlace = async function (url, pushHistory = true, opts = {}) {
+      if (!url || window.__resLoadingUrl === url) return;
+      window.__resLoadingUrl = url;
+      const originRect = opts.originRect || {
+        left: Math.max(16, window.innerWidth / 2 - 110),
+        top: Math.max(16, window.innerHeight - 72),
+        width: 220,
+        height: 56
+      };
+      const curViewer = document.getElementById('resViewer');
+      let geniePromise = Promise.resolve();
+      if (curViewer && window.playVerticalGenie) {
+        const wasScrolled = window.scrollY > 40;
+        if (wasScrolled) window.scrollTo({ top: 0, behavior: 'instant' });
+        const effOrigin = (originRect && wasScrolled)
+          ? { left: originRect.left, right: originRect.right, width: originRect.width, top: window.innerHeight - 56, bottom: window.innerHeight - 10, height: 46 }
+          : originRect;
+        geniePromise = new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
+          window.playVerticalGenie(curViewer, effOrigin, false).then(r);
+        })));
+      }
+      try {
+        const [res] = await Promise.all([fetch(url, { credentials: 'same-origin' }), geniePromise]);
+        if (!res.ok) { window.location.href = url; return; }
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const newWrap = doc.querySelector('.res-wrap');
+        const curWrap = document.querySelector('.res-wrap');
+        if (!newWrap || !curWrap) { window.location.href = url; return; }
+
+        document.title = doc.title || document.title;
+        curWrap.innerHTML = newWrap.innerHTML;
+
+        const headCfg = Array.from(doc.querySelectorAll('head script')).find(s => s.textContent.includes('window.__CURRENT_DOC__'));
+        if (headCfg) { try { new Function(headCfg.textContent)(); } catch (_) {} }
+        const pageScript = doc.getElementById('resPageScript');
+        if (pageScript) { try { new Function(pageScript.textContent)(); } catch (_) {} }
+
+        if (pushHistory) history.pushState({ resourceUrl: url }, '', url);
+        if (window.parent && window.parent !== window) {
+          try { window.parent.postMessage({ type: 'TITLE_CHANGE', title: (document.title || '').split('|')[0].trim() }, '*'); } catch (_) {}
+        }
+      } catch (_) {
+        window.location.href = url;
+      } finally {
+        window.__resLoadingUrl = null;
+      }
+    };
+
+    document.addEventListener('click', function (e) {
+      const a = e.target && e.target.closest ? e.target.closest('.res-more a[href^="/resource/"], .res-more a[href^="/resources/"]') : null;
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      window.loadResourceInPlace(a.getAttribute('href'), true, { originRect: a.getBoundingClientRect() });
+    });
+
+    window.addEventListener('popstate', function () {
+      const p = window.location.pathname + window.location.search;
+      if (/^\/resources?\//.test(window.location.pathname) && typeof window.loadResourceInPlace === 'function') {
+        window.loadResourceInPlace(p, false);
+      }
+    });
+  }
 
   // Admin / Author edit & classification sheet
   if (IS_ADMIN || CAN_MANAGE) {

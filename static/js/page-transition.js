@@ -1,129 +1,162 @@
 /**
- * AbhiHub — Apple-Style Card Navigation & Perceived Performance Controller
- * Handles instant tap feedback (<50ms), top progress bar, double-click prevention,
- * BFCache history recovery, and slow network escalation.
+ * AbhiHub — Apple HIG Navigation & Perceived Performance Controller
+ * Quiet top progress bar, instant tap feedback (<50ms), BFCache/history recovery,
+ * real percentage progress support, and double-navigation prevention.
  */
 
-(function() {
+(function () {
   'use strict';
 
   let progressTimer = null;
   let slowNoticeTimer = null;
-  let overlayTimer = null;
   let isNavigating = false;
-  let currentCard = null;
+  let currentTarget = null;
+  let manualProgress = false;
+
+  function isEmbeddedInAppShell() {
+    return document.documentElement.classList.contains('app-shell-embedded');
+  }
+
+  function isModifiedOrSpecialClick(e) {
+    return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+  }
+
+  function shouldIgnoreLink(link, e) {
+    if (!link) return true;
+    if (e && (e.defaultPrevented || isModifiedOrSpecialClick(e))) return true;
+    if (link.hasAttribute('download') || link.hasAttribute('data-no-transition')) return true;
+
+    const targetAttr = (link.getAttribute('target') || '').trim().toLowerCase();
+    if (targetAttr && targetAttr !== '_self') return true;
+
+    const rawHref = (link.getAttribute('href') || '').trim();
+    if (
+      !rawHref ||
+      rawHref.startsWith('#') ||
+      rawHref.startsWith('javascript:') ||
+      rawHref.startsWith('mailto:') ||
+      rawHref.startsWith('tel:')
+    ) {
+      return true;
+    }
+
+    try {
+      const resolved = new URL(rawHref, window.location.href);
+      if (resolved.origin !== window.location.origin) return true;
+      // Same-page hash navigation
+      if (
+        resolved.pathname === window.location.pathname &&
+        resolved.search === window.location.search &&
+        resolved.hash
+      ) {
+        return true;
+      }
+    } catch (_) {
+      return true;
+    }
+
+    return false;
+  }
 
   const AbhiHubTransition = {
-    /**
-     * Start the loading state when a card or link is triggered.
-     * @param {HTMLElement} cardEl - The card element that was clicked.
-     * @param {string} destinationUrl - The target URL.
-     */
-    start(cardEl, destinationUrl) {
+    start(el, destinationUrl) {
       if (isNavigating) return false;
       isNavigating = true;
-      currentCard = cardEl;
+      manualProgress = false;
+      currentTarget = el || null;
 
-      // 1. Instant Card Micro-interaction (<50ms)
-      if (cardEl) {
-        cardEl.classList.add('is-navigating');
-        cardEl.setAttribute('aria-busy', 'true');
+      if (currentTarget) {
+        currentTarget.classList.add('is-navigating');
+        currentTarget.setAttribute('aria-busy', 'true');
       }
 
-      // 2. Activate Full-Screen Overlay only if navigation takes > 350ms
-      clearTimeout(overlayTimer);
-      overlayTimer = setTimeout(() => {
-        if (!isNavigating) return;
-        const overlay = document.getElementById('abhihub-loading-overlay');
-        if (overlay) overlay.classList.add('is-visible');
-      }, 350);
-
-      // 3. Announce to Screen Readers
       const announcer = document.getElementById('abhihub-live-announcer');
       if (announcer) {
-        announcer.textContent = 'Loading resource, please wait...';
+        announcer.textContent = 'Loading page…';
       }
 
-      // 4. Start Top Apple-Style Progress Bar
       const bar = document.getElementById('abhihub-progress-bar');
-      if (bar) {
+      if (bar && !isEmbeddedInAppShell()) {
         bar.classList.remove('is-finishing');
         bar.classList.add('is-active');
-        bar.style.transform = 'scaleX(0.2)';
+        bar.style.transform = 'scaleX(0.18)';
 
-        // Smooth physics-like progress simulation using GPU scaleX
-        let currentScale = 0.2;
+        let currentScale = 0.18;
         clearInterval(progressTimer);
         progressTimer = setInterval(() => {
-          if (currentScale < 0.85) {
+          if (manualProgress) return;
+          if (currentScale < 0.86) {
             currentScale += (0.9 - currentScale) * 0.12;
             bar.style.transform = `scaleX(${Math.min(currentScale, 0.9)})`;
           }
-        }, 180);
+        }, 160);
       }
 
-      // 5. Slow Network Escalation (>5.5 seconds)
       clearTimeout(slowNoticeTimer);
       slowNoticeTimer = setTimeout(() => {
-        if (isNavigating) {
-          const notice = document.getElementById('abhihub-nav-notice');
-          if (notice) {
-            notice.classList.add('is-visible');
-          }
-        }
+        if (!isNavigating) return;
+        const notice = document.getElementById('abhihub-nav-notice');
+        if (notice) notice.classList.add('is-visible');
       }, 5500);
 
       return true;
     },
 
     /**
-     * Finish and dismiss the loading state once destination is ready.
+     * Set real percentage (0..100) for uploads/downloads when known.
      */
+    setProgress(percent) {
+      const bar = document.getElementById('abhihub-progress-bar');
+      if (!bar || isEmbeddedInAppShell()) return;
+      const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+      manualProgress = true;
+      clearInterval(progressTimer);
+      bar.classList.remove('is-finishing');
+      bar.classList.add('is-active');
+      bar.style.transform = `scaleX(${clamped / 100})`;
+      if (clamped >= 100) {
+        setTimeout(() => this.finish(), 180);
+      }
+    },
+
     finish() {
       clearInterval(progressTimer);
       clearTimeout(slowNoticeTimer);
-      clearTimeout(overlayTimer);
-
-      const overlay = document.getElementById('abhihub-loading-overlay');
-      if (overlay) {
-        overlay.classList.remove('is-visible');
-      }
+      manualProgress = false;
 
       const bar = document.getElementById('abhihub-progress-bar');
       if (bar) {
-        bar.classList.add('is-finishing');
-        bar.style.transform = 'scaleX(1)';
-        setTimeout(() => {
+        if (bar.classList.contains('is-active')) {
+          bar.classList.add('is-finishing');
+          bar.style.transform = 'scaleX(1)';
+          setTimeout(() => {
+            bar.classList.remove('is-active', 'is-finishing');
+            bar.style.transform = 'scaleX(0)';
+          }, 300);
+        } else {
           bar.classList.remove('is-active', 'is-finishing');
           bar.style.transform = 'scaleX(0)';
-        }, 400);
+        }
       }
 
-      if (currentCard) {
-        currentCard.classList.remove('is-navigating');
-        currentCard.removeAttribute('aria-busy');
-        currentCard = null;
+      if (currentTarget) {
+        currentTarget.classList.remove('is-navigating');
+        currentTarget.removeAttribute('aria-busy');
+        currentTarget = null;
       }
 
       const notice = document.getElementById('abhihub-nav-notice');
-      if (notice) {
-        notice.classList.remove('is-visible');
-      }
+      if (notice) notice.classList.remove('is-visible');
 
       const announcer = document.getElementById('abhihub-live-announcer');
-      if (announcer) {
-        announcer.textContent = '';
-      }
+      if (announcer) announcer.textContent = '';
 
       isNavigating = false;
     },
 
-    /**
-     * Reset state completely (critical on BFCache back/forward navigation).
-     */
     reset() {
       this.finish();
-      document.querySelectorAll('.is-navigating').forEach(el => {
+      document.querySelectorAll('.is-navigating').forEach((el) => {
         el.classList.remove('is-navigating');
         el.removeAttribute('aria-busy');
       });
@@ -132,52 +165,57 @@
 
   window.AbhiHubTransition = AbhiHubTransition;
 
-  // ── Global Event Delegation on Document ──
-  document.addEventListener('click', function(e) {
-    // Check if clicked element is inside a card link
-    const card = e.target.closest('.pcard, [data-nav-card], .resource-card');
-    if (!card) return;
+  // Bind dismiss button without inline onclick
+  document.addEventListener('DOMContentLoaded', function () {
+    const dismissBtn = document.querySelector('#abhihub-nav-notice .notice-cancel');
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', function () {
+        AbhiHubTransition.reset();
+      });
+    }
+  });
 
-    // Check if user clicked an explicit modal/info button inside the card (e.g. data-action="showFileInfo")
+  // Global navigation click delegation (bubble phase so preventDefault() is respected)
+  document.addEventListener('click', function (e) {
+    const card = e.target.closest('.pcard, [data-nav-card], .resource-card');
+    const link = e.target.closest('a[href]');
+    const navEl = card || link;
+    if (!navEl) return;
+
+    // Ignore explicit action/modal buttons inside a card
     const actionBtn = e.target.closest('[data-action], button, .file-info-icon');
-    if (actionBtn && actionBtn !== card) {
-      // Don't trigger page transition for modal triggers inside the card
-      return;
+    if (actionBtn && actionBtn !== navEl) return;
+
+    if (navEl.hasAttribute('data-action') && !navEl.getAttribute('href')) return;
+
+    if (link && shouldIgnoreLink(link, e)) return;
+    if (!link && card) {
+      if (e.defaultPrevented || isModifiedOrSpecialClick(e)) return;
+      const href = card.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
     }
 
-    const href = card.getAttribute('href') || (card.tagName === 'A' ? card.href : null);
-    if (!href || href === '#' || href.startsWith('javascript:')) return;
-
-    // Ignore middle-clicks, cmd/ctrl-clicks (opening in new tab)
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-
-    // Prevent duplicate clicks if already navigating
     if (isNavigating) {
       e.preventDefault();
       e.stopPropagation();
       return;
     }
 
-    // Trigger instant transition
-    AbhiHubTransition.start(card, href);
+    const href = (link && link.href) || navEl.getAttribute('href') || '';
+    AbhiHubTransition.start(navEl, href);
   }, false);
 
-  // ── Dismiss on Page Load ──
-  window.addEventListener('load', function() {
+  window.addEventListener('load', function () {
     AbhiHubTransition.finish();
   });
 
-  // ── Dismiss on BFCache Restore (Back/Forward button in Safari & Chrome) ──
-  window.addEventListener('pageshow', function(e) {
-    if (e.persisted) {
-      AbhiHubTransition.reset();
-    }
+  // Always reset on pageshow (handles both BFCache and normal Back/Forward)
+  window.addEventListener('pageshow', function () {
+    AbhiHubTransition.reset();
   });
 
-  // ── Dismiss if user leaves / navigates away or cancels ──
-  window.addEventListener('pagehide', function() {
+  window.addEventListener('pagehide', function () {
     clearTimeout(slowNoticeTimer);
-    clearTimeout(overlayTimer);
     clearInterval(progressTimer);
   });
 })();

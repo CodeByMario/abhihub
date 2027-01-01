@@ -34,476 +34,615 @@
 </script>
 
 <style>
-:root {
-  --cs-primary: #6d28d9;
-  --cs-accent: #a855f7;
-  --cs-bg: #faf5ff;
-  --cs-card: #ffffff;
-  --cs-text: #0f172a;
-  --cs-muted: #64748b;
-  --cs-border: #ede9fe;
-  --cs-success: #059669;
+.cs-page {
+  --cs-surface: var(--sk-body-background-color, #fbfbfd);
+  --cs-card: var(--sk-fill, #ffffff);
+  --cs-card-alt: var(--sk-fill-tertiary, #f5f5f7);
+  --cs-text: var(--sk-body-text-color, #1d1d1f);
+  --cs-muted: var(--sk-glyph-gray-secondary, #6e6e73);
+  --cs-border: var(--sk-fill-gray-tertiary-alpha, rgba(0, 0, 0, 0.1));
+  --cs-blue: var(--sk-glyph-blue, #0071e3);
+  --cs-blue-hover: #0077ed;
+  --cs-green: #1d8348;
+  --cs-red: #c9342d;
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  padding: clamp(44px, 7vw, 84px) 16px 72px;
 }
 
-body { background-color: var(--cs-bg); overflow-x: hidden; }
+.cs-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
 
-/* Hero */
 .cs-hero {
-  position: relative;
-  padding: 5rem 1.5rem 4rem;
-  background: linear-gradient(135deg, #1e1b4b 0%, var(--cs-primary) 55%, var(--cs-accent) 100%);
-  color: white;
   text-align: center;
-  border-bottom-left-radius: 48px;
-  border-bottom-right-radius: 48px;
-  overflow: hidden;
-  min-height: 420px;
-  display: flex;
-  flex-direction: column;
+  padding: 8px 8px 4px;
+}
+
+.cs-eyebrow {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-}
-
-/* Floating bubbles background */
-.cs-hero::before {
-  content: '';
-  position: absolute;
-  width: 600px; height: 600px;
-  background: radial-gradient(circle, rgba(168,85,247,0.2) 0%, transparent 70%);
-  border-radius: 50%;
-  top: -200px; right: -200px;
-  animation: float 8s ease-in-out infinite;
-}
-.cs-hero::after {
-  content: '';
-  position: absolute;
-  width: 400px; height: 400px;
-  background: radial-gradient(circle, rgba(109,40,217,0.2) 0%, transparent 70%);
-  border-radius: 50%;
-  bottom: -150px; left: -100px;
-  animation: float 10s ease-in-out infinite reverse;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-30px); }
-}
-
-.cs-badge {
-  display: inline-block;
-  background: rgba(255,255,255,0.15);
-  border: 1px solid rgba(255,255,255,0.3);
-  backdrop-filter: blur(8px);
-  padding: 0.4rem 1.2rem;
-  border-radius: 99px;
-  font-size: 0.8rem;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--cs-card-alt);
+  border: 1px solid var(--cs-border);
+  font-size: 12px;
   font-weight: 600;
-  margin-bottom: 1.5rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  position: relative; z-index: 2;
+  color: var(--cs-muted);
+  margin-bottom: 18px;
+}
+
+.cs-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cs-blue);
 }
 
 .cs-hero h1 {
-  font-size: clamp(2.2rem, 6vw, 4rem);
+  font-size: clamp(32px, 6vw, 52px);
   font-weight: 600;
   letter-spacing: -0.03em;
-  margin-bottom: 0.5rem;
-  text-shadow: 0 4px 24px rgba(0,0,0,0.2);
-  position: relative; z-index: 2;
+  line-height: 1.08;
+  margin: 0 0 14px;
 }
 
-.cs-hero .subtitle {
-  font-size: 1.05rem;
-  opacity: 0.9;
+.cs-subtitle {
+  font-size: clamp(16px, 2.3vw, 19px);
+  line-height: 1.5;
+  color: var(--cs-muted);
   max-width: 560px;
-  line-height: 1.6;
-  margin-bottom: 2rem;
-  position: relative; z-index: 2;
+  margin: 0 auto 22px;
 }
 
-/* Counter */
-.cs-counter-wrap {
+.cs-counter {
   display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: rgba(255,255,255,0.12);
-  border: 1px solid rgba(255,255,255,0.25);
-  backdrop-filter: blur(12px);
-  padding: 0.6rem 1.5rem;
-  border-radius: 99px;
-  position: relative; z-index: 2;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--cs-card);
+  border: 1px solid var(--cs-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
 }
 
-.cs-counter-number {
-  font-size: 1.4rem;
+.cs-counter-num {
+  font-size: 20px;
   font-weight: 600;
-  color: #fbbf24;
+  font-variant-numeric: tabular-nums;
+  color: var(--cs-blue);
 }
 
-.cs-counter-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  opacity: 0.9;
-}
-
-/* Main card */
-.cs-main {
-  max-width: 680px;
-  margin: -2rem auto 4rem;
-  padding: 0 1.5rem;
-  position: relative; z-index: 10;
+.cs-counter-lbl {
+  font-size: 14px;
+  color: var(--cs-muted);
+  font-weight: 500;
 }
 
 .cs-card {
   background: var(--cs-card);
-  border: 1.5px solid var(--cs-border);
-  border-radius: 28px;
-  box-shadow: 0 32px 64px rgba(109,40,217,0.12);
-  padding: 2.5rem;
+  border: 1px solid var(--cs-border);
+  border-radius: 22px;
+  padding: clamp(22px, 4.5vw, 36px);
+  box-shadow: var(--sk-tile-box-shadow, 0 12px 40px rgba(0, 0, 0, 0.06));
+}
+
+.cs-card-head {
+  text-align: center;
+  margin-bottom: 22px;
 }
 
 .cs-card-title {
-  font-size: 1.5rem;
+  font-size: clamp(21px, 3vw, 26px);
   font-weight: 600;
-  color: var(--cs-text);
-  margin-bottom: 0.5rem;
-  text-align: center;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
 }
 
 .cs-card-sub {
-  color: var(--cs-muted);
-  text-align: center;
-  font-size: 0.95rem;
-  margin-bottom: 2rem;
+  font-size: 15px;
   line-height: 1.5;
+  color: var(--cs-muted);
+  margin: 0;
 }
 
-/* Form */
 .cs-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  display: grid;
+  gap: 12px;
 }
 
 .cs-input-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  gap: 12px;
+}
+
+.cs-field {
+  display: grid;
+  gap: 6px;
+}
+
+.cs-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cs-muted);
+  padding-left: 2px;
 }
 
 .cs-input {
   width: 100%;
-  padding: 0.9rem 1.2rem;
-  border: 1.5px solid var(--cs-border);
-  border-radius: 14px;
-  font-size: 0.95rem;
-  font-weight: 500;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--cs-border);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
   color: var(--cs-text);
-  background: var(--cs-bg);
-  outline: none;
-  transition: border-color 0.2s;
+  background: var(--cs-card-alt);
   box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cs-input:focus {
-  border-color: var(--cs-primary);
-  background: white;
+  outline: none;
+  background: var(--cs-card);
+  border-color: var(--cs-blue);
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
 }
 
-.cs-submit-btn {
+.cs-submit {
   width: 100%;
-  padding: 1rem;
-  background: linear-gradient(135deg, var(--cs-primary), var(--cs-accent));
-  color: white;
-  border: none;
-  border-radius: 14px;
-  font-size: 1rem;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cs-blue);
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 8px 20px rgba(109,40,217,0.3);
+  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
-.cs-submit-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(109,40,217,0.4); }
-.cs-submit-btn:active { transform: none; }
-.cs-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.cs-submit:hover { background: var(--cs-blue-hover); }
+.cs-submit:disabled { opacity: 0.6; cursor: wait; }
 
-/* Success state */
+.cs-error {
+  display: none;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--cs-red);
+  text-align: center;
+}
+
 .cs-success {
   display: none;
   text-align: center;
-  padding: 1.5rem 0 0.5rem;
+  padding: 8px 0 4px;
 }
 
-.cs-success-icon {
-  font-size: 3rem;
-  margin-bottom: 0.75rem;
-  display: block;
-  animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-@keyframes pop {
-  0% { transform: scale(0); }
-  100% { transform: scale(1); }
+.cs-success-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(29, 131, 72, 0.12);
+  color: var(--cs-green);
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 12px;
 }
 
 .cs-success h3 {
-  font-size: 1.3rem;
+  font-size: 20px;
   font-weight: 600;
-  color: var(--cs-text);
-  margin-bottom: 0.5rem;
+  margin: 0 0 6px;
 }
 
-.cs-success p { color: var(--cs-muted); font-size: 0.95rem; }
-
-/* Share section */
-.cs-share {
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  background: var(--cs-bg);
-  border-radius: 16px;
-  border: 1px solid var(--cs-border);
-  text-align: center;
-}
-
-.cs-share p {
-  font-size: 0.85rem;
+.cs-success p {
+  font-size: 15px;
   color: var(--cs-muted);
-  margin-bottom: 0.75rem;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.cs-divider {
+  height: 1px;
+  background: var(--cs-border);
+  margin: 22px 0 18px;
+}
+
+.cs-share-label {
+  font-size: 13px;
   font-weight: 600;
+  color: var(--cs-muted);
+  text-align: center;
+  margin: 0 0 12px;
 }
 
-.cs-share-row {
+.cs-btn-row {
   display: flex;
-  gap: 0.75rem;
-  justify-content: center;
   flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
 }
 
-.cs-share-btn {
+.cs-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1rem;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-decoration: none;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.cs-share-btn.whatsapp { background: #25d366; color: white; }
-.cs-share-btn.copy { background: #f1f5f9; color: var(--cs-text); border: 1px solid var(--cs-border); }
-.cs-share-btn:hover { transform: translateY(-2px); }
-
-/* Why section */
-.cs-why {
-  max-width: 800px;
-  margin: 0 auto 5rem;
-  padding: 0 1.5rem;
-}
-
-.cs-why-title {
-  font-size: 1.5rem;
-  font-weight: 600;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--cs-border);
+  background: var(--cs-card-alt);
   color: var(--cs-text);
-  text-align: center;
-  margin-bottom: 1.5rem;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cs-pill-btn:hover { border-color: var(--cs-blue); }
+.cs-pill-btn.is-primary {
+  background: var(--cs-blue);
+  border-color: var(--cs-blue);
+  color: #ffffff;
+}
+
+.cs-channels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cs-channel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--cs-card-alt);
+  border: 1px solid var(--cs-border);
+  color: var(--cs-text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cs-channel:hover {
+  border-color: var(--cs-blue);
+  background: var(--cs-card);
+}
+
+.cs-channel-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cs-channel-handle {
+  display: block;
+  font-size: 13px;
+  color: var(--cs-muted);
+}
+
+.cs-channel-arrow {
+  font-size: 16px;
+  color: var(--cs-muted);
 }
 
 .cs-why-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .cs-why-item {
   background: var(--cs-card);
   border: 1px solid var(--cs-border);
   border-radius: 18px;
-  padding: 1.5rem 1rem;
-  text-align: center;
+  padding: 20px 16px;
 }
 
-.cs-why-item .icon { font-size: 2rem; margin-bottom: 0.75rem; }
-.cs-why-item h4 { font-size: 0.95rem; font-weight: 600; color: var(--cs-text); margin-bottom: 0.4rem; }
-.cs-why-item p { font-size: 0.82rem; color: var(--cs-muted); line-height: 1.5; }
+.cs-why-item h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
 
-.cs-error { color: #ef4444; font-size: 0.85rem; text-align: center; display: none; margin-top: 0.5rem; }
+.cs-why-item p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cs-muted);
+  margin: 0;
+}
 
-@media(max-width: 640px) {
-  .cs-input-row { grid-template-columns: 1fr; }
-  .cs-why-grid { grid-template-columns: 1fr; }
-  .cs-card { padding: 1.5rem; }
+.cs-unlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cs-unlock h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.cs-unlock p {
+  font-size: 14px;
+  color: var(--cs-muted);
+  margin: 0;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .cs-input-row,
+  .cs-channels-grid,
+  .cs-why-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-input, .cs-submit, .cs-pill-btn, .cs-channel { transition: none; }
 }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="cs-hero">
-  <div class="cs-badge">🚀 Coming Soon</div>
-  <h1>{{ _abbr }} × AbhiHub</h1>
-  <p class="subtitle">
-    We're building a free library of PYQs, notes and practicals for <strong>{{ college.name }}</strong>.
-    Join the waitlist and help us get there faster.
-  </p>
-  <div class="cs-counter-wrap">
-    <span class="cs-counter-number" id="waitlistCount">{{ waitlist_count }}</span>
-    <span class="cs-counter-label">students already waiting 🔥</span>
-  </div>
-</div>
-
-<div class="cs-main">
-  <div class="cs-card">
-    <div class="cs-card-title">Get notified when we launch at {{ _abbr }}</div>
-    <div class="cs-card-sub">
-      The more students from <strong>{{ _abbr }}</strong> who join, the faster we prioritise your college.
-      It takes 10 seconds — no spam, ever.
-    </div>
-
-    <!-- Form -->
-    <form class="cs-form" id="waitlistForm" data-event-submit="submitWaitlist">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-      <div class="cs-input-row">
-        <input class="cs-input" type="text" id="wlName" name="name" placeholder="Your name" autocomplete="name" required>
-        <input class="cs-input" type="email" id="wlEmail" name="email" placeholder="College email ID *" required autocomplete="email">
+<main class="cs-page">
+  <div class="cs-shell">
+    <header class="cs-hero">
+      <div class="cs-eyebrow"><span class="cs-dot" aria-hidden="true"></span>Coming Soon</div>
+      <h1>{{ _abbr }} &times; AbhiHub</h1>
+      <p class="cs-subtitle">
+        Free PYQs, notes, and practicals for <strong>{{ college.name }}</strong>. Join the waitlist so we prioritize your campus next.
+      </p>
+      <div class="cs-counter">
+        <span class="cs-counter-num" id="waitlistCount">{{ waitlist_count }}</span>
+        <span class="cs-counter-lbl">students waiting</span>
       </div>
-      {% if TURNSTILE_SITEKEY %}
-      <div id="wlTurnstile" style="display:flex; justify-content:center; margin:0.75rem 0;"></div>
-      {% endif %}
-      <button class="cs-submit-btn" type="submit" id="wlBtn">
-        🔔 Join the Waitlist — It's Free
-      </button>
-      <div class="cs-error" id="wlError" role="alert" aria-live="assertive"></div>
-    </form>
+    </header>
 
-    <!-- Success state -->
-    <div class="cs-success" id="wlSuccess">
-      <span class="cs-success-icon">🎉</span>
-      <h3>You're on the list!</h3>
-      <p>We'll notify you as soon as AbhiHub launches for <strong>{{ _abbr }}</strong>. Spread the word to make it happen sooner!</p>
-    </div>
+    <section class="cs-card" aria-labelledby="wlHeading">
+      <div class="cs-card-head">
+        <h2 class="cs-card-title" id="wlHeading">Get notified when {{ _abbr }} launches</h2>
+        <p class="cs-card-sub">One email when your college library opens. No spam.</p>
+      </div>
 
-    <!-- Share -->
-    <div class="cs-share" id="shareSection">
-      <p>📣 Share with your batchmates — more signups = faster launch!</p>
-      <div class="cs-share-row">
-        <a class="cs-share-btn whatsapp" id="waShareBtn" href="#" target="_blank" rel="noopener">
-          📲 Share on WhatsApp
+      <form class="cs-form" id="waitlistForm" novalidate>
+        <input type="hidden" id="wlCsrf" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="cs-input-row">
+          <div class="cs-field">
+            <label class="cs-label" for="wlName">Name (optional)</label>
+            <input class="cs-input" type="text" id="wlName" name="name" placeholder="Your name" autocomplete="name">
+          </div>
+          <div class="cs-field">
+            <label class="cs-label" for="wlEmail">College or personal email</label>
+            <input class="cs-input" type="email" id="wlEmail" name="email" placeholder="you@college.edu" required autocomplete="email">
+          </div>
+        </div>
+        {% if TURNSTILE_SITEKEY %}
+        <div id="wlTurnstile" style="display:flex; justify-content:center; margin:4px 0;"></div>
+        {% endif %}
+        <button class="cs-submit" type="submit" id="wlBtn">Join Waitlist</button>
+        <div class="cs-error" id="wlError" role="alert" aria-live="assertive"></div>
+      </form>
+
+      <div class="cs-success" id="wlSuccess" role="status" aria-live="polite">
+        <div class="cs-success-badge" aria-hidden="true">&#10003;</div>
+        <h3 id="wlSuccessTitle">You’re on the list</h3>
+        <p id="wlSuccessCopy">We’ll email you as soon as AbhiHub goes live for <strong>{{ _abbr }}</strong>.</p>
+      </div>
+
+      <div class="cs-divider"></div>
+      <p class="cs-share-label">Invite batchmates to unlock {{ _abbr }} sooner</p>
+      <div class="cs-btn-row">
+        <a class="cs-pill-btn is-primary" id="waShareBtn" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <button class="cs-pill-btn" id="copyBtn" type="button">Copy link</button>
+      </div>
+    </section>
+
+    <section class="cs-card" aria-labelledby="channelsHeading">
+      <h2 class="cs-card-title" id="channelsHeading" style="font-size:20px; margin-bottom:6px;">Stay connected &amp; updated</h2>
+      <p class="cs-card-sub" style="text-align:left;">Follow our official channels for launch alerts, new PYQ drops, and campus announcements.</p>
+      <div class="cs-channels-grid">
+        <a class="cs-channel" href="https://whatsapp.com/channel/0029VbAixWgLCoWwQwX1D91I" target="_blank" rel="noopener">
+          <span>
+            <span class="cs-channel-name">WhatsApp Channel</span>
+            <span class="cs-channel-handle">Launch alerts &amp; PYQ drops</span>
+          </span>
+          <span class="cs-channel-arrow" aria-hidden="true">&nearr;</span>
         </a>
-        <button class="cs-share-btn copy" id="copyBtn" type="button" data-action="copyLink" aria-label="Copy link to clipboard">
-          🔗 Copy Link
-        </button>
+        <a class="cs-channel" href="https://chat.whatsapp.com/K2wMAfbBqGu39lYoToX7IM" target="_blank" rel="noopener">
+          <span>
+            <span class="cs-channel-name">WhatsApp Group</span>
+            <span class="cs-channel-handle">Student community</span>
+          </span>
+          <span class="cs-channel-arrow" aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="cs-channel" href="https://www.instagram.com/_abhihub_" target="_blank" rel="noopener">
+          <span>
+            <span class="cs-channel-name">Instagram</span>
+            <span class="cs-channel-handle">@_abhihub_ &middot; Campus updates</span>
+          </span>
+          <span class="cs-channel-arrow" aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="cs-channel" href="https://www.linkedin.com/company/abhihub" target="_blank" rel="noopener">
+          <span>
+            <span class="cs-channel-name">LinkedIn</span>
+            <span class="cs-channel-handle">AbhiHub &middot; Product milestones</span>
+          </span>
+          <span class="cs-channel-arrow" aria-hidden="true">&nearr;</span>
+        </a>
+        <a class="cs-channel" href="mailto:info@abhihub.edu.eu.org" style="grid-column:1 / -1;">
+          <span>
+            <span class="cs-channel-name">Email</span>
+            <span class="cs-channel-handle">info@abhihub.edu.eu.org</span>
+          </span>
+          <span class="cs-channel-arrow" aria-hidden="true">&nearr;</span>
+        </a>
       </div>
-    </div>
-  </div>
-</div>
+    </section>
 
-<!-- Why AbhiHub -->
-<div class="cs-why">
-  <h2 class="cs-why-title">Why AbhiHub?</h2>
-  <div class="cs-why-grid">
-    <div class="cs-why-item">
-      <div class="icon">📄</div>
-      <h4>Free PYQs Forever</h4>
-      <p>All previous year question papers are free — no paywalls, no limits.</p>
-    </div>
-    <div class="cs-why-item">
-      <div class="icon">🎓</div>
-      <h4>By Students, For Students</h4>
-      <p>Resources uploaded by your seniors who aced the same exams.</p>
-    </div>
-    <div class="cs-why-item">
-      <div class="icon">⚡</div>
-      <h4>Organised & Verified</h4>
-      <p>Sorted by department, semester and subject — find what you need in seconds.</p>
-    </div>
-  </div>
-</div>
+    <section class="cs-why-grid" aria-label="Why AbhiHub">
+      <div class="cs-why-item">
+        <h3>Free PYQs</h3>
+        <p>Previous year question papers open to every student without paywalls.</p>
+      </div>
+      <div class="cs-why-item">
+        <h3>Student-contributed</h3>
+        <p>Notes and practicals shared by seniors who took the same courses.</p>
+      </div>
+      <div class="cs-why-item">
+        <h3>Fast search</h3>
+        <p>Organized by department, semester, and subject for quick exam prep.</p>
+      </div>
+    </section>
 
-<!-- CTA for uploaders -->
-<div style="background:linear-gradient(135deg,#1e1b4b 0%,var(--cs-primary) 100%); padding:4rem 1.5rem; text-align:center;">
-  <h2 style="font-size:1.8rem; font-weight: 600; color:white; margin-bottom:0.75rem;">Study at {{ _abbr }}?</h2>
-  <p style="color:rgba(255,255,255,0.85); font-size:1rem; max-width:520px; margin:0 auto 2rem; line-height:1.6;">
-    Be the first contributor! Upload a question paper or notes and <strong>instantly unlock AbhiHub</strong> for your entire college.
-  </p>
-  <a href="/upload" style="display:inline-block; padding:0.9rem 2.2rem; background:white; color:var(--cs-primary); border-radius:14px; font-weight: 600; text-decoration:none; font-size:1rem; box-shadow:0 12px 24px rgba(0,0,0,0.2);">
-    📤 Upload & Unlock {{ _abbr }}
-  </a>
-</div>
+    <section class="cs-card cs-unlock">
+      <div>
+        <h2>Study at {{ _abbr }}?</h2>
+        <p>Upload one question paper or set of notes to help unlock AbhiHub for your entire college.</p>
+      </div>
+      <a class="cs-pill-btn is-primary" href="/upload" style="min-height:44px; padding:0 20px;">Upload &amp; Unlock</a>
+    </section>
+  </div>
+</main>
 
 <script>
-  const PAGE_URL = window.location.href;
-  const COLLEGE_ABBR = '{{ _abbr }}';
-  const COLLEGE_ID = '{{ college.id }}';
-  const WA_MSG = encodeURIComponent(
-    `AbhiHub is coming to ${COLLEGE_ABBR}! Join the waitlist to get free PYQs and notes faster 👇\n${PAGE_URL}`
-  );
+(function () {
+  var pageUrl = window.location.href;
+  var collegeAbbr = {{ _abbr | tojson }};
+  var collegeId = {{ college.id | tojson }};
+  var form = document.getElementById('waitlistForm');
+  var btn = document.getElementById('wlBtn');
+  var errEl = document.getElementById('wlError');
+  var emailEl = document.getElementById('wlEmail');
+  var nameEl = document.getElementById('wlName');
+  var csrfEl = document.getElementById('wlCsrf');
+  var wlTsEl = document.getElementById('wlTurnstile');
+  var copyBtn = document.getElementById('copyBtn');
 
-  // Init WhatsApp share link
-  document.getElementById('waShareBtn').href = `https://wa.me/?text=${WA_MSG}`;
-  const wlTsEl = document.getElementById('wlTurnstile');
-  if (wlTsEl && window.ensureTurnstile) window.ensureTurnstile(wlTsEl);
+  var waMsg = encodeURIComponent('AbhiHub is coming to ' + collegeAbbr + '! Join the waitlist for free PYQs and notes:\n' + pageUrl);
+  document.getElementById('waShareBtn').href = 'https://wa.me/?text=' + waMsg;
+
+  function initTurnstile() {
+    if (wlTsEl && window.ensureTurnstile && !wlTsEl.dataset.tsRendered) {
+      window.ensureTurnstile(wlTsEl);
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTurnstile);
+  } else {
+    initTurnstile();
+  }
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+  }
+
+  function getCsrfToken() {
+    if (csrfEl && csrfEl.value) return csrfEl.value;
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
 
   async function submitWaitlist(e) {
     e.preventDefault();
-    const btn = document.getElementById('wlBtn');
-    const errEl = document.getElementById('wlError');
-    const email = document.getElementById('wlEmail').value.trim();
-    const name = document.getElementById('wlName').value.trim();
-    const turnstileToken = wlTsEl ? (wlTsEl.dataset.tsToken || '') : '';
+    errEl.style.display = 'none';
+    var email = emailEl.value.trim();
+    var name = nameEl.value.trim();
+    var turnstileToken = wlTsEl ? (wlTsEl.dataset.tsToken || '') : '';
 
-    if (!email) return;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError('Please enter a valid email address.');
+      emailEl.focus();
+      return;
+    }
     if (wlTsEl && !turnstileToken) {
-      errEl.textContent = 'Please complete the security check.';
-      errEl.style.display = 'block';
+      showError('Please complete the security check.');
       return;
     }
 
     btn.disabled = true;
-    btn.textContent = 'Joining...';
-    errEl.style.display = 'none';
+    btn.textContent = 'Joining…';
 
     try {
-      const res = await fetch('/api/waitlist/join', {
+      var res = await fetch('/api/waitlist/join', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ college_id: COLLEGE_ID, email, name, turnstile_token: turnstileToken })
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+          college_id: collegeId,
+          email: email,
+          name: name,
+          turnstile_token: turnstileToken
+        })
       });
-      const data = await res.json();
+      var data = await res.json().catch(function () { return {}; });
 
-      if (data.success || data.already_joined) {
-        document.getElementById('waitlistForm').style.display = 'none';
+      if (res.ok && (data.success || data.already_joined)) {
+        form.style.display = 'none';
+        if (data.already_joined) {
+          document.getElementById('wlSuccessTitle').textContent = 'You’re already on the list';
+        }
         document.getElementById('wlSuccess').style.display = 'block';
-        // Update counter
-        const countEl = document.getElementById('waitlistCount');
-        if (data.count) countEl.textContent = data.count;
-        else countEl.textContent = parseInt(countEl.textContent) + 1;
+        var countEl = document.getElementById('waitlistCount');
+        if (data.count != null) {
+          countEl.textContent = data.count;
+        } else if (!data.already_joined) {
+          countEl.textContent = (parseInt(countEl.textContent, 10) || 0) + 1;
+        }
       } else {
-        if (window.resetTurnstileEl) window.resetTurnstileEl(wlTsEl);
-        errEl.textContent = data.message || data.error || 'Something went wrong. Try again.';
-        errEl.style.display = 'block';
+        if (window.resetTurnstileEl && wlTsEl) window.resetTurnstileEl(wlTsEl);
+        showError(data.message || data.error || 'Could not join waitlist. Please try again.');
         btn.disabled = false;
-        btn.textContent = '🔔 Join the Waitlist — It\'s Free';
+        btn.textContent = 'Join Waitlist';
       }
     } catch (err) {
-      if (window.resetTurnstileEl) window.resetTurnstileEl(wlTsEl);
-      errEl.textContent = 'Network error. Please try again.';
-      errEl.style.display = 'block';
+      if (window.resetTurnstileEl && wlTsEl) window.resetTurnstileEl(wlTsEl);
+      showError('Network error. Please try again.');
       btn.disabled = false;
-      btn.textContent = '🔔 Join the Waitlist — It\'s Free';
+      btn.textContent = 'Join Waitlist';
     }
   }
 
-  function copyLink() {
-    navigator.clipboard.writeText(PAGE_URL).then(() => {
-      const btn = document.getElementById('copyBtn');
-      btn.textContent = '✅ Copied!';
-      setTimeout(() => { btn.textContent = '🔗 Copy Link'; }, 2000);
-    });
-  }
+  form.addEventListener('submit', submitWaitlist);
+
+  copyBtn.addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pageUrl).then(function () {
+        copyBtn.textContent = 'Copied';
+        setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 2000);
+      }).catch(function () {
+        showError('Copy failed. Please copy the URL from your browser.');
+      });
+    } else {
+      showError('Clipboard unavailable. Please copy the URL from your browser.');
+    }
+  });
+})();
 </script>
 {% endblock %}

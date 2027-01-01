@@ -1,0 +1,953 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Notes Studio{% endblock %}
+
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@400;700&family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+    .studio-grid {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 16px;
+        align-items: start;
+    }
+    @media (max-width: 1024px) {
+        .studio-grid { grid-template-columns: 1fr; }
+    }
+    .studio-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 16px;
+        box-shadow: var(--card-shadow);
+    }
+    .subject-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 70vh;
+        overflow-y: auto;
+        margin-top: 12px;
+    }
+    .subject-item {
+        padding: 10px 12px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        background: var(--bg-surface);
+    }
+    .subject-item:hover { background: var(--bg-card-hover); border-color: var(--border-accent); }
+    .subject-item.active {
+        background: var(--accent-indigo-soft);
+        border-color: var(--accent-indigo);
+    }
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: var(--radius-full);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .badge-missing { background: rgba(211, 47, 47, 0.12); color: var(--accent-rose); }
+    .badge-ok { background: rgba(26, 143, 76, 0.12); color: var(--accent-emerald); }
+    .badge-muted { background: var(--pill-bg); color: var(--text-secondary); }
+    .filter-pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+    }
+    .filter-pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        cursor: pointer;
+    }
+    .filter-pill.active {
+        background: var(--accent-indigo);
+        border-color: var(--accent-indigo);
+        color: #fff;
+    }
+    .subject-code-line {
+        font-size: 11.5px;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 170px;
+    }
+    .notebook-page-frame {
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        background: #FFFEF8;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+    .notebook-page-frame svg {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+    .unit-card {
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 12px;
+        background: var(--bg-subtle);
+        margin-bottom: 10px;
+    }
+    .studio-input, .studio-textarea {
+        width: 100%;
+        background: var(--input-bg);
+        color: var(--text-primary);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        padding: 9px 12px;
+        font-family: var(--font-main);
+        font-size: 13px;
+    }
+    .studio-textarea { font-family: var(--font-mono); resize: vertical; }
+    .btn-studio {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-studio-primary {
+        background: var(--accent-indigo);
+        border-color: var(--accent-indigo);
+        color: #fff;
+    }
+    .prompt-pre {
+        margin-top: 8px;
+        padding: 10px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        white-space: pre-wrap;
+        display: none;
+    }
+    .render-book-stage {
+        margin-top: 12px;
+        padding: 14px;
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        perspective: 1100px;
+    }
+    .render-book-page {
+        position: relative;
+        max-width: 520px;
+        margin: 0 auto;
+        background: repeating-linear-gradient(
+            to bottom,
+            #fffdf7 0px,
+            #fffdf7 27px,
+            #dbeafe 28px
+        );
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #94a3b8;
+        border-radius: 4px 10px 10px 4px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12), inset 16px 0 18px -14px rgba(15, 23, 42, 0.15);
+        padding: 12px 16px 14px 44px;
+        min-height: 170px;
+        overflow: hidden;
+        transform-origin: left center;
+    }
+    .render-book-page::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 32px;
+        width: 1.5px;
+        background: rgba(239, 68, 68, 0.45);
+    }
+    .render-book-page.turning {
+        animation: pageFlipTurn 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+    @keyframes pageFlipTurn {
+        0% { transform: rotateY(-28deg) scale(0.98); opacity: 0.65; }
+        50% { transform: rotateY(10deg) scale(1.01); opacity: 0.92; }
+        100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+    }
+    .live-stroke-path {
+        stroke-dasharray: 420;
+        stroke-dashoffset: 420;
+        animation: writeStrokeDraw 0.75s ease-out forwards;
+    }
+    @keyframes writeStrokeDraw {
+        to { stroke-dashoffset: 0; }
+    }
+    .live-pen-cursor {
+        position: absolute;
+        pointer-events: none;
+        font-size: 16px;
+        color: #1e3a8a;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+        animation: penNibGlide 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes penNibGlide {
+        0% { transform: translate(0px, 0px) rotate(-18deg); }
+        50% { transform: translate(38px, -2px) rotate(-12deg); }
+        100% { transform: translate(76px, 1px) rotate(-20deg); }
+    }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+    <div>
+        <h1 style="font-size:20px; font-weight:700;">Admin Notes Studio</h1>
+        <p style="font-size:13px; color:var(--text-secondary);">
+            Most-viewed subjects missing notes on top → Syllabus &amp; Unit Prompts → Browser PenGPT Notebook → Publish.
+        </p>
+    </div>
+    <button class="btn-studio" onclick="loadSubjects(true)"><i class="fas fa-sync-alt"></i> Refresh</button>
+</div>
+
+<div class="studio-grid">
+    <!-- Left: Priority Subjects -->
+    <div class="studio-card">
+        <input id="subjectSearch" class="studio-input" type="text" placeholder="Filter subjects by name or code..." oninput="renderSubjects()">
+        <div class="filter-pills">
+            <button class="filter-pill active" data-filter="all" onclick="setSubjectFilter('all', this)">All</button>
+            <button class="filter-pill" data-filter="missing" onclick="setSubjectFilter('missing', this)">Missing Notes</button>
+            <button class="filter-pill" data-filter="has_notes" onclick="setSubjectFilter('has_notes', this)">Has Notes</button>
+            <button class="filter-pill" data-filter="has_syllabus" onclick="setSubjectFilter('has_syllabus', this)">Has Syllabus</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+            <label for="subjectSort" style="font-size:11.5px; font-weight:600; color:var(--text-secondary); white-space:nowrap;">Sort:</label>
+            <select id="subjectSort" class="studio-input" style="padding:5px 8px; font-size:12px;" onchange="renderSubjects()">
+                <option value="priority">Priority (No Notes + Views)</option>
+                <option value="views_desc">Views (High → Low)</option>
+                <option value="views_asc">Views (Low → High)</option>
+                <option value="syllabus_first">Syllabus Available First</option>
+                <option value="no_syllabus_first">Missing Syllabus First</option>
+                <option value="name_asc">Name (A → Z)</option>
+                <option value="name_desc">Name (Z → A)</option>
+                <option value="docs_desc">Most Documents</option>
+            </select>
+        </div>
+        <div id="subjectStatsLine" style="font-size:12px; color:var(--text-secondary); margin-top:8px;">Loading subjects...</div>
+        <div id="subjectList" class="subject-list"></div>
+    </div>
+
+    <!-- Right: Workspace -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="studio-card" id="workspaceEmpty">
+            <p style="color:var(--text-secondary); font-size:13.5px;">Select a subject from the left to view or add its syllabus and generate unit prompts.</p>
+        </div>
+
+        <div class="studio-card" id="workspaceBody" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                    <h2 id="selSubjectTitle" style="font-size:17px; font-weight:700;"></h2>
+                    <div id="selSubjectMeta" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
+                </div>
+                <button class="btn-studio" onclick="toggleSyllabusEdit()"><i class="fas fa-edit"></i> Add / Edit Syllabus</button>
+            </div>
+
+            <!-- Syllabus Editor -->
+            <div id="syllabusEditor" style="display:none; margin-top:14px;">
+                <label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">
+                    Syllabus Text (include "Unit 1: ...", "Unit 2: ..." headers for automatic unit splitting)
+                </label>
+                <textarea id="syllabusInput" class="studio-textarea" rows="8" placeholder="Unit 1: Introduction...&#10;- Topic A&#10;- Topic B"></textarea>
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button class="btn-studio btn-studio-primary" onclick="saveSyllabus()"><i class="fas fa-save"></i> Save Syllabus</button>
+                    <button class="btn-studio" onclick="toggleSyllabusEdit(false)">Cancel</button>
+                </div>
+            </div>
+
+            <!-- Missing Syllabus Notice -->
+            <div id="syllabusMissingBox" style="display:none; margin-top:14px; padding:12px; border-radius:var(--radius-md); background:rgba(178,94,0,0.1); border:1px solid rgba(178,94,0,0.25);">
+                <div style="font-size:13px; font-weight:600; color:var(--accent-amber);">No syllabus found for this subject.</div>
+                <button class="btn-studio btn-studio-primary" style="margin-top:8px;" onclick="toggleSyllabusEdit(true)"><i class="fas fa-plus"></i> Add Syllabus Now</button>
+            </div>
+
+            <!-- Units & Prompts -->
+            <div id="unitsSection" style="margin-top:16px; display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="font-size:14px; font-weight:700;">Syllabus Units &amp; Markdown Prompts</h3>
+                    <a id="syllabusPdfLink" href="#" target="_blank" style="display:none; font-size:12px; color:var(--accent-indigo);">View Syllabus PDF</a>
+                </div>
+                <div id="unitsContainer"></div>
+            </div>
+        </div>
+
+        <!-- Step 2 & 3: Markdown -> Browser PenGPT Notebook -> Publish -->
+        <div class="studio-card" id="markdownStudioCard" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <div>
+                    <h3 style="font-size:15px; font-weight:700;">PenGPT Browser Notebook Studio</h3>
+                    <div id="pengptStatusText" style="font-size:12px; color:var(--text-secondary);">Checking browser model cache...</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn-studio" onclick="initPenGPTModels()"><i class="fas fa-download"></i> Cache PenGPT Models</button>
+                    <button class="btn-studio" onclick="clearPenGPTCache()">Clear Cache</button>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 105px 130px 125px 180px auto; gap:8px; margin-bottom:8px; align-items:center;">
+                <input id="noteTitleInput" class="studio-input" type="text" placeholder="Note Title (e.g., Unit 1 - Operating Systems Handwritten Notes)">
+                <select id="noteUnitSelect" class="studio-input" title="Unit Number">
+                    <option value="">All / Auto</option>
+                    <option value="1">Unit 1</option>
+                    <option value="2">Unit 2</option>
+                    <option value="3">Unit 3</option>
+                    <option value="4">Unit 4</option>
+                    <option value="5">Unit 5</option>
+                </select>
+                <select id="inkColorSelect" class="studio-input" title="Pen Ink Color">
+                    <option value="#1E3A8A">Blue Pen</option>
+                    <option value="#1F2937">Black Gel Pen</option>
+                    <option value="#312E81">Indigo Ink</option>
+                </select>
+                <select id="fontSizeSelect" class="studio-input" title="Handwriting Font Size" onchange="updateNotepadStats()">
+                    <option value="0.85">Small (14px)</option>
+                    <option value="1" selected>Normal (17px)</option>
+                    <option value="1.15">Medium (20px)</option>
+                    <option value="1.35">Large (24px)</option>
+                </select>
+                <select id="handwritingStyleSelect" class="studio-input" title="Handwriting Style">
+                    <option value="">Default Handwriting</option>
+                    <optgroup label="Normal Handwriting">
+                        <option value="5x2a5">Normal 1 — Neat Print</option>
+                        <option value="fmk4y">Normal 2 — Clean</option>
+                        <option value="9uis5">Normal 3 — Crisp</option>
+                        <option value="5k88f">Normal 4 — Compact</option>
+                        <option value="enxz9">Normal 5 — Balanced</option>
+                    </optgroup>
+                    <optgroup label="Cursive Handwriting">
+                        <option value="avrqv">Cursive 1 — Flowing</option>
+                        <option value="gzjyt">Cursive 2 — Classic</option>
+                        <option value="1xbo4">Cursive 3 — Neat</option>
+                        <option value="s864n">Cursive 4 — Smooth</option>
+                        <option value="gvrbu">Cursive 5 — Looped</option>
+                        <option value="748mw">Cursive 6 — Semi-Cursive</option>
+                    </optgroup>
+                </select>
+                <button type="button" class="btn-studio" onclick="randomizeHandwritingStyle()" title="Pick random handwriting style">
+                    <i class="fas fa-random"></i>
+                </button>
+            </div>
+
+            <!-- Notepad Toolbar -->
+            <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:6px 8px; margin-bottom:6px; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="notepadExec('undo')" title="Undo"><i class="fas fa-undo"></i></button>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="notepadExec('redo')" title="Redo"><i class="fas fa-redo"></i></button>
+                <span style="width:1px; height:18px; background:var(--border-subtle); margin:0 2px;"></span>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="notepadInsertLine('## ')" title="Section Heading">H2</button>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="notepadInsertLine('→ ')" title="Subheading">→ Sub</button>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="notepadInsertLine('• ')" title="Bullet Point"><i class="fas fa-list-ul"></i></button>
+                <span style="width:1px; height:18px; background:var(--border-subtle); margin:0 2px;"></span>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="toggleNotepadFind()" title="Find & Replace"><i class="fas fa-search"></i> Find</button>
+                <button type="button" class="btn-studio" id="btnWordWrap" style="padding:4px 8px; font-size:11.5px;" onclick="toggleNotepadWrap()" title="Toggle Word Wrap"><i class="fas fa-align-left"></i> Wrap: On</button>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="document.getElementById('notepadFileInput').click()" title="Open .txt / .md"><i class="fas fa-folder-open"></i> Open</button>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px;" onclick="saveNotepadTxt()" title="Save .txt"><i class="fas fa-save"></i> Save</button>
+                <button type="button" class="btn-studio" style="padding:4px 8px; font-size:11.5px; color:var(--accent-rose);" onclick="clearNotepad()" title="Clear"><i class="fas fa-eraser"></i> Clear</button>
+                <input type="file" id="notepadFileInput" accept=".txt,.md,text/plain" style="display:none;" onchange="openNotepadFile(this)">
+            </div>
+            <div id="notepadFindBar" style="display:none; gap:6px; align-items:center; flex-wrap:wrap; padding:6px 8px; margin-bottom:6px; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
+                <input id="npFindInput" class="studio-input" style="width:160px; padding:4px 8px; font-size:12px;" placeholder="Find...">
+                <input id="npReplaceInput" class="studio-input" style="width:160px; padding:4px 8px; font-size:12px;" placeholder="Replace with...">
+                <button type="button" class="btn-studio" style="padding:4px 9px; font-size:11.5px;" onclick="notepadReplace(false)">Replace</button>
+                <button type="button" class="btn-studio" style="padding:4px 9px; font-size:11.5px;" onclick="notepadReplace(true)">Replace All</button>
+            </div>
+
+            <textarea id="markdownPasteInput" class="studio-textarea" rows="8" oninput="updateNotepadStats()" placeholder="Paste or type notes here (use # Title, ## Section, → Subheading, • Bullet, [diagram: ...])..."></textarea>
+            <div id="notepadStatusBar" style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-secondary); margin-top:4px;">
+                <span>Lines: 0 • Words: 0 • Chars: 0</span>
+                <span>Est. Pages: 1</span>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;">
+                <button class="btn-studio btn-studio-primary" onclick="renderNotebookPreview()">
+                    <i class="fas fa-magic"></i> Render Handwritten Notebook
+                </button>
+                <button class="btn-studio" id="btnDownloadPdf" style="display:none;" onclick="downloadNotebookPdf()">
+                    <i class="fas fa-file-pdf"></i> Download PDF
+                </button>
+                <button class="btn-studio btn-studio-primary" id="btnPublishAbhiHub" style="display:none; background:var(--accent-emerald); border-color:var(--accent-emerald);" onclick="publishNotebookToAbhiHub()">
+                    <i class="fas fa-cloud-upload-alt"></i> Publish Directly to AbhiHub
+                </button>
+                <span id="renderStatusMsg" style="font-size:12px; color:var(--text-secondary);"></span>
+            </div>
+            <div id="renderProgressWrap" style="display:none; margin-top:8px; width:100%; height:6px; background:var(--bg-subtle); border-radius:999px; overflow:hidden;">
+                <div id="renderProgressBar" style="width:0%; height:100%; background:var(--accent-indigo, #4f46e5); transition:width 0.2s ease;"></div>
+            </div>
+            <div id="renderAnimStage" class="render-book-stage" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; max-width:520px; margin:0 auto 8px; font-size:12px; font-weight:600; color:#334155;">
+                    <span id="renderAnimPageLabel"><i class="fas fa-book-open"></i> Writing Page 1...</span>
+                    <span id="renderAnimLineLabel">0 / 0 lines</span>
+                </div>
+                <div id="renderBookPage" class="render-book-page">
+                    <svg id="renderBookLiveSvg" viewBox="0 0 640 160" style="width:100%; height:135px; display:block;"></svg>
+                    <div id="livePenCursor" class="live-pen-cursor" style="bottom:28px; left:52px;">
+                        <i class="fas fa-pen-nib"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div id="notebookPreviewGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap:16px; margin-top:16px;"></div>
+        </div>
+
+        <!-- Recent Notes Studio Uploads -->
+        <div class="studio-card" id="recentUploadsCard" style="margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="font-size:15px; font-weight:700;">Recent Notes Studio Uploads</h3>
+                <button class="btn-studio" onclick="loadRecentStudioUploads()"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div id="recentUploadsList" style="display:flex; flex-direction:column; gap:8px; font-size:12.5px; color:var(--text-secondary);">
+                Loading recent uploads...
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js"></script>
+<script src="/static/js/pengpt_notebook.js"></script>
+<script>
+let allSubjects = [];
+let selectedSubjectId = null;
+let currentUnits = [];
+let activeFilter = 'all';
+const SUBJECT_CACHE_KEY = 'abhihub_notes_studio_subjects_v2';
+const SUBJECT_CACHE_TTL_MS = 120000;
+
+function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+}
+
+function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+}
+
+function setSubjectFilter(filter, btn) {
+    activeFilter = filter;
+    document.querySelectorAll('.filter-pill').forEach(el => el.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderSubjects();
+}
+
+async function loadSubjects(forceRefresh = false) {
+    if (!forceRefresh) {
+        try {
+            const raw = localStorage.getItem(SUBJECT_CACHE_KEY);
+            if (raw) {
+                const cached = JSON.parse(raw);
+                if (cached && Array.isArray(cached.subjects) && (Date.now() - cached.ts) < SUBJECT_CACHE_TTL_MS) {
+                    allSubjects = cached.subjects;
+                    renderSubjects();
+                    return;
+                }
+            }
+        } catch (e) {}
+    }
+
+    const res = await fetch(`/api/admin/notes-studio/subjects?limit=2000${forceRefresh ? '&refresh=1' : ''}`);
+    const data = await res.json();
+    if (!data.success) return;
+    allSubjects = data.subjects || [];
+    try {
+        localStorage.setItem(SUBJECT_CACHE_KEY, JSON.stringify({ ts: Date.now(), subjects: allSubjects }));
+    } catch (e) {}
+    renderSubjects();
+}
+
+function renderSubjects() {
+    const q = (document.getElementById('subjectSearch').value || '').trim().toLowerCase();
+    const sortBy = (document.getElementById('subjectSort') && document.getElementById('subjectSort').value) || 'priority';
+    const filtered = allSubjects.filter(s => {
+        const matchQ = !q || s.name.toLowerCase().includes(q) || (s.subject_code || '').toLowerCase().includes(q);
+        if (!matchQ) return false;
+        if (activeFilter === 'missing') return !s.has_notes;
+        if (activeFilter === 'has_notes') return s.has_notes;
+        if (activeFilter === 'has_syllabus') return s.has_syllabus;
+        return true;
+    }).sort((a, b) => {
+        switch (sortBy) {
+            case 'views_desc': return b.total_views - a.total_views || a.name.localeCompare(b.name);
+            case 'views_asc': return a.total_views - b.total_views || a.name.localeCompare(b.name);
+            case 'syllabus_first': return Number(b.has_syllabus) - Number(a.has_syllabus) || b.total_views - a.total_views;
+            case 'no_syllabus_first': return Number(a.has_syllabus) - Number(b.has_syllabus) || b.total_views - a.total_views;
+            case 'name_asc': return a.name.localeCompare(b.name);
+            case 'name_desc': return b.name.localeCompare(a.name);
+            case 'docs_desc': return (b.total_docs || 0) - (a.total_docs || 0) || b.total_views - a.total_views;
+            case 'priority':
+            default:
+                return Number(a.has_notes) - Number(b.has_notes) || b.total_views - a.total_views || a.name.localeCompare(b.name);
+        }
+    });
+    const missingCount = allSubjects.filter(s => !s.has_notes).length;
+    const sylCount = allSubjects.filter(s => s.has_syllabus).length;
+    document.getElementById('subjectStatsLine').textContent =
+        `${allSubjects.length} subjects • ${missingCount} missing notes • ${sylCount} with syllabus`;
+
+    const listEl = document.getElementById('subjectList');
+    listEl.innerHTML = filtered.map(s => `
+        <div class="subject-item ${s.id === selectedSubjectId ? 'active' : ''}" onclick="selectSubject('${s.id}')">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
+                <div style="font-size:13px; font-weight:600; line-height:1.35;">${escapeHtml(s.name)}</div>
+                <span class="badge ${s.has_notes ? 'badge-ok' : 'badge-missing'}">
+                    ${s.has_notes ? `${s.notes_count} notes` : 'No notes'}
+                </span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:7px;">
+                <span class="subject-code-line" title="${escapeHtml(s.subject_code || '')}">${escapeHtml(s.subject_code || 'NO-CODE')}</span>
+                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; font-size:11.5px; color:var(--text-secondary);">
+                    <span><i class="fas fa-eye"></i> ${s.total_views.toLocaleString()}</span>
+                    <span class="badge ${s.has_syllabus ? 'badge-ok' : 'badge-muted'}">${s.has_syllabus ? 'Syllabus ✓' : 'No syllabus'}</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function selectSubject(subjectId) {
+    selectedSubjectId = subjectId;
+    renderSubjects();
+
+    const res = await fetch(`/api/admin/notes-studio/subjects/${subjectId}/syllabus`);
+    const data = await res.json();
+    if (!data.success) return;
+
+    document.getElementById('workspaceEmpty').style.display = 'none';
+    document.getElementById('workspaceBody').style.display = 'block';
+    document.getElementById('markdownStudioCard').style.display = 'block';
+
+    const subj = data.subject;
+    document.getElementById('selSubjectTitle').textContent = subj.name;
+    document.getElementById('selSubjectMeta').textContent =
+        `${subj.subject_code || 'No code'}${subj.semester ? ' • Sem ' + subj.semester : ''}`;
+
+    document.getElementById('syllabusInput').value = data.syllabus_text || '';
+    toggleSyllabusEdit(false);
+
+    const pdfLink = document.getElementById('syllabusPdfLink');
+    if (data.syllabus_pdf_url) {
+        pdfLink.href = data.syllabus_pdf_url;
+        pdfLink.style.display = 'inline';
+    } else {
+        pdfLink.style.display = 'none';
+    }
+
+    currentUnits = data.units || [];
+    const hasText = Boolean((data.syllabus_text || '').trim());
+    document.getElementById('syllabusMissingBox').style.display = hasText ? 'none' : 'block';
+    document.getElementById('unitsSection').style.display = currentUnits.length ? 'block' : 'none';
+
+    document.getElementById('unitsContainer').innerHTML = currentUnits.map((u, idx) => `
+        <div class="unit-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="font-size:13.5px; font-weight:600;">Unit ${escapeHtml(u.unit_number)}: ${escapeHtml(u.title)}</div>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-studio btn-studio-primary" onclick="copyUnitPrompt(${idx}, this)">
+                        <i class="fas fa-copy"></i> Copy Prompt
+                    </button>
+                    <button class="btn-studio" onclick="togglePromptPreview(${idx})">Preview</button>
+                </div>
+            </div>
+            ${u.content ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:6px; white-space:pre-line;">${escapeHtml(u.content)}</div>` : ''}
+            <pre id="promptPre-${idx}" class="prompt-pre">${escapeHtml(u.prompt)}</pre>
+        </div>
+    `).join('');
+}
+
+function toggleSyllabusEdit(forceShow) {
+    const el = document.getElementById('syllabusEditor');
+    const show = typeof forceShow === 'boolean' ? forceShow : (el.style.display === 'none');
+    el.style.display = show ? 'block' : 'none';
+}
+
+async function saveSyllabus() {
+    if (!selectedSubjectId) return;
+    const text = document.getElementById('syllabusInput').value;
+    const res = await fetch(`/api/admin/notes-studio/subjects/${selectedSubjectId}/syllabus`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify({ syllabus_text: text }),
+    });
+    const data = await res.json();
+    if (!data.success) {
+        alert(data.message || 'Failed to save syllabus');
+        return;
+    }
+    await loadSubjects(true);
+    await selectSubject(selectedSubjectId);
+}
+
+async function copyUnitPrompt(idx, btn) {
+    const unit = currentUnits[idx];
+    if (!unit) return;
+    await navigator.clipboard.writeText(unit.prompt);
+    const old = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check"></i> Copied';
+    setTimeout(() => { btn.innerHTML = old; }, 1500);
+}
+
+function togglePromptPreview(idx) {
+    const el = document.getElementById(`promptPre-${idx}`);
+    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+let renderedSvgPages = [];
+
+function randomizeHandwritingStyle() {
+    const sel = document.getElementById('handwritingStyleSelect');
+    if (!sel || sel.options.length <= 1) return;
+    const idx = 1 + Math.floor(Math.random() * (sel.options.length - 1));
+    sel.selectedIndex = idx;
+}
+
+async function refreshModelStatus() {
+    if (!window.PenGPTNotebook) return;
+    const st = await PenGPTNotebook.getCacheStatus();
+    const el = document.getElementById('pengptStatusText');
+    if (st.runtimeLoaded) {
+        el.textContent = 'PenGPT hand.npz ready (CSP-safe NumPy engine active)';
+    } else if (st.ready) {
+        el.textContent = 'PenGPT hand.npz ready';
+    } else {
+        el.textContent = 'Click "Cache PenGPT Models" to initialize hand.npz (~5.8 MB), or render directly';
+    }
+}
+
+async function initPenGPTModels() {
+    const el = document.getElementById('pengptStatusText');
+    try {
+        await PenGPTNotebook.downloadAndCacheModels(msg => { el.textContent = msg; }, getCsrfToken());
+        await refreshModelStatus();
+    } catch (err) {
+        el.textContent = `PenGPT init error: ${err.message}`;
+    }
+}
+
+async function clearPenGPTCache() {
+    await PenGPTNotebook.clearCache();
+    await refreshModelStatus();
+}
+
+async function renderNotebookPreview() {
+    const md = document.getElementById('markdownPasteInput').value.trim();
+    if (!md) {
+        alert('Please paste Markdown content first.');
+        return;
+    }
+    const statusEl = document.getElementById('renderStatusMsg');
+    const progWrap = document.getElementById('renderProgressWrap');
+    const progBar = document.getElementById('renderProgressBar');
+    const animStage = document.getElementById('renderAnimStage');
+    const bookPage = document.getElementById('renderBookPage');
+    const liveSvg = document.getElementById('renderBookLiveSvg');
+    const pageLabel = document.getElementById('renderAnimPageLabel');
+    const lineLabel = document.getElementById('renderAnimLineLabel');
+    const penCursor = document.getElementById('livePenCursor');
+    const subjTitle = document.getElementById('selSubjectTitle').textContent || 'AbhiHub Notes';
+    const inkColor = document.getElementById('inkColorSelect').value;
+    const fontScale = parseFloat(document.getElementById('fontSizeSelect')?.value || '1');
+    const writerId = document.getElementById('handwritingStyleSelect')?.value || '';
+    statusEl.textContent = 'Preparing notebook...';
+    if (progWrap && progBar) {
+        progBar.style.width = '0%';
+        progWrap.style.display = 'block';
+    }
+    if (animStage && liveSvg) {
+        liveSvg.innerHTML = '';
+        animStage.style.display = 'block';
+    }
+    if (penCursor) penCursor.style.color = inkColor;
+
+    let lastAnimPage = 1;
+    function updateBookAnimation(info) {
+        if (!info || !liveSvg) return;
+        if (pageLabel) pageLabel.innerHTML = `<i class="fas fa-book-open"></i> Writing Page ${info.currentPage || 1} of ~${info.totalEstPages || 1}`;
+        if (lineLabel) lineLabel.textContent = `${info.done || 0} / ${info.total || 0} lines (${info.pct || 0}%)`;
+
+        if (bookPage && info.currentPage && info.currentPage !== lastAnimPage) {
+            lastAnimPage = info.currentPage;
+            bookPage.classList.remove('turning');
+            void bookPage.offsetWidth;
+            bookPage.classList.add('turning');
+        }
+
+        const recent = (info.latestPaths || [])
+            .map(item => Array.isArray(item) ? item : (item && item.paths ? item.paths : []))
+            .filter(p => p && p.length)
+            .slice(-5);
+        if (recent.length) {
+            liveSvg.innerHTML = recent.map((paths, idx) => {
+                const y = 26 + idx * 28;
+                const dAttr = paths.map((d, pIdx) => `<path class="live-stroke-path" style="animation-delay:${(idx * 0.08 + pIdx * 0.015).toFixed(2)}s" d="${d}"/>`).join('');
+                return `<g transform="translate(4, ${y})" fill="none" stroke="${inkColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${dAttr}</g>`;
+            }).join('');
+            if (penCursor) {
+                const cursorBottom = Math.max(16, 132 - recent.length * 22);
+                penCursor.style.bottom = `${cursorBottom}px`;
+            }
+        }
+    }
+
+    try {
+        renderedSvgPages = await PenGPTNotebook.renderNotebookPagesAsync(
+            md,
+            { subjectTitle: subjTitle, inkColor, fontScale, writerId, csrfToken: getCsrfToken() },
+            (msg, info) => {
+                statusEl.textContent = msg;
+                if (progBar && info && typeof info.pct === 'number') {
+                    progBar.style.width = `${info.pct}%`;
+                }
+                updateBookAnimation(info);
+            }
+        );
+    } finally {
+        if (progWrap) setTimeout(() => { progWrap.style.display = 'none'; }, 800);
+        if (animStage) setTimeout(() => { animStage.style.display = 'none'; }, 900);
+    }
+
+    const grid = document.getElementById('notebookPreviewGrid');
+    grid.innerHTML = renderedSvgPages.map((svg, i) => `
+        <div class="notebook-page-frame">
+            <div style="padding:6px 10px; font-size:11.5px; font-weight:600; background:var(--bg-subtle); border-bottom:1px solid var(--border-subtle);">
+                Page ${i + 1} of ${renderedSvgPages.length}
+            </div>
+            <div>${svg}</div>
+        </div>
+    `).join('');
+
+    document.getElementById('btnDownloadPdf').style.display = 'inline-flex';
+    document.getElementById('btnPublishAbhiHub').style.display = 'inline-flex';
+    const mode = PenGPTNotebook.hasPenGPTHand() ? 'PenGPT hand.npz strokes' : 'built-in notebook engine';
+    statusEl.textContent = `Rendered ${renderedSvgPages.length} page(s) using ${mode}.`;
+    await refreshModelStatus();
+}
+
+async function downloadNotebookPdf() {
+    if (!renderedSvgPages.length) return;
+    document.getElementById('renderStatusMsg').textContent = 'Generating PDF...';
+    const blob = await PenGPTNotebook.exportNotebookPdfBlob(renderedSvgPages);
+    const title = (document.getElementById('noteTitleInput').value || document.getElementById('selSubjectTitle').textContent || 'handwritten-notes').trim();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.replace(/[^a-z0-9_-]+/gi, '_')}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    document.getElementById('renderStatusMsg').textContent = 'PDF downloaded.';
+}
+
+async function publishNotebookToAbhiHub() {
+    if (!selectedSubjectId || !renderedSvgPages.length) return;
+    const statusEl = document.getElementById('renderStatusMsg');
+    const btn = document.getElementById('btnPublishAbhiHub');
+    btn.disabled = true;
+    statusEl.textContent = 'Exporting PDF and publishing to AbhiHub...';
+
+    try {
+        const blob = await PenGPTNotebook.exportNotebookPdfBlob(renderedSvgPages);
+        const title = (document.getElementById('noteTitleInput').value || `${document.getElementById('selSubjectTitle').textContent} Handwritten Notes`).trim();
+        const form = new FormData();
+        form.append('pdf', blob, `${title.replace(/[^a-z0-9_-]+/gi, '_')}.pdf`);
+        form.append('title', title);
+        form.append('markdown', document.getElementById('markdownPasteInput').value.trim());
+        const selUnit = document.getElementById('noteUnitSelect')?.value || '';
+        if (selUnit) form.append('units', selUnit);
+
+        const res = await fetch(`/api/admin/notes-studio/subjects/${selectedSubjectId}/publish`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrfToken() },
+            body: form,
+        });
+        const data = await res.json();
+        if (!data.success) {
+            statusEl.textContent = `Publish failed: ${data.message || 'Unknown error'}`;
+            return;
+        }
+        const links = [];
+        if (data.resource_url) links.push(`<a href="${escapeHtml(data.resource_url)}" target="_blank" style="color:var(--accent-indigo); font-weight:600;">Open Resource Page</a>`);
+        if (data.file_url) links.push(`<a href="${escapeHtml(data.file_url)}" target="_blank" style="color:var(--text-secondary);">Raw PDF</a>`);
+        statusEl.innerHTML = `Published! ${links.join(' • ')}`;
+        await Promise.all([loadSubjects(true), loadRecentStudioUploads()]);
+    } catch (err) {
+        statusEl.textContent = `Publish error: ${err.message}`;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function loadRecentStudioUploads() {
+    const listEl = document.getElementById('recentUploadsList');
+    if (!listEl) return;
+    try {
+        const res = await fetch('/api/admin/notes-studio/uploads');
+        const data = await res.json();
+        const items = (res.ok && data.success && Array.isArray(data.uploads)) ? data.uploads : [];
+        if (!items.length) {
+            listEl.innerHTML = '<div style="padding:8px 0;">No Notes Studio uploads yet.</div>';
+            return;
+        }
+        listEl.innerHTML = items.map(u => {
+            const kb = u.file_size ? `${Math.round(u.file_size / 1024)} KB` : '';
+            const when = u.created_at ? new Date(u.created_at).toLocaleString() : '';
+            const unitText = Array.isArray(u.units) && u.units.length ? `Unit ${u.units.join(', ')}` : '';
+            const semText = u.semester ? `Sem ${u.semester}` : '';
+            const meta = [u.subject_name, u.subject_code, semText, unitText, u.status, kb, when].filter(Boolean).map(escapeHtml).join(' • ');
+            return `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); background:var(--bg-surface);">
+                    <div style="min-width:0;">
+                        <div style="font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(u.title || u.file_name || 'Untitled PDF')}</div>
+                        <div style="font-size:11.5px; color:var(--text-secondary);">${meta}</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-shrink:0;">
+                        ${u.resource_url ? `<a class="btn-studio btn-studio-primary" href="${escapeHtml(u.resource_url)}" target="_blank" style="text-decoration:none;"><i class="fas fa-book-open"></i> Resource Page</a>` : ''}
+                        ${u.file_url ? `<a class="btn-studio" href="${escapeHtml(u.file_url)}" target="_blank" style="text-decoration:none;"><i class="fas fa-external-link-alt"></i> Raw File</a>` : ''}
+                        <button class="btn-studio" style="color:var(--accent-rose); border-color:rgba(211,47,47,0.3);" onclick="deleteStudioUpload('${escapeHtml(u.id)}')"><i class="fas fa-trash-alt"></i> Delete</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        listEl.innerHTML = '<div style="color:var(--accent-rose);">Failed to load recent uploads.</div>';
+    }
+}
+
+async function deleteStudioUpload(docId) {
+    if (!docId || !confirm('Delete this uploaded note permanently?')) return;
+    try {
+        const res = await fetch(`/api/admin/notes-studio/uploads/${encodeURIComponent(docId)}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken': getCsrfToken() },
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            alert(data.message || 'Delete failed');
+            return;
+        }
+        await Promise.all([loadRecentStudioUploads(), loadSubjects(true)]);
+    } catch (e) {
+        alert(`Delete error: ${e.message}`);
+    }
+}
+
+function updateNotepadStats() {
+    const ta = document.getElementById('markdownPasteInput');
+    const bar = document.getElementById('notepadStatusBar');
+    if (!ta || !bar) return;
+    const val = ta.value;
+    const lines = val ? val.split('\n').length : 0;
+    const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+    const scale = parseFloat(document.getElementById('fontSizeSelect')?.value || '1');
+    const estLinesPerPage = Math.max(12, Math.floor(38 / scale));
+    const estPages = Math.max(1, Math.ceil(lines / estLinesPerPage));
+    bar.innerHTML = `<span>Lines: ${lines} • Words: ${words} • Chars: ${val.length}</span><span>Est. Pages: ${estPages}</span>`;
+}
+
+function notepadExec(cmd) {
+    const ta = document.getElementById('markdownPasteInput');
+    if (!ta) return;
+    ta.focus();
+    document.execCommand(cmd);
+    updateNotepadStats();
+}
+
+function notepadInsertLine(prefix) {
+    const ta = document.getElementById('markdownPasteInput');
+    if (!ta) return;
+    const s = ta.selectionStart;
+    const val = ta.value;
+    const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+    ta.setRangeText(prefix, lineStart, lineStart, 'end');
+    ta.focus();
+    updateNotepadStats();
+}
+
+function toggleNotepadFind() {
+    const bar = document.getElementById('notepadFindBar');
+    if (bar) bar.style.display = bar.style.display === 'none' ? 'flex' : 'none';
+}
+
+function notepadReplace(all) {
+    const ta = document.getElementById('markdownPasteInput');
+    const find = document.getElementById('npFindInput')?.value || '';
+    const rep = document.getElementById('npReplaceInput')?.value || '';
+    if (!ta || !find) return;
+    ta.value = all ? ta.value.split(find).join(rep) : ta.value.replace(find, rep);
+    updateNotepadStats();
+}
+
+function toggleNotepadWrap() {
+    const ta = document.getElementById('markdownPasteInput');
+    const btn = document.getElementById('btnWordWrap');
+    if (!ta || !btn) return;
+    const isOff = ta.style.whiteSpace === 'pre';
+    ta.style.whiteSpace = isOff ? 'pre-wrap' : 'pre';
+    ta.style.overflowX = isOff ? 'hidden' : 'auto';
+    btn.innerHTML = `<i class="fas fa-align-left"></i> Wrap: ${isOff ? 'On' : 'Off'}`;
+}
+
+function openNotepadFile(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        document.getElementById('markdownPasteInput').value = reader.result || '';
+        updateNotepadStats();
+    };
+    reader.readAsText(file);
+    input.value = '';
+}
+
+function saveNotepadTxt() {
+    const val = document.getElementById('markdownPasteInput')?.value || '';
+    const title = (document.getElementById('noteTitleInput')?.value || 'notes').trim().replace(/[^a-z0-9_-]+/gi, '_');
+    const blob = new Blob([val], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function clearNotepad() {
+    const ta = document.getElementById('markdownPasteInput');
+    if (!ta || (ta.value && !confirm('Clear all text in the editor?'))) return;
+    ta.value = '';
+    updateNotepadStats();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadSubjects();
+    refreshModelStatus();
+    loadRecentStudioUploads();
+    updateNotepadStats();
+});
+</script>
+{% endblock %}

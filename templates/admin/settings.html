@@ -99,6 +99,106 @@
             </div>
         </div>
     </div>
+
+    <div class="gh">Upload &amp; Watermark Controls</div>
+    <div class="gl">
+        <div class="li">
+            <div class="l">
+                <strong>PDF bottom-corner logo watermark</strong>
+                <small>Stamp AbhiHub logo on uploaded PDF pages (off by default).</small>
+            </div>
+            <label class="ios-switch">
+                <input type="checkbox" id="set_upload_pdf_watermark_enabled" onchange="toggleSetting('upload_pdf_watermark_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
+        </div>
+        <div class="li">
+            <div class="l">
+                <strong>Image upload watermark</strong>
+                <small>Apply watermark to uploaded/scanned document images.</small>
+            </div>
+            <label class="ios-switch">
+                <input type="checkbox" id="set_upload_image_watermark_enabled" onchange="toggleSetting('upload_image_watermark_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
+        </div>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Watermark type</strong>
+                <small>Choose logo image, custom text, or none.</small>
+            </div>
+            <select id="set_upload_watermark_type" class="filter-input" style="width:160px;" onchange="toggleSetting('upload_watermark_type', this.value)">
+                <option value="logo">Logo</option>
+                <option value="text">Text</option>
+                <option value="none">None</option>
+            </select>
+        </div>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Watermark text</strong>
+                <small>Used when watermark type is set to Text.</small>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" id="set_upload_watermark_text" class="filter-input" style="width:180px;" placeholder="AbhiHub">
+                <button class="b p" onclick="saveTextSetting('upload_watermark_text')">Save</button>
+            </div>
+        </div>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Watermark location</strong>
+                <small>Position on page/image.</small>
+            </div>
+            <select id="set_upload_watermark_location" class="filter-input" style="width:160px;" onchange="toggleSetting('upload_watermark_location', this.value)">
+                <option value="bottom-right">Bottom Right</option>
+                <option value="bottom-left">Bottom Left</option>
+                <option value="top-right">Top Right</option>
+                <option value="top-left">Top Left</option>
+                <option value="center">Center</option>
+            </select>
+        </div>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Watermark opacity (0.05–1.0)</strong>
+                <small>Transparency of watermark overlay.</small>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="number" id="set_upload_watermark_opacity" min="0.05" max="1" step="0.05" class="filter-input" style="width:120px;" placeholder="0.40">
+                <button class="b p" onclick="saveNumberSetting('upload_watermark_opacity')">Save</button>
+            </div>
+        </div>
+        <div class="li" style="padding:10px 14px; flex-wrap:wrap;">
+            <div class="l">
+                <strong>Upload image filter</strong>
+                <small>Filter applied to uploaded images during processing.</small>
+            </div>
+            <select id="set_upload_image_filter" class="filter-input" style="width:160px;" onchange="toggleSetting('upload_image_filter', this.value)">
+                <option value="gray">Grayscale Scan</option>
+                <option value="bw">Black &amp; White</option>
+                <option value="color">Color Enhanced</option>
+                <option value="original">Original (No Filter)</option>
+            </select>
+        </div>
+        <div class="li">
+            <div class="l">
+                <strong>Auto-deskew scanned images</strong>
+                <small>Automatically straighten tilted document photos on upload.</small>
+            </div>
+            <label class="ios-switch">
+                <input type="checkbox" id="set_upload_deskew_enabled" onchange="toggleSetting('upload_deskew_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
+        </div>
+        <div class="li">
+            <div class="l">
+                <strong>Upload compression &amp; metadata strip</strong>
+                <small>Compress uploaded PDFs/images and strip EXIF/PDF metadata.</small>
+            </div>
+            <label class="ios-switch">
+                <input type="checkbox" id="set_upload_compression_enabled" onchange="toggleSetting('upload_compression_enabled', this.checked)">
+                <span class="ios-slider"></span>
+            </label>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -118,6 +218,16 @@ async function loadSettings() {
         document.getElementById('set_promo_creator_pct').value = settings.promo_creator_pct ?? 90;
         updateCommPreview();
         document.getElementById('set_site_announcement').value = settings.site_announcement || '';
+
+        document.getElementById('set_upload_pdf_watermark_enabled').checked = !!settings.upload_pdf_watermark_enabled;
+        document.getElementById('set_upload_image_watermark_enabled').checked = settings.upload_image_watermark_enabled !== false;
+        document.getElementById('set_upload_watermark_type').value = settings.upload_watermark_type || 'logo';
+        document.getElementById('set_upload_watermark_text').value = settings.upload_watermark_text || 'AbhiHub';
+        document.getElementById('set_upload_watermark_location').value = settings.upload_watermark_location || 'bottom-right';
+        document.getElementById('set_upload_watermark_opacity').value = settings.upload_watermark_opacity ?? 0.40;
+        document.getElementById('set_upload_image_filter').value = settings.upload_image_filter || 'gray';
+        document.getElementById('set_upload_deskew_enabled').checked = settings.upload_deskew_enabled !== false;
+        document.getElementById('set_upload_compression_enabled').checked = settings.upload_compression_enabled !== false;
     } catch (e) {
         showAdminToast('Failed loading settings', 'error');
     }

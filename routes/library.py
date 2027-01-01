@@ -1143,37 +1143,68 @@ def resource_landing(slug):
     except Exception:
         pass
 
+    all_subject_files = []
     suggested_papers = []
     suggested_notes = []
     suggested_labs = []
+    suggested_syllabus = []
     store_room_docs = []
     subj_id = document.get('subject_id')
-    sug_cache_key = f"sug_docs_v3:{subj_id or 'none'}:{doc_id}"
+    raw_subj_name = (
+        (document.get('subject') or {}).get('name')
+        if isinstance(document.get('subject'), dict)
+        else None
+    ) or document.get('subject_name') or ''
+    try:
+        from methods.supabase_helper import clean_subject_name
+        clean_subj_name = clean_subject_name(raw_subj_name) if raw_subj_name else ''
+    except Exception:
+        clean_subj_name = str(raw_subj_name).strip()
+    safe_subj = re.sub(r'[,()%]', ' ', clean_subj_name).strip()
+
+    sug_cache_key = f"sug_docs_v5:{subj_id or 'none'}:{safe_subj.lower() or 'none'}:{doc_id}"
     if cache:
         cached_sug = cache.get_cached(sug_cache_key, level=cache.L1, ttl=600)
         if isinstance(cached_sug, dict):
+            all_subject_files = cached_sug.get('all', [])
             suggested_papers = cached_sug.get('papers', [])
             suggested_notes = cached_sug.get('notes', [])
             suggested_labs = cached_sug.get('labs', [])
+            suggested_syllabus = cached_sug.get('syllabus', [])
 
-    if not (suggested_papers or suggested_notes or suggested_labs):
+    if not all_subject_files:
         try:
             select_rich_fields = (
-                'id, title, document_category, file_type, file_url, price, is_paid, view_count, exam_type, unit, '
+                'id, title, document_category, file_type, file_url, price, is_paid, view_count, exam_type, '
                 'subjects(name, subject_code), colleges(name, abbreviation), '
                 'uploader:profiles!documents_uploader_id_fkey(full_name, is_verified, subscription_tier, subscription_expires_at)'
             )
             raw_sug = []
-            if subj_id and client:
+            if client and (subj_id or safe_subj):
+                matching_subj_ids = [str(subj_id)] if subj_id else []
+                if safe_subj:
+                    try:
+                        s_rows = client.table('subjects').select('id').ilike('name', f"%{safe_subj}%").limit(30).execute().data or []
+                        for sr in s_rows:
+                            sid = str(sr.get('id') or '')
+                            if sid and sid not in matching_subj_ids:
+                                matching_subj_ids.append(sid)
+                    except Exception:
+                        pass
+                or_parts = []
+                if matching_subj_ids:
+                    or_parts.append(f"subject_id.in.({','.join(matching_subj_ids)})")
+                if safe_subj:
+                    or_parts.append(f"title.ilike.%{safe_subj}%")
                 sug_res = (
                     client.table('documents')
                     .select(select_rich_fields)
                     .eq('status', 'approved')
-                    .eq('subject_id', subj_id)
                     .neq('id', doc_id)
+                    .or_(','.join(or_parts))
                     .order('is_paid', desc=True)
                     .order('view_count', desc=True)
-                    .limit(40)
+                    .limit(200)
                     .execute()
                 )
                 raw_sug = sug_res.data or []
@@ -1182,27 +1213,32 @@ def resource_landing(slug):
                 q = client.table('documents').select(select_rich_fields).eq('status', 'approved').neq('id', doc_id)
                 if col_id:
                     q = q.eq('college_id', col_id)
-                raw_sug = q.order('is_paid', desc=True).order('view_count', desc=True).limit(24).execute().data or []
+                raw_sug = q.order('is_paid', desc=True).order('view_count', desc=True).limit(60).execute().data or []
 
             raw_sug.sort(
                 key=lambda d: (1 if (d.get('is_paid') or float(d.get('price') or 0) > 0) else 0, int(d.get('view_count') or 0)),
                 reverse=True,
             )
+            all_subject_files = raw_sug
 
             for sd in raw_sug:
                 kind = _classify_study_kit_doc(sd)
                 if kind == 'pyq':
                     suggested_papers.append(sd)
-                elif kind in ('lab', 'syl', 'qb'):
+                elif kind == 'syl':
+                    suggested_syllabus.append(sd)
+                elif kind in ('lab', 'qb'):
                     suggested_labs.append(sd)
                 else:
                     suggested_notes.append(sd)
 
-            if cache and (suggested_papers or suggested_notes or suggested_labs):
+            if cache and all_subject_files:
                 cache.set_cached(sug_cache_key, {
+                    'all': all_subject_files,
                     'papers': suggested_papers,
                     'notes': suggested_notes,
                     'labs': suggested_labs,
+                    'syllabus': suggested_syllabus,
                 }, ttl=600)
         except Exception as e:
             logging.error(f"[Supabase] Error fetching suggestions: {e}")
@@ -1304,11 +1340,14 @@ def resource_landing(slug):
     else:
         display_title = f"{clean_cat_part} - {doc_raw_title}"
 
-    # Syllabus section is hidden on resource.html; skip 8 sequential syllabus queries
+    # Fetch subject syllabus markdown from college_subjects / subject_units if available
     syllabus_data = None
     syllabus_units = []
     syllabus_outcomes = []
     syllabus_references = []
+    syllabus_text = ''
+    if client and subj_id:
+        syllabus_text, syllabus_references = _get_subject_syllabus_text(client, subj_id, document.get('college_id'))
 
     # Auto-populate recommended books from syllabus references if not custom curated
     if not custom_recommendations.get('books') and syllabus_references:
@@ -1325,11 +1364,58 @@ def resource_landing(slug):
                 'badge': 'Textbook' if is_tb else 'Reference'
             })
         custom_recommendations['books'] = book_recs
+    elif not custom_recommendations.get('books') and syllabus_text:
+        book_recs = []
+        cur_kind = None
+        for raw_line in syllabus_text.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            clean_hdr = re.sub(r'^[#*\s_]+|[#*\s_:]+$', '', line).lower()
+            if clean_hdr in ('text books', 'textbooks', 'text book', 'textbook', 'prescribed textbooks'):
+                cur_kind = ('Textbook', 'Prescribed Textbook')
+                continue
+            if clean_hdr in ('reference books', 'references', 'reference book'):
+                cur_kind = ('Reference', 'Reference Book')
+                continue
+            if clean_hdr in ('e-books', 'ebooks', 'e-book', 'ebook'):
+                cur_kind = ('E-Book', 'Online E-Book')
+                continue
+            if line.startswith('#') or (line.startswith('**') and line.endswith('**')):
+                cur_kind = None
+                continue
+            if cur_kind:
+                item = re.sub(r'^(?:[-*•]+|\d+[.)])\s*', '', line).strip()
+                if not item:
+                    continue
+                url_m = re.search(r'(https?://\S+)', item)
+                book_url = url_m.group(1).rstrip(').,;') if url_m else f"https://www.google.com/search?tbm=bks&q={quote_plus(item)}"
+                book_recs.append({
+                    'title': item,
+                    'store': cur_kind[1],
+                    'url': book_url,
+                    'badge': cur_kind[0],
+                })
+        if book_recs:
+            custom_recommendations['books'] = book_recs
 
     if client and not custom_recommendations.get('videos'):
+        vids = []
+        if subject_display:
+            vids.append({
+                'title': f"{subject_display} — Full Lecture Playlist",
+                'store': 'YouTube Lectures',
+                'url': f"https://www.youtube.com/results?search_query={quote_plus(subject_display + ' full lecture playlist')}",
+                'badge': 'Lecture'
+            })
+            vids.append({
+                'title': f"{subject_display} — One Shot Revision",
+                'store': 'YouTube Lectures',
+                'url': f"https://www.youtube.com/results?search_query={quote_plus(subject_display + ' one shot revision')}",
+                'badge': 'One Shot'
+            })
         try:
             cq = client.table('channels').select('id, name, handle, youtube').neq('youtube', '').limit(6).execute()
-            vids = []
             for ch in (cq.data or []):
                 yt = (ch.get('youtube') or '').strip()
                 if yt:
@@ -1339,10 +1425,10 @@ def resource_landing(slug):
                         'url': yt if yt.startswith('http') else f"https://youtube.com/{yt}",
                         'badge': 'Video'
                     })
-            if vids:
-                custom_recommendations['videos'] = vids
         except Exception:
             pass
+        if vids:
+            custom_recommendations['videos'] = vids
 
     if client and not custom_recommendations.get('faculty'):
         try:
@@ -1407,10 +1493,12 @@ def resource_landing(slug):
         all_branches=all_branches,
         ai_models=AI_MODELS,
         best_model=get_best_ai_model(),
+        all_subject_files=all_subject_files,
         suggested_docs=suggested_docs,
         suggested_papers=suggested_papers,
         suggested_notes=suggested_notes,
         suggested_labs=suggested_labs,
+        suggested_syllabus=suggested_syllabus,
         store_room_docs=store_room_docs,
         ai_chat_allowed=ai_chat_allowed,
         noindex=render_noindex,
@@ -1419,6 +1507,7 @@ def resource_landing(slug):
         recent_files=recent_files,
         redesign_preview=redesign_preview,
         syllabus_data=syllabus_data,
+        syllabus_text=syllabus_text,
         syllabus_units=syllabus_units,
         syllabus_outcomes=syllabus_outcomes,
         syllabus_references=syllabus_references,
@@ -2014,6 +2103,369 @@ def api_save_document_recommendations(doc_id):
         pass
 
     return jsonify({'success': True, 'recommendations': clean_recs})
+
+
+def _get_subject_syllabus_text(client, subj_id, college_id=None):
+    """Fetch syllabus markdown and subject_references for a subject."""
+    syllabus_text = ''
+    syllabus_references = []
+    if not client or not subj_id:
+        return syllabus_text, syllabus_references
+    try:
+        cs_q = client.table('college_subjects').select('id, syllabus_text').eq('subject_id', subj_id)
+        cs_res = cs_q.eq('college_id', college_id).limit(1).execute() if college_id else cs_q.limit(1).execute()
+        if not (cs_res.data and (cs_res.data[0].get('syllabus_text') or '').strip()) and college_id:
+            cs_res = client.table('college_subjects').select('id, syllabus_text').eq('subject_id', subj_id).limit(1).execute()
+        if cs_res.data:
+            syllabus_text = (cs_res.data[0].get('syllabus_text') or '').strip()
+            cs_id = cs_res.data[0].get('id')
+            if cs_id:
+                try:
+                    syllabus_references = client.table('subject_references').select('reference_type, details').eq('college_subject_id', cs_id).execute().data or []
+                except Exception:
+                    syllabus_references = []
+            if not syllabus_text and cs_id:
+                u_rows = client.table('subject_units').select('unit_number, title, contents, hours').eq('college_subject_id', cs_id).order('unit_number').execute().data or []
+                co_rows = client.table('subject_outcomes').select('co_code, description').eq('college_subject_id', cs_id).order('co_code').execute().data or []
+                parts = []
+                if co_rows:
+                    parts.append("## Course Outcomes\n" + "\n".join(f"- **{c['co_code']}**: {c['description']}" for c in co_rows))
+                if u_rows:
+                    parts.append("## Units\n" + "\n\n".join(f"### Unit {u['unit_number']}: {u['title']} ({u.get('hours') or 6} hrs)\n{u['contents']}" for u in u_rows))
+                syllabus_text = "\n\n".join(parts).strip()
+    except Exception as syl_err:
+        logging.warning(f"[_get_subject_syllabus_text] Error: {syl_err}")
+    return syllabus_text, syllabus_references
+
+
+def _parse_syllabus_units_for_videos(syllabus_text):
+    """Extract units and concise topic keywords from syllabus markdown."""
+    if not syllabus_text:
+        return []
+    skip_hdrs = {
+        'course outcomes', 'course objectives', 'objectives', 'outcomes',
+        'units & course contents', 'units and course contents', 'course contents',
+        'text books', 'textbooks', 'reference books', 'references', 'e-books', 'ebooks', 'units'
+    }
+    unit_re = re.compile(r'^(?:#{1,4}\s*|\*{2})?(?:unit|module)\s*([ivx]+|\d+)\b[:\-\s]*(.*)$', re.IGNORECASE)
+    unit_sections = []
+    fallback_sections = []
+    cur = None
+    cur_is_unit = False
+
+    def _flush():
+        if cur and (cur['lines'] or cur_is_unit):
+            (unit_sections if cur_is_unit else fallback_sections).append(cur)
+
+    for raw in syllabus_text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        clean_hdr = re.sub(r'^[#*\s_]+|[#*\s_:]+$', '', line)
+        low_hdr = clean_hdr.lower()
+        if low_hdr in skip_hdrs or low_hdr.startswith('program:') or low_hdr.startswith('semester:'):
+            _flush()
+            cur = None
+            cur_is_unit = False
+            continue
+        m = unit_re.match(clean_hdr)
+        if m:
+            _flush()
+            u_num = m.group(1).upper()
+            rest = re.sub(r'[\[\(]\s*\d+\s*hrs?\s*[\]\)]', '', m.group(2) or '', flags=re.IGNORECASE).strip(' :-')
+            short_title = re.split(r'[:;.]', rest, maxsplit=1)[0].strip() if rest else ''
+            if len(short_title) > 52:
+                short_title = short_title[:49].rsplit(' ', 1)[0] + '…'
+            label = f"Unit {u_num}: {short_title}" if short_title else f"Unit {u_num}"
+            cur = {'unit': label, 'lines': [rest] if rest else []}
+            cur_is_unit = True
+            continue
+        if line.startswith('#') or (line.startswith('**') and line.endswith('**') and len(line) < 80):
+            _flush()
+            cur = {'unit': clean_hdr[:56], 'lines': []}
+            cur_is_unit = False
+            continue
+        if cur is not None:
+            cur['lines'].append(line)
+
+    _flush()
+    chosen = unit_sections if unit_sections else fallback_sections
+
+    parsed = []
+    for u in chosen[:6]:
+        body = ' '.join(u['lines'])
+        body = re.sub(r'[*_`#\[\]]', '', body)
+        body = re.sub(r'\(\s*\d+\s*hrs?\s*\)', '', body, flags=re.IGNORECASE)
+        raw_parts = re.split(r'[,;\n•|]+|\s+-\s+', body)
+        topics = []
+        for p in raw_parts:
+            t = re.sub(r'^(?:[-*•]+|\d+[.)])\s*', '', p).strip()
+            t = re.sub(r'\s+', ' ', t)
+            if 4 <= len(t) <= 55 and t.lower() not in {x.lower() for x in topics}:
+                topics.append(t)
+            if len(topics) >= 2:
+                break
+        if not topics:
+            title_topic = re.sub(r'^Unit\s+[IVX0-9]+[:\s]*', '', u['unit'], flags=re.IGNORECASE).strip()
+            if title_topic:
+                topics = [title_topic[:55]]
+        if topics:
+            parsed.append({'unit': u['unit'], 'topics': topics})
+    return parsed
+
+
+def _parse_youtube_search_sections(data, limit=2):
+    sections = (
+        data.get('contents', {})
+        .get('twoColumnSearchResultsRenderer', {})
+        .get('primaryContents', {})
+        .get('sectionListRenderer', {})
+        .get('contents', [])
+    )
+    out = []
+    for sec in sections:
+        for item in sec.get('itemSectionRenderer', {}).get('contents', []):
+            vr = item.get('videoRenderer')
+            if not vr or not vr.get('videoId'):
+                continue
+            vid = vr['videoId']
+            title = ''.join(r.get('text', '') for r in vr.get('title', {}).get('runs', []))
+            channel = ''.join(r.get('text', '') for r in vr.get('ownerText', {}).get('runs', []))
+            duration = vr.get('lengthText', {}).get('simpleText', '')
+            views = vr.get('shortViewCountText', {}).get('simpleText', '')
+            if title:
+                out.append({
+                    'video_id': vid,
+                    'title': title,
+                    'channel': channel or 'YouTube',
+                    'duration': duration,
+                    'views': views,
+                    'url': f'https://www.youtube.com/watch?v={vid}',
+                })
+            if len(out) >= limit:
+                return out
+    return out
+
+
+def _search_youtube_videos(query, limit=2):
+    """Search YouTube public results via Innertube JSON API with HTML fallback."""
+    import requests
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cookie': 'CONSENT=YES+cb.20210328-17-p0.en+FX+999',
+    }
+    try:
+        r = requests.post(
+            'https://www.youtube.com/youtubei/v1/search',
+            json={
+                'context': {'client': {'clientName': 'WEB', 'clientVersion': '2.20240101.00.00'}},
+                'query': query,
+            },
+            headers=headers,
+            timeout=6,
+        )
+        if r.status_code == 200:
+            out = _parse_youtube_search_sections(r.json(), limit=limit)
+            if out:
+                return out
+    except Exception:
+        pass
+
+    try:
+        q = quote_plus(query)
+        r = requests.get(f'https://www.youtube.com/results?search_query={q}', headers=headers, timeout=6)
+        if r.status_code != 200:
+            return []
+        marker = 'var ytInitialData = '
+        idx = r.text.find(marker)
+        if idx == -1:
+            return []
+        data, _ = json.JSONDecoder().raw_decode(r.text, idx + len(marker))
+        return _parse_youtube_search_sections(data, limit=limit)
+    except Exception:
+        return []
+
+
+def _parse_ocr_questions_for_videos(ocr_text, limit=4):
+    """Extract concise question phrases from exam paper OCR text for YouTube search."""
+    if not ocr_text:
+        return []
+    candidates = []
+    seen = set()
+    for raw in ocr_text.splitlines():
+        line = re.sub(r'\s+', ' ', raw).strip()
+        if not line or len(line) < 12:
+            continue
+        low = line.lower()
+        if any(skip in low for skip in (
+            'all questions carry', 'assume suitable', 'time :', 'max. marks',
+            'end semester', 'mid semester', 'instructions:', 'non-programmable',
+            'autonomous institution', 'b. tech', 'q. no.', 'marks cos'
+        )):
+            continue
+        if re.fullmatch(r'(?:or|\d+|co\d+)', low):
+            continue
+        cleaned = re.sub(r'^(?:Q\.?\s*\d+\s*\)?|[(\[]?[a-z0-9]{1,2}[)\].])\s*', '', line, flags=re.IGNORECASE)
+        cleaned = re.sub(r'\b\d+\s+CO\d+\b.*$', '', cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r'\bCO\d+\b', '', cleaned, flags=re.IGNORECASE).strip(' .:-')
+        if len(cleaned) < 14:
+            continue
+        if len(cleaned) > 72:
+            cleaned = cleaned[:69].rsplit(' ', 1)[0]
+        key = cleaned.lower()
+        if key not in seen:
+            seen.add(key)
+            candidates.append(cleaned)
+        if len(candidates) >= limit:
+            break
+    return candidates
+
+
+@library_bp.route('/api/documents/<doc_id>/syllabus-videos', methods=['GET'])
+def api_document_syllabus_videos(doc_id):
+    """Find real YouTube lecture videos for syllabus keywords (and exam paper OCR questions) grouped by unit/topic."""
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'groups': []}), 500
+    try:
+        doc_res = client.table('documents').select('id, subject_id, college_id, document_category, file_type, exam_type, title, subjects(name)').eq('id', doc_id).limit(1).execute()
+        if not doc_res.data:
+            return jsonify({'success': False, 'groups': []}), 404
+        doc = doc_res.data[0]
+        subj_id = doc.get('subject_id')
+        subj_name = ((doc.get('subjects') or {}).get('name') if isinstance(doc.get('subjects'), dict) else None) or ''
+        try:
+            from methods.supabase_helper import clean_subject_name
+            subj_name = clean_subject_name(subj_name) if subj_name else ''
+        except Exception:
+            subj_name = str(subj_name).strip()
+
+        include_ocr = request.args.get('include_ocr') == '1' or _classify_study_kit_doc(doc) == 'pyq'
+        ocr_questions = []
+        if include_ocr:
+            try:
+                ocr_res = client.table('document_ocr').select('extracted_text').eq('file_id', str(doc_id)).eq('status', 'done').limit(1).execute()
+                if ocr_res.data:
+                    ocr_questions = _parse_ocr_questions_for_videos(ocr_res.data[0].get('extracted_text') or '', limit=4)
+            except Exception:
+                ocr_questions = []
+
+        syllabus_text, _ = _get_subject_syllabus_text(client, subj_id, doc.get('college_id'))
+        if not syllabus_text and not ocr_questions:
+            return jsonify({'success': True, 'groups': []})
+
+        syl_hash = hashlib.sha1((syllabus_text or '').encode('utf-8')).hexdigest()[:10]
+        q_hash = hashlib.sha1('|'.join(ocr_questions).encode('utf-8')).hexdigest()[:8] if ocr_questions else 'noq'
+        cache_key = f"yt_syl_v3:{subj_id or doc_id}:{syl_hash}:{q_hash}"
+        cache = getattr(current_app, 'cache', None)
+        if cache:
+            cached = cache.get_cached(cache_key, level=cache.L1, ttl=86400)
+            if isinstance(cached, list):
+                return jsonify({'success': True, 'groups': cached})
+
+        units = _parse_syllabus_units_for_videos(syllabus_text) if syllabus_text else []
+        if ocr_questions:
+            units = [{'unit': 'Questions in This Paper', 'topics': ocr_questions, 'is_paper_questions': True}] + units
+        if not units:
+            return jsonify({'success': True, 'groups': []})
+
+        from concurrent.futures import ThreadPoolExecutor
+        tasks = []
+        for u_idx, u in enumerate(units):
+            for t_idx, topic in enumerate(u['topics']):
+                q = f"{subj_name} {topic}" if u.get('is_paper_questions') else f"{subj_name} {topic} lecture"
+                tasks.append((u_idx, t_idx, q.strip()))
+
+        results_map = {}
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futs = {pool.submit(_search_youtube_videos, q, 2): (u_idx, t_idx) for u_idx, t_idx, q in tasks}
+            for fut, key in futs.items():
+                try:
+                    results_map[key] = fut.result(timeout=8)
+                except Exception:
+                    results_map[key] = []
+
+        seen_ids = set()
+        groups = []
+        for u_idx, u in enumerate(units):
+            topic_entries = []
+            for t_idx, topic in enumerate(u['topics']):
+                vids = []
+                for v in results_map.get((u_idx, t_idx), []):
+                    if v['video_id'] not in seen_ids:
+                        seen_ids.add(v['video_id'])
+                        vids.append(v)
+                if vids:
+                    topic_entries.append({'topic': topic, 'videos': vids})
+            if topic_entries:
+                groups.append({'unit': u['unit'], 'topics': topic_entries})
+
+        if cache and groups:
+            cache.set_cached(cache_key, groups, ttl=86400)
+        return jsonify({'success': True, 'groups': groups})
+    except Exception as e:
+        logging.error(f"[syllabus-videos] Error for doc {doc_id}: {e}")
+        return jsonify({'success': False, 'groups': []}), 500
+
+
+@library_bp.route('/api/documents/<doc_id>/suggest-syllabus', methods=['POST'])
+def api_suggest_document_syllabus(doc_id):
+    """Save viewer-contributed Markdown syllabus for the document's subject when none exists."""
+    data = request.get_json(silent=True) or {}
+    syllabus_text = str(data.get('syllabus_text') or '').strip()[:25000]
+    if not syllabus_text:
+        return jsonify({'success': False, 'message': 'Please enter syllabus in Markdown format.'}), 400
+
+    client = init_supabase_admin() or init_supabase()
+    if not client:
+        return jsonify({'success': False, 'message': 'Database unavailable.'}), 500
+
+    try:
+        doc_res = client.table('documents').select('id, subject_id, college_id, department_id, semester').eq('id', doc_id).limit(1).execute()
+        if not doc_res.data:
+            return jsonify({'success': False, 'message': 'Document not found.'}), 404
+        doc = doc_res.data[0]
+        subj_id = doc.get('subject_id')
+        if not subj_id:
+            return jsonify({'success': False, 'message': 'Subject is not linked to this resource yet.'}), 400
+
+        col_id = doc.get('college_id')
+        cs_q = client.table('college_subjects').select('id, syllabus_text').eq('subject_id', subj_id)
+        if col_id:
+            cs_q = cs_q.eq('college_id', col_id)
+        cs_res = cs_q.limit(1).execute()
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        if cs_res.data:
+            existing_text = (cs_res.data[0].get('syllabus_text') or '').strip()
+            if existing_text and not _is_current_user_admin():
+                return jsonify({'success': False, 'message': 'Syllabus already exists for this subject.'}), 409
+            client.table('college_subjects').update({
+                'syllabus_text': syllabus_text,
+                'updated_at': now_iso,
+            }).eq('id', cs_res.data[0]['id']).execute()
+        else:
+            subj_row = {}
+            s_res = client.table('subjects').select('name, subject_code, department_id, semester').eq('id', subj_id).limit(1).execute()
+            if s_res.data:
+                subj_row = s_res.data[0]
+            insert_payload = {
+                'subject_id': subj_id,
+                'college_id': col_id,
+                'department_id': doc.get('department_id') or subj_row.get('department_id'),
+                'semester': str(doc.get('semester') or subj_row.get('semester') or '1'),
+                'subject_name': (subj_row.get('name') or doc.get('subject_name') or 'Subject').strip(),
+                'subject_code': (subj_row.get('subject_code') or '').strip(),
+                'syllabus_text': syllabus_text,
+                'updated_at': now_iso,
+            }
+            client.table('college_subjects').insert(insert_payload).execute()
+
+        return jsonify({'success': True, 'syllabus_text': syllabus_text})
+    except Exception as e:
+        logging.error(f"[suggest-syllabus] Failed for doc {doc_id}: {e}")
+        return jsonify({'success': False, 'message': 'Could not save syllabus.'}), 500
 
 
 @library_bp.route('/api/documents/<doc_id>/suggest-meta', methods=['POST'])

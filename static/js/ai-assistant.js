@@ -437,10 +437,50 @@
     } catch (e) { showAiStatus(e.message, true); }
   }
 
+  const FREE_KEY_GUIDES = {
+    gemini: { label: 'Google Gemini (Free)', url: 'https://aistudio.google.com/apikey', freeModels: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemma-3-27b-it'], steps: ['Open Google AI Studio', 'Sign in & click Create API key', 'Copy & paste the key below'] },
+    openrouter: { label: 'OpenRouter (Free :free models)', url: 'https://openrouter.ai/keys', freeModels: ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-r1:free', 'qwen/qwen-2.5-72b-instruct:free', 'google/gemma-4-31b-it:free'], steps: ['Open OpenRouter Keys', 'Sign in & click Create Key', 'Copy & paste the key below'] },
+    groq: { label: 'Groq (Free & Fast)', url: 'https://console.groq.com/keys', freeModels: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'gemma2-9b-it'], steps: ['Open Groq Console', 'Sign in & click Create API Key', 'Copy & paste the key below'] },
+    cerebras: { label: 'Cerebras (Free Tier)', url: 'https://cloud.cerebras.ai/', freeModels: ['llama3.1-8b', 'llama-3.3-70b'], steps: ['Open Cerebras Cloud', 'Go to API Keys & create one', 'Copy & paste the key below'] },
+    mistral: { label: 'Mistral (Free Tier)', url: 'https://console.mistral.ai/api-keys', freeModels: ['mistral-small-latest', 'open-mistral-nemo'], steps: ['Open Mistral Console', 'Create a free API key', 'Copy & paste the key below'] },
+    openai: { label: 'OpenAI', url: 'https://platform.openai.com/api-keys', freeModels: [], steps: ['Open OpenAI API Keys', 'Create a new secret key', 'Copy & paste the key below'] },
+    anthropic: { label: 'Anthropic (Claude)', url: 'https://console.anthropic.com/settings/keys', freeModels: [], steps: ['Open Anthropic Console', 'Create an API key', 'Copy & paste the key below'] },
+    deepseek: { label: 'DeepSeek', url: 'https://platform.deepseek.com/api_keys', freeModels: [], steps: ['Open DeepSeek Platform', 'Create an API key', 'Copy & paste the key below'] },
+    xai: { label: 'xAI (Grok)', url: 'https://console.x.ai/', freeModels: [], steps: ['Open xAI Console', 'Create an API key', 'Copy & paste the key below'] },
+    together: { label: 'Together AI', url: 'https://api.together.xyz/settings/api-keys', freeModels: [], steps: ['Open Together AI', 'Copy your API key', 'Paste the key below'] },
+    fireworks: { label: 'Fireworks AI', url: 'https://fireworks.ai/account/api-keys', freeModels: [], steps: ['Open Fireworks AI', 'Create an API key', 'Copy & paste the key below'] },
+    custom: { label: 'Custom OpenAI-compatible', url: '', freeModels: [], steps: ['Enter your server Base URL', 'Paste your API key below'] },
+  };
+
+  const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function renderKeySteps(el, provider) {
+    if (!el) return;
+    const g = FREE_KEY_GUIDES[provider] || FREE_KEY_GUIDES.openrouter;
+    const link = g.url ? `<a href="${g.url}" target="_blank" rel="noopener noreferrer" style="color:var(--tarika-blue);font-weight:600;text-decoration:underline;">Get free key ↗</a>` : '';
+    const modelsHtml = (g.freeModels && g.freeModels.length)
+      ? `<div style="margin-top:6px;font-size:11px;color:var(--tarika-text-sec);"><strong>Free models:</strong> ${g.freeModels.map(m => `<code style="background:var(--tarika-bg);padding:1px 4px;border-radius:4px;">${escHtml(m)}</code>`).join(' ')}</div>`
+      : '';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>Steps for ${escHtml(g.label)}</strong>${link}</div>` +
+      `<ol style="margin:0;padding-left:16px;">${g.steps.map(s => `<li>${escHtml(s)}</li>`).join('')}</ol>${modelsHtml}`;
+  }
+
+  function autoSelectModelForProvider(provider, models) {
+    if (!Array.isArray(models) || !models.length) return null;
+    const preferred = models.find(m => /free|flash|llama|gemma/i.test(m.id || '')) || models[0];
+    const val = `${provider}|${preferred.id}`;
+    localStorage.setItem(MODEL_KEY, val);
+    const sel = document.getElementById('tarikaModelSelector');
+    if (sel) sel.value = val;
+    return preferred;
+  }
+
   window.onTarikaProviderChange = function() {
-    const custom = document.getElementById('tarikaProviderSelect')?.value === 'custom';
+    const provider = document.getElementById('tarikaProviderSelect')?.value || 'gemini';
+    const custom = provider === 'custom';
     const url = document.getElementById('tarikaBaseUrl');
     if (url) url.style.display = custom ? 'block' : 'none';
+    renderKeySteps(document.getElementById('tarikaKeySteps'), provider);
   };
 
   window.saveTarikaKey = async function() {
@@ -453,14 +493,16 @@
       const data = await postAiKey({ provider, api_key: key, base_url: document.getElementById('tarikaBaseUrl')?.value });
       keyEl.value = '';
       await loadAiModels(true);
-      showAiStatus(`${data.message} Close settings and pick one of its ${data.models.length} models under the message box.`);
+      const picked = autoSelectModelForProvider(provider, data.models);
+      showAiStatus(`${data.message}${picked ? ' Using ' + (picked.name || picked.id) + '.' : ''}`);
+      setTimeout(() => showView('chat'), 500);
     } catch (e) { showAiStatus(e.message, true); }
   };
 
   window.toggleTarikaSettings = function() {
     if (!settingsPanel) return;
     if (settingsPanel.style.display === 'block') return showView('chat');
-    loadAiModels();
+    loadAiModels().then(() => window.onTarikaProviderChange && window.onTarikaProviderChange());
     showView('settings');
   };
 
@@ -698,7 +740,7 @@
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.success) {
-        appendMessage('assistant', friendlyTarikaError(res.status, data));
+        appendErrorRecovery(friendlyTarikaError(res.status, data), text);
         if (data.daily_limit_reached && quotaPill) {
           const qText = document.getElementById('tarikaDailyQuotaText') || quotaPill;
           qText.textContent = '0% left';
@@ -714,7 +756,7 @@
         if (data.daily_usage) formatQuotaPill(data.daily_usage);
       }
     } catch(err) {
-      appendMessage('assistant', friendlyTarikaError(0, null, err));
+      appendErrorRecovery(friendlyTarikaError(0, null, err), text);
     } finally {
       isSubmitting = false;
       if (sendBtn) sendBtn.disabled = false;
@@ -1078,7 +1120,7 @@
       if (/locked|unlock|purchase/i.test(msg)) {
         return "This document is locked. Please unlock it on AbhiHub first.";
       }
-      return "Your sign-in or API key didn't work. Please check it in Settings.";
+      return "Tarika couldn't connect right now. Choose a model below and follow the steps to use your own free API key:";
     }
     if (status === 429 || /rate limit|too many|spamming/i.test(msg)) {
       return "Too many messages at once. Wait a few seconds and try again.";
@@ -1098,6 +1140,84 @@
     }
     return msg.length > 140 ? "Something went wrong. Please try again." : msg;
   }
+
+  function appendErrorRecovery(defaultMsg, failedPrompt) {
+    if (welcomeBox && welcomeBox.parentNode) welcomeBox.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'tarika-msg-wrap assistant';
+    const bubble = document.createElement('div');
+    bubble.className = 'tarika-msg-bubble';
+
+    const p = document.createElement('p');
+    p.style.margin = '0 0 8px';
+    p.textContent = defaultMsg;
+    bubble.appendChild(p);
+
+    const box = document.createElement('div');
+    box.style.cssText = 'border:1px solid var(--tarika-border);border-radius:10px;padding:10px;background:var(--tarika-surface);font-size:12px;display:flex;flex-direction:column;gap:8px;';
+    box.innerHTML = `
+      <div style="font-weight:600;">Switch model or use your own free API key:</div>
+      <select class="tarika-err-prov" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--tarika-border);background:var(--tarika-bg);color:var(--tarika-text);font-size:12px;">
+        <option value="gemini">Google Gemini (Free)</option>
+        <option value="openrouter">OpenRouter (Free :free models)</option>
+        <option value="groq">Groq (Free &amp; Fast)</option>
+        <option value="cerebras">Cerebras (Free Tier)</option>
+        <option value="mistral">Mistral (Free Tier)</option>
+      </select>
+      <div class="tarika-err-steps" style="font-size:11.5px;line-height:1.45;padding:7px 9px;border-radius:7px;background:var(--tarika-blue-subtle);"></div>
+      <div style="display:flex;gap:6px;">
+        <input type="password" class="tarika-err-key" placeholder="Paste your API key here" autocomplete="off" style="flex:1;min-width:0;padding:6px 8px;border-radius:7px;border:1px solid var(--tarika-border);background:var(--tarika-bg);color:var(--tarika-text);font-size:12px;">
+        <button type="button" class="tarika-err-save" style="padding:6px 12px;border:0;border-radius:7px;background:var(--tarika-blue);color:#fff;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;">Save &amp; Use</button>
+      </div>
+      <div class="tarika-err-status" style="font-size:11px;display:none;"></div>
+    `;
+    const provSel = box.querySelector('.tarika-err-prov');
+    const stepsEl = box.querySelector('.tarika-err-steps');
+    const keyIn = box.querySelector('.tarika-err-key');
+    const saveBtn = box.querySelector('.tarika-err-save');
+    const stEl = box.querySelector('.tarika-err-status');
+
+    renderKeySteps(stepsEl, provSel.value);
+    provSel.addEventListener('change', () => renderKeySteps(stepsEl, provSel.value));
+
+    saveBtn.addEventListener('click', async () => {
+      const provider = provSel.value;
+      const key = (keyIn.value || '').trim();
+      if (!key) { stEl.style.display = 'block'; stEl.style.color = '#dc2626'; stEl.textContent = 'Paste your API key first.'; return; }
+      saveBtn.disabled = true;
+      stEl.style.display = 'block'; stEl.style.color = 'var(--tarika-text-sec)'; stEl.textContent = 'Verifying key…';
+      try {
+        const res = await postAiKey({ provider, api_key: key });
+        keyIn.value = '';
+        await loadAiModels(true);
+        const picked = autoSelectModelForProvider(provider, res.models);
+        stEl.style.color = '#16a34a';
+        stEl.textContent = `Ready with ${picked ? (picked.name || picked.id) : provider}!`;
+        if (failedPrompt && inputEl && !isSubmitting) {
+          inputEl.value = failedPrompt;
+          setTimeout(() => handleSend(), 250);
+        }
+      } catch (e) {
+        stEl.style.color = '#dc2626';
+        stEl.textContent = e.message || 'Key check failed.';
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    bubble.appendChild(box);
+    wrap.appendChild(bubble);
+    if (messagesEl) {
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+  }
+
+  window.showTarikaSetupGuide = function() {
+    if (typeof window.closeTarikaMenus === 'function') window.closeTarikaMenus();
+    showView('chat');
+    appendErrorRecovery('Pick any free provider below to see its free models, steps to get a free API key, and start chatting:', null);
+  };
 
   window.startTarikaQuiz = async function(level) {
     const count = level === 2 ? 8 : 5;

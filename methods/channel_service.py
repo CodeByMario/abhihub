@@ -781,80 +781,111 @@ def generate_channel_og_image(channel: dict) -> bytes:
 
 
 def fetch_youtube_channel_videos(handle: str = "@abhihub_edu_eu_org", max_videos: int = 24) -> list:
-    """Fetch all public videos & Shorts with full descriptions from a YouTube handle."""
-    import json
+    """Fetch public videos & Shorts with descriptions from a YouTube handle via RSS feed (with tab/oEmbed fallback)."""
     import re
-    from concurrent.futures import ThreadPoolExecutor
+    import xml.etree.ElementTree as ET
     import requests
 
     clean_handle = (handle or "@abhihub_edu_eu_org").strip().lstrip("/")
     if not clean_handle.startswith("@"):
         clean_handle = f"@{clean_handle}"
 
+    known_channels = {
+        "@abhihub_edu_eu_org": "UCIMAW1NbZA9zL8y_2bIL1pg",
+    }
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
         "Accept-Language": "en-US,en;q=0.9",
+        "Cookie": "CONSENT=YES+cb.20210328-17-p0.en+FX+999",
     }
 
-    def _tab_ids(tab: str) -> list:
+    channel_id = known_channels.get(clean_handle.lower())
+    if not channel_id:
+        try:
+            r = requests.get(f"https://www.youtube.com/{clean_handle}", headers=headers, timeout=8)
+            if r.status_code == 200:
+                m = re.search(r'"externalId":"(UC[a-zA-Z0-9_-]{22})"', r.text) or re.search(
+                    r"channel_id=(UC[a-zA-Z0-9_-]{22})", r.text
+                )
+                if m:
+                    channel_id = m.group(1)
+        except Exception as exc:
+            logger.warning(f"[YOUTUBE FEED] Channel ID lookup failed for {clean_handle}: {exc}")
+
+    if channel_id:
+        try:
+            rf = requests.get(
+                f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}",
+                headers=headers,
+                timeout=8,
+            )
+            if rf.status_code == 200 and rf.text:
+                root = ET.fromstring(rf.text)
+                ns = {
+                    "atom": "http://www.w3.org/2005/Atom",
+                    "yt": "http://www.youtube.com/xml/schemas/2015",
+                    "media": "http://search.yahoo.com/mrss/",
+                }
+                results = []
+                for entry in root.findall("atom:entry", ns):
+                    vid = (entry.findtext("yt:videoId", "", ns) or "").strip()
+                    title = (entry.findtext("atom:title", "", ns) or "").strip()
+                    if not vid or not title:
+                        continue
+                    pub_raw = (entry.findtext("atom:published", "", ns) or "").strip()
+                    link_el = entry.find("atom:link", ns)
+                    href = link_el.attrib.get("href", "") if link_el is not None else ""
+                    is_short = "/shorts/" in href
+                    desc = (entry.findtext("media:group/media:description", "", ns) or "").strip()
+                    results.append({
+                        "id": vid,
+                        "title": title,
+                        "description": desc,
+                        "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                        "url": f"https://www.youtube.com/shorts/{vid}" if is_short else f"https://www.youtube.com/watch?v={vid}",
+                        "embed_url": f"https://www.youtube-nocookie.com/embed/{vid}",
+                        "is_short": is_short,
+                        "publish_date": pub_raw[:10] if pub_raw else "",
+                        "sort_key": pub_raw,
+                    })
+                if results:
+                    results.sort(key=lambda x: x.get("sort_key", ""), reverse=True)
+                    return results[:max_videos]
+        except Exception as exc:
+            logger.warning(f"[YOUTUBE FEED] RSS fetch failed for {channel_id}: {exc}")
+
+    # Fallback: oEmbed metadata from channel tab video IDs
+    results = []
+    seen = set()
+    for tab, is_short in (("videos", False), ("shorts", True)):
         try:
             r = requests.get(f"https://www.youtube.com/{clean_handle}/{tab}", headers=headers, timeout=8)
             if r.status_code != 200:
-                return []
-            return list(dict.fromkeys(re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', r.text)))
+                continue
+            for vid in dict.fromkeys(re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', r.text)):
+                if vid in seen or len(results) >= max_videos:
+                    continue
+                seen.add(vid)
+                ro = requests.get(
+                    f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={vid}&format=json",
+                    headers=headers,
+                    timeout=6,
+                )
+                if ro.status_code == 200:
+                    meta = ro.json()
+                    if meta.get("title"):
+                        results.append({
+                            "id": vid,
+                            "title": meta["title"],
+                            "description": "",
+                            "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                            "url": f"https://www.youtube.com/shorts/{vid}" if is_short else f"https://www.youtube.com/watch?v={vid}",
+                            "embed_url": f"https://www.youtube-nocookie.com/embed/{vid}",
+                            "is_short": is_short,
+                            "publish_date": "",
+                            "sort_key": "",
+                        })
         except Exception as exc:
-            logger.warning(f"[YOUTUBE FEED] Failed tab {tab} for {clean_handle}: {exc}")
-            return []
+            logger.warning(f"[YOUTUBE FEED] Fallback tab {tab} failed for {clean_handle}: {exc}")
 
-    def _video_meta(item: tuple) -> dict | None:
-        vid, is_short = item
-        try:
-            r = requests.get(f"https://www.youtube.com/watch?v={vid}", headers=headers, timeout=8)
-            if r.status_code != 200:
-                return None
-            marker = "var ytInitialPlayerResponse = "
-            idx = r.text.find(marker)
-            if idx == -1:
-                return None
-            data, _ = json.JSONDecoder().raw_decode(r.text, idx + len(marker))
-            vd = data.get("videoDetails", {})
-            micro = data.get("microformat", {}).get("playerMicroformatRenderer", {})
-            pub_raw = micro.get("publishDate", "")
-            return {
-                "id": vid,
-                "title": vd.get("title", ""),
-                "description": vd.get("shortDescription", ""),
-                "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
-                "url": f"https://www.youtube.com/shorts/{vid}" if is_short else f"https://www.youtube.com/watch?v={vid}",
-                "embed_url": f"https://www.youtube-nocookie.com/embed/{vid}",
-                "is_short": is_short,
-                "publish_date": pub_raw[:10] if pub_raw else "",
-                "sort_key": pub_raw or "",
-            }
-        except Exception as exc:
-            logger.warning(f"[YOUTUBE FEED] Failed video {vid}: {exc}")
-            return None
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        reg_ids, short_ids = pool.map(_tab_ids, ("videos", "shorts"))
-
-    combined = []
-    seen = set()
-    for vid in reg_ids:
-        if vid not in seen:
-            combined.append((vid, False))
-            seen.add(vid)
-    for vid in short_ids:
-        if vid not in seen:
-            combined.append((vid, True))
-            seen.add(vid)
-
-    if not combined:
-        return []
-
-    targets = combined[:max_videos]
-    with ThreadPoolExecutor(max_workers=min(6, len(targets))) as pool:
-        results = [m for m in pool.map(_video_meta, targets) if m and m.get("title")]
-
-    results.sort(key=lambda x: x.get("sort_key", ""), reverse=True)
     return results

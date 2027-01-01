@@ -1,0 +1,131 @@
+{% extends "admin/base.html" %}
+{% block title %}Tarika AI Monitor{% endblock %}
+
+{% block admin_content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0;font-size:22px;">Tarika AI Monitor &amp; Usage Limits</h1>
+    <p style="margin:4px 0 0;color:var(--text-secondary);font-size:13px;">Default limit: {{ default_limit }} tokens / {{ window_hours }}h window</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input id="fUser" placeholder="Filter user_id..." style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-primary);">
+    <select id="fStatus" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-primary);">
+      <option value="">All statuses</option>
+      <option value="ok">ok</option>
+      <option value="pending">pending</option>
+      <option value="error">error</option>
+    </select>
+    <button onclick="loadData()" style="padding:8px 14px;border-radius:8px;border:0;background:var(--accent-indigo);color:#fff;cursor:pointer;">Refresh</button>
+  </div>
+</div>
+
+<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:16px;margin-bottom:20px;">
+  <h2 style="margin:0 0 12px;font-size:16px;">Per-User Usage &amp; Custom Limit</h2>
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <input id="setUid" placeholder="User ID" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--input-bg);color:var(--text-primary);">
+    <input id="setLim" type="number" min="0" placeholder="Custom token limit (blank = default)" style="width:240px;padding:8px 12px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--input-bg);color:var(--text-primary);">
+    <button onclick="saveLimit($('setUid').value, $('setLim').value)" style="padding:8px 14px;border-radius:8px;border:0;background:var(--accent-emerald);color:#fff;cursor:pointer;">Save Limit</button>
+  </div>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--border-subtle);color:var(--text-secondary);">
+        <th style="padding:8px;">User ID</th><th style="padding:8px;">Used</th><th style="padding:8px;">Effective Limit</th><th style="padding:8px;">Resets At</th><th style="padding:8px;">Override</th>
+      </tr></thead>
+      <tbody id="quotaRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:16px;margin-bottom:20px;">
+  <h2 style="margin:0 0 12px;font-size:16px;">API Keys &amp; Provider Config</h2>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--border-subtle);color:var(--text-secondary);">
+        <th style="padding:8px;">Key</th><th style="padding:8px;">Source</th><th style="padding:8px;">Value</th><th style="padding:8px;">Actions</th>
+      </tr></thead>
+      <tbody id="keyRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:16px;">
+  <h2 style="margin:0 0 12px;font-size:16px;">Every Tarika Chat &amp; Errors</h2>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--border-subtle);color:var(--text-secondary);">
+        <th style="padding:8px;">Time</th><th style="padding:8px;">User</th><th style="padding:8px;">Endpoint / Model</th><th style="padding:8px;">Status / Error</th><th style="padding:8px;">Tokens (In/Out)</th><th style="padding:8px;">Prompt</th><th style="padding:8px;">Reply</th>
+      </tr></thead>
+      <tbody id="chatRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const csrf=()=>document.querySelector('meta[name="csrf-token"]')?.content||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function saveLimit(uid, val){
+  uid=(uid||'').trim(); if(!uid)return;
+  const r=await fetch('/api/admin/tarika/limit',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},
+    body:JSON.stringify({user_id:uid,token_limit:val===''?null:Number(val)})});
+  if(r.ok)loadData(); else alert('Failed to update limit');
+}
+
+async function saveKey(key, val){
+  const r=await fetch('/api/admin/tarika/keys',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},
+    body:JSON.stringify({key,value:val})});
+  if(r.ok)loadData(); else alert('Failed to update key');
+}
+
+function toggleMask(id){
+  const el=document.getElementById(id);
+  if(el) el.type = el.type==='password' ? 'text' : 'password';
+}
+
+async function loadData(){
+  const p=new URLSearchParams({user_id:$('fUser').value.trim(),status:$('fStatus').value});
+  const [rc, rk]=await Promise.all([fetch('/api/admin/tarika/chats?'+p), fetch('/api/admin/tarika/keys')]);
+  if(rk.ok){
+    const kd=await rk.json();
+    $('keyRows').innerHTML=(kd.keys||[]).map(k=>`<tr style="border-bottom:1px solid var(--border-subtle);">
+      <td style="padding:8px;font-family:var(--font-mono);">${esc(k.key)}</td>
+      <td style="padding:8px;">${esc(k.source)}</td>
+      <td style="padding:8px;"><input id="kv_${esc(k.key)}" type="password" value="${esc(k.value)}" style="width:280px;padding:4px 8px;border-radius:6px;border:1px solid var(--border-subtle);font-family:var(--font-mono);">
+        <button onclick="toggleMask('kv_${esc(k.key)}')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-secondary);cursor:pointer;">Show/Hide</button>
+      </td>
+      <td style="padding:8px;">
+        <button onclick="saveKey('${esc(k.key)}',document.getElementById('kv_${esc(k.key)}').value)" style="padding:4px 10px;border-radius:6px;border:0;background:var(--accent-indigo);color:#fff;cursor:pointer;">Save</button>
+        <button onclick="saveKey('${esc(k.key)}','')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-secondary);cursor:pointer;">Reset</button>
+      </td></tr>`).join('');
+  }
+  if(!rc.ok)return;
+  const d=await rc.json();
+  $('quotaRows').innerHTML=(d.quotas||[]).map(q=>`<tr style="border-bottom:1px solid var(--border-subtle);">
+    <td style="padding:8px;font-family:var(--font-mono);">${esc(q.user_id)}</td>
+    <td style="padding:8px;">${q.used.toLocaleString()}</td>
+    <td style="padding:8px;">${q.effective_limit.toLocaleString()}${q.token_limit!==null?' (custom)':''}</td>
+    <td style="padding:8px;">${q.resets_at?new Date(q.resets_at).toLocaleString():'—'}</td>
+    <td style="padding:8px;"><input id="lim_${esc(q.user_id)}" type="number" min="0" value="${q.token_limit??''}" placeholder="default" style="width:100px;padding:4px 8px;border-radius:6px;border:1px solid var(--border-subtle);">
+      <button onclick="saveLimit('${esc(q.user_id)}',document.getElementById('lim_${esc(q.user_id)}').value)" style="padding:4px 10px;border-radius:6px;border:0;background:var(--accent-indigo);color:#fff;cursor:pointer;">Set</button>
+      <button onclick="saveLimit('${esc(q.user_id)}','')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-secondary);cursor:pointer;">Reset</button>
+    </td></tr>`).join('')||'<tr><td colspan="5" style="padding:12px;color:var(--text-secondary);">No quota records yet.</td></tr>';
+
+  $('chatRows').innerHTML=(d.chats||[]).map(c=>{
+    const msgs=Array.isArray(c.messages)?c.messages:[];
+    const last=msgs.length?msgs[msgs.length-1].content:'';
+    const err=c.error_message?`<div style="color:var(--accent-rose);font-size:12px;margin-top:4px;">${esc(c.error_message)}</div>`:'';
+    return `<tr style="border-bottom:1px solid var(--border-subtle);vertical-align:top;">
+      <td style="padding:8px;white-space:nowrap;">${new Date(c.created_at).toLocaleString()}</td>
+      <td style="padding:8px;font-family:var(--font-mono);">${esc(c.user_id)}</td>
+      <td style="padding:8px;font-size:12px;">${esc(c.endpoint||'/api/tarika/chat')}<br><span style="color:var(--text-secondary);">${esc(c.provider||'')}${c.model?' / '+esc(c.model):''}</span></td>
+      <td style="padding:8px;">${esc(c.status||'ok')}${err}</td>
+      <td style="padding:8px;">${c.input_tokens}/${c.output_tokens}</td>
+      <td style="padding:8px;max-width:260px;white-space:pre-wrap;">${esc(last)}</td>
+      <td style="padding:8px;max-width:320px;white-space:pre-wrap;">${esc(c.reply||'')}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="padding:12px;color:var(--text-secondary);">No chats recorded yet.</td></tr>';
+}
+loadData();
+</script>
+{% endblock %}

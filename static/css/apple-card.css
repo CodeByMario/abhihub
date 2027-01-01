@@ -6,61 +6,58 @@
 .arch-apple-card {
   background: var(--sk-fill);
   border: 1px solid var(--sk-fill-gray-tertiary-alpha);
-  border-radius: var(--sk-tile-border-radius-large);
-  padding: var(--sk-card-padding);
+  border-radius: 16px;
+  padding: 13px 14px;
   text-decoration: none;
   color: var(--sk-body-text-color);
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  box-shadow: var(--sk-tile-box-shadow);
-  transition: transform 0.3s var(--sk-ease-card), box-shadow 0.3s var(--sk-ease-card), border-color 150ms linear;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  transition: transform 0.22s var(--sk-ease-card), box-shadow 0.22s var(--sk-ease-card), border-color 150ms linear;
 }
 
 .arch-apple-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--sk-body-link-color);
+  transform: translateY(-2px);
+  border-color: rgba(10, 132, 255, .42);
+  box-shadow: 0 4px 14px rgba(10, 132, 255, .10);
 }
 
-.arch-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.arch-card-ico {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #0071e3;
+  background: rgba(0, 113, 227, .12);
 }
+.arch-apple-card.type-pyq .arch-card-ico { color: #0a84ff; background: rgba(10, 132, 255, .13); }
+.arch-apple-card.type-notes .arch-card-ico { color: #30b04f; background: rgba(48, 176, 79, .13); }
+.arch-apple-card.type-practical .arch-card-ico { color: #ff9500; background: rgba(255, 149, 0, .14); }
+.arch-apple-card.type-qb .arch-card-ico { color: #ff375f; background: rgba(255, 55, 95, .13); }
+.arch-apple-card.type-syllabus .arch-card-ico { color: #af52de; background: rgba(175, 82, 222, .13); }
 
-.arch-type-badge {
-  font-family: var(--sk-font-text);
-  font-size: 12px;
-  line-height: 1.3334;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--sk-body-link-color);
-}
-.arch-apple-card.type-pyq .arch-type-badge { color: var(--sk-glyph-orange); }
-.arch-apple-card.type-practical .arch-type-badge { color: var(--sk-glyph-green); }
-.arch-apple-card.type-syllabus .arch-type-badge { color: var(--sk-glyph-gray-secondary); }
-
-.arch-card-code {
-  font-size: 12px;
-  color: var(--sk-glyph-gray-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.arch-card-tx {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
 }
 
 .arch-card-title {
-  font-family: var(--sk-font-display);
-  font-size: 21px;
-  line-height: 1.1905;
+  font-family: var(--sk-font-text);
+  font-size: 15px;
+  line-height: 1.3;
   font-weight: 600;
-  letter-spacing: 0.011em;
+  letter-spacing: -0.015em;
   color: var(--sk-headline-text-color);
-  margin: 0 0 6px;
+  margin: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -69,9 +66,8 @@
 
 .arch-card-desc {
   font-family: var(--sk-font-text);
-  font-size: 14px;
-  line-height: 1.4286;
-  letter-spacing: -0.016em;
+  font-size: 12.5px;
+  line-height: 1.35;
   color: var(--sk-glyph-gray-secondary);
   margin: 0;
   white-space: nowrap;
@@ -79,14 +75,58 @@
   text-overflow: ellipsis;
 }
 
-.arch-card-meta-row {
+.arch-card-r3 {
   display: flex;
+  align-items: center;
+  gap: 7px;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-  font-size: 12px;
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid var(--sk-fill-gray-tertiary-alpha);
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--sk-glyph-gray-secondary);
 }
+
+.arch-units {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.arch-units i {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--sk-fill-gray-tertiary-alpha);
+  color: var(--sk-glyph-gray-secondary);
+  opacity: .55;
+}
+.arch-units i.has {
+  background: #30b04f;
+  color: #fff;
+  opacity: 1;
+}
+
+.arch-card-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+  color: var(--sk-glyph-gray-secondary);
+}
+
+.arch-card-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 980px;
+  white-space: nowrap;
+}
+.arch-card-pill.free { background: rgba(48, 176, 79, .14); color: #248a3d; }
+.arch-card-pill.paid { background: rgba(255, 149, 0, .16); color: #b25000; }
 
 .arch-card-footer {
   display: flex;

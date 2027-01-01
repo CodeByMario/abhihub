@@ -1,10 +1,63 @@
 /* AbhiHub /home — Interactive Behaviors & Lightweight A/B Variant Hooks */
-function filterStudyKit(cat, btn) {
-  document.querySelectorAll('#erStudyKit .hm-tab').forEach(b => b.classList.remove('on'));
-  if (btn) btn.classList.add('on');
-  document.querySelectorAll('#erKitList [data-kit-item]').forEach(row => {
-    row.style.display = (cat === 'all' || row.getAttribute('data-kit-item') === cat) ? 'flex' : 'none';
+function _applyStudyKitFilters() {
+  const wrap = document.getElementById('erStudyKit');
+  if (!wrap) return;
+  const listEl = document.getElementById('erKitList');
+  const activeCatBtn = wrap.querySelector('.hm-tabs [data-kit-cat].on');
+  const cat = activeCatBtn ? activeCatBtn.getAttribute('data-kit-cat') : 'all';
+  const collegeOnly = wrap.getAttribute('data-college-only') === '1';
+  const rows = Array.from(wrap.querySelectorAll('#erKitList [data-kit-item]'));
+  const matching = rows.filter(row => {
+    const catOk = cat === 'all' || row.getAttribute('data-kit-item') === cat;
+    const colOk = !collegeOnly || row.getAttribute('data-kit-mine') === '1';
+    return catOk && colOk;
   });
+
+  const selected = new Set();
+  if (cat === 'all') {
+    // Round-robin across all resource types so "All" shows diverse file types
+    const byType = new Map();
+    matching.forEach(r => {
+      const t = r.getAttribute('data-kit-item') || 'notes';
+      if (!byType.has(t)) byType.set(t, []);
+      byType.get(t).push(r);
+    });
+    const queues = Array.from(byType.values());
+    while (selected.size < 5 && queues.some(q => q.length > 0)) {
+      for (const q of queues) {
+        if (q.length && selected.size < 5) selected.add(q.shift());
+      }
+    }
+    if (listEl) selected.forEach(r => listEl.appendChild(r));
+  } else {
+    matching.slice(0, 5).forEach(r => selected.add(r));
+  }
+
+  rows.forEach(row => { row.style.display = selected.has(row) ? 'flex' : 'none'; });
+  const emptyEl = document.getElementById('erKitEmpty');
+  if (emptyEl) emptyEl.style.display = matching.length === 0 ? 'block' : 'none';
+  const cntEl = document.getElementById('erKitCount');
+  if (cntEl) cntEl.textContent = `${matching.length} ${matching.length === 1 ? 'file' : 'files'}`;
+}
+
+document.addEventListener('DOMContentLoaded', _applyStudyKitFilters);
+
+function filterStudyKit(cat, btn) {
+  document.querySelectorAll('#erStudyKit .hm-tabs [data-kit-cat]').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+  _applyStudyKitFilters();
+}
+
+function toggleStudyKitCollege(btn) {
+  const wrap = document.getElementById('erStudyKit');
+  if (!wrap) return;
+  const next = wrap.getAttribute('data-college-only') !== '1';
+  wrap.setAttribute('data-college-only', next ? '1' : '0');
+  if (btn) {
+    btn.classList.toggle('on', next);
+    btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+  }
+  _applyStudyKitFilters();
 }
 
 function filterRecommended(cat, btn) {

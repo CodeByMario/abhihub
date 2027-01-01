@@ -5,19 +5,26 @@
 {% set next_sid = (next_ex.get('subject_id') or '')|string %}
 {% set next_code = (next_sub.get('subject_code') or '')|trim|lower %}
 {% set next_name = (next_sub.get('name') or '')|trim|lower %}
-{% if 'top_files' in next_ex %}
-  {% set kit_pool = next_ex.get('top_files') or [] %}
-{% else %}
-  {% set kit_pool = [] %}
-  {% for _f in (recommended_files or []) %}
-    {% set _fsid = (_f.get('subject_id') or '')|string %}
-    {% set _fcode = (_f.get('subject_code') or '')|trim|lower %}
-    {% set _fname = (_f.get('subject_name') or _f.get('subject') or '')|trim|lower %}
-    {% if (next_sid and _fsid == next_sid) or (next_code and _fcode == next_code) or (next_name and _fname == next_name) %}
-      {% set _ = kit_pool.append(_f) %}
-    {% endif %}
-  {% endfor %}
-{% endif %}
+{% set kit_pool = [] %}
+{% set _kit_seen = [] %}
+{% set _kit_sources = (next_ex.get('top_files') or []) + (recommended_files or []) + (relevant_papers or []) + (relevant_notes or []) + (relevant_labs or []) + (trending_papers or []) + (trending_notes or []) %}
+{% for _f in _kit_sources %}
+  {% set _fid = (_f.get('document_id') or _f.get('id') or _f.get('record_id') or '')|string %}
+  {% set _fsid = (_f.get('subject_id') or '')|string %}
+  {% set _fcode = (_f.get('subject_code') or '')|trim|lower %}
+  {% set _fname = (_f.get('subject_name') or _f.get('subject') or '')|trim|lower %}
+  {% set _in_top = _f in (next_ex.get('top_files') or []) %}
+  {% if _fid and _fid not in _kit_seen and (_in_top or (next_sid and _fsid == next_sid) or (next_code and _fcode == next_code) or (next_name and _fname == next_name)) %}
+    {% set _ = _kit_seen.append(_fid) %}
+    {% set _ = kit_pool.append(_f) %}
+  {% endif %}
+{% endfor %}
+{% set _matching_kits = [] %}
+{% for _sk in (saved_study_kits or []) %}
+  {% if (next_sid and (_sk.get('subject_id') or '')|string == next_sid) or (next_name and (_sk.get('subject_name') or '')|trim|lower == next_name) %}
+    {% set _ = _matching_kits.append(_sk) %}
+  {% endif %}
+{% endfor %}
 <section class="hm-card hm-split" id="section-upcoming-exams" aria-label="Exam Radar">
   <div class="hm-split-dark">
     <div class="hm-row" style="gap:10px;">
@@ -54,34 +61,92 @@
     </div>
   </div>
 
-  <div class="hm-split-kit" id="erStudyKit">
-    <div class="hm-sec" style="margin:0;align-items:baseline;">
-      <h3 style="font-size:20px;font-weight:700;">Your study kit</h3>
-      <span class="hm-mut">{{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }}</span>
+  {% set u_col_id = (user_data.get('college_id') or '')|string %}
+  {% set u_col_abbr = (user_data.get('college_abbreviation') or default_college_abbr or '')|string|upper %}
+  {% set kit_ns = namespace(has_mine=false) %}
+  {% for _kf in kit_pool %}
+    {% set _kcid = (_kf.get('college_id') or '')|string %}
+    {% set _kcabb = (_kf.get('college_abbr') or '')|string|upper %}
+    {% if (u_col_id and _kcid == u_col_id) or (u_col_abbr and _kcabb == u_col_abbr) %}
+      {% set kit_ns.has_mine = true %}
+    {% endif %}
+  {% endfor %}
+
+  <div class="hm-split-kit" id="erStudyKit" data-college-only="{{ '1' if kit_ns.has_mine else '0' }}">
+    <div class="hm-sec" style="margin:0;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <h3 style="font-size:20px;font-weight:700;">Your study kit</h3>
+        <span class="hm-mut" id="erKitCount">{{ kit_pool|length }} {{ 'file' if kit_pool|length == 1 else 'files' }}</span>
+      </div>
+      {% if u_col_id or u_col_abbr %}
+      <button type="button" class="hm-tab {{ 'on' if kit_ns.has_mine else '' }}" id="erKitCollegeBtn" aria-pressed="{{ 'true' if kit_ns.has_mine else 'false' }}" onclick="toggleStudyKitCollege(this)" style="font-size:12px;padding:4px 10px;">
+        {{ u_col_abbr ~ ' only' if u_col_abbr else 'My college only' }}
+      </button>
+      {% endif %}
     </div>
     <div class="hm-tabs" role="group" aria-label="Resource type">
       <button type="button" class="hm-tab on" data-kit-cat="all" onclick="filterStudyKit('all', this)">All</button>
       <button type="button" class="hm-tab" data-kit-cat="papers" onclick="filterStudyKit('papers', this)">PYQs</button>
       <button type="button" class="hm-tab" data-kit-cat="notes" onclick="filterStudyKit('notes', this)">Notes</button>
+      <button type="button" class="hm-tab" data-kit-cat="practical" onclick="filterStudyKit('practical', this)">Practicals</button>
+      <button type="button" class="hm-tab" data-kit-cat="qb" onclick="filterStudyKit('qb', this)">QB</button>
       <button type="button" class="hm-tab" data-kit-cat="syllabus" onclick="filterStudyKit('syllabus', this)">Syllabus</button>
     </div>
+    {% if _matching_kits %}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:-4px;">
+      {% for _sk in _matching_kits[:3] %}
+      <a href="/study-kit/{{ _sk.get('id') }}" class="hm-chip" style="text-decoration:none;background:rgba(10,132,255,.10);color:#0066cc;">📚 {{ _sk.get('title') or _sk.get('subject_name') or 'Study Kit' }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
     <div style="display:flex;flex-direction:column;gap:10px;" id="erKitList">
       {% if kit_pool %}
-        {% for f in kit_pool[:3] %}
+        {% for f in kit_pool %}
         {% set fcat = (f.get('document_category') or f.get('type') or f.get('category') or 'notes')|lower %}
-        {% set fnorm = 'papers' if ('pyq' in fcat or 'paper' in fcat) else ('syllabus' if 'syllab' in fcat else 'notes') %}
+        {% set fnorm = 'papers' if ('pyq' in fcat or 'paper' in fcat) else ('practical' if ('practical' in fcat or 'lab' in fcat or 'manual' in fcat) else ('qb' if ('question' in fcat or 'qb' in fcat or 'qbank' in fcat) else ('syllabus' if 'syllab' in fcat else 'notes'))) %}
         {% set fid = f.get('document_id') or f.get('id') or f.get('record_id') %}
-        <a href="{{ '/resources/' ~ (f.get('canonical_slug') or fid) if (f.get('canonical_slug') or fid) else '#' }}" class="hm-file" data-kit-item="{{ fnorm }}">
-          <span class="hm-ico">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>
+        {% set f_cid = (f.get('college_id') or '')|string %}
+        {% set f_cabb = (f.get('college_abbr') or '')|string|upper %}
+        {% set f_mine = (u_col_id and f_cid == u_col_id) or (u_col_abbr and f_cabb == u_col_abbr) %}
+        {% set f_subj = f.get('subject_name') or next_sub.get('name') or 'Study Material' %}
+        {% set f_author = f.get('author') or f.get('uploader_name') or '' %}
+        {% set f_views = f.get('view_count', 0)|int %}
+        {% set f_info = f.get('exam_type') or f.get('practical_kind') or (f.get('experiments') and ('Exp ' ~ f.get('experiments'))) or (f.get('academic_year')|string if f.get('academic_year') else '') %}
+        {% set f_units = f.get('units') if (f.get('units') is iterable and f.get('units') is not string) else [] %}
+        {% set f_loc = [f.get('college_abbr'), f.get('department_abbr'), ('Sem ' ~ f.get('semester')) if f.get('semester') else ''] %}
+        {% set f_price = (f.get('price')|float|round|int) if (f.get('is_paid') and f.get('price')|float > 0) else 0 %}
+        {% set init_hide = (kit_ns.has_mine and not f_mine) %}
+        <a href="{{ '/resources/' ~ (f.get('canonical_slug') or fid) if (f.get('canonical_slug') or fid) else '#' }}" class="hm-file" data-kit-item="{{ fnorm }}" data-kit-mine="{{ '1' if f_mine else '0' }}" style="align-items:flex-start;border:1px solid rgba(0,0,0,.09);box-shadow:0 1px 3px rgba(0,0,0,.04);border-radius:14px;padding:12px;{{ 'display:none;' if init_hide else '' }}">
+          <span class="hm-ico" style="color:{{ '#0a84ff' if fnorm == 'papers' else ('#ff9500' if fnorm == 'practical' else ('#ff375f' if fnorm == 'qb' else ('#af52de' if fnorm == 'syllabus' else '#30b04f'))) }};background:{{ 'rgba(10,132,255,.13)' if fnorm == 'papers' else ('rgba(255,149,0,.14)' if fnorm == 'practical' else ('rgba(255,55,95,.13)' if fnorm == 'qb' else ('rgba(175,82,222,.13)' if fnorm == 'syllabus' else 'rgba(48,176,79,.13)'))) }};">
+            {% if fnorm == 'papers' %}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+            {% elif fnorm == 'practical' %}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg>
+            {% elif fnorm == 'qb' %}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+            {% elif fnorm == 'syllabus' %}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 11h6M9 15h4"/></svg>
+            {% else %}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13v-4"/></svg>
+            {% endif %}
           </span>
-          <div style="flex:1;min-width:0;">
-            <div class="hm-file-t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.get('title') or f.get('file_name') or 'Study Material' }}</div>
-            <div class="hm-mut">{{ fnorm|capitalize }} · {{ f.get('subject_name') or next_sub.get('name') or 'Resource' }}</div>
+          <div style="flex:1;min-width:0;display:grid;gap:2px;">
+            <div class="hm-file-t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f_subj }}</div>
+            <div class="hm-mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ [f_author, (f_views ~ ' views') if f_views > 0 else '', f_info]|select|join(' · ') or (fnorm|capitalize) }}</div>
+            {% if f_units|length > 0 or f_loc|select|list|length > 0 %}
+            <div class="hm-mut" style="font-size:11.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px;padding-top:3px;border-top:1px solid rgba(120,120,128,.12);">
+              {% if f_units|length > 0 %}<span class="arch-units" aria-hidden="true">{% for n in range(1, 6) %}<i class="{{ 'has' if n in f_units else '' }}">U{{ n }}</i>{% endfor %}</span>{% endif %}
+              {% if f_loc|select|list|length > 0 %}<span>{{ f_loc|select|join(' · ') }}</span>{% endif %}
+            </div>
+            {% endif %}
           </div>
-          <span class="hm-link">Open</span>
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;">
+            <span class="arch-card-pill {{ 'paid' if f_price else 'free' }}">{{ ('₹' ~ f_price) if f_price else 'Free' }}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--hm-mut);" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </a>
         {% endfor %}
+        <div id="erKitEmpty" class="hm-mut" style="display:none;padding:18px;text-align:center;font-size:13px;">No matching files for this filter yet.</div>
       {% else %}
         <div class="hm-file" style="flex-direction:column;align-items:flex-start;gap:12px;padding:18px;color:#475569;">
           <div style="font-size:14px;color:var(--hm-text);font-weight:500;">No study files for {{ next_sub.get('name') or 'this exam' }} yet.</div>

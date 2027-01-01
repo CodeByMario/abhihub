@@ -51,15 +51,38 @@ def get_cloudinary_resource_type(filename: str) -> str:
     else:
         return 'raw'  # For PDFs, docs, archives, etc.
 
-def _build_pdf_logo_stamp():
-    """Build a lightweight 1-page PDF stamp from the AbhiHub logo for bottom-right watermarking."""
+def _get_upload_control_settings() -> Dict:
+    """Read admin upload/watermark settings with safe defaults."""
+    try:
+        from services.admin_service import get_site_settings
+        return get_site_settings() or {}
+    except Exception:
+        return {}
+
+
+def _compute_watermark_pos(w: int, h: int, wm_w: int, wm_h: int, pad: int, location: str):
+    """Compute top-left (x, y) for PIL image/text watermark placement."""
+    loc = (location or 'bottom-right').lower()
+    if loc == 'bottom-left':
+        return pad, h - wm_h - pad
+    if loc == 'top-right':
+        return w - wm_w - pad, pad
+    if loc == 'top-left':
+        return pad, pad
+    if loc == 'center':
+        return (w - wm_w) // 2, (h - wm_h) // 2
+    return w - wm_w - pad, h - wm_h - pad
+
+
+def _build_pdf_logo_stamp(opacity: float = 0.40):
+    """Build a lightweight 1-page PDF stamp from the AbhiHub logo for watermarking."""
     for rel in (('static', 'images', 'logo.png'), ('static', 'premium', 'images', 'logo.png')):
         logo_path = os.path.join(os.getcwd(), *rel)
         if os.path.isfile(logo_path):
             logo = Image.open(logo_path).convert('RGBA')
             logo.thumbnail((96, 96), Image.Resampling.LANCZOS)
             bg = Image.new('RGB', logo.size, (255, 255, 255))
-            alpha = logo.split()[3].point(lambda p: int(p * 0.40))
+            alpha = logo.split()[3].point(lambda p: int(p * float(opacity)))
             bg.paste(logo.convert('RGB'), mask=alpha)
             buf = io.BytesIO()
             bg.save(buf, format='PDF')
@@ -67,16 +90,22 @@ def _build_pdf_logo_stamp():
     return None
 
 
-def compress_pdf(file_data: bytes, add_watermark: bool = True) -> bytes:
+def compress_pdf(file_data: bytes, add_watermark: bool = None) -> bytes:
     """
-    Stamp AbhiHub logo onto PDF pages (when add_watermark=True), strip metadata,
-    and compress content streams using pypdf. Returns original on failure.
+    Strip metadata and compress PDF content streams using pypdf.
+    Stamps AbhiHub logo only when enabled via admin settings (disabled by default) or add_watermark=True.
     """
     try:
         from pypdf import Transformation
+        settings = _get_upload_control_settings()
+        if add_watermark is None:
+            add_watermark = bool(settings.get('upload_pdf_watermark_enabled', False)) and settings.get('upload_watermark_type', 'logo') != 'none'
+        wm_loc = (settings.get('upload_watermark_location') or 'bottom-right').lower()
+        wm_opacity = float(settings.get('upload_watermark_opacity', 0.40) or 0.40)
+
         reader = PdfReader(io.BytesIO(file_data))
         writer = PdfWriter()
-        stamp_page = _build_pdf_logo_stamp() if add_watermark else None
+        stamp_page = _build_pdf_logo_stamp(opacity=wm_opacity) if add_watermark else None
         for src_page in reader.pages:
             page = writer.add_page(src_page)
             if stamp_page is not None:
@@ -84,11 +113,21 @@ def compress_pdf(file_data: bytes, add_watermark: bool = True) -> bytes:
                     pw = float(page.mediabox.width)
                     ph = float(page.mediabox.height)
                     sw = float(stamp_page.mediabox.width)
+                    sh = float(stamp_page.mediabox.height)
                     if pw > 0 and ph > 0 and sw > 0:
                         target_w = pw * 0.10
                         scale = target_w / sw
-                        tx = pw - target_w - (pw * 0.02)
-                        ty = ph * 0.02
+                        target_h = sh * scale
+                        if wm_loc == 'bottom-left':
+                            tx, ty = pw * 0.02, ph * 0.02
+                        elif wm_loc == 'top-right':
+                            tx, ty = pw - target_w - (pw * 0.02), ph - target_h - (ph * 0.02)
+                        elif wm_loc == 'top-left':
+                            tx, ty = pw * 0.02, ph - target_h - (ph * 0.02)
+                        elif wm_loc == 'center':
+                            tx, ty = (pw - target_w) / 2.0, (ph - target_h) / 2.0
+                        else:
+                            tx, ty = pw - target_w - (pw * 0.02), ph * 0.02
                         page.merge_transformed_page(
                             stamp_page,
                             Transformation().scale(scale, scale).translate(tx, ty),
@@ -127,47 +166,64 @@ def compress_image(file_data: bytes, format: str = 'JPEG', quality: int = 75) ->
         except Exception:
             pass
 
-        # Convert to Grayscale & enhance contrast for scanned document text
-        from PIL import ImageEnhance, ImageOps
-        img = img.convert('L')
-        img = ImageOps.autocontrast(img, cutoff=1)
-        enhancer = ImageEnhance.Contrast(img)
-        img = enhancer.enhance(1.15)
+        settings = _get_upload_control_settings()
+        img_filter = (settings.get('upload_image_filter') or 'gray').lower()
+
+        if img_filter != 'original':
+            from PIL import ImageEnhance, ImageOps
+            if img_filter == 'color':
+                img = ImageOps.autocontrast(img.convert('RGB'), cutoff=1)
+                img = ImageEnhance.Contrast(img).enhance(1.10)
+            else:
+                img = img.convert('L')
+                img = ImageOps.autocontrast(img, cutoff=1)
+                img = ImageEnhance.Contrast(img).enhance(1.15)
+                if img_filter == 'bw':
+                    img = img.point(lambda x: 255 if x > 140 else 0, '1')
 
         # Ensure RGB mode for watermarking and consistent saving
         if img.mode != 'RGB':
             img = img.convert('RGB')
 
-        # Add brand logo image watermark to bottom right corner
-        try:
-            wm_img_path = os.path.join(os.getcwd(), 'static', 'images', 'logo.png')
-            if not os.path.isfile(wm_img_path):
-                wm_img_path = os.path.join(os.getcwd(), 'static', 'premium', 'images', 'logo.png')
-            if os.path.isfile(wm_img_path):
-                wm = Image.open(wm_img_path).convert('RGBA')
+        # Add watermark when enabled by admin settings
+        wm_enabled = settings.get('upload_image_watermark_enabled', True) is not False
+        wm_type = (settings.get('upload_watermark_type') or 'logo').lower()
+        wm_text = (settings.get('upload_watermark_text') or 'AbhiHub').strip() or 'AbhiHub'
+        wm_loc = (settings.get('upload_watermark_location') or 'bottom-right').lower()
+        wm_opacity = float(settings.get('upload_watermark_opacity', 0.45) or 0.45)
+
+        if wm_enabled and wm_type != 'none':
+            try:
                 w, h = img.size
-                target_wm_w = max(28, int(w * 0.12))
-                target_wm_h = int(wm.height * (target_wm_w / wm.width))
-                wm = wm.resize((target_wm_w, target_wm_h), Image.Resampling.LANCZOS)
-                alpha = wm.split()[3].point(lambda p: int(p * 0.45))
-                wm.putalpha(alpha)
                 pad = max(12, int(min(w, h) * 0.02))
-                img.paste(wm, (w - target_wm_w - pad, h - target_wm_h - pad), wm)
-            else:
-                from PIL import ImageDraw, ImageFont
-                draw = ImageDraw.Draw(img)
-                w, h = img.size
-                font_size = max(16, int(w * 0.025))
-                try: font = ImageFont.truetype("arial.ttf", font_size)
-                except Exception: font = ImageFont.load_default()
-                text = "AbhiHub"
-                padding = max(12, int(w * 0.015))
-                bbox = draw.textbbox((0, 0), text, font=font) if hasattr(draw, 'textbbox') else (0,0,font_size*4,font_size)
-                tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-                draw.text((w - tw - padding + 1, h - th - padding + 1), text, fill=(0, 0, 0), font=font)
-                draw.text((w - tw - padding, h - th - padding), text, fill=(255, 255, 255), font=font)
-        except Exception as wm_err:
-            logging.warning("Watermark operation failed (error_type=%s)", type(wm_err).__name__)
+                wm_img_path = os.path.join(os.getcwd(), 'static', 'images', 'logo.png')
+                if not os.path.isfile(wm_img_path):
+                    wm_img_path = os.path.join(os.getcwd(), 'static', 'premium', 'images', 'logo.png')
+
+                if wm_type == 'logo' and os.path.isfile(wm_img_path):
+                    wm = Image.open(wm_img_path).convert('RGBA')
+                    target_wm_w = max(28, int(w * 0.12))
+                    target_wm_h = int(wm.height * (target_wm_w / wm.width))
+                    wm = wm.resize((target_wm_w, target_wm_h), Image.Resampling.LANCZOS)
+                    alpha = wm.split()[3].point(lambda p: int(p * wm_opacity))
+                    wm.putalpha(alpha)
+                    wx, wy = _compute_watermark_pos(w, h, target_wm_w, target_wm_h, pad, wm_loc)
+                    img.paste(wm, (wx, wy), wm)
+                else:
+                    from PIL import ImageDraw, ImageFont
+                    draw = ImageDraw.Draw(img)
+                    font_size = max(16, int(w * 0.025))
+                    try:
+                        font = ImageFont.truetype("arial.ttf", font_size)
+                    except Exception:
+                        font = ImageFont.load_default()
+                    bbox = draw.textbbox((0, 0), wm_text, font=font) if hasattr(draw, 'textbbox') else (0, 0, font_size * 4, font_size)
+                    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+                    wx, wy = _compute_watermark_pos(w, h, tw, th, pad, wm_loc)
+                    draw.text((wx + 1, wy + 1), wm_text, fill=(0, 0, 0), font=font)
+                    draw.text((wx, wy), wm_text, fill=(255, 255, 255), font=font)
+            except Exception as wm_err:
+                logging.warning("Watermark operation failed (error_type=%s)", type(wm_err).__name__)
 
         output = io.BytesIO()
         save_kwargs = {'format': format, 'optimize': True}
@@ -253,8 +309,9 @@ def upload_file_to_cloudinary(
         original_bytes = len(file_bytes)
         compression_applied = False
 
-        # Compress / clean files if enabled
-        if compress:
+        # Compress / clean files if enabled by caller and admin settings
+        settings = _get_upload_control_settings()
+        if compress and settings.get('upload_compression_enabled', True) is not False:
             if resource_type == 'image':
                 format_map = {
                     'jpg': 'JPEG', 'jpeg': 'JPEG',

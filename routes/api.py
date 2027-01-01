@@ -1158,9 +1158,9 @@ def api_get_credit_packs():
 def api_credit_history():
     """Retrieve user credit transactions (spend & earn history) and current quota balance."""
     try:
-        from data.pricing import _get_quota
+        import app as main_app
         uid = session['user'].get('uid')
-        quota_info = _get_quota()
+        quota_info = main_app._get_quota() if hasattr(main_app, '_get_quota') else {}
         remaining = quota_info.get('credits', 0)
         txs = []
         client = init_supabase()
@@ -3619,13 +3619,8 @@ def view_doc(doc_id, filename=None):
 CONTACT_FILE = os.path.join('data', 'contact_messages.json')
 
 def _load_contact_messages():
-    if not os.path.exists(CONTACT_FILE):
-        return []
-    try:
-        with open(CONTACT_FILE, 'r') as f:
-            return json.load(f)
-    except Exception:
-        return []
+    import app as main_app
+    return main_app._load_contact_messages(CONTACT_FILE, strict=False)
 
 
 @api_bp.route('/api/contact', methods=['POST'])
@@ -4556,9 +4551,10 @@ def chat_user_info(user_id):
 
 
 # ─── Search API V2 & V3 (In-Memory Discovery + Autocomplete) ───────────────
-from methods.search_api import search_v2_endpoint, search_analytics_endpoint, suggest_endpoint, search_version_endpoint
+from methods.search_api import search_v2_endpoint, search_analytics_endpoint, suggest_endpoint, search_version_endpoint, search_college_scope_endpoint
 api_bp.add_url_rule('/api/v2/search', view_func=search_v2_endpoint, methods=['GET'])
 api_bp.add_url_rule('/api/v2/search/version', view_func=search_version_endpoint, methods=['GET'])
+api_bp.add_url_rule('/api/v2/search/college-scope', view_func=search_college_scope_endpoint, methods=['GET'])
 api_bp.add_url_rule('/api/v2/search/analytics', view_func=search_analytics_endpoint, methods=['POST'])
 api_bp.add_url_rule('/api/v2/suggest', view_func=suggest_endpoint, methods=['GET'])
 
@@ -4610,7 +4606,8 @@ def api_get_user_uploads():
             return jsonify({'success': True, 'data': [], 'count': 0}), 200
 
         from data.pricing import extract_allow_download
-        select_cols = 'id, title, document_category, file_type, file_size_bytes, status, view_count, like_count, is_paid, price, coupon_code, coupon_discount, description, created_at, subjects(name)'
+        import json as _json
+        select_cols = 'id, title, document_category, file_type, file_size_bytes, status, view_count, like_count, is_paid, price, coupon_code, coupon_discount, description, exam_type, search_year, academic_year, created_at, subjects(name, subject_code, semester)'
         res = client.table('documents').select(select_cols).eq('uploader_id', u_id).in_('status', ['approved', 'pending']).order('created_at', desc=True).limit(200).execute()
 
         raw_data = res.data or []
@@ -4622,12 +4619,70 @@ def api_get_user_uploads():
 
         items = []
         for r in raw_data:
-            subj = (r.get('subjects') or {}).get('name') if isinstance(r.get('subjects'), dict) else ''
+            subj_obj = r.get('subjects') if isinstance(r.get('subjects'), dict) else {}
+            subj = subj_obj.get('name') or ''
+            desc_raw = (r.get('description') or '').strip()
+            desc_obj = {}
+            if desc_raw.startswith('{'):
+                try:
+                    desc_obj = _json.loads(desc_raw)
+                except Exception:
+                    desc_obj = {}
+            abbrs = desc_obj.get('abbreviations') if isinstance(desc_obj.get('abbreviations'), dict) else {}
+
+            cat_low = (r.get('document_category') or r.get('file_type') or 'notes').strip().lower()
+            if 'practical' in cat_low or 'lab' in cat_low or 'manual' in cat_low:
+                dtype = 'lab'
+            elif 'syllab' in cat_low or 'curriculum' in cat_low:
+                dtype = 'syl'
+            elif 'assignment' in cat_low or 'question' in cat_low or 'qb' in cat_low:
+                dtype = 'qb'
+            elif 'pyq' in cat_low or 'paper' in cat_low:
+                dtype = 'pyq'
+            else:
+                dtype = 'notes'
+
+            raw_et = str(r.get('exam_type') or desc_obj.get('exam_type') or '').strip().upper()
+            if raw_et in ('MSE1', 'MSE-1', 'CAE1', 'CAE-1', 'UNIT TEST', 'MID SEM', 'MID', 'MSE', 'CAE'):
+                exam = 'MID'
+                exam_code = 'MSE1' if raw_et in ('MSE1', 'MSE-1', 'CAE1', 'CAE-1', 'UNIT TEST', 'MID SEM') else ''
+            elif raw_et in ('MSE2', 'MSE-2', 'CAE2', 'CAE-2'):
+                exam = 'MID'
+                exam_code = 'MSE2'
+            elif raw_et in ('ESE', 'END', 'END SEM', 'END-SEM', 'END SEMESTER', 'END-SEM (ESE)', 'ETE'):
+                exam = 'END'
+                exam_code = 'ESE'
+            elif raw_et in ('REEXAM', 'RE-EXAM', 'RE', 'BACKLOG', 'VACATION EXAMINATION'):
+                exam = 'RE'
+                exam_code = 'REEXAM'
+            else:
+                exam = ''
+                exam_code = ''
+
+            raw_units = desc_obj.get('units') if isinstance(desc_obj.get('units'), list) else []
+            units = sorted({int(u) for u in raw_units if str(u).isdigit() and 1 <= int(u) <= 5})
+            raw_sem = desc_obj.get('semester') or (subj_obj.get('semester')[0] if isinstance(subj_obj.get('semester'), list) and subj_obj.get('semester') else subj_obj.get('semester')) or ''
+            if isinstance(raw_sem, list):
+                raw_sem = raw_sem[0] if raw_sem else ''
+
             items.append({
                 'id': r.get('id'),
                 'title': r.get('title') or 'Untitled Document',
                 'category': (r.get('document_category') or 'notes').capitalize(),
+                'dtype': dtype,
                 'subject': subj or 'General',
+                'subject_code': (subj_obj.get('subject_code') or desc_obj.get('subject_code') or '').strip(),
+                'college_abbr': (abbrs.get('college') or '').strip(),
+                'dept': (abbrs.get('department') or '').strip(),
+                'sem': str(raw_sem).strip() if raw_sem else '',
+                'exam': exam,
+                'exam_code': exam_code,
+                'session': str(desc_obj.get('session') or r.get('academic_year') or r.get('search_year') or desc_obj.get('year') or '').strip(),
+                'date': str(desc_obj.get('material_date') or '')[:10],
+                'units': units,
+                'author': str(desc_obj.get('author') or '').strip(),
+                'kind': str(desc_obj.get('practical_kind') or '').strip(),
+                'exps': str(desc_obj.get('experiments') or '').strip(),
                 'file_type': (r.get('file_type') or 'pdf').upper(),
                 'status': r.get('status') or 'pending',
                 'views': r.get('view_count') or 0,

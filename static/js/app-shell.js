@@ -177,10 +177,24 @@
         });
     }
 
-    // ── Loader Helpers ──
+    // ── Loader Helpers (Single Top Progress Bar + Quiet Slow Notice) ──
+    let shellProgressTimer = null;
     function showLoader() {
-        if (!loader) return;
-        loader.classList.remove('is-hidden');
+        const shellBar = document.getElementById('abhihub-progress-bar');
+        if (shellBar) {
+            shellBar.classList.remove('is-finishing');
+            shellBar.classList.add('is-active');
+            shellBar.style.transform = 'scaleX(0.2)';
+            let s = 0.2;
+            clearInterval(shellProgressTimer);
+            shellProgressTimer = setInterval(function () {
+                if (s < 0.86) {
+                    s += (0.9 - s) * 0.12;
+                    shellBar.style.transform = 'scaleX(' + Math.min(s, 0.9) + ')';
+                }
+            }, 160);
+        }
+        if (loader) loader.classList.remove('is-hidden');
         if (slowMsg) slowMsg.classList.remove('is-visible');
 
         clearTimeout(slowTimer);
@@ -192,8 +206,17 @@
     }
 
     function hideLoader() {
-        if (!loader) return;
-        loader.classList.add('is-hidden');
+        clearInterval(shellProgressTimer);
+        const shellBar = document.getElementById('abhihub-progress-bar');
+        if (shellBar && shellBar.classList.contains('is-active')) {
+            shellBar.classList.add('is-finishing');
+            shellBar.style.transform = 'scaleX(1)';
+            setTimeout(function () {
+                shellBar.classList.remove('is-active', 'is-finishing');
+                shellBar.style.transform = 'scaleX(0)';
+            }, 280);
+        }
+        if (loader) loader.classList.add('is-hidden');
         if (slowMsg) slowMsg.classList.remove('is-visible');
         clearTimeout(slowTimer);
     }
@@ -366,6 +389,17 @@
             }
         } else {
             // Non-tab sub-page -> use main iframe
+            const isResourceTarget = /^\/resources?\//.test(urlObj.pathname);
+            if (isResourceTarget && iframeMain && iframeMain.style.display !== 'none') {
+                try {
+                    const cw = iframeMain.contentWindow;
+                    if (cw && /^\/resources?\//.test(cw.location.pathname) && typeof cw.loadResourceInPlace === 'function') {
+                        cw.loadResourceInPlace(targetPath, true);
+                        syncShellUrl(targetPath);
+                        return;
+                    }
+                } catch (e) {}
+            }
             activeIframe = iframeMain;
             hideAllIframesExcept(iframeMain);
             iframeMain.style.display = 'block';
@@ -537,6 +571,11 @@
     iframeMain.addEventListener('load', function () {
         onIframeLoaded(iframeMain);
     });
+    try {
+        if (iframeMain.contentDocument && iframeMain.contentDocument.readyState === 'complete' && iframeMain.contentWindow && iframeMain.contentWindow.location.href !== 'about:blank') {
+            onIframeLoaded(iframeMain);
+        }
+    } catch (e) {}
 
     if (iframeUpload) {
         iframeUpload.addEventListener('load', function () {

@@ -163,7 +163,7 @@ def list_models(provider: str, key: str, base_url: str | None = None) -> list[di
         models[model_id] = str(row.get("display_name") or model_id)
     if not models:
         raise ProviderError(f"{label(provider)} returned no chat models")
-    return [{"id": i, "name": n} for i, n in sorted(models.items())]
+    return [{"id": i, "name": n} for i, n in sorted(models.items(), key=lambda kv: (0 if ":free" in kv[0] else 1, kv[0]))]
 
 
 def _anthropic_content(content):

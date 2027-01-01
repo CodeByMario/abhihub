@@ -116,6 +116,37 @@ _PAID_VISION_MODELS = [
 ]
 
 _FREE_MODELS = _FREE_MODELS_MEDIUM
+_LIVE_FREE_CACHE: dict = {"models": [], "ts": 0.0}
+
+
+def _live_free_openrouter_models() -> list[str]:
+    """Return cached live :free OpenRouter models (catalog_sync first, then OpenRouter /models)."""
+    now = time.time()
+    if _LIVE_FREE_CACHE["models"] and (now - _LIVE_FREE_CACHE["ts"]) < 900:
+        return list(_LIVE_FREE_CACHE["models"])
+    found: list[str] = []
+    try:
+        from services.catalog_sync import get_active_catalog_models
+        found = [m for m in (get_active_catalog_models("openrouter") or []) if m]
+    except Exception:
+        pass
+    if not found:
+        try:
+            r = requests.get("https://openrouter.ai/api/v1/models", timeout=8)
+            if r.ok:
+                for row in (r.json().get("data") or []):
+                    mid = str(row.get("id") or "")
+                    pr = row.get("pricing") or {}
+                    if mid.endswith(":free") or (str(pr.get("prompt")) == "0" and str(pr.get("completion")) == "0"):
+                        found.append(mid)
+                        if len(found) >= 12:
+                            break
+        except Exception:
+            pass
+    if found:
+        _LIVE_FREE_CACHE["models"] = found
+        _LIVE_FREE_CACHE["ts"] = now
+    return list(found)
 
 
 class OpenRouterAdapter:
@@ -172,8 +203,12 @@ class OpenRouterAdapter:
         # If user explicitly preferred a model, put it at the front of the loop
         if self._models and self._models != _FREE_MODELS:
             models_to_try = [m for m in self._models if m not in models_to_try] + models_to_try
-            seen = set()
-            models_to_try = [m for m in models_to_try if not (m in seen or seen.add(m))]
+        live_free = _live_free_openrouter_models()
+        if live_free:
+            models_to_try = [m for m in models_to_try if not m.endswith(":free")]
+            models_to_try = live_free + [m for m in models_to_try if m not in live_free]
+        seen = set()
+        models_to_try = [m for m in models_to_try if not (m in seen or seen.add(m))]
 
         for model_id in models_to_try:
             for attempt in range(2):
@@ -741,6 +776,29 @@ def rotate_key(ciphertext: str) -> str:
     return ciphertext
 
 
+class MultiProviderAdapter:
+    """Tries every configured deployment provider/key in order until one succeeds."""
+
+    def __init__(self, adapters: list[LLMProvider]) -> None:
+        self._adapters = adapters
+        self.provider_name = getattr(adapters[0], "provider_name", "openrouter")
+        self.model_name = getattr(adapters[0], "model_name", "auto")
+
+    def complete(self, messages: list[dict], max_tokens: int = 600, temperature: float = 0.3) -> ProviderResponse:
+        last_err: Exception | None = None
+        for adapter in self._adapters:
+            try:
+                resp = adapter.complete(messages, max_tokens=max_tokens, temperature=temperature)
+                self.provider_name = getattr(adapter, "provider_name", self.provider_name)
+                self.model_name = getattr(resp, "model_used", None) or getattr(adapter, "model_name", self.model_name)
+                return resp
+            except Exception as exc:
+                log.warning("[ai_provider] %s failed (%s), trying next deployment key",
+                            getattr(adapter, "provider_name", "provider"), type(exc).__name__)
+                last_err = exc
+        raise last_err or ProviderError("All configured AI providers failed")
+
+
 def resolve_provider(ai_profile: dict, preferred_model: str | None = None) -> tuple[LLMProvider, float | None]:
     """Return (adapter, cost_ceiling_usd).
 
@@ -781,44 +839,41 @@ def resolve_provider(ai_profile: dict, preferred_model: str | None = None) -> tu
             )
             raise KeyInvalidError("Could not decrypt stored key — please re-enter it in Settings")
 
-    # Check Inception Labs key first (High performance Mercury-3)
+    # Build ordered list of all configured deployment providers so any working key succeeds
     inception_key = os.getenv("INCEPTION_API_KEY", "").strip().strip("'\"")
-    if inception_key and (provider in ("openrouter", "inceptionlabs", "default", "inception") or preferred_model in ("mercury-3", None, "auto")):
-        return InceptionLabsAdapter(api_key=inception_key, model=preferred_model or "mercury-3"), None
-
-    # Free tier: use platform Gemini key, OpenRouter key, or NVIDIA fallback
     gemini_key = os.getenv("GEMINI_API", "").strip().strip("'\"") or os.getenv("GEMINI_API_KEY", "").strip().strip("'\"")
     platform_key = os.getenv("OPENROUTER_API_KEY", "").strip().strip("'\"")
     nvidia_key = os.getenv("NVIDIA_API_KEY", "").strip().strip("'\"")
 
-    if gemini_key and (provider == "gemini" or (preferred_model and ("gemini" in preferred_model.lower() or "gemma" in preferred_model.lower()))):
-        return GeminiAdapter(api_key=gemini_key, model=preferred_model or "gemini-3.5-flash-lite"), None
-
-    if not platform_key and nvidia_key:
-        return OpenAICompatibleAdapter(
+    adapters: list[LLMProvider] = []
+    if inception_key and (provider in ("openrouter", "inceptionlabs", "default", "inception") or preferred_model in ("mercury-3", None, "auto")):
+        adapters.append(InceptionLabsAdapter(api_key=inception_key, model=preferred_model or "mercury-3"))
+    if gemini_key:
+        gem_model = preferred_model if (preferred_model and ("gemini" in preferred_model.lower() or "gemma" in preferred_model.lower())) else "gemini-2.5-flash"
+        adapters.append(GeminiAdapter(api_key=gemini_key, model=gem_model))
+    if platform_key:
+        models = _live_free_openrouter_models() or list(_FREE_MODELS)
+        if preferred_model:
+            models = [preferred_model] + [m for m in models if m != preferred_model]
+        adapters.append(OpenRouterAdapter(api_key=platform_key, models=models))
+    if nvidia_key:
+        adapters.append(OpenAICompatibleAdapter(
             api_key=nvidia_key,
             base_url="https://integrate.api.nvidia.com/v1",
             provider_name="nvidia",
             model=preferred_model or "meta/llama-3.3-70b-instruct"
-        ), None
-
-    if not platform_key and gemini_key:
-        return GeminiAdapter(api_key=gemini_key, model=preferred_model or "gemini-3.5-flash-lite"), None
-
-    if not platform_key:
-        # Last resort: try local Ollama before giving up
-        if OllamaLocalAdapter.is_available():
-            best = OllamaLocalAdapter.best_available_model()
-            log.info("[ai_provider] No platform key — falling back to local Ollama model: %s", best)
-            return OllamaLocalAdapter(model=best), None
+        ))
+    if not adapters and OllamaLocalAdapter.is_available():
+        best = OllamaLocalAdapter.best_available_model()
+        log.info("[ai_provider] No platform key — falling back to local Ollama model: %s", best)
+        adapters.append(OllamaLocalAdapter(model=best))
+    if not adapters:
         raise ProviderError("Platform AI key not configured")
 
-    models = _FREE_MODELS
-    if preferred_model:
-        models = [preferred_model] + [m for m in _FREE_MODELS if m != preferred_model]
-
-    ceiling = float(os.getenv("AI_MAX_COST_USD_PER_DAY", "0.02"))
-    return OpenRouterAdapter(api_key=platform_key, models=models), ceiling
+    ceiling = float(os.getenv("AI_MAX_COST_USD_PER_DAY", "0.02")) if platform_key else None
+    if len(adapters) == 1:
+        return adapters[0], ceiling
+    return MultiProviderAdapter(adapters), ceiling
 
 
 def get_ai_client(provider: str | None = None, api_key: str | None = None, model: str | None = None) -> LLMProvider:

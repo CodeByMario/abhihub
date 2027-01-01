@@ -38,3 +38,5 @@ def register_blueprints(app):
     app.register_blueprint(extensions_bp)
     app.register_blueprint(followup_bp)
     app.register_blueprint(notif_hub_bp)
+    from tarika_api import tarika_bp
+    app.register_blueprint(tarika_bp)

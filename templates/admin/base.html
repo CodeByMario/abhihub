@@ -766,6 +766,9 @@
                 <a href="/admin/timetables" class="nav-link {% if request.path.startswith('/admin/timetables') %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-calendar-alt"></i><span>Timetables</span></span>
                 </a>
+                <a href="/admin/notes-studio" class="nav-link {% if request.path.startswith('/admin/notes-studio') %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-pen-nib"></i><span>Notes Studio</span></span>
+                </a>
 
                 <a href="/admin/payments" class="menu-heading" style="text-decoration:none; display:block;">Finance</a>
                 <a href="/admin/payments" class="nav-link {% if request.path == '/admin/payments' %}active{% endif %}">
@@ -809,6 +812,9 @@
                 </a>
                 <a href="/admin/observability" class="nav-link {% if request.path == '/admin/observability' %}active{% endif %}">
                     <span class="nav-link-left"><i class="fas fa-heart-pulse"></i><span>Observability</span></span>
+                </a>
+                <a href="/admin/tarika" class="nav-link {% if request.path == '/admin/tarika' %}active{% endif %}">
+                    <span class="nav-link-left"><i class="fas fa-robot"></i><span>Tarika AI Monitor</span></span>
                 </a>
             </nav>
 

@@ -708,8 +708,9 @@
   .ch-up-card{background:var(--u-card);border:1px solid var(--sep);border-radius:22px;box-shadow:var(--u-shadow);padding:22px;min-width:0}
   .ch-up-list{padding:14px;position:sticky;top:12px}
   .ch-up-search{width:100%;border:0;background:var(--u-fill);border-radius:12px;padding:10px 14px;color:var(--u-ink);font:inherit;margin-bottom:8px}
-  .ch-up-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:14px;min-height:60px;border:0;background:none;cursor:pointer;font:inherit}
-  .ch-up-item[aria-current=true]{background:var(--u-blue-t)}
+  .ch-up-item{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:11px 10px;border-radius:14px;min-height:60px;border:0;border-bottom:1px solid rgba(120,120,128,.12);background:none;cursor:pointer;font:inherit}
+  .ch-up-item:last-child{border-bottom:0}
+  .ch-up-item[aria-current=true]{background:var(--u-blue-t);border-bottom-color:transparent}
   .ch-up-ico{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,currentColor 14%,transparent)}
   .t-pdf{color:#ff3b30}.t-doc{color:#0a84ff}.t-ppt{color:#ff9500}.t-xls{color:#30b04f}.t-img{color:#af52de}.t-zip{color:#8e8e93}
   .ch-up-item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--u-ink)}
@@ -717,6 +718,15 @@
   .ch-up-item .tx{min-width:0;flex:1}
   .ch-up-pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:980px;background:var(--u-fill);color:var(--u-mute);white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
   .ch-up-pill.g{background:var(--u-green-t);color:var(--u-green)}.ch-up-pill.a{background:var(--u-amber-t);color:var(--u-amber)}.ch-up-pill.b{background:var(--u-blue-t);color:var(--u-blue)}.ch-up-pill.r{background:var(--u-red-t);color:var(--u-red)}
+  .ch-up-units{display:inline-flex;gap:3px;flex-wrap:wrap}
+  .ch-up-units i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--u-fill);color:var(--u-mute);opacity:.55}
+  .ch-up-units i.has{background:#30b04f;color:#fff;opacity:1}
+  .ch-up-r3{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:4px;padding-top:4px;border-top:1px solid rgba(120,120,128,.12);font-size:11.5px;font-weight:500;color:var(--u-mute)}
+  .ch-up-end{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;color:var(--u-mute)}
+  .ch-up-pr{font-size:12px;font-weight:700;padding:2px 8px;border-radius:980px}
+  .ch-up-pr.free{background:var(--u-green-t);color:var(--u-green)}
+  .ch-up-pr.paid{background:var(--u-amber-t);color:var(--u-amber)}
+  .ty-pyq{color:#0a84ff}.ty-notes{color:#30b04f}.ty-lab{color:#ff9500}.ty-qb{color:#ff375f}.ty-syl{color:#af52de}
   .ch-up-pg{padding:10px 6px 0;color:var(--u-mute);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   .ch-up-detail{display:grid;gap:16px;min-width:0}
   .ch-up-mbar{display:none;align-items:center;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--u-bg);padding:8px 0;font-weight:600}
@@ -2068,6 +2078,37 @@
     box.innerHTML = tiles.map(x => `<button type="button" class="ch-up-tile ${x[3]}" data-filter="${x[0]}" aria-pressed="${(window._histFilter || 'all') === x[0]}"><small>${upIc(x[2])}${x[1]}</small><b>${x[4]}</b></button>`).join('');
   }
 
+  const CH_EXAMS = { END: 'End Sem', MID: 'Mid Sem', RE: 'Re-Exam' };
+  const CH_EXAM_LABELS = { ESE: 'End Sem (ESE)', MSE1: 'Mid Sem 1', MSE2: 'Mid Sem 2', REEXAM: 'Re-Exam' };
+  const _chJoin = (...p) => p.filter(Boolean).join(' · ');
+  const _chDay = d => {
+    if (!d) return '';
+    try { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    catch { return d; }
+  };
+  const _chUnitText = u => (!u?.length ? '' : u.length === 1 ? `Unit ${u[0]}` : u.every((n, i) => !i || n === u[i - 1] + 1) ? `Units ${u[0]} to ${u.at(-1)}` : `Units ${u.join(', ')}`);
+
+  function describeUploadItem(item) {
+    const dtype = item.dtype || 'notes';
+    const units = Array.isArray(item.units) ? item.units : [];
+    const cls = _chJoin(item.sem && `Sem ${item.sem}`, item.dept);
+    const subjLine = _chJoin(item.subject, item.subject_code);
+    if (dtype === 'pyq') {
+      const examLabel = CH_EXAM_LABELS[item.exam_code] || CH_EXAMS[item.exam] || '';
+      const t = _chJoin(examLabel, item.session);
+      return { title: t || item.title || 'Question paper', sub: _chJoin(subjLine, cls, _chDay(item.date)), units: [] };
+    }
+    if (dtype === 'notes') {
+      const t = _chUnitText(units);
+      return { title: t || item.title || 'Notes', sub: _chJoin(subjLine, item.author && `By ${item.author}`, cls, _chDay(item.date)), units };
+    }
+    if (dtype === 'lab') {
+      const t = _chJoin(item.kind || '', item.exps && `Exp ${item.exps}`);
+      return { title: t || item.title || 'Practical', sub: _chJoin(subjLine, cls, _chDay(item.date)), units: [] };
+    }
+    return { title: item.title || 'File', sub: _chJoin(subjLine, cls, _chDay(item.date)), units };
+  }
+
   window.renderHistoryList = function() {
     renderUpTiles();
     const list = document.getElementById('historyList');
@@ -2086,7 +2127,11 @@
     else if (window._histFilter === 'changes') filtered = filtered.filter(i => upStatusKey(i) === 'ch');
 
     if (q) {
-      filtered = filtered.filter(i => (i.title || '').toLowerCase().includes(q) || (i.subject || '').toLowerCase().includes(q));
+      filtered = filtered.filter(i => {
+        const d = describeUploadItem(i);
+        const hay = [i.title, d.title, d.sub, i.subject, i.subject_code, i.kind, i.exps, i.session, i.author, (i.units || []).map(u => `u${u} unit ${u}`).join(' ')].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
     }
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / HIST_PER_PAGE));
@@ -2106,18 +2151,36 @@
       window._ciSelectedId = pageItems[0].id;
     }
 
+  function chTypeIcon(dtype) {
+    if (dtype === 'pyq') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+    if (dtype === 'lab') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg>';
+    if (dtype === 'qb') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>';
+    if (dtype === 'syl') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 11h6M9 15h4"/></svg>';
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13v-4"/></svg>';
+  }
+
     list.innerHTML = pageItems.map(item => {
       const sel = item.id === window._ciSelectedId;
-      const [fk, fn] = upFileKind(item.file_type);
+      const dtype = item.dtype || 'notes';
       const st = upStatusKey(item);
-      const meta = st === 'ok'
-        ? `${fn} · ${(item.views || 0)} views${item.price > 0 ? ' · ₹' + Math.round(item.price) : ''}`
-        : st === 'rv'
-          ? `Submitted ${upTimeAgo(item.created_at)}`
-          : 'Fix and resubmit';
+      const d = describeUploadItem(item);
+      const row1 = item.subject || d.title || 'Document';
+      const viewsText = (item.views || 0) > 0 ? `${item.views} views` : '';
+      const statusText = st === 'rv' ? `Submitted ${upTimeAgo(item.created_at)}` : (st === 'ch' ? 'Needs changes' : '');
+      const row2 = [item.author, viewsText, d.title !== row1 ? d.title : '', statusText].filter(Boolean).join(' · ');
+      const unitsHtml = (d.units.length || dtype === 'notes')
+        ? `<span class="ch-up-units" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${d.units.includes(n) ? 'has' : ''}">U${n}</i>`).join('')}</span>`
+        : '';
+      const locText = [item.college_abbr, item.dept, item.sem ? `Sem ${item.sem}` : ''].filter(Boolean).join(' · ');
+      const priceVal = item.price > 0 ? Math.round(item.price) : 0;
       return `<button type="button" class="ch-up-item ci-item" data-ci-id="${item.id}" aria-current="${sel ? 'true' : 'false'}">
-        <span class="ch-up-ico t-${fk}">${upIc(fk)}</span>
-        <span class="tx"><div class="t">${upEsc(item.title)}</div><div class="m">${upEsc(item.subject || fn)} · ${meta}</div></span>
+        <span class="ch-up-ico ty-${dtype}">${chTypeIcon(dtype)}</span>
+        <span class="tx">
+          <div class="t">${upEsc(row1)}</div>
+          ${row2 ? `<div class="m">${upEsc(row2)}</div>` : ''}
+          ${(unitsHtml || locText) ? `<div class="ch-up-r3">${unitsHtml}${locText ? `<span>${upEsc(locText)}</span>` : ''}</div>` : ''}
+        </span>
+        <span class="ch-up-end"><span class="ch-up-pr ${priceVal ? 'paid' : 'free'}">${priceVal ? '₹' + priceVal : 'Free'}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
       </button>`;
     }).join('');
     list.style.display = 'block';
@@ -2201,7 +2264,23 @@
     const C = 2 * Math.PI * 56, off = C * (1 - sc / 100);
     const presets = [0, 19, 29, 49];
     const discs = [10, 25, 50];
-    const chips = `<div class="ch-up-chips"><span class="ch-up-pill">${upIc(fk)}${fn}</span><span class="ch-up-pill">${upEsc(item.category || 'Notes')}</span>${upPill(item, sc)}</div>`;
+    const dInfo = describeUploadItem(item);
+    const detailPills = [
+      item.college_abbr ? `<span class="ch-up-pill">${upEsc(item.college_abbr)}</span>` : '',
+      item.sem ? `<span class="ch-up-pill">Sem ${upEsc(item.sem)}</span>` : '',
+      item.dept ? `<span class="ch-up-pill">${upEsc(item.dept)}</span>` : '',
+      item.subject_code ? `<span class="ch-up-pill">${upEsc(item.subject_code)}</span>` : '',
+      item.exam_code ? `<span class="ch-up-pill">${upEsc(item.exam_code)}</span>` : '',
+      item.session ? `<span class="ch-up-pill">${upEsc(item.session)}</span>` : '',
+      item.kind ? `<span class="ch-up-pill">${upEsc(item.kind)}</span>` : '',
+      item.exps ? `<span class="ch-up-pill">Exp ${upEsc(item.exps)}</span>` : '',
+      item.author ? `<span class="ch-up-pill">By ${upEsc(item.author)}</span>` : '',
+      item.date ? `<span class="ch-up-pill">${upEsc(_chDay(item.date))}</span>` : ''
+    ].filter(Boolean).join('');
+    const detailUnits = dInfo.units.length
+      ? `<div class="ch-up-units" style="margin-bottom:8px;">${[1, 2, 3, 4, 5].map(n => `<i class="${dInfo.units.includes(n) ? 'has' : ''}">U${n}</i>`).join('')}</div>`
+      : '';
+    const chips = `<div class="ch-up-chips"><span class="ch-up-pill">${upIc(fk)}${fn}</span><span class="ch-up-pill">${upEsc(item.category || 'Notes')}</span>${upPill(item, sc)}${detailPills}</div>${detailUnits}`;
 
     const pricingHtml = `<div class="ch-up-two">
       <section class="ch-up-card">
@@ -2234,13 +2313,13 @@
       const ms = [['eye', '10 views', views >= 10], ['heart', 'First like', likes >= 1], ['trend', '25 views', views >= 25], ['flag', '100 views', views >= 100]];
       const nxt = !ms[0][2] ? `You’re ${10 - views} views from 10 classmates` : !ms[1][2] ? 'One like away from social proof' : !ms[2][2] ? `${25 - views} views to 25 classmates` : !ms[3][2] ? `${100 - views} views to your next milestone` : 'You’ve hit every milestone. Nice work.';
       body += `<div class="ch-up-banner g">${upIc('shield')}<div>Approved. Students can view this file now.<span>It’s live in the library. Share it to get your first views.</span></div></div>
-      <section class="ch-up-card"><div class="ch-up-hero"><div class="ch-up-ring"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--u-fill)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="var(--u-blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><div class="n"><b>${sc}</b><span>Score</span></div></div><div>${chips}<h2><input type="text" data-ci-field="title" aria-label="Upload title" value="${upEsc(d.title)}" style="width:100%;border:0;background:transparent;font:inherit;color:inherit;padding:0;outline:none"></h2><p>${upScoreLabel(sc)}. ${sc < 25 ? 'Every file starts here. A few shares will move it fast.' : sc < 60 ? 'People are finding this file. Keep the momentum going.' : 'Classmates love this one. Share it again to keep it rising.'}</p></div></div></section>
+      <section class="ch-up-card"><div class="ch-up-hero"><div class="ch-up-ring"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--u-fill)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="var(--u-blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><div class="n"><b>${sc}</b><span>Score</span></div></div><div>${chips}<h2>${upEsc(dInfo.title)}</h2><div style="font-size:13px;color:var(--u-mute);margin:-4px 0 8px;">${upEsc(_chJoin(item.subject, item.subject_code))}</div><input type="text" data-ci-field="title" aria-label="Display title" value="${upEsc(d.title)}" style="width:100%;border:0;border-bottom:1px dashed var(--u-fill);background:transparent;font:inherit;font-size:12.5px;color:var(--u-mute);padding:2px 0 4px;margin-bottom:8px;outline:none"><p>${upScoreLabel(sc)}. ${sc < 25 ? 'Every file starts here. A few shares will move it fast.' : sc < 60 ? 'People are finding this file. Keep the momentum going.' : 'Classmates love this one. Share it again to keep it rising.'}</p></div></div></section>
       <section class="ch-up-stats"><div class="ch-up-stat"><small>${upIc('eye')}Views</small><b>${views.toLocaleString()}</b><em>total</em></div><div class="ch-up-stat"><small>${upIc('heart')}Likes</small><b>${likes.toLocaleString()}</b><em>${likes ? 'Students approve' : 'Ask for the first'}</em></div><div class="ch-up-stat"><small>${upIc('trend')}Like rate</small><b>${rate}%</b><em>of viewers</em></div></section>
       <section class="ch-up-card"><h3>Your next best steps</h3><p class="ch-up-note">Based on how this file is doing right now.</p>${upTipsHtml(upTipList(item, priceNum, !!d.coupon_code.trim()))}</section>
       <section class="ch-up-card"><h3>Milestones</h3><p class="ch-up-note">${nxt}</p><div class="ch-up-miles">${ms.map(m => `<div class="ch-up-mile${m[2] ? ' done' : ''}">${upIc(m[0])}<b>${m[1]}</b>${m[2] ? 'Done' : 'To go'}</div>`).join('')}</div></section>
       ${pricingHtml}`;
     } else if (st === 'rv') {
-      body += `<section class="ch-up-card"><div class="ch-up-hero"><span class="ch-up-ico ch-up-bigico t-${fk}">${upIc(fk)}</span><div>${chips}<h2>${upEsc(d.title)}</h2><p>Submitted ${upTimeAgo(item.created_at)}. We’ll notify you as soon as it’s reviewed.</p></div></div></section>
+      body += `<section class="ch-up-card"><div class="ch-up-hero"><span class="ch-up-ico ch-up-bigico t-${fk}">${upIc(fk)}</span><div>${chips}<h2>${upEsc(dInfo.title)}</h2><p>${upEsc(_chJoin(item.subject, item.subject_code))} · Submitted ${upTimeAgo(item.created_at)}. We’ll notify you as soon as it’s reviewed.</p></div></div></section>
       <section class="ch-up-card"><h3>Approval progress</h3><p class="ch-up-note">Students can view the file once it’s approved.</p>${upStepper('rv')}</section>
       <div class="ch-up-banner a">${upIc('clock')}<div>Not visible to students yet<span>Use the wait to get ready. You’ll be set to share the moment it’s approved.</span></div></div>
       <section class="ch-up-card"><h3>While you wait</h3><p class="ch-up-note">Small steps that give this file a head start.</p>${upTipsHtml([
@@ -2249,7 +2328,7 @@
       ])}</section>
       ${pricingHtml}`;
     } else {
-      body += `<section class="ch-up-card"><div class="ch-up-hero"><span class="ch-up-ico ch-up-bigico t-${fk}">${upIc(fk)}</span><div>${chips}<h2>${upEsc(d.title)}</h2><p>You’re close. One quick fix and it’s ready for review again.</p></div></div></section>
+      body += `<section class="ch-up-card"><div class="ch-up-hero"><span class="ch-up-ico ch-up-bigico t-${fk}">${upIc(fk)}</span><div>${chips}<h2>${upEsc(dInfo.title)}</h2><p>${upEsc(_chJoin(item.subject, item.subject_code))} · You’re close. One quick fix and it’s ready for review again.</p></div></div></section>
       <div class="ch-up-banner r">${upIc('alert')}<div>What to fix<span>Please check file clarity and re-upload.</span></div></div>
       <section class="ch-up-card"><h3>Approval progress</h3><p class="ch-up-note">Your file was reviewed and needs a small change.</p>${upStepper('ch')}<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="ch-up-btn primary" href="{{ url_for('app_pages.upload') }}">${upIc('up')}Fix and resubmit</a><a class="ch-up-btn" href="/resources/${item.id}" target="_blank" rel="noopener">View file</a></div></section>`;
     }

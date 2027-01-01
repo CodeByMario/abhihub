@@ -10,7 +10,7 @@
  */
 
 // Bump when shipping CSS/JS changes so devices install a fresh static cache.
-const CACHE_VERSION = 'v2.0.31';
+const CACHE_VERSION = 'v2.0.33';
 const CACHE_NAME = `abhihub-${CACHE_VERSION}`;
 const STATIC_CACHE = `abhihub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `abhihub-dynamic-${CACHE_VERSION}`;
@@ -230,7 +230,10 @@ const PRECACHE_URLS = [
   '/static/css/pipeline/pwa-install.css',
   '/static/premium/css/style.css',
   '/static/css/app-shell-frame.css',
+  '/static/css/page-transition.css',
   // Apple Design System & Core Scripts
+  '/static/js/page-transition.js',
+  '/static/js/nav-feedback.js',
   '/static/js/breakpoints.js?v=20261124_bp',
   '/static/js/utils.js?v=20261124_utils',
   '/static/js/apple-ds.js?v=20261128_ds',

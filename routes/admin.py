@@ -46,13 +46,8 @@ CONTACT_INQUIRY_LABELS = {'unlabeled', 'client', 'lead', 'potential_lead', 'flag
 
 def _load_contact_messages():
     """Load contact messages from the local JSON file."""
-    if not os.path.exists(CONTACT_FILE):
-        return []
-    with open(CONTACT_FILE, 'r', encoding='utf-8') as f:
-        messages = json.load(f)
-    if not isinstance(messages, list) or any(not isinstance(message, dict) for message in messages):
-        raise ValueError('Contact messages must be a list of objects')
-    return messages
+    import app as main_app
+    return main_app._load_contact_messages(CONTACT_FILE, strict=True)
 
 
 def _ensure_contact_message_ids(messages):
@@ -369,6 +364,191 @@ def admin_duplicates_page():
 def admin_taxonomy_page():
     """Academic taxonomy manager: colleges, departments, subjects."""
     return render_template('admin/taxonomy.html')
+
+
+@admin_bp.route('/admin/notes-studio')
+@auth_required
+@admin_required
+def admin_notes_studio_page():
+    """Admin Notes Studio: prioritize missing-note subjects, manage syllabus, generate & publish PenGPT notes."""
+    return render_template('admin/notes_studio.html')
+
+
+@admin_bp.route('/api/admin/notes-studio/subjects', methods=['GET'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_subjects():
+    """Return subjects sorted by missing notes first, then highest view count."""
+    from services.notes_studio_service import get_subjects_priority_list
+    limit = request.args.get('limit', 2000, type=int)
+    force_refresh = request.args.get('refresh', '0') in ('1', 'true', 'yes')
+    subjects = get_subjects_priority_list(limit=limit, force_refresh=force_refresh)
+    return jsonify({'success': True, 'subjects': subjects})
+
+
+@admin_bp.route('/api/admin/notes-studio/subjects/<subject_id>/syllabus', methods=['GET'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_get_syllabus(subject_id):
+    """Return syllabus text, parsed units, and per-unit Markdown prompts for a subject."""
+    if not validate_uuid(subject_id):
+        return jsonify({'success': False, 'message': 'Invalid subject ID'}), 400
+    from services.notes_studio_service import get_subject_syllabus_detail
+    result = get_subject_syllabus_detail(subject_id)
+    return jsonify(result), (200 if result.get('success') else 404)
+
+
+@admin_bp.route('/api/admin/notes-studio/subjects/<subject_id>/syllabus', methods=['POST'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_save_syllabus(subject_id):
+    """Save or update syllabus text for a subject."""
+    if not validate_uuid(subject_id):
+        return jsonify({'success': False, 'message': 'Invalid subject ID'}), 400
+    data = request.get_json(silent=True) or {}
+    from services.notes_studio_service import save_subject_syllabus, get_subject_syllabus_detail
+    res = save_subject_syllabus(
+        subject_id=subject_id,
+        syllabus_text=data.get('syllabus_text', ''),
+        semester=data.get('semester'),
+    )
+    if not res.get('success'):
+        return jsonify(res), 400
+    log_admin_action('notes_studio_save_syllabus', subject_id, {'target_type': 'subject'})
+    return jsonify(get_subject_syllabus_detail(subject_id))
+
+
+@admin_bp.route('/api/admin/notes-studio/subjects/<subject_id>/publish', methods=['POST'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_publish(subject_id):
+    """Upload rendered handwritten PDF and publish directly to AbhiHub."""
+    if not validate_uuid(subject_id):
+        return jsonify({'success': False, 'message': 'Invalid subject ID'}), 400
+    pdf_file = request.files.get('pdf')
+    if not pdf_file:
+        return jsonify({'success': False, 'message': 'Missing PDF file'}), 400
+
+    title = (request.form.get('title') or '').strip()
+    markdown_text = (request.form.get('markdown') or '').strip()
+    raw_units = (request.form.get('units') or '').strip()
+    units = [int(u) for u in raw_units.split(',') if u.strip().isdigit()] if raw_units else []
+    admin_user_id = session.get('user_id') or 'admin'
+    admin_email = session.get('user_email') or 'admin@abhihub.edu.eu.org'
+
+    from services.notes_studio_service import publish_studio_note
+    res = publish_studio_note(
+        subject_id=subject_id,
+        pdf_bytes=pdf_file.read(),
+        title=title,
+        admin_user_id=admin_user_id,
+        admin_email=admin_email,
+        markdown_text=markdown_text,
+        units=units,
+    )
+    if not res.get('success'):
+        return jsonify(res), 400
+    log_admin_action('notes_studio_publish_note', res.get('document_id') or subject_id, {'title': res.get('title')})
+    return jsonify(res)
+
+
+@admin_bp.route('/api/admin/notes-studio/uploads', methods=['GET'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_uploads():
+    """List recent Notes Studio uploaded documents."""
+    subject_id = (request.args.get('subject_id') or '').strip() or None
+    if subject_id and not validate_uuid(subject_id):
+        return jsonify({'success': False, 'message': 'Invalid subject ID'}), 400
+    from services.notes_studio_service import list_recent_studio_uploads
+    return jsonify({'success': True, 'uploads': list_recent_studio_uploads(subject_id=subject_id, limit=12)})
+
+
+@admin_bp.route('/api/admin/notes-studio/uploads/<doc_id>', methods=['DELETE'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_delete_upload(doc_id):
+    """Delete a Notes Studio uploaded document completely (storage + DB)."""
+    if not validate_uuid(doc_id):
+        return jsonify({'success': False, 'message': 'Invalid document ID'}), 400
+    admin_email = session.get('user_email') or 'admin'
+    from services.admin_service import delete_file_completely
+    from services.notes_studio_service import invalidate_studio_cache
+    ok, msg = delete_file_completely(doc_id, admin_email, reason='Deleted from Admin Notes Studio')
+    if not ok:
+        return jsonify({'success': False, 'message': msg or 'Delete failed'}), 400
+    invalidate_studio_cache()
+    log_admin_action('notes_studio_delete_upload', doc_id, {'reason': 'Deleted from Admin Notes Studio'})
+    return jsonify({'success': True, 'message': msg})
+
+
+@admin_bp.route('/api/admin/notes-studio/pengpt/ensure-hand', methods=['POST'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_ensure_hand():
+    """Ensure greydanus/pengpt pen.py and hand.npz exist in static/models/pengpt/ for browser Pyodide caching."""
+    import urllib.request
+
+    model_dir = os.path.join(current_app.static_folder or 'static', 'models', 'pengpt')
+    os.makedirs(model_dir, exist_ok=True)
+    assets = {
+        'pen.py': 'https://raw.githubusercontent.com/greydanus/pengpt/main/inference/pen.py',
+        'hand.npz': 'https://github.com/greydanus/pengpt/releases/download/models-2026-11-16/hand.npz',
+    }
+    try:
+        for fname, url in assets.items():
+            dest = os.path.join(model_dir, fname)
+            if not os.path.exists(dest) or os.path.getsize(dest) == 0:
+                urllib.request.urlretrieve(url, dest)
+        return jsonify({
+            'success': True,
+            'files': {
+                'pen_py': '/static/models/pengpt/pen.py',
+                'hand_npz': '/static/models/pengpt/hand.npz',
+            },
+        })
+    except Exception as exc:
+        logging.error("[NotesStudio] Failed to fetch PenGPT hand assets: %s", exc)
+        return jsonify({'success': False, 'message': 'Failed to download PenGPT hand.npz assets'}), 502
+
+
+@admin_bp.route('/api/admin/notes-studio/pengpt/writers', methods=['GET'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_pengpt_writers():
+    """Return available PenGPT handwriting writer style IDs."""
+    from services.notes_studio_service import get_pengpt_writers
+    try:
+        writers = get_pengpt_writers(static_folder=current_app.static_folder or 'static')
+        return jsonify({'success': True, 'writers': writers})
+    except Exception as exc:
+        logging.error("[NotesStudio] Failed to load PenGPT writers: %s", exc)
+        return jsonify({'success': False, 'message': 'Failed to load handwriting styles'}), 500
+
+
+@admin_bp.route('/api/admin/notes-studio/pengpt/render-lines', methods=['POST'])
+@auth_required
+@admin_required
+def api_admin_notes_studio_pengpt_render_lines():
+    """Render lines into PenGPT hand.npz vector SVG paths."""
+    data = request.get_json(silent=True) or {}
+    lines = data.get('lines') or []
+    if not isinstance(lines, list):
+        return jsonify({'success': False, 'message': 'Invalid lines payload'}), 400
+    writer = (data.get('writer') or '').strip()
+    seed_offset = int(data.get('seed_offset') or 0)
+    from services.notes_studio_service import render_pengpt_lines
+    try:
+        paths = render_pengpt_lines(
+            lines=lines,
+            writer=writer,
+            seed_offset=seed_offset,
+            static_folder=current_app.static_folder or 'static',
+        )
+        return jsonify({'success': True, 'paths': paths})
+    except Exception as exc:
+        logging.error("[NotesStudio] PenGPT render-lines failed: %s", exc)
+        return jsonify({'success': False, 'message': 'PenGPT render failed'}), 500
 
 
 @admin_bp.route('/admin/notification-panel')

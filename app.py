@@ -354,7 +354,7 @@ class _AliasedTemplateLoader(FileSystemLoader):
 app.jinja_loader = _AliasedTemplateLoader(app.template_folder)
 
 # App Shell configuration flags
-app.config['APP_SHELL_ENABLED'] = os.environ.get('APP_SHELL_ENABLED', 'true').lower() in ('true', '1', 'yes')
+app.config['APP_SHELL_ENABLED'] = False  # Temporarily disabled (was: os.environ.get('APP_SHELL_ENABLED', 'true').lower() in ('true', '1', 'yes'))
 app.config['SHELL_IN_MOBILE_BROWSER'] = os.environ.get('SHELL_IN_MOBILE_BROWSER', 'false').lower() in ('true', '1', 'yes')
 
 # Valid production domains for security checks
@@ -769,12 +769,19 @@ def extract_pdf_info(pdf_bytes, max_pages=3):
     from routes.ai import extract_pdf_info as _extract_pdf_info
     return _extract_pdf_info(pdf_bytes, max_pages)
 
-def _load_contact_messages():
-    """Load contact messages from JSON file, swallowing exceptions."""
-    if not os.path.exists(CONTACT_FILE):
+def _load_contact_messages(contact_file=None, strict=False):
+    """Load contact messages from JSON file."""
+    target = contact_file or CONTACT_FILE
+    if not os.path.exists(target):
         return []
+    if strict:
+        with open(target, 'r', encoding='utf-8') as f:
+            messages = json.load(f)
+        if not isinstance(messages, list) or any(not isinstance(m, dict) for m in messages):
+            raise ValueError('Contact messages must be a list of objects')
+        return messages
     try:
-        with open(CONTACT_FILE, 'r') as f:
+        with open(target, 'r', encoding='utf-8') as f:
             return json.load(f)
     except Exception:
         return []
@@ -1093,19 +1100,30 @@ def log_document_view(file_name, file_url, record_id=None,
     if not user_email:
         return False
     try:
+        # Single lookup for document metadata when record_id is provided
+        doc_row = None
+        if record_id:
+            try:
+                doc_res = (
+                    supabase.table('documents')
+                    .select('id, uploader_id, is_paid, price, description, file_size, size')
+                    .eq('id', record_id)
+                    .limit(1)
+                    .execute()
+                )
+                if doc_res.data:
+                    doc_row = doc_res.data[0]
+            except Exception:
+                pass
+
         # Check 1: Free view if user is the uploader
         is_owner = False
         if user_id and uploader_id and str(user_id) == str(uploader_id):
             is_owner = True
         elif user_email and uploader_email and user_email.lower() == str(uploader_email).lower():
             is_owner = True
-        elif record_id and user_id:
-            try:
-                doc_chk = supabase.table('documents').select('uploader_id').eq('id', record_id).limit(1).execute()
-                if doc_chk.data and str(doc_chk.data[0].get('uploader_id')) == str(user_id):
-                    is_owner = True
-            except Exception:
-                pass
+        elif doc_row and user_id and str(doc_row.get('uploader_id')) == str(user_id):
+            is_owner = True
 
         # Check 2: Same-day deduplication (charge only once per day per file)
         today_str = datetime.now(timezone.utc).strftime('%Y-%m-%d')
@@ -1129,14 +1147,12 @@ def log_document_view(file_name, file_url, record_id=None,
 
         # Check 3: Paid material rule (credits ONLY charged on FREE material, never on paid notes)
         is_paid_doc = False
-        if record_id:
+        if doc_row:
             try:
                 from data.pricing import extract_document_pricing
-                p_chk = supabase.table('documents').select('id, is_paid, price, description').eq('id', record_id).limit(1).execute()
-                if p_chk.data:
-                    doc_pricing = extract_document_pricing(p_chk.data[0])
-                    if doc_pricing.get('is_paid') and float(doc_pricing.get('price', 0)) > 0:
-                        is_paid_doc = True
+                doc_pricing = extract_document_pricing(doc_row)
+                if doc_pricing.get('is_paid') and float(doc_pricing.get('price', 0)) > 0:
+                    is_paid_doc = True
             except Exception:
                 pass
 
@@ -1147,14 +1163,7 @@ def log_document_view(file_name, file_url, record_id=None,
         )
         if not is_owner and not already_viewed_today and not is_paid_doc and not ad_supported_access:
             from methods.cost_metering_engine import cost_engine
-            doc_size_bytes = 0
-            if record_id:
-                try:
-                    d_chk = supabase.table('documents').select('file_size, size').eq('id', record_id).limit(1).execute()
-                    if d_chk.data:
-                        doc_size_bytes = d_chk.data[0].get('file_size') or d_chk.data[0].get('size') or 0
-                except Exception:
-                    pass
+            doc_size_bytes = (doc_row.get('file_size') or doc_row.get('size') or 0) if doc_row else 0
 
             cost_meta = cost_engine.calculate_file_credits(doc_size_bytes)
             credits_to_deduct = cost_meta['credits']
@@ -1341,36 +1350,6 @@ def _generate_pdf_token(doc_id, user_id=None, max_age=3600):
     sig = hmac.new(app.secret_key.encode(), msg, hashlib.sha256).hexdigest()
     return f"{expiry}:{sig}"
 
-def _verify_pdf_token(doc_id, token, max_age=3600):
-    """Verify a session-bound PDF access token.
-
-    Returns True if the token is valid and not expired.
-    Requires an active user session (the token is bound to user_id).
-    """
-    if not token or ':' not in token:
-        return False
-    parts = token.split(':', 1)
-    if len(parts) != 2:
-        return False
-    try:
-        expiry = int(parts[0])
-    except ValueError:
-        return False
-    provided_sig = parts[1]
-
-    # Check expiry
-    if time.time() > expiry:
-        return False
-
-    # Reconstruct the expected signature using the session user
-    user = session.get('user', {})
-    user_id = user.get('uid', '')
-    msg = f"{doc_id}:{user_id}:{expiry}".encode()
-    expected_sig = hmac.new(app.secret_key.encode(), msg, hashlib.sha256).hexdigest()
-
-    # Constant-time comparison to prevent timing attacks
-    return hmac.compare_digest(provided_sig, expected_sig)
-
 
 # Each upload grants QUOTA_PER_UPLOAD paper opens.
 # Admins and unauthenticated users are not affected (unauthenticated is blocked
@@ -1422,6 +1401,7 @@ def _get_quota():
         }).eq('id', user_id).execute()
 
     q = {'credits': db_quota, 'total_views': session.get('paper_quota', {}).get('total_views', 0)}
+    cache.l1.set(f"user:quota:{user_id}", q, ttl=60)
     session['paper_quota'] = q
     session.modified = True
     return q
@@ -1509,6 +1489,33 @@ def _consume_credit(doc_name="Document", amount: int = 1):
 logging.basicConfig(level=logging.DEBUG)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+
+_STATIC_ASSET_VERSIONS = {}
+
+
+def _get_static_asset_version(filename):
+    """Return a short content hash for a static file, cached in memory in prod."""
+    if not filename:
+        return APP_VERSION
+    if not app.debug and filename in _STATIC_ASSET_VERSIONS:
+        return _STATIC_ASSET_VERSIONS[filename]
+    file_path = os.path.join(app.root_path, 'static', filename)
+    version = APP_VERSION
+    try:
+        with open(file_path, 'rb') as f:
+            version = hashlib.sha1(f.read()).hexdigest()[:10]
+    except OSError:
+        pass
+    if not app.debug:
+        _STATIC_ASSET_VERSIONS[filename] = version
+    return version
+
+
+@app.url_defaults
+def _inject_static_asset_version(endpoint, values):
+    if endpoint == 'static' and 'filename' in values and 'v' not in values:
+        values['v'] = _get_static_asset_version(values['filename'])
 
 
 @app.route('/static/<path:filename>')
@@ -1654,39 +1661,6 @@ def load_data(search_query=search_query[-1]):
     # sort by score desc, then by verified desc, then by file-name asc
     scored.sort(key=lambda x: (x[0], bool(x[1].get("verified")), x[1].get("file-name", "")), reverse=True)
     return [item for _, item in scored]
-
-
-def _getSuggestedPeers(client, uid):
-    """Fetch up to 8 suggested peers from the same college as the user."""
-    suggested = []
-    try:
-        my_prof = client.table('profiles') \
-            .select('college_id') \
-            .eq('id', uid).limit(1).execute()
-        if not my_prof.data:
-            return suggested
-        my_college_id = my_prof.data[0].get('college_id')
-        if my_college_id:
-            sg = client.table('profiles') \
-                .select('id, full_name, email, rank_title, reputation_score, is_verified, colleges(name)') \
-                .eq('college_id', my_college_id) \
-                .neq('id', uid) \
-                .order('reputation_score', desc=True) \
-                .limit(8).execute()
-            for s in (sg.data or []):
-                col = s.get('colleges') or {}
-                suggested.append({
-                    'id': s.get('id'),
-                    'full_name': s.get('full_name') or 'Student',
-                    'email': s.get('email', ''),
-                    'rank_title': s.get('rank_title', 'Student'),
-                    'reputation_score': s.get('reputation_score', 0),
-                    'college_name': col.get('name') or '',
-                    'is_verified': s.get('is_verified', False)
-                })
-    except Exception as e:
-        logging.error(f"[_getSuggestedPeers] {e}")
-    return suggested
 
 
 

@@ -78,6 +78,11 @@ def remove_shadows(gray: np.ndarray) -> np.ndarray:
 
 def enhance(image: np.ndarray, mode: str = "gray", upscale: float = 1.0) -> np.ndarray:
     """Professional document scanner enhancement (shadow removal + unsharp mask)."""
+    if mode == "original":
+        if upscale and upscale != 1.0:
+            image = cv2.resize(image, None, fx=upscale, fy=upscale, interpolation=cv2.INTER_CUBIC)
+        return cv2.cvtColor(image, cv2.COLOR_GRAY2BGR) if image.ndim == 2 else image
+
     if upscale and upscale != 1.0:
         image = cv2.resize(image, None, fx=upscale, fy=upscale, interpolation=cv2.INTER_CUBIC)
 
@@ -130,13 +135,46 @@ def _load_watermark_rgba(watermark_path: str = None) -> np.ndarray:
     return canvas
 
 
+def _compute_watermark_xy(W: int, H: int, wm_w: int, wm_h: int, margin: int, location: str) -> tuple:
+    """Compute top-left (x, y) for watermark placement."""
+    loc = (location or "bottom-right").lower()
+    if loc == "bottom-left":
+        return margin, H - wm_h - margin
+    if loc == "top-right":
+        return W - wm_w - margin, margin
+    if loc == "top-left":
+        return margin, margin
+    if loc == "center":
+        return (W - wm_w) // 2, (H - wm_h) // 2
+    return W - wm_w - margin, H - wm_h - margin
+
+
 def add_watermark(image: np.ndarray, watermark_path: str = None, opacity: float = 0.40,
-                  scale: float = 0.15, margin: float = 0.02) -> np.ndarray:
-    """Blend brand image watermark into the bottom-right corner."""
+                  scale: float = 0.15, margin: float = 0.02, watermark_type: str = "logo",
+                  watermark_text: str = "AbhiHub", location: str = "bottom-right") -> np.ndarray:
+    """Blend brand logo or text watermark at the configured location."""
+    if watermark_type == "none":
+        return image
     if image.ndim == 2:
         image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
 
     H, W = image.shape[:2]
+    m = int(min(W, H) * margin)
+
+    if watermark_type == "text":
+        label = (watermark_text or "AbhiHub").strip() or "AbhiHub"
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        font_scale = max(0.5, W / 1200.0)
+        thickness = max(1, int(round(font_scale * 2)))
+        (tw, th), baseline = cv2.getTextSize(label, font, font_scale, thickness)
+        x1, y1 = _compute_watermark_xy(W, H, tw, th + baseline, m, location)
+        x1 = max(0, min(x1, max(0, W - tw)))
+        y1 = max(th, min(y1 + th, H - baseline))
+        overlay = image.copy()
+        cv2.putText(overlay, label, (x1 + 1, y1 + 1), font, font_scale, (0, 0, 0), thickness, cv2.LINE_AA)
+        cv2.putText(overlay, label, (x1, y1), font, font_scale, (255, 255, 255), thickness, cv2.LINE_AA)
+        return cv2.addWeighted(overlay, float(opacity), image, 1.0 - float(opacity), 0)
+
     wm = _load_watermark_rgba(watermark_path)
     if wm is None:
         return image
@@ -150,13 +188,12 @@ def add_watermark(image: np.ndarray, watermark_path: str = None, opacity: float 
 
     wm = cv2.resize(wm, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
-    m = int(min(W, H) * margin)
-    x2, y2 = W - m, H - m
-    x1, y1 = x2 - new_w, y2 - new_h
-    if x1 < 0 or y1 < 0:
+    x1, y1 = _compute_watermark_xy(W, H, new_w, new_h, m, location)
+    x2, y2 = x1 + new_w, y1 + new_h
+    if x1 < 0 or y1 < 0 or x2 > W or y2 > H:
         return image
 
-    alpha = (wm[:, :, 3:4].astype(np.float32) / 255.0) * opacity
+    alpha = (wm[:, :, 3:4].astype(np.float32) / 255.0) * float(opacity)
     roi = image[y1:y2, x1:x2].astype(np.float32)
     blended = roi * (1.0 - alpha) + wm[:, :, :3].astype(np.float32) * alpha
     image[y1:y2, x1:x2] = np.clip(blended, 0, 255).astype(np.uint8)
@@ -222,7 +259,10 @@ def compress_image(img: np.ndarray, quality: int = 82, max_width: int = 2400,
 def process_paper_scan(front_bytes: bytes, back_bytes: bytes = None,
                        is_two_sided: bool = False, mode: str = "gray",
                        watermark_path: str = None, quality: int = 82,
-                       no_deskew: bool = False) -> bytes:
+                       no_deskew: bool = False, apply_watermark: bool = True,
+                       watermark_type: str = "logo", watermark_text: str = "AbhiHub",
+                       watermark_location: str = "bottom-right",
+                       watermark_opacity: float = 0.40) -> bytes:
     """
     Complete scanning pipeline:
     1. Read front (and optional back) images.
@@ -260,8 +300,16 @@ def process_paper_scan(front_bytes: bytes, back_bytes: bytes = None,
             # Merge both pages side-by-side (Book Mode)
             final_img = merge_pages_side_by_side(front_enhanced, back_enhanced, gutter_px=16)
 
-    # 3. Apply Brand Logo Image Watermark (bottom-right)
-    final_img = add_watermark(final_img, watermark_path=watermark_path)
+    # 3. Apply Brand Watermark (controlled by admin settings)
+    if apply_watermark and watermark_type != "none":
+        final_img = add_watermark(
+            final_img,
+            watermark_path=watermark_path,
+            opacity=watermark_opacity,
+            watermark_type=watermark_type,
+            watermark_text=watermark_text,
+            location=watermark_location,
+        )
 
     # 4. Compress to optimized JPEG bytes
     data, _ = compress_image(final_img, quality=quality, max_width=2400)

@@ -557,6 +557,105 @@ def home():
     starting_views = user_data.get('paper_quota_remaining', tier_info.get('starting_views', 5))
     is_campus_email = (tier_info.get('tier') == 'college')
 
+    # Hydrate Study Kit metadata (units, practical_kind, experiments, session, author, college/dept/sem)
+    # on all home page card lists so every card shows full upload details.
+    _home_lists = [
+        recommended_files, bookmarked_files, user_files, purchased_files,
+        premium_relevant_files, premium_trending_files,
+        relevant_papers, trending_papers, recent_papers,
+        relevant_notes, trending_notes, recent_notes,
+        summary.get('relevant_labs', []), summary.get('paid_files', []),
+    ]
+    _home_ids = []
+    _seen_hid = set()
+    for _lst in _home_lists:
+        if not isinstance(_lst, list):
+            continue
+        for _item in _lst:
+            if isinstance(_item, dict):
+                _fid = str(_item.get('record_id') or _item.get('document_id') or _item.get('id') or '').strip()
+                if _fid and _fid not in _seen_hid:
+                    _seen_hid.add(_fid)
+                    _home_ids.append(_fid)
+    if _home_ids:
+        try:
+            _h_client = init_supabase_admin() or init_supabase()
+            if _h_client:
+                _meta_map = {}
+                for _i in range(0, len(_home_ids), 200):
+                    _chunk = _home_ids[_i:_i + 200]
+                    _rows = _h_client.table('documents').select(
+                        'id, description, exam_type, search_year, academic_year, '
+                        'colleges(abbreviation, name), departments(abbreviation, name), subjects(subject_code, semester)'
+                    ).in_('id', _chunk).execute().data or []
+                    for _r in _rows:
+                        if _r.get('id'):
+                            _meta_map[str(_r['id'])] = _r
+                for _lst in _home_lists:
+                    if not isinstance(_lst, list):
+                        continue
+                    for _item in _lst:
+                        if not isinstance(_item, dict):
+                            continue
+                        _fid = str(_item.get('record_id') or _item.get('document_id') or _item.get('id') or '').strip()
+                        _m = _meta_map.get(_fid)
+                        if not _m:
+                            continue
+                        _desc = {}
+                        _raw_d = (_m.get('description') or '').strip()
+                        if _raw_d.startswith('{'):
+                            try:
+                                _desc = json.loads(_raw_d)
+                            except Exception:
+                                _desc = {}
+                        _abbrs = _desc.get('abbreviations') if isinstance(_desc.get('abbreviations'), dict) else {}
+                        _c_obj = _m.get('colleges') if isinstance(_m.get('colleges'), dict) else {}
+                        _d_obj = _m.get('departments') if isinstance(_m.get('departments'), dict) else {}
+                        _s_obj = _m.get('subjects') if isinstance(_m.get('subjects'), dict) else {}
+                        if not _item.get('units') and isinstance(_desc.get('units'), list):
+                            _item['units'] = sorted({int(u) for u in _desc['units'] if str(u).isdigit() and 1 <= int(u) <= 5})
+                        if not _item.get('practical_kind') and _desc.get('practical_kind'):
+                            _item['practical_kind'] = str(_desc['practical_kind']).strip()
+                        if not _item.get('experiments') and _desc.get('experiments'):
+                            _item['experiments'] = str(_desc['experiments']).strip()
+                        if not _item.get('session'):
+                            _item['session'] = str(_desc.get('session') or _m.get('academic_year') or _m.get('search_year') or _desc.get('year') or '').strip()
+                        if not _item.get('exam_type') and (_m.get('exam_type') or _desc.get('exam_type')):
+                            _item['exam_type'] = _m.get('exam_type') or _desc.get('exam_type')
+                        if not _item.get('author') and _desc.get('author'):
+                            _item['author'] = str(_desc['author']).strip()
+                        if not _item.get('college_abbr'):
+                            _item['college_abbr'] = (_c_obj.get('abbreviation') or _abbrs.get('college') or '').strip()
+                        if not _item.get('department_abbr'):
+                            _item['department_abbr'] = (_d_obj.get('abbreviation') or _abbrs.get('department') or '').strip()
+                        if not _item.get('semester'):
+                            _raw_sem = _desc.get('semester') or (_s_obj.get('semester')[0] if isinstance(_s_obj.get('semester'), list) and _s_obj.get('semester') else _s_obj.get('semester'))
+                            if isinstance(_raw_sem, list):
+                                _raw_sem = _raw_sem[0] if _raw_sem else ''
+                            if _raw_sem:
+                                _item['semester'] = str(_raw_sem).strip()
+                        if not _item.get('subject_code') and (_s_obj.get('subject_code') or _desc.get('subject_code')):
+                            _item['subject_code'] = _s_obj.get('subject_code') or _desc.get('subject_code')
+        except Exception as _he:
+            logging.debug(f"[Dashboard] Home metadata hydration skipped: {_he}")
+
+    # Ensure Picked for your semester filter tabs (PYQs, Notes, Labs & QB, Paid)
+    # never show empty when matching files exist in recommended_files / summary pools.
+    _rec_pool = list(recommended_files or []) + list(file_pool or []) + list(recent_papers or []) + list(recent_notes or [])
+    def _cat_str(item):
+        return str(item.get('document_category') or item.get('type') or item.get('category') or '').lower()
+
+    if not relevant_papers:
+        relevant_papers = [x for x in _rec_pool if isinstance(x, dict) and ('pyq' in _cat_str(x) or 'paper' in _cat_str(x))][:8]
+    if not relevant_notes:
+        relevant_notes = [x for x in _rec_pool if isinstance(x, dict) and 'note' in _cat_str(x)][:8]
+    _rel_labs = list(summary.get('relevant_labs', []) or [])
+    if not _rel_labs:
+        _rel_labs = [x for x in _rec_pool if isinstance(x, dict) and any(k in _cat_str(x) for k in ('practical', 'lab', 'manual', 'qb', 'question'))][:8]
+    _paid_list = list(summary.get('paid_files', []) or [])
+    if not _paid_list:
+        _paid_list = [x for x in (_rec_pool + list(premium_files or [])) if isinstance(x, dict) and (x.get('is_paid') or float(x.get('price') or 0) > 0)][:8]
+
     return render_template(
         'app/home.html',
         starting_views=starting_views,
@@ -584,8 +683,8 @@ def home():
         relevant_papers=relevant_papers,
         trending_papers=trending_papers,
         recent_papers=recent_papers,
-        relevant_labs=summary.get('relevant_labs', []),
-        paid_files=summary.get('paid_files', []),
+        relevant_labs=_rel_labs,
+        paid_files=_paid_list,
         relevant_notes=relevant_notes,
         trending_notes=trending_notes,
         recent_notes=recent_notes,
@@ -1763,11 +1862,20 @@ def upload():
             'zip': 'archive', 'rar': 'archive', '7z': 'archive'
         }.get(_ext, 'file')
 
-        # 1. Document scanning, shadow removal, book merge & image watermark
+        # 1. Document scanning, shadow removal, book merge & image watermark (admin-controlled)
         report_stage('process')
+        from services.admin_service import get_site_settings
+        upload_settings = get_site_settings() or {}
         back_file = request.files.get('back_side_document') or request.files.get('back_side')
         has_back_side = bool(back_file and back_file.filename) or (request.form.get('has_back_side') == 'true')
-        scan_mode = request.form.get('scan_mode', 'gray')
+        scan_mode = (upload_settings.get('upload_image_filter') or request.form.get('scan_mode', 'gray')).lower()
+        deskew_enabled = upload_settings.get('upload_deskew_enabled', True) is not False
+        wm_enabled = upload_settings.get('upload_image_watermark_enabled', True) is not False
+        wm_type = (upload_settings.get('upload_watermark_type') or 'logo').lower()
+        wm_text = (upload_settings.get('upload_watermark_text') or 'AbhiHub').strip() or 'AbhiHub'
+        wm_loc = (upload_settings.get('upload_watermark_location') or 'bottom-right').lower()
+        wm_opacity = float(upload_settings.get('upload_watermark_opacity', 0.40) or 0.40)
+        compression_enabled = upload_settings.get('upload_compression_enabled', True) is not False
 
         file_to_upload = file
         already_scanned_image = False
@@ -1782,7 +1890,13 @@ def upload():
                     front_bytes=front_bytes,
                     back_bytes=back_bytes,
                     is_two_sided=bool(has_back_side and back_bytes),
-                    mode=scan_mode
+                    mode=scan_mode,
+                    no_deskew=not deskew_enabled,
+                    apply_watermark=wm_enabled,
+                    watermark_type=wm_type,
+                    watermark_text=wm_text,
+                    watermark_location=wm_loc,
+                    watermark_opacity=wm_opacity,
                 )
 
                 if processed_bytes:
@@ -1802,7 +1916,7 @@ def upload():
             filename=original_filename,
             user_id=user_id or user_name.replace(' ', '_'),
             folder=cloudinary_folder,
-            compress=not already_scanned_image
+            compress=(not already_scanned_image) and compression_enabled
         )
 
         if not upload_result.get('success'):

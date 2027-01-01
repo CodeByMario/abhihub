@@ -250,4 +250,11 @@ def claim_offer(user_id, client=None):
         from methods.redis_client import cache_delete
         cache_delete(f"user:profile:{user_id}")
         cache_delete(f"user:{user_id}")
+        try:
+            from cache_manager import get_cache
+            l1 = getattr(get_cache(), "l1", None)
+            if l1:
+                l1.delete(f"user:plan:{user_id}")
+        except Exception:
+            pass
     return result

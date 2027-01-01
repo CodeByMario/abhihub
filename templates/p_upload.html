@@ -599,7 +599,7 @@ const CFG = {
 };
 
 const S = { type: null, exam: null, sol: "Questions Only", sub: null, subId: null, price: "Free", custom: false };
-let A = {}, D = {}, sel = [], ov = null, stagedFile = null, prepPct = 0, prepTimer = null, pendingPublish = false, pubd = false;
+let A = {}, D = {}, sel = [], ov = null, stagedFile = null, stagedFileHash = null, isDuplicateFile = false, dupCheckPromise = null, dupCheckToken = 0, prepPct = 0, prepTimer = null, pendingPublish = false, pubd = false;
 const buzz = () => { try { navigator.vibrate(8); } catch (_) {} };
 
 function telemetry(evt, meta) {
@@ -1047,12 +1047,58 @@ function go(n) {
 }
 function reset1() {
  clearInterval(prepTimer); prepPct = 0; pendingPublish = false; stagedFile = null;
+ stagedFileHash = null; isDuplicateFile = false; dupCheckPromise = null; dupCheckToken++;
  isSample = false; pg = 1; totalPages = 1; pdfDoc = null; pdfPageCache = {};
  $("pgNav").hidden = true;
  $("dropArea").hidden = false; $("fileCard").hidden = true;
  $("prepBar").style.width = "0"; $("uploadBarFill").style.width = "0";
  $("errStep1").textContent = ""; $("detectStatus").innerHTML = "";
+ $("goStep2Btn").disabled = false; $("goStep2Btn").textContent = "Continue";
  $("submitBtn").textContent = "Publish · +25 XP";
+}
+async function computeFileHash(file) {
+ const buf = await file.arrayBuffer();
+ const digest = await crypto.subtle.digest("SHA-256", buf);
+ return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function checkDuplicateFile(file) {
+ const token = ++dupCheckToken;
+ $("goStep2Btn").disabled = true;
+ $("goStep2Btn").textContent = "Checking…";
+ try {
+  const hash = await computeFileHash(file);
+  if (token !== dupCheckToken) return;
+  stagedFileHash = hash;
+  const res = await fetch("/api/check-duplicate", {
+   method: "POST",
+   headers: { "Content-Type": "application/json" },
+   body: JSON.stringify({ file_hash: hash })
+  });
+  const data = await res.json().catch(() => null);
+  if (token !== dupCheckToken) return;
+  if (res.ok && data && data.success && data.is_duplicate) {
+   isDuplicateFile = true;
+   const existing = data.existing_file || {};
+   const title = existing.title || "an existing document";
+   const errEl = $("errStep1");
+   errEl.textContent = `Warning: This file already exists as "${title}". `;
+   if (existing.id) {
+    const a = document.createElement("a");
+    a.href = "/resources/" + existing.id;
+    a.textContent = "View existing file";
+    a.style.cssText = "color:var(--brand);font-weight:600";
+    errEl.appendChild(a);
+   }
+   $("goStep2Btn").disabled = true;
+   $("goStep2Btn").textContent = "Duplicate file";
+   return;
+  }
+ } catch (_) {}
+ if (token === dupCheckToken) {
+  isDuplicateFile = false;
+  $("goStep2Btn").disabled = false;
+  $("goStep2Btn").textContent = "Continue";
+ }
 }
 function autoDetectFromFilename(name) {
  const n = (name || "").toLowerCase();
@@ -1109,6 +1155,7 @@ async function takeFile(f) {
  } else {
   telemetry("file_selected", { name: f.name, size: f.size });
   autoDetectFromFilename(f.name);
+  dupCheckPromise = checkDuplicateFile(f);
   if (isPdf) {
    try {
     const pdfjsLib = await getPdfJs();
@@ -1141,7 +1188,10 @@ $("camBtn").onclick = () => $("camInput").click();
 $("smp").onclick = () => takeFile(null);
 $("fileInput").onchange = $("camInput").onchange = e => { takeFile(e.target.files[0]); e.target.value = ""; };
 $("removeFileBtn").onclick = reset1;
-$("goStep2Btn").onclick = () => go(2);
+$("goStep2Btn").onclick = async () => {
+ if (dupCheckPromise) await dupCheckPromise;
+ if (!isDuplicateFile) go(2);
+};
 $("backBtn").onclick = () => go(1);
 $("replaceBtn").onclick = () => { reset1(); go(1); };
 ["dragover", "dragenter"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (!$("s1").hidden) $("dropArea").classList.add("hot"); }));
@@ -1284,9 +1334,7 @@ $("submitBtn").onclick = async () => {
  // Allow the submission screen to paint before reading the file.
  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
  try {
-  const buf = await stagedFile.arrayBuffer();
-  const digest = await crypto.subtle.digest("SHA-256", buf);
-  formData.set("file_hash", Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join(""));
+  formData.set("file_hash", stagedFileHash || await computeFileHash(stagedFile));
  } catch (_) {}
 
  const xhr = new XMLHttpRequest();

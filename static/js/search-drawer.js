@@ -7,6 +7,8 @@
 
   const $ = id => document.getElementById(id);
   const RECENTS_KEY = 'abhihub_recent_searches_v1';
+  const SCOPE_CACHE_KEY = 'abhihub_college_scope_v1';
+  const SCOPE_CACHE_TTL_MS = 5 * 60 * 1000;
   const TY = [
     ['all', 'All', 'search', ''],
     ['pyq', 'PYQ', 'pyq', 'papers'],
@@ -17,8 +19,56 @@
   ];
   const TL = { pyq: 'Past papers', notes: 'Notes', prac: 'Practicals', lab: 'Lab manuals', qb: 'Question banks' };
 
-  const S = { q: '', ty: 'all', sems: [], price: 'any', sort: 'rel', cur: 0 };
-  let results = [], abortCtrl = null, debounceTm = null, renderedQuery = null;
+  const S = { q: '', ty: 'all', sems: [], price: 'any', sort: 'rel', cur: 0, collegeOnly: null, userCollege: { id: '', abbr: '', hasFiles: false }, recommended: [] };
+  let results = [], abortCtrl = null, debounceTm = null, renderedQuery = null, scopePromise = null;
+
+  function applyScopeData(d) {
+    if (d && d.college_id) {
+      S.userCollege = { id: d.college_id, abbr: d.college_abbr || '', hasFiles: Boolean(d.has_files) };
+    }
+    if (d && Array.isArray(d.recommended)) {
+      S.recommended = d.recommended;
+    }
+    if (S.collegeOnly === null) {
+      S.collegeOnly = Boolean(S.userCollege.id && S.userCollege.hasFiles);
+    }
+  }
+
+  function hydrateScopeFromCache() {
+    try {
+      const raw = sessionStorage.getItem(SCOPE_CACHE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.ts || (Date.now() - parsed.ts) > SCOPE_CACHE_TTL_MS) return false;
+      applyScopeData(parsed.data);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function ensureCollegeScope() {
+    if (scopePromise) return scopePromise;
+    if (hydrateScopeFromCache()) {
+      scopePromise = Promise.resolve(S.userCollege);
+      return scopePromise;
+    }
+    scopePromise = fetch('/api/v2/search/college-scope', { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        applyScopeData(d);
+        if (d) {
+          try { sessionStorage.setItem(SCOPE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: d })); } catch {}
+        }
+        return S.userCollege;
+      })
+      .catch(() => {
+        scopePromise = null;
+        if (S.collegeOnly === null) S.collegeOnly = false;
+        return S.userCollege;
+      });
+    return scopePromise;
+  }
 
   const ic = n => `<svg class="ic" aria-hidden="true"><use href="#sd-i-${n}"/></svg>`;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -63,31 +113,75 @@
     if (!r) return;
     saveRecent(S.q);
     const url = docUrl(r);
+    const rowEl = document.querySelector('#sdBody .sd-row.active, #sdBody .sd-row:hover') || document.activeElement?.closest?.('.sd-row');
+    const rRect = rowEl ? rowEl.getBoundingClientRect() : null;
+    const originRect = rRect ? { left: rRect.left, top: rRect.top, right: rRect.right, bottom: rRect.bottom, width: rRect.width, height: rRect.height } : null;
+    if (originRect) { try { sessionStorage.setItem('abhihub_genie_origin', JSON.stringify(originRect)); } catch (_) {} }
     window.dispatchEvent(new CustomEvent('abhihub:document-opening', { detail: { url } }));
     window.closeSearchDrawer();
+    if (typeof window.loadResourceInPlace === 'function' && /^\/resources?\//.test(window.location.pathname)) {
+      window.loadResourceInPlace(url, true, { originRect });
+      return;
+    }
     if (typeof window.navigateTo === 'function') window.navigateTo(url);
     else if (window.parent && typeof window.parent.navigateTo === 'function') window.parent.navigateTo(url);
     else window.location.href = url;
   }
 
+  const SD_EXAMS = { END: 'End Sem', MID: 'Mid Sem', RE: 'Re-Exam' };
+  const SD_EXAM_LABELS = { ESE: 'End Sem (ESE)', MSE1: 'Mid Sem 1', MSE2: 'Mid Sem 2', REEXAM: 'Re-Exam' };
+  const _sdJoin = (...p) => p.filter(Boolean).join(' · ');
+  const _sdDay = d => {
+    if (!d) return '';
+    try { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    catch { return d; }
+  };
+  const _sdUnitText = u => (!u?.length ? '' : u.length === 1 ? `Unit ${u[0]}` : u.every((n, i) => !i || n === u[i - 1] + 1) ? `Units ${u[0]} to ${u.at(-1)}` : `Units ${u.join(', ')}`);
+
+  function describeSearchFile(r, ty) {
+    const dtype = r.dtype || (ty === 'prac' ? 'lab' : ty);
+    const units = Array.isArray(r.units) ? r.units : [];
+    const fallbackTitle = (r['file-name'] || r.title || r.subject || 'Document').trim();
+    if (dtype === 'pyq') {
+      const examLabel = SD_EXAM_LABELS[r.exam_code] || SD_EXAMS[r.exam] || r.exam_type || '';
+      const t = _sdJoin(examLabel, r.session);
+      return { title: t || fallbackTitle, units: [] };
+    }
+    if (dtype === 'notes') {
+      const t = _sdUnitText(units);
+      return { title: t || fallbackTitle, units };
+    }
+    if (dtype === 'lab') {
+      const t = _sdJoin(r.practical_kind || '', r.experiments && `Exp ${r.experiments}`);
+      return { title: t || fallbackTitle, units: [] };
+    }
+    return { title: fallbackTitle, units };
+  }
+
   function rowHtml(r, i) {
     const ty = mapTypeKey(r.type || r.document_category);
-    const title = (r['file-name'] || r.title || r.subject || 'Document').trim();
-    const subj = r.subject || r.subject_name || '';
-    const code = (r.subject_code || r.code || '').split(/[,;|/]+/)[0].trim();
-    const author = r.author && r.author !== 'Anonymous' ? `By ${r.author}` : '';
-    const dateStr = r.date || (r.year ? String(r.year) : '');
+    const d = describeSearchFile(r, ty);
+    const subj = (r.subject || r.subject_name || '').trim();
+    const row1 = subj || d.title || 'Document';
+    const authorName = r.doc_author || (r.author && r.author !== 'Anonymous' ? r.author : '');
+    const views = Number(r.view_count || 0);
+    const viewsText = views > 0 ? `${views.toLocaleString()} views` : '';
+    const resInfo = d.title && d.title !== row1 ? d.title : (r.sub_type || '');
+    const pagesText = r.page_count ? `${r.page_count} pages` : '';
+    const row2 = [authorName, viewsText, resInfo, pagesText].filter(Boolean).join(' · ') || _sdDay(r.material_date) || r.date || '';
+
+    const unitsHtml = (d.units.length || ty === 'notes')
+      ? `<span class="sd-units" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${d.units.includes(n) ? 'has' : ''}">U${n}</i>`).join('')}</span>`
+      : '';
+    const locText = [r.college_abbr, r.department_abbr, r.semester ? `Sem ${r.semester}` : ''].filter(Boolean).join(' · ');
     const price = r.is_paid && parseFloat(r.price) > 0 ? Math.round(parseFloat(r.price)) : 0;
-    const sem = r.semester ? `Sem ${r.semester}` : '';
-    const exam = r.exam_type || '';
-    const ai = (r.has_ocr || r.ocr_text) ? '✦ AI' : '';
+
     return `<button type="button" class="sd-res" role="option" id="sd-r-${i}" data-idx="${i}" aria-selected="${i === S.cur}">
       <span class="sd-ico ty-${ty}">${ic(ty)}</span>
       <span class="sd-tx">
-        <span class="sd-t">${hl(title)}</span>
-        <span class="sd-m">${hl([subj, code].filter(Boolean).join(' · ') || TL[ty])}</span>
-        ${(author || dateStr) ? `<span class="sd-m">${hl([author, dateStr].filter(Boolean).join(' · '))}</span>` : ''}
-        ${(sem || exam || ai) ? `<span class="sd-tg">${sem ? `<i>${esc(sem)}</i>` : ''}${exam ? `<i>${esc(exam)}</i>` : ''}${ai ? `<i style="background:rgba(99,102,241,0.14);color:#4f46e5;">${ai}</i>` : ''}</span>` : ''}
+        <span class="sd-t">${hl(row1)}</span>
+        ${row2 ? `<span class="sd-m">${hl(row2)}</span>` : ''}
+        ${(unitsHtml || locText) ? `<span class="sd-r3">${unitsHtml}${locText ? `<span>${hl(locText)}</span>` : ''}</span>` : ''}
       </span>
       <span class="sd-end"><span class="sd-pr ${price ? 'paid' : 'free'}">${price ? '₹' + price : 'Free'}</span>${ic('chev')}</span>
     </button>`;
@@ -95,11 +189,12 @@
 
   function renderChrome() {
     $('sdTabs').innerHTML = TY.map(t => `<button type="button" class="sd-tab" data-t="${t[0]}" aria-pressed="${S.ty === t[0]}">${t[1]}</button>`).join('');
-    const nf = S.sems.length + (S.price !== 'any' ? 1 : 0);
+    const nf = S.sems.length + (S.price !== 'any' ? 1 : 0) + (S.collegeOnly ? 1 : 0);
     const fb = $('sdFilterBadge');
     fb.textContent = nf;
     fb.className = nf ? 'on' : '';
     $('sdActiveChips').innerHTML =
+      (S.collegeOnly && S.userCollege.id ? `<button type="button" data-rc="1">${esc(S.userCollege.abbr || 'My college')} only${ic('x')}</button>` : '') +
       S.sems.map(s => `<button type="button" data-rs="${s}">Sem ${s}${ic('x')}</button>`).join('') +
       (S.price !== 'any' ? `<button type="button" data-rp="1">${S.price === 'free' ? 'Free only' : 'Paid only'}${ic('x')}</button>` : '');
     $('sdClrBtn').className = 'sd-clr' + (S.q ? ' on' : '');
@@ -117,6 +212,11 @@
     h += `<div class="sd-sec">Try searching for</div><div class="sd-chips">` +
       ['Sem 6 PYQ', 'Machine learning', 'Question bank', 'Lab manual', 'Free notes'].map(x => `<button type="button" class="sd-chip" data-s="${x}">${ic('trend')}${x}</button>`).join('') +
       `</div>`;
+    if (S.recommended.length) {
+      results = S.recommended;
+      S.cur = 0;
+      h += `<div class="sd-sec">Recommended for you</div>` + results.map(rowHtml).join('');
+    }
     h += `<div class="sd-sec">Browse by type</div><div class="sd-browse">` +
       ['pyq', 'notes', 'prac', 'lab', 'qb'].map(k => `<button type="button" class="sd-bt" data-t="${k}"><span class="sd-ico ty-${k}">${ic(k)}</span><span>${TL[k]}<small>Tap to filter</small></span></button>`).join('') +
       `</div>`;
@@ -142,15 +242,29 @@
   }
 
   async function fetchSearch() {
+    const scopeReady = S.collegeOnly !== null;
+    const scopeReq = ensureCollegeScope();
     renderChrome();
     const hasFilters = S.ty !== 'all' || S.sems.length > 0 || S.price !== 'any';
     if (!S.q.trim() && !hasFilters) {
       if (abortCtrl) abortCtrl.abort();
       renderHome();
+      if (!scopeReady) {
+        scopeReq.then(() => {
+          if (!S.q.trim() && S.ty === 'all' && !S.sems.length && S.price === 'any' && $('abhiSearchDrawer').classList.contains('open')) {
+            renderChrome();
+            renderHome();
+          }
+        });
+      }
       return;
     }
 
     $('sdBody').innerHTML = '<div class="sd-sk"></div><div class="sd-sk"></div><div class="sd-sk"></div>';
+    if (!scopeReady) {
+      await Promise.race([scopeReq, new Promise(r => setTimeout(r, 250))]);
+      renderChrome();
+    }
     if (abortCtrl) abortCtrl.abort();
     abortCtrl = new AbortController();
     const requestQuery = S.q;
@@ -162,6 +276,7 @@
     if (tyEntry && tyEntry[3]) params.set('type', tyEntry[3]);
     if (S.sems.length === 1) params.set('sem', String(S.sems[0]));
     if (S.sort === 'new') params.set('sort', 'newest');
+    if (S.collegeOnly && S.userCollege.id) params.set('college_id', S.userCollege.id);
 
     try {
       const res = await fetch(`/api/v2/search?${params.toString()}`, { signal: abortCtrl.signal });
@@ -182,8 +297,15 @@
   }
 
   function renderSheet() {
+    const colLabel = S.userCollege.abbr ? `${esc(S.userCollege.abbr)} only` : 'My college only';
+    const colNote = !S.userCollege.id
+      ? 'Sign in and set your college to filter by campus.'
+      : (!S.userCollege.hasFiles ? 'No files uploaded for your college yet (off by default).' : 'On by default because your college has files.');
     $('sdFilterSheet').innerHTML = `<div class="sd-head"><h2>Filters</h2><button type="button" class="sd-x" data-a="sclose" aria-label="Close filters">${ic('x')}</button></div>
       <div class="sb">
+        <h4>College</h4>
+        <div class="sd-seg"><button type="button" data-col="mine" aria-pressed="${Boolean(S.collegeOnly)}" ${S.userCollege.id ? '' : 'disabled'}>${colLabel}</button><button type="button" data-col="all" aria-pressed="${!S.collegeOnly}">All colleges</button></div>
+        <p style="margin:6px 2px 0;font-size:12px;color:var(--sd-mute)">${colNote}</p>
         <h4>Semester</h4>
         <div class="sd-sems">${[1, 2, 3, 4, 5, 6, 7, 8].map(s => `<button type="button" data-sm="${s}" aria-pressed="${S.sems.includes(s)}">${s}</button>`).join('')}</div>
         <h4>Price</h4>
@@ -232,7 +354,7 @@
   $('sdQuery').addEventListener('input', e => { S.q = e.target.value; S.cur = 0; scheduleSearch(); });
   $('sdCloseBtn').onclick = window.closeSearchDrawer;
   $('sdClrBtn').onclick = () => { S.q = ''; $('sdQuery').value = ''; S.cur = 0; fetchSearch(); $('sdQuery').focus(); };
-  $('sdFilterBtn').onclick = () => { renderSheet(); $('sdFilterSheet').classList.add('on'); };
+  $('sdFilterBtn').onclick = async () => { await ensureCollegeScope(); renderSheet(); $('sdFilterSheet').classList.add('on'); };
 
   document.addEventListener('keydown', e => {
     const on = $('abhiSearchDrawer').classList.contains('open');
@@ -275,11 +397,13 @@
       renderHome(); return;
     }
     if (d.a === 'clearr') { try { localStorage.removeItem(RECENTS_KEY); } catch {} renderHome(); return; }
-    if (d.a === 'reset') { S.sems = []; S.price = 'any'; S.sort = 'rel'; S.ty = 'all'; fetchSearch(); if ($('sdFilterSheet').classList.contains('on')) renderSheet(); return; }
+    if (d.a === 'reset') { S.sems = []; S.price = 'any'; S.sort = 'rel'; S.ty = 'all'; S.collegeOnly = false; fetchSearch(); if ($('sdFilterSheet').classList.contains('on')) renderSheet(); return; }
     if (d.a === 'sclose') { $('sdFilterSheet').classList.remove('on'); fetchSearch(); return; }
     if (d.a === 'retry') { fetchSearch(); return; }
+    if (d.rc !== undefined) { S.collegeOnly = false; fetchSearch(); return; }
     if (d.rs !== undefined) { S.sems = S.sems.filter(x => x !== +d.rs); fetchSearch(); return; }
     if (d.rp !== undefined) { S.price = 'any'; fetchSearch(); return; }
+    if (d.col) { S.collegeOnly = d.col === 'mine' && Boolean(S.userCollege.id); S.cur = 0; renderSheet(); return; }
     if (d.sm !== undefined) {
       const s = +d.sm, i = S.sems.indexOf(s);
       if (i > -1) S.sems.splice(i, 1); else S.sems.push(s);
@@ -299,5 +423,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const p = new URLSearchParams(location.search);
     if (p.get('q') || p.get('open_search') === '1') window.openSearchDrawer(p.get('q') || '');
+    else if (typeof requestIdleCallback === 'function') requestIdleCallback(() => ensureCollegeScope(), { timeout: 1500 });
+    else setTimeout(ensureCollegeScope, 400);
   });
 })();

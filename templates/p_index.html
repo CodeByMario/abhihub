@@ -882,7 +882,7 @@
   window.ABHIHUB_USER_NAME = '{{ session.user.name if session.user else "" }}';
   window.ABHIHUB_USER_COLLEGE = '{{ user_data.college_name if user_data else "" }}';
 </script>
-<script src="{{ url_for('static', filename='js/pages/p_index.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pages/p_index.js') }}" defer></script>
 
 <!-- ── 1. Master Command Deck (Hero Station) ─────────────────────────────── -->
 <div class="deck-command-station">

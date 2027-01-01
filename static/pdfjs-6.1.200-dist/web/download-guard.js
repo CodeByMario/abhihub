@@ -6,10 +6,13 @@
       window.location.replace('/');
       return;
     }
+    var topPath = window.top.location.pathname;
+    var parentPath = window.parent ? window.parent.location.pathname : '';
+    var isAllowedHostPath = function(p) {
+      return p.startsWith('/resources/') || p.startsWith('/study-kit') || p.startsWith('/admin/');
+    };
     if (window.top.location.hostname !== window.location.hostname ||
-        (!window.top.location.pathname.startsWith('/resources/') &&
-         !window.top.location.pathname.startsWith('/study-kit') &&
-         !window.top.location.pathname.startsWith('/admin/'))) {
+        (!isAllowedHostPath(topPath) && !(topPath.startsWith('/app-shell') && isAllowedHostPath(parentPath)))) {
       window.location.replace('/');
       return;
     }

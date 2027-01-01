@@ -10,11 +10,6 @@
                 window.location.replace(p);
                 return;
             }
-            var isInstalledPwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-            if (!isInstalledPwa) {
-                window.location.replace({{ initial_path | tojson }} || '/home');
-                return;
-            }
             try {
                 var savedTheme = localStorage.getItem('abhihub_theme') || 'system';
                 var isDark = savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -46,7 +41,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/navbar.css') }}?v=20261227nav">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-identity.css') }}?v=20261130_premium_identity">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline/notification-bell.css') }}?v=2026">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell-frame.css') }}?v=20261227nav">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell-frame.css') }}?v=20270101_hig">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/page-transition.css') }}?v=20270101_hig">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/form-controls.css') }}?v=20261212">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bottom-nav.css') }}?v=1">
     <meta name="app-env" content="{{ 'developer' if (not IS_PRODUCTION or IS_DEVELOPER) else 'production' }}">
@@ -68,6 +64,7 @@
     </style>
 </head>
 <body class="app-shell-body">
+    <div id="abhihub-progress-bar" aria-hidden="true"></div>
 
     <div class="app-shell-viewport">
 
@@ -186,10 +183,8 @@
         <!-- Main Content Area: Iframes & Fullscreen Loader -->
         <main id="shellMainArea" class="shell-main-area" data-user-id="{{ (session.get('user', {}).get('uid') or session.get('user', {}).get('id') or 'anon') | e }}">
 
-            <!-- Fullscreen App Loader -->
-            <div id="shellLoader" class="shell-loader">
-                <img src="/static/images/android-chrome-192x192.png" alt="AbhiHub" class="shell-loader-icon">
-                <div class="shell-spinner"></div>
+            <!-- Quiet Slow-Network Notice (non-blocking; top progress bar handles loading) -->
+            <div id="shellLoader" class="shell-loader is-hidden">
                 <div id="shellSlowMsg" class="shell-slow-msg">
                     <p style="margin:0 0 8px 0; font-weight:500;">Connection is taking longer than usual…</p>
                     <div class="shell-slow-actions">
